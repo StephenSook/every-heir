@@ -14,7 +14,7 @@ import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
-import { checkRuleBook } from './rule-book';
+import { checkRuleBook, ruleEraChoices } from './rule-book';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -217,6 +217,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current = next;
     return { kind: 'replayed', deaths: next.deaths };
   }
+  if (data.kind === 'rule_eras') return { kind: 'rule_eras', eras: ruleEraChoices() };
   if (data.kind === 'ask_preset') {
     // An unknown name is a query error, never a fatal one: the engine keeps working.
     const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];
@@ -250,12 +251,13 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
-  if (data.kind === 'what_if') {
+  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
     // A copy of the graph takes the change and is freed after it is read; current stays live.
     const before = graphSize(current);
     const was = snapshot(current, data.asof);
-    const next = current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-      ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    const next = data.kind === 'what_if_era' ? current.whatIfEra(data.person, data.era)
+      : current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
     try {
       return {
         kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),

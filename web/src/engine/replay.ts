@@ -45,7 +45,10 @@ export function oneHopStatement(statement = loadCypher('holdings')) {
   return statement.replace(everyHop, oneHop);
 }
 
-function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
+// The death a what-if works out under a rule era it names, not the era its dates fall in.
+type AssumedEra = { person: string; era: string };
+
+function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
   for (const change of changes) applyChange(db, family.facts, change);
   const rules = editRuleParameters(family.rules_sha256);
   for (const rule of rules.eras) query(db, 'load_rule', rule);
@@ -57,7 +60,7 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]):
     if (!previous?.settled) return previous ?? {
       person: id, settled: false, era: null, person_checked: false, codes: [], shares: [],
     };
-    const death = settle(db, id);
+    const death = settle(db, id, assumed?.person === id ? assumed.era : undefined);
     writeDeath(db, death);
     return death;
   });
@@ -99,7 +102,8 @@ export class Replay {
   private pathsFor: ReturnType<typeof ownerPathsReader>;
   readonly deaths: Death[];
 
-  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[]) {
+  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[],
+    assumed?: AssumedEra) {
     const db = new RelateDb();
     try {
       const { people, child_of, married, died_with, tracts, held } = family.facts;
@@ -119,7 +123,7 @@ export class Replay {
         holders.add(holder);
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
-      const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
+      const recorded = changes ? replayEdits(db, family, changes, assumed) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
       this.pathsFor = ownerPathsReader(db, family.quotes, changes !== undefined);
@@ -142,6 +146,16 @@ export class Replay {
   whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
     const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
+  }
+
+  // A what-if that changes no fact: one worked-out death is worked out again under the rule era
+  // the question names (engine.py what_if(death=, era=)), and every death after it from that.
+  whatIfEra(person: string, era: string) {
+    if (!this.deaths.some((death) => death.person === person && death.settled)) {
+      throw new Error(`${person} has no worked-out death.`);
+    }
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
+      { person, era });
   }
 
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,

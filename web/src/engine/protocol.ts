@@ -36,9 +36,14 @@ export type WorkerRequest =
   // away (alive_on keeps the day the record still shows them alive), a range moves it. The
   // family's own graph stays as it is.
   | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string }
+  // The same death worked out under another rule era, named by id, on a copy of the graph.
+  | { kind: 'what_if_era'; person: string; era: string; asof: string }
+  // The rule book's eras, for the what-if's choice of law.
+  | { kind: 'rule_eras' }
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
+export type RuleEraChoice = { id: string; title: string; from: string; to: string };
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
@@ -83,6 +88,7 @@ export type WorkerResponse =
   | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
+  | { kind: 'rule_eras'; eras: RuleEraChoice[] }
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

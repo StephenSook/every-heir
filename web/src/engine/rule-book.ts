@@ -31,6 +31,11 @@ function quoteParameters(id: string, quote: { id: string; source: string; file: 
     url: file.url, sha256: file.sha256, file: quote.file };
 }
 
+// Each era's id, title and dates, in the rule book's order.
+export function ruleEraChoices() {
+  return book.eras.map(({ id, title, from, to }) => ({ id, title, from, to }));
+}
+
 export function ruleParameters(id: string, check: RuleCheck) {
   const era = eras.get(id);
   if (!era) throw new Error(`No rule for ${id}.`);

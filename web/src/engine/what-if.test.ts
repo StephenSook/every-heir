@@ -62,3 +62,62 @@ test('a what-if tries one death change on a copy and leaves the family graph as 
       .toMatchObject({ kind: 'holdings', rows: expectedHoldings(reed, '1920-12-31') });
   });
 }, 20000);
+
+// Gigger v. White: the record works out the decedent's 1988 estate under the 1985 law, where her
+// husband takes a child's part, 1/4 beside three children. Hypotheticals under other laws, not what
+// happened.
+const giggerSource = readFileSync(new URL('../../../data/export/gigger-v-white.json', import.meta.url), 'utf8');
+const gigger = parseExport(giggerSource);
+
+test('a what-if under another law works one death out under the era it names, on a copy', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    await send({ kind: 'init' });
+    await send({ kind: 'load_family', export: giggerSource });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+
+    // The rule book's eras, in order, for the choice of law.
+    const eras = await send({ kind: 'rule_eras' });
+    if (eras.kind !== 'rule_eras') throw new Error(JSON.stringify(eras));
+    expect(eras.eras.map(({ id }) => id)).toEqual(['ga-before-1863', 'ga-1863-widow-elects', 'ga-1968-gap',
+      'ga-1969-widow-takes', 'ga-1982-ocga-53-4-2', 'ga-1985-ocga-53-4-2', 'ga-ocga-53-2-1', 'ga-ocga-53-2-1-2022']);
+    expect(eras.eras[3]).toEqual({ id: 'ga-1969-widow-takes', title: "1969 to 1982: the widow takes a child's part with no election",
+      from: '1969-07-01', to: '1982-11-01' });
+
+    // Under the 1998 law a spouse takes a child's part but never less than a third: 1/3, and 2/9 to
+    // each child. Every other fact stays as entered.
+    // The record's own date for that estate, before the husband's 1994 death.
+    const asof = '1988-12-31';
+    const later = await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-ocga-53-2-1', asof });
+    if (later.kind !== 'what_if') throw new Error(JSON.stringify(later));
+    expect(later.death).toMatchObject({ person: 'gigger-decedent', settled: true, era: 'ga-ocga-53-2-1' });
+    expect(later.death!.shares.map(({ heir, num, den }) => `${heir} ${num}/${den}`)).toEqual([
+      'gigger-husband 1/3', 'gigger-daughter-1 2/9', 'gigger-daughter-2 2/9', 'gigger-son 2/9']);
+    expect(later.before.rows).toEqual(expectedHoldings(gigger, asof));
+    expect(later.after.rows.map(({ owner, num, den }) => `${owner} ${num}/${den}`).sort()).toEqual([
+      'gigger-daughter-1 2/9', 'gigger-daughter-2 2/9', 'gigger-husband 1/3', 'gigger-son 2/9']);
+    expect(later.graph.after).toEqual(later.graph.before);
+
+    // The era the record used gives the record's owners.
+    const same = await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-1985-ocga-53-4-2', asof });
+    if (same.kind !== 'what_if') throw new Error(JSON.stringify(same));
+    expect(same.after.rows).toEqual(same.before.rows);
+
+    // The 1982 law gives a child's part to a widow only: her husband is not covered, so it refuses.
+    expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-1982-ocga-53-4-2', asof }))
+      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [{ about: 'her husband (stepfather of her children)' }],
+        detail: { death: 'gigger-decedent' } });
+    // The 1968 gap and the law before 1863 are refused by name, and an id no era has is no_era.
+    expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-1968-gap', asof }))
+      .toMatchObject({ kind: 'refused', code: 'rule_date_disputed' });
+    expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-before-1863', asof }))
+      .toMatchObject({ kind: 'refused', code: 'unverified_era' });
+    expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'no-such-era', asof }))
+      .toMatchObject({ kind: 'refused', code: 'no_era' });
+    // Someone with no worked-out death has no estate to work out again.
+    expect(await send({ kind: 'what_if_era', person: 'gigger-husband', era: 'ga-ocga-53-2-1', asof }))
+      .toMatchObject({ kind: 'fatal', message: 'gigger-husband has no worked-out death.' });
+
+    // The family's own graph still reads the export's owners.
+    expect(await send({ kind: 'holdings', asof })).toMatchObject({ kind: 'holdings', rows: expectedHoldings(gigger, asof) });
+  });
+}, 20000);
