@@ -90,6 +90,25 @@
   margin-block-start: var(--s-2);
 }
 
+.ask-path-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+}
+
+.ask-paths-note { margin: 0; font: 500 var(--fs-micro) / 1.4 var(--mono); }
+
+.ask-paths .share-diamond {
+  margin-block: var(--s-2);
+}
+
+@media (min-width: 900px) {
+  .ask-path-results {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
 /* Ids, fractions and column names stay whole: the box scrolls sideways instead of breaking them. */
 .ask-table table {
   width: max-content;
