@@ -199,7 +199,9 @@ final class ExportParityTests: XCTestCase {
     func testEveryRemoteHeirsVectorMatches() async throws {
         let remote = try Export.remoteHeirs()
         XCTAssertEqual(remote.vectors.count, remote.count)
-        XCTAssertEqual(remote.count, 34)
+        // The file's own count, read above, and never fewer than the 35 families of #108, so an
+        // added family cannot leave this test stale and an empty read cannot pass.
+        XCTAssertGreaterThanOrEqual(remote.count, 35)
         var failed: [String] = []
         var settled = 0
         var refusals: [String: Int] = [:]
