@@ -6047,3 +6047,9 @@ One entry per change: what changed, why, and how it was checked.
   - The page itself doesn't change.
 - Why: #100's web job (run 47444966778) failed on that step. The page's port of remote heirs is the web lane's next batch, and #100 stays engine-only until then.
 - Checked: the vector on main differs from this one only at that step, and only by the refusal code. Node can't run in this workspace, so the web job in CI is the check.
+
+### Name the same parent in a half-blood line whatever the hash seed
+
+- What: when an uncle or aunt shares one parent with each of the decedent's parents, `plan_by_degree` walked those parents as a Python set, so the half-blood line named one parent or the other depending on `PYTHONHASHSEED`. It now walks them in sorted order and names the last, which is how the phones take it. The shares never differed. `vectors/remote-heirs.json` gains the family `remote-half-uncle-both-parents`, and the half-blood spec page says the rule.
+- Why: the phone lane's Codex pass reproduced the line naming one parent with seed 1 and the other with seed 0, so the vectors and the phones could disagree on the text.
+- Checked: `tests/test_remote_heirs.py` runs the family in three processes with hash seeds 0, 1 and 2 and requires one line naming q. It failed before the fix with two different lines.

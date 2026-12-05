@@ -547,7 +547,9 @@ def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | 
                 if r.id == head and r.rise == rise and r.fall == 1
             }
             shared = {r.down[0] for r in rows if r.id == head and r.rise == rise and r.fall == 1}
-            for person in via:
+            # In sorted order, so the last one wins whatever Python's hash seed is, as the phones
+            # take it: an uncle can be half-blood through both of the decedent's parents.
+            for person in sorted(via):
                 own = parents_of.get(person, set()) if rise == 2 else set(parents)
                 if len(own) == 2 and len(shared & own) == 1:
                     half[head] = person
