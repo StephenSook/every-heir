@@ -362,6 +362,23 @@ checked on 2026-12-05 after build 12 merged (#102), and again after #108.
 | Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md` |
 | App Store Connect | PASS | 1.2 is READY_FOR_DISTRIBUTION, so 1.3 is a new version. `prepare 12 --path A --replace-screenshots --plan-submit --dry-run` completes with no writes: it creates 1.3, sets the listing and What's New, replaces the four screenshots and attaches build 12. Price, categories and availability already match |
 
+## Build 12 source on the Android phones (2026-12-05)
+
+On a Pixel 10 (Android 17) and a Galaxy A16 (SM-A166U, Android 16), both on USB. The source was
+`c9dcdaa9` (main `6e2af017` with #106). Every tap was made by instrumentation (`adb shell input
+tap`), not by a person.
+
+| Check | Pixel 10 | Galaxy A16 | How |
+|---|---|---|---|
+| `StoreParityTest`, instrumented (debug build) | PASS, 13 of 13 | PASS, 13 of 13 | `connectedDebugAndroidTest` with that phone's serial. It replays the 9 exports, the 500 seeded families and all 35 remote-heirs families on the phone's own copy of the shipped store |
+| Release APK installs and opens | PASS | PASS | `release-android.sh` built `every-heir-1.0.0.apk` (1.0.0, versionCode 1), signed with the release key from the Keychain, every release check exit 0, SHA-256 `d451434003631a3f0b4f09e61dd0c46f236146895bf315524a06a3cad5b7a80d`. The engine cell read "RELATE 1.5.1 / VERIFIED ON THIS PHONE" |
+| Land bar tap | PASS | PASS | A tap a fifth of the way along the bar opened Share paths for J. C. Reed: "one half plus one eighth equals five eighths" |
+
+Each phone started with the release app 1.0.0 (1) installed. The release app came off for the
+debug test run, the test packages removed themselves, and the current release APK went back on,
+the same version. Each phone ended on its home screen with the release app and nothing else of
+ours, and its demo-mode setting unchanged.
+
 ## Build 11 (1.2): pre-submission audit
 
 Build 1.2 (11) was archived from `a17ccb1` on 2026-12-04 with Xcode 27.2 (27B52) and the iOS 27.2
