@@ -533,6 +533,10 @@ App Store Connect read back on December 5, 2026 at 00:23 EST: App Store version 
 `appVersionState` `READY_FOR_DISTRIBUTION`, `appStoreState` `READY_FOR_SALE`, release type `MANUAL`.
 The build 11 attachment was read from App Store Connect at 01:59 EST the same night.
 
+Build 12 was submitted to App Review on December 5, 2026 at 2:04 AM ET (review submission 2fd0bb26), set for manual release.
+`asc_version.py prepare 12 --path A --replace-screenshots --submit` created version 1.3 from `143b4c7b`. App Store Connect
+read the submission back as `WAITING_FOR_REVIEW`, submitted at 07:04:50 UTC.
+
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
 action.
