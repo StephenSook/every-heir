@@ -22,9 +22,9 @@ function refusedDeath(person: string, codes: string[]): Death {
 }
 
 beforeAll(async () => {
-  expect(count).toBe(34n);
-  expect(vectors).toHaveLength(34);
-  expect(new Set(vectors.map(({ family_id }) => family_id)).size).toBe(34);
+  expect(count).toBe(35n);
+  expect(vectors).toHaveLength(35);
+  expect(new Set(vectors.map(({ family_id }) => family_id)).size).toBe(35);
   expect(new Set(vectors.map(({ mode }) => mode))).toEqual(new Set(['release']));
   const wasm = readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm')));
   await init({ module_or_path: wasm });

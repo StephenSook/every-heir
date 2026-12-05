@@ -2,7 +2,7 @@
 
 ## 2026-12-04
 
-- The page settles remote heirs as the engine does: a death that leaves no spouse and no line of descent goes to the nearest relatives (parents, then brothers and sisters and their children, grandparents, uncles and aunts, first cousins, then the nearest remaining degree, the half-blood counted as the whole-blood) under a law that quotes the nearest-degree rule, and a child born after the death counts when the law quotes the after-born rule and the record shows the birth and 120 hours of life. All 34 families of vectors/remote-heirs.json match the Python engine.
+- The page settles remote heirs as the engine does: a death that leaves no spouse and no line of descent goes to the nearest relatives (parents, then brothers and sisters and their children, grandparents, uncles and aunts, first cousins, then the nearest remaining degree, the half-blood counted as the whole-blood) under a law that quotes the nearest-degree rule, and a child born after the death counts when the law quotes the after-born rule and the record shows the birth and 120 hours of life. All 35 families of vectors/remote-heirs.json match the Python engine.
 - The what-if panel also drops its result when another law or another date is picked.
 - A stopped death of someone who holds nothing yet, read before the death that gives them a share, now waits and is worked out once they hold it, as Python's replay does.
 - When a what-if works out the deaths the record stopped at, a death of someone who holds no share is left out and stops nothing, as Python's replay leaves it out; and a share passed past the 30 steps the holdings reads follow stops the what-if instead of hiding the share.
