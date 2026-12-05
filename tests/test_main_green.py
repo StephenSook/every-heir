@@ -507,7 +507,9 @@ def test_every_workflow_that_runs_on_push_to_main_is_required() -> None:
     found = mg.workflows(ROOT / ".github" / "workflows")
     assert sorted(w.file for w in found if w.runs_on_push_to("main")) == ["ci.yml", "public.yml"]
     public = next(w for w in found if w.file == "public.yml")
-    assert "e2e" in public.jobs and "judge path (no uv)" in public.jobs
+    # Public as #114 shards it: the floor is the matrix's four legs, the aggregator and the two
+    # judge paths, read from the committed file.
+    assert public.jobs == [*SHARDS, "e2e", "judge path (no uv)", "judge path (Windows, uv)"]
 
 
 def test_every_workflow_file_is_read_beside_ci(tmp_path: Path) -> None:
