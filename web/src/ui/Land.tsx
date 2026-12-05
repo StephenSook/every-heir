@@ -358,9 +358,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
-    // The slider's first stop is the day before the earliest death, which can fall in the year
-    // before firstYear: a link carrying it opens the start.
-    if (firstYear !== undefined && date !== null && date === startDate) void choose(firstYear);
+    // The slider's first stop is the day before the earliest death. When that falls in the year
+    // before firstYear (Reed's 1897-12-31), a link carrying it opens the start; in range, it is
+    // read as the dated link it is.
+    if (firstYear !== undefined && date !== null && date === startDate && routeYear < firstYear) void choose(firstYear);
     else if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
       && new Date(date).toJSON()?.slice(0, 10) === date
       && routeYear >= firstYear && routeYear <= lastTick.year + 1) {
@@ -441,7 +442,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
       unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.
-      years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
+      years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1, start: startDate } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />

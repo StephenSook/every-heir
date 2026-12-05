@@ -662,6 +662,8 @@ test('a path\'s Ask the graph link runs the same query in a new tab, for its own
   await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1897-12-31');
   await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
     .filter({ hasText: 'J. J. Reed' })).toHaveCount(1);
+  // Its person links keep that date, so J. J. Reed opens holding his share.
+  await expect(ask.getByRole('link', { name: 'jj-reed', exact: true })).toHaveAttribute('href', '#/owner/jj-reed?asof=1897-12-31');
 
   await page.goto('./#/owner/gigger-son?family=gigger-v-white&asof=1989-06-01');
   await expectReady(page);

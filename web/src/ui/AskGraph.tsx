@@ -33,7 +33,8 @@ export function queryParameters(statement: string): string[] {
 
 // The years the land's slider can show, or null for a family with no recorded death, whose land
 // has one view and no dates.
-export type LinkYears = { first: number; last: number } | null;
+// start: the slider's first stop, which the land opens even when it falls before first.
+export type LinkYears = { first: number; last: number; start?: string } | null;
 
 // The date a person link opens the land on: the date the query read, or the land's last date when
 // the query read a later one. A date before the land's first year, any date for a family with no
@@ -42,6 +43,7 @@ export function linkDate(asof: string | undefined, years?: LinkYears): string | 
   if (!asof || !/^\d{4}-\d{2}-\d{2}$/.test(asof) || new Date(asof).toJSON()?.slice(0, 10) !== asof
     || years === null) return undefined;
   if (!years) return asof;
+  if (asof === years.start) return asof;
   const year = Number(asof.slice(0, 4));
   if (year > years.last) return `${years.last}-12-31`;
   return year < years.first ? undefined : asof;
