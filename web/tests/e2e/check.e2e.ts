@@ -55,9 +55,12 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(cells(/^Stopped where/))
     .toHaveText([of('A', 'open_refused', 'open_total'), of('B', 'open_refused', 'open_total')]);
   await expect(cells(/^Gave a figure/)).toHaveText([fact('A.stated_where_undecided'), fact('B.stated_where_undecided')]);
-  const printed = `In ${fact('A.stated_where_undecided')} of the ${fact('A.open_total')} runs where the recorded`
+  const printed = `In ${fact('A.stated_where_undecided')} of the ${fact('A.open_total')} answers where the recorded`
     + " facts don't decide the share, Claude alone still printed a number";
   await expect(main.getByText(printed)).toBeVisible();
+  // The engine refused every held-out answer the facts don't decide, as the README says.
+  expect(fact('B.open_refused')).toBe(fact('B.open_total'));
+  await expect(main.getByText(`the engine refused all ${fact('B.open_total')} times and named the missing fact.`)).toBeVisible();
   await expect(main.getByText("so they don't support any number and the right answer was to stop")).toBeVisible();
   await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);

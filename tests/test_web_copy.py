@@ -31,6 +31,9 @@ def test_the_model_test_card_claims_answers_not_reasons() -> None:
     )
     assert said in page and said in readme
     assert "assum" not in page.lower()
+    # The records count answers, several to a run, as the README says.
+    assert "{alone.open_total} answers where the recorded facts don't decide" in page
+    assert " runs where " not in page
 
 
 def test_the_model_test_card_says_what_the_engine_did_in_the_readmes_words() -> None:
