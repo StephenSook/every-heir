@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Point } from '@dagrejs/dagre';
 import type { PathLine } from '../engine/paths';
 import type { Share } from '../engine/rational';
-import { estimate, layoutDiamond, type Measure } from './share-diamond';
+import { estimate, layoutDiamond, type Diamond, type Measure } from './share-diamond';
 
 // Measures text as the drawing renders it (12px of the page's mono font, weight 500), so a wide
 // script gets a box as wide as its rendered name.
@@ -25,11 +25,7 @@ function arrowhead(points: Point[]) {
     .map(({ x, y }) => `${x},${y}`).join(' ');
 }
 
-// The owner's lines drawn as one graph above the lists: hidden from screen readers, which read the
-// same lines, shares and sum in the lists below.
-export function ShareDiamond({ tract, owner, total, lines, names }: {
-  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>;
-}) {
+export function useDiagramMeasure() {
   // Measured again once the page's fonts have loaded.
   const [fonts, setFonts] = useState(0);
   useEffect(() => {
@@ -37,15 +33,16 @@ export function ShareDiamond({ tract, owner, total, lines, names }: {
     void document.fonts?.ready.then(() => { if (live) setFonts(1); });
     return () => { live = false; };
   }, []);
-  const measure = useMemo(renderedWidth, [fonts]);
-  const { width, height, nodes, edges } = useMemo(() => layoutDiamond({ tract, owner, total, lines, names, measure }),
-    [tract, owner, total, lines, names, measure]);
+  return useMemo(renderedWidth, [fonts]);
+}
+
+export function PathDiagram({ drawing: { width, height, nodes, edges }, label }: { drawing: Diamond; label?: string }) {
   return <svg class="share-diamond" data-share-diamond viewBox={`0 0 ${width} ${height}`} width={width}
-    aria-hidden="true" focusable="false">
-    {edges.map(({ from, to, label, held, points, labelX, labelY, labelWidth }) => <g key={`${from}>${to}`}
+    {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })} focusable="false">
+    {edges.map(({ from, to, label, held, arrow, points, labelX, labelY, labelWidth }) => <g key={`${from}>${to}`}
       data-diamond-edge={held ? `held ${to}` : `${from} ${to}`} class={held ? 'diamond-held' : 'diamond-passed'}>
       <polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />
-      {!held && <polygon points={arrowhead(points)} />}
+      {arrow && <polygon points={arrowhead(arrow === 'backward' ? [...points].reverse() : points)} />}
       <rect class="diamond-label-bg" x={labelX - labelWidth / 2} y={labelY - 8} width={labelWidth} height={16} />
       <text x={labelX} y={labelY + 4}>{label}</text>
     </g>)}
@@ -55,4 +52,14 @@ export function ShareDiamond({ tract, owner, total, lines, names }: {
       {text.map((line, index) => <text key={index} x={x} y={y - height / 2 + 16 + index * 16}>{line}</text>)}
     </g>)}
   </svg>;
+}
+
+// The owner's lists below the drawing give screen readers the same lines, shares and sum.
+export function ShareDiamond({ tract, owner, total, lines, names }: {
+  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>;
+}) {
+  const measure = useDiagramMeasure();
+  const drawing = useMemo(() => layoutDiamond({ tract, owner, total, lines, names, measure }),
+    [tract, owner, total, lines, names, measure]);
+  return <PathDiagram drawing={drawing} />;
 }

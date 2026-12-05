@@ -6,6 +6,41 @@ import { loadCypher } from './queries';
 
 const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
 
+test('the worker serializes Reed paths as ordered graph records with exact shares', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: source })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const result = await send({ kind: 'ask', parameters: { tract: 'reed-premises' },
+      statement: "MATCH p = (:Tract {id: $tract})<-[:HELD]-(:Person)-[:PASSED_TO]->{0,30}(o:Person {id: 'jc-reed'}) RETURN p",
+    });
+    const node = (label: string, id: string, name: string) =>
+      ({ kind: 'node', labels: [label], properties: { id, name } });
+    const link = (type: string, den: bigint) =>
+      ({ kind: 'relationship', type, start_node: expect.any(BigInt), end_node: expect.any(BigInt), properties: { num: 1n, den } });
+    const origin = [
+      node('Tract', 'reed-premises', 'the premises in dispute, Catoosa County'),
+      link('HELD', 1n),
+      node('Person', 'jj-reed', 'J. J. Reed'),
+    ];
+    const owner = node('Person', 'jc-reed', 'J. C. Reed');
+    expect(result).toMatchObject({ kind: 'ask_result', columns: ['p'], cut: 0 });
+    if (result.kind !== 'ask_result') throw new Error('Expected the Reed paths');
+    expect(result.rows).toHaveLength(2);
+    const pathOfLength = (length: number) => result.rows.find(({ p }) => Array.isArray(p) && p.length === length)?.p;
+    expect(pathOfLength(5)).toMatchObject([...origin, link('PASSED_TO', 2n), owner]);
+    expect(pathOfLength(7)).toMatchObject([...origin, link('PASSED_TO', 2n),
+      node('Person', 'rachel-norman-reed', 'Rachel Norman Reed'), link('PASSED_TO', 4n), owner]);
+
+    const single = await send({ kind: 'ask', parameters: {},
+      statement: "MATCH p = (o:Person {id: 'jc-reed'}) RETURN p, [o] AS people",
+    });
+    expect(single).toMatchObject({ kind: 'ask_result', rows: [{ p: [owner], people: [owner] }] });
+    if (single.kind !== 'ask_result') throw new Error('Expected a one-node path');
+    expect(single.rows[0].p).toEqual(single.rows[0].people);
+  });
+}, 15000);
+
 test('the worker reads the live graph and refuses writes without changing it', async () => {
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });

@@ -1,6 +1,45 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { askPresets, linkDate, personLink, presetNotes, queryParameters, splitQuery } from './AskGraph';
+import { readQueryPath } from './query-path';
+import { layoutPathDiagram } from './share-diamond';
+import { PathDiagram } from './ShareDiamond';
+
+test('a Reed result gives the table and the shared drawing the same path and shares', async () => {
+  const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: source })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const result = await send({ kind: 'ask', parameters: { tract: 'reed-premises' },
+      statement: "MATCH p = (:Tract {id: $tract})<-[:HELD]-(:Person)-[:PASSED_TO]->{0,30}(o:Person {id: 'jc-reed'}) RETURN p, [o] AS people",
+    });
+    if (result.kind !== 'ask_result') throw new Error('Expected query results.');
+    const paths = result.rows.map(({ p }) => readQueryPath(p));
+    expect(paths).toHaveLength(2);
+    expect(paths.every(Boolean)).toBe(true);
+    expect(result.rows.every(({ people }) => readQueryPath(people) === undefined)).toBe(true);
+    const path = paths.find((entry) => entry?.nodes.length === 3);
+    if (!path) throw new Error('Expected the direct Reed path.');
+    expect(path.text).toBe('(the premises in dispute, Catoosa County)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed)');
+    const drawing = layoutPathDiagram(path.nodes, path.edges);
+    expect(drawing.nodes.map(({ kind, text }) => [kind, text.join(' ')])).toEqual([
+      ['tract', 'the premises in dispute, Catoosa County'], ['person', 'J. J. Reed'], ['person', 'J. C. Reed'],
+    ]);
+    expect(drawing.edges.map(({ label, arrow }) => [label, arrow])).toEqual([
+      ['HELD 1/1', 'backward'], ['PASSED_TO 1/2', 'forward'],
+    ]);
+    expect(PathDiagram({ drawing, label: path.label })).toMatchObject({
+      type: 'svg', props: {
+        role: 'img',
+        'aria-label': 'J. J. Reed held 1/1 of the premises in dispute, Catoosa County. J. J. Reed passed 1/2 to J. C. Reed',
+      },
+    });
+    expect(PathDiagram({ drawing })).toMatchObject({ type: 'svg', props: { 'aria-hidden': 'true' } });
+  });
+}, 15000);
 
 test('the nine presets use the README table questions and their Cypher file names', () => {
   const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url), 'utf8');

@@ -32,6 +32,27 @@ It doesn't apply when Relate only reads. The holdings query on the committed sto
 
 Every Heir's graph type says which labels each relationship joins, so the store has 8 `RELATIONSHIP_SOURCE_LABEL` and 8 `RELATIONSHIP_TARGET_LABEL` constraints, and `SHOW CONSTRAINTS` gives each one `properties: null`. `relate push` reads that column as a list on every row, so it exits 1 with `a SHOW CONSTRAINTS row is missing list column "properties"` before it plans anything, even with `--dry-run`, `--labels`, `--types` or `--query`. Those constraints can't be dropped one at a time either (`DependentConstraintManagedIndividually`). I filed it as [#1332](https://github.com/relatedb/relate/issues/1332). `relate pull` skips them with a warning, so pulling the store into a copy and pushing the copy works: the same data, without the graph type.
 
+## The same Cypher file on Neo4j Aura
+
+On December 5, 2026 the court data went into a Neo4j AuraDB Free instance, and the shipped `cypher/holdings.cypher` ran there unchanged. `CALL dbms.components()` in the Aura console reported Neo4j Kernel `5.27-aura`, enterprise.
+
+The data went in through `scripts/aura_seed.cypher`: the committed store's nodes, relationships and properties as one statement, with no graph type, pasted into the Aura console's Query tool. Aura answered "Created 94 nodes, created 97 relationships, set 913 properties, added 94 labels". The 913 counts each node's `id` twice, once in its `MERGE` and once in its `SET`. Push wasn't used: relate 1.5.0 sends Query API v1.2 requests, and its own source says Neo4j takes that type from 2026.09 on.
+
+Then `cypher/holdings.cypher` with `:param {tract: 'reed-premises', as_of: '1920-12-31'}` returned the same 8 owners the committed store gives:
+
+| Owner | Share |
+| --- | --- |
+| `jc-reed` | 5/8 |
+| `dj-norman` | 1/8 |
+| `jb-norman` | 1/8 |
+| `grandchild-1` | 1/40 |
+| `grandchild-2` | 1/40 |
+| `grandchild-3` | 1/40 |
+| `grandchild-4` | 1/40 |
+| `grandchild-5` | 1/40 |
+
+J. C. Reed's row has 2 paths, and every row has `died_unsettled` false. That was a run in the Aura console, which CI can't repeat. `tests/test_relate_notes.py` checks that the rows recorded here are the ones the committed store gives.
+
 ## Issues I filed on Relate
 
 | Issue | What happens | Status |

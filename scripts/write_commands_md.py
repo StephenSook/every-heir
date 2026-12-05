@@ -24,6 +24,18 @@ PYTHON = "uv run --frozen python -I -B"
 CLI = "uv run --frozen everyheir"
 BAD_ARGS = (2, "The arguments are invalid.")
 MODEL_ARGS = (2, "The arguments, credentials, registration or run setup failed a check.")
+AURA_EXITS = (
+    (0, "The pulled data and the holdings query on it match the committed store."),
+    (1, "A relate step failed, or the pulled data or its answers differ."),
+    (2, "The file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the"
+        " arguments are invalid."),
+)  # fmt: skip
+AURA_SKIP = "it writes to a Neo4j or Aura instance with that instance's own credentials."
+AURA_FILES = (
+    "Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and"
+    " `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file"
+    " and deletes its temp copies."
+)
 
 
 @dataclass(frozen=True)
@@ -169,6 +181,33 @@ COMMANDS = (
         ),
         skip="smoke mode calls the model's API with a key and writes records.",
         help_command=f"{CLI} model-test --help",
+    ),
+    Command(
+        "scripts/aura_proof.sh",
+        "bash scripts/aura_proof.sh CREDS_FILE [--log FILE]",
+        "Push the court store to Neo4j or Aura and pull it back, or prove pull alone on a 415.",
+        AURA_FILES,
+        AURA_EXITS,
+        skip=AURA_SKIP,
+        help_command="bash scripts/aura_proof.sh --help",
+    ),
+    python_script(
+        "scripts/aura_proof.py",
+        "CREDS_FILE [--log FILE]",
+        "The steps behind `scripts/aura_proof.sh`: copy, push, pull back and compare.",
+        AURA_FILES,
+        AURA_EXITS,
+        skip=AURA_SKIP,
+        has_help=True,
+    ),
+    Command(
+        "scripts/aura_seed.cypher",
+        "Paste the whole file into the Aura Query tool, or run it with cypher-shell",
+        "The court store's data as one Cypher statement, for Neo4j or Aura when push can't reach.",
+        "Written by `scripts/write_aura_seed.py`. It merges each node on its `id` and each"
+        " relationship on its endpoints, with no graph type, so a second run changes nothing.",
+        ((0, "Every node and relationship was merged."),),
+        skip="it writes to a Neo4j or Aura instance.",
     ),
     python_script(
         "scripts/build_store.py",
@@ -614,6 +653,15 @@ COMMANDS = (
         " Changes no tracked file.",
         ((0, "Every fact and claim held."), (1, "A fact or claim failed."), BAD_ARGS),
         skip="it prints one line for each published fact and claims row.",
+    ),
+    python_script(
+        "scripts/write_aura_seed.py",
+        "[--check]",
+        "Build the Aura seed: the court store's data as one Cypher statement.",
+        "Reads `data/every-heir.rl` read-only and writes `scripts/aura_seed.cypher`. With"
+        " `--check`, it compares the file.",
+        ((0, "The seed was written or matched."), (1, "The seed is stale."), BAD_ARGS),
+        example="--check",
     ),
     python_script(
         "scripts/write_benchmarks_md.py",

@@ -288,6 +288,34 @@ test('the box opens with the first question run, and a question runs as soon as 
   await expect(query).toHaveValue(/^MATCH \(p:Person\) WHERE p\.died_from IS NOT NULL/);
 });
 
+// A query that returns paths gets them drawn beside the table, as the owner panel draws a share's
+// lines, and each table cell reads the path with its exact shares.
+test('a path result is drawn beside the table, the first three when there are more', async ({ page }, testInfo) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const run = ask.getByRole('button', { name: 'Run', exact: true });
+  const results = ask.getByRole('region', { name: 'Results', exact: true });
+  await expect(results.getByRole('status')).toHaveText('8 rows shown.');
+  await query.fill("MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[:PASSED_TO]->{0,30}(:Person {id: 'jc-reed'}) RETURN p");
+  await run.click();
+  await expect(results.getByRole('status')).toHaveText('2 rows shown.');
+  const drawings = results.getByRole('img');
+  await expect(drawings).toHaveCount(2);
+  await expect(results.getByRole('img', { name: 'J. J. Reed held 1/1 of the premises in dispute, Catoosa County. J. J. Reed passed 1/2 to J. C. Reed', exact: true })).toBeVisible();
+  await expect(results.getByRole('cell', { name: '(the premises in dispute, Catoosa County)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed)', exact: true })).toBeVisible();
+  await expect(results.locator('.ask-paths-note')).toHaveCount(0);
+  await expectAccessibleFromTop(page, testInfo);
+
+  await query.fill('MATCH p = (:Person)-[:PASSED_TO]->(:Person) RETURN p');
+  await run.click();
+  await expect(drawings).toHaveCount(3);
+  const shown = Number((await results.getByRole('status').textContent())!.match(/^(\d+) rows shown/)![1]);
+  expect(shown).toBeGreaterThan(3);
+  await expect(results.locator('.ask-paths-note')).toHaveText(`3 of ${shown} paths drawn. The table has them all.`);
+});
+
 test('a question with a value the graph cannot give waits for it', async ({ page }) => {
   await page.goto('./#/?family=roach-v-roach');
   await expectReady(page);

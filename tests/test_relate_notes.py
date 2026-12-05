@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -333,6 +334,34 @@ def test_push_stops_on_the_graph_types_endpoint_constraints(tmp_path: Path) -> N
         encoding="utf-8",
     )
     creds.chmod(0o600)
-    push = relate_run("push", "--to", str(creds), "--database", "data/every-heir.rl", "--dry-run")
+    # Push takes the store's writer lock, a dry run included, so it runs on a copy: on the
+    # committed file it fails with "storage locked" whenever another test has it open.
+    copy = tmp_path / "every-heir.rl"
+    shutil.copyfile(REPO_ROOT / "data" / "every-heir.rl", copy)
+    push = relate_run("push", "--to", str(creds), "--database", str(copy), "--dry-run")
     assert push.returncode == 1
     assert 'a SHOW CONSTRAINTS row is missing list column "properties"' in push.stdout + push.stderr
+    assert "storage locked" not in push.stdout + push.stderr
+
+
+def test_the_rows_recorded_on_aura_are_the_committed_stores() -> None:
+    """The Aura run can't be repeated in CI, so its recorded rows are held to what the committed
+    store gives for the same file and parameters: every owner and share, J. C. Reed's 2 paths,
+    and died_unsettled false on every row."""
+    section = notes().split("## The same Cypher file on Neo4j Aura\n", 1)[1].split("\n## ", 1)[0]
+    assert "Neo4j Kernel `5.27-aura`, enterprise" in section
+    assert ":param {tract: 'reed-premises', as_of: '1920-12-31'}" in section
+    recorded = dict(re.findall(r"^\| `([a-z0-9-]+)` \| (\d+/\d+) \|$", section, re.MULTILINE))
+    holdings = (REPO_ROOT / "cypher" / "holdings.cypher").read_text(encoding="utf-8")
+    run = relate_run(
+        "--database", "data/every-heir.rl", "--read-only", "--mode", "jsonl", "--max-rows", "0",
+        "--param", "tract=reed-premises", "--param", 'as_of="1920-12-31"', holdings,
+    )  # fmt: skip
+    assert run.returncode == 0, run.stderr
+    rows = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+    assert recorded == {row["owner"]: f"{row['num']}/{row['den']}" for row in rows}
+    assert len(recorded) == 8
+    (reed,) = [row for row in rows if row["owner"] == "jc-reed"]
+    assert reed["paths"] == 2 and "J. C. Reed's row has 2 paths" in section
+    assert all(row["died_unsettled"] is False for row in rows)
+    assert "every row has `died_unsettled` false" in section
