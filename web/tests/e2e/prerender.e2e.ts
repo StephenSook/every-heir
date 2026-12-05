@@ -48,3 +48,40 @@ test('the first byte draws the bar the app draws, where the app draws it', async
     await context.close();
   }
 });
+
+// The prerendered page is Reed's land on its latest date and nothing else: on another page,
+// family or date it is taken down as soon as the script runs, even if the engine never starts.
+test('the prerendered Reed bar never stands in for another page', async ({ page }) => {
+  await page.route('**/build.json', (route) => route.abort());
+  // A fresh load each time: a goto that only changes the hash would keep the last page's DOM.
+  const load = async (hash: string) => {
+    await page.goto('about:blank');
+    await page.goto(`./${hash}`);
+  };
+  for (const hash of ['#/check', '#/judge', '#/worksheet', '#/?family=roach-v-roach', '#/?asof=1899-12-31', '#/?start=own']) {
+    await load(hash);
+    await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
+    await expect(page.locator('.prerender-strip'), hash).toHaveCount(0);
+    await expect(page.getByText('8 owners. Smallest share 1/40.'), hash).toHaveCount(0);
+  }
+  // On Reed's land itself the prerendered answer and bar stay, as they did before.
+  await load('#/');
+  await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
+  await expect(page.locator('.prerender-strip [data-segment]')).toHaveCount(8);
+  // Leaving the land before the app takes over takes the bar down too.
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(page.locator('.prerender-strip')).toHaveCount(0);
+});
+
+test('focus on the prerendered court chip moves to the new heading when the app takes over', async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/build.json', async (route) => { await gate; await route.continue(); });
+  await page.goto('./');
+  const chip = page.locator('.court-chip:visible');
+  await chip.focus();
+  await expect(chip).toBeFocused();
+  release();
+  await expectReady(page);
+  await expect(page.locator('h1')).toBeFocused();
+});

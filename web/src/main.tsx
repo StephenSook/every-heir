@@ -25,6 +25,31 @@ const loaderRoot = loader;
 const landRoot = land;
 const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
 
+// The prerendered page is Reed's land on its latest date. On any other page, family, date or start,
+// take it down as soon as this script runs, and whenever the route moves away before the app takes
+// over, so it never stands in for a page it is not, even when the engine never starts.
+const prerenderedAsof = landRoot.querySelector('time')?.getAttribute('datetime');
+function prerenderFits(hash: string) {
+  const { view, params } = readRoute(hash);
+  return view === '/' && [...params.keys()].every((key) => key === 'family' || key === 'asof')
+    && (params.get('family') ?? reedFamilyId) === reedFamilyId
+    && (params.get('asof') ?? prerenderedAsof) === prerenderedAsof;
+}
+function dropUnfitPrerender() {
+  if (landRoot.hasAttribute('data-prerendered') && !prerenderFits(location.hash)) landRoot.replaceChildren();
+}
+dropUnfitPrerender();
+addEventListener('hashchange', dropUnfitPrerender);
+
+// The app takes the land over from the prerendered page. Focus inside it (the court chip, say)
+// moves to the new page's heading instead of being dropped with the old copy.
+function takeOverLand() {
+  const focused = landRoot.contains(document.activeElement);
+  landRoot.removeAttribute('data-prerendered');
+  landRoot.replaceChildren();
+  return () => { if (focused) landRoot.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); };
+}
+
 const status = signal<EngineStatus | undefined>({ state: 'checking' });
 const applyUpdate = signal<(() => void) | undefined>(undefined);
 
@@ -175,12 +200,12 @@ async function start(load: FamilyLoad) {
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
-    landRoot.removeAttribute('data-prerendered');
-    landRoot.replaceChildren();
+    const refocus = takeOverLand();
     render(<FamilyEntry family={{ ...family, deaths: replay.deaths }} exportSha256={exportSha256} initial={latest} send={send}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);
+    refocus();
     showVerified(latest);
     updateLoader({}, true);
     try {
