@@ -544,7 +544,7 @@ uv run --frozen python -I -B scripts/check_cited.py
 Stdout
 
 ```text
-1 cited source(s) check out
+2 cited source(s) check out
 ```
 
 ## `scripts/ci_local.sh`
