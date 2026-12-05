@@ -53,6 +53,8 @@
 .own-row > button, .own-eligibility { margin-block-start: var(--s-3); }
 .own-eligibility select { max-inline-size: 13rem; }
 .own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.own-open-files { align-items: end; }
+.own-open-files label { max-inline-size: 100%; }
 .own-family .own-actions .action-block {
   --action-wipe: var(--forest);
   background-color: var(--green);
@@ -61,6 +63,22 @@
 }
 .own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
 .own-tract { overflow-wrap: anywhere; }
+
+.gedcom-review {
+  inline-size: min(48rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  padding: var(--s-4);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.gedcom-review::backdrop { background: rgb(15 21 19 / 60%); }
+.gedcom-review h2 { margin-block: 0 var(--s-3); }
+.gedcom-review h3 { margin: 0; font-size: var(--fs-body); }
+.gedcom-records :is(ul, p), .gedcom-review details ul { margin-block: var(--s-2) var(--s-3); }
+.gedcom-review summary { min-block-size: var(--tap); align-content: center; cursor: pointer; }
+.gedcom-review form { margin-block-start: var(--s-3); }
 
 @media (max-width: 599px) {
   .own-family form { margin-block-start: var(--s-5); }

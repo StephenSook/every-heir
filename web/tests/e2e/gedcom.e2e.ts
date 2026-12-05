@@ -1,0 +1,96 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import reed from '../../../data/export/reed-v-norman.json' with { type: 'json' };
+import { expectAccessible, expectReady, openMenuAction } from './privacy';
+
+const fixture = fileURLToPath(new URL('../../src/gedcom/fixtures/reed-v-norman.ged', import.meta.url));
+const importLabel = 'Import GEDCOM file';
+const reviewTitle = 'Review GEDCOM draft';
+const { facts } = reed;
+const opening = facts.held[0];
+const holder = facts.people.find(({ id }) => id === opening.person)!;
+const tract = facts.tracts.find(({ id }) => id === opening.tract)!;
+const share = `${opening.num}/${opening.den}`;
+
+async function startFamily(page: Page) {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Work out shares' })).toBeEnabled();
+  return page.locator('.own-family > form');
+}
+
+async function privateState(page: Page, context: BrowserContext) {
+  return {
+    ...(await page.evaluate(async () => ({
+      local: { ...localStorage }, session: { ...sessionStorage }, databases: await indexedDB.databases(),
+    }))),
+    cookies: await context.cookies(),
+  };
+}
+
+test('reviews the Reed GEDCOM and fills the form only when added', async ({ page, context }, testInfo) => {
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+  const form = await startFamily(page);
+  const stored = await privateState(page, context);
+  const ready = requests.length;
+  const picker = page.getByLabel(importLabel, { exact: true });
+  await picker.setInputFiles(fixture);
+
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await expect(review.getByRole('heading', { name: reviewTitle })).toBeFocused();
+  await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
+  await expect(review.getByText('J. J. Reed and Rachel Norman Reed', { exact: true })).toBeVisible();
+  await expect(review.getByText('J. C. Reed is a child of J. J. Reed', { exact: true })).toBeVisible();
+  await expectAccessible(page, testInfo);
+
+  await review.getByLabel('Who first held the land?').selectOption('@JJ@');
+  await review.getByLabel('What is the name of the land?').fill(tract.name);
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill(share);
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
+  await expect(form.getByLabel('Tract name')).toHaveValue('');
+  await expect(form.getByLabel('First holder share')).toHaveValue('');
+
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(picker).toHaveValue('');
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(form.getByLabel('Tract name')).toHaveValue(tract.name);
+  await expect(form.getByLabel('First holder share')).toHaveValue(share);
+  await expect(form.getByLabel('Date of death or range')).toHaveValue(`${holder.died_from} to ${holder.died_to}`);
+  await expect(form.getByLabel('Name or role')).toHaveCount(facts.people.length - 1);
+  await expect(form.getByLabel('Surviving spouse').locator('option:checked')).toHaveText('Rachel Norman Reed');
+  await expect(form.locator('select[name^="eligibility-"]')).toHaveCount(facts.child_of.length);
+  await expect(form.locator('select[name^="eligibility-"]').first()).toHaveValue('');
+  expect(await privateState(page, context)).toEqual(stored);
+  expect(requests.slice(ready)).toEqual([]);
+});
+
+test('the menu opens the same picker and Cancel keeps the current family', async ({ page, context }) => {
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+  const form = await startFamily(page);
+  await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  await form.getByLabel("Widow's election").selectOption('child_part');
+  const values = () => form.locator('input:not([type="file"]), select').evaluateAll((fields) =>
+    fields.map((field) => (field as HTMLInputElement | HTMLSelectElement).value));
+  const before = await values();
+  const stored = await privateState(page, context);
+  const ready = requests.length;
+
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), openMenuAction(page, importLabel)]);
+  expect(await chooser.element().getAttribute('aria-label')).toBe(importLabel);
+  await chooser.setFiles(fixture);
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await expect(review.getByRole('heading', { name: reviewTitle })).toBeFocused();
+  await review.getByLabel('What is the name of the land?').fill(tract.name);
+  await review.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  await expect(review).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+  await expect(page.getByLabel(importLabel, { exact: true })).toHaveValue('');
+  expect(await values()).toEqual(before);
+  expect(await privateState(page, context)).toEqual(stored);
+  expect(requests.slice(ready)).toEqual([]);
+});
