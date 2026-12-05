@@ -28,6 +28,10 @@ Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeM
 
 It doesn't apply when Relate only reads. The holdings query on the committed store returns all 8 owners under a 1-byte cap, opened read-only or loaded with `--load`, and `relate import` of the Reed v. Norman CSV files runs under a 2,000-byte cap. Every Heir only reads the committed store with the CLI, and the engine settles through the Python package, which takes no cap, so the project sets no cap. `tests/test_relate_notes.py` runs each of these, so the notes change if a Relate release changes them.
 
+## Push can't send a store whose graph type declares relationship endpoints
+
+Every Heir's graph type says which labels each relationship joins, so the store has 8 `RELATIONSHIP_SOURCE_LABEL` and 8 `RELATIONSHIP_TARGET_LABEL` constraints, and `SHOW CONSTRAINTS` gives each one `properties: null`. `relate push` reads that column as a list on every row, so it exits 1 with `a SHOW CONSTRAINTS row is missing list column "properties"` before it plans anything, even with `--dry-run`, `--labels`, `--types` or `--query`. Those constraints can't be dropped one at a time either (`DependentConstraintManagedIndividually`). I filed it as [#1332](https://github.com/relatedb/relate/issues/1332). `relate pull` skips them with a warning, so pulling the store into a copy and pushing the copy works: the same data, without the graph type.
+
 ## Issues I filed on Relate
 
 | Issue | What happens | Status |
@@ -41,8 +45,9 @@ It doesn't apply when Relate only reads. The holdings query on the committed sto
 | [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. | Merged upstream in [PR #1224](https://github.com/relatedb/relate/pull/1224), 2026-12-03 |
 | [#1329](https://github.com/relatedb/relate/issues/1329) | The hosted Neo4j Browser can't reach `relate serve` over Bolt. Serve has no TLS, but its help lists browser.neo4j.io as a default origin. | Open |
 | [#1331](https://github.com/relatedb/relate/issues/1331) | A `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). | Open |
+| [#1332](https://github.com/relatedb/relate/issues/1332) | `relate push` stops on a store whose graph type declares relationship endpoints, even with `--dry-run`. | Open |
 
-States as of 2026-12-05, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Five of the nine are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
+States as of 2026-12-05, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Five of the ten are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
 
 ## What Every Heir uses
 

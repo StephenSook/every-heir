@@ -55,6 +55,12 @@
    "title": "`--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`)",
    "state": "OPEN",
    "state_reason": ""
+  },
+  {
+   "number": 1332,
+   "title": "`relate push` fails on a store whose graph type declares relationship endpoints: \"a SHOW CONSTRAINTS row is missing list column \\\"properties\\\"\"",
+   "state": "OPEN",
+   "state_reason": ""
   }
  ]
 }

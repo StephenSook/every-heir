@@ -114,7 +114,7 @@ All four clients run their Cypher from the same [cypher/](cypher/) folder, and a
 
 Each client pins its own Relate build. The CLI and Python use the `relate-db` Python package 1.5.0, which runs the engine, and the `relate` CLI 1.5.0, which writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0. The page uses `@relate/relate-wasm` 1.5.0, and the iPhone app the Relate Swift package 1.5.0. Relate's v1.5.0 release has no Android build, so I built relate-android 1.5.1 from the relatedb/relate commit that merged PR #1108. It reads stores written by Relate 1.5.0, and its pins are in [docs/mobile.md](docs/mobile.md#pinned-parts).
 
-A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the nine issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
+A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
 ### J. C. Reed's two paths
 

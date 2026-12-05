@@ -202,6 +202,7 @@ STATES = {
     1196: 1224,
     1329: None,
     1331: None,
+    1332: None,
 }
 
 
@@ -309,3 +310,29 @@ def test_the_size_cap_does_not_bind_when_relate_only_reads(tmp_path: Path) -> No
     flat = " ".join(notes().split())
     assert "It doesn't apply when Relate only reads." in flat
     assert "so the project sets no cap" in flat
+
+
+def test_push_stops_on_the_graph_types_endpoint_constraints(tmp_path: Path) -> None:
+    """The notes' #1332 section, run on the committed store: 16 endpoint constraints whose
+    properties column is null, and a push that stops on them before it plans anything."""
+    flat = " ".join(notes().split())
+    assert "I filed it as [#1332](https://github.com/relatedb/relate/issues/1332)." in flat
+    assert "8 `RELATIONSHIP_SOURCE_LABEL` and 8 `RELATIONSHIP_TARGET_LABEL` constraints" in flat
+    shown = relate_run(
+        "--database", "data/every-heir.rl", "--read-only", "--mode", "jsonl", "--max-rows", "0",
+        "SHOW CONSTRAINTS",
+    )  # fmt: skip
+    assert shown.returncode == 0, shown.stderr
+    rows = [json.loads(line) for line in shown.stdout.splitlines() if line.startswith("{")]
+    kinds = sorted(row["type"] for row in rows if row["properties"] is None)
+    assert kinds == ["RELATIONSHIP_SOURCE_LABEL"] * 8 + ["RELATIONSHIP_TARGET_LABEL"] * 8
+    # The dry run never connects, so the address is a placeholder on this machine.
+    creds = tmp_path / "unused.env"
+    creds.write_text(
+        "NEO4J_URI=http://127.0.0.1:9\nNEO4J_USERNAME=none\nNEO4J_PASSWORD=none\n",
+        encoding="utf-8",
+    )
+    creds.chmod(0o600)
+    push = relate_run("push", "--to", str(creds), "--database", "data/every-heir.rl", "--dry-run")
+    assert push.returncode == 1
+    assert 'a SHOW CONSTRAINTS row is missing list column "properties"' in push.stdout + push.stderr
