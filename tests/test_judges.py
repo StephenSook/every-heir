@@ -64,7 +64,9 @@ def test_every_repo_link_resolves() -> None:
 
 
 def test_every_command_is_one_the_readme_runs() -> None:
-    readme = README.read_text(encoding="utf-8")
+    readme = "\n".join(
+        path.read_text(encoding="utf-8") for path in (README, DOC.parent / "try-it.md")
+    )
     commands = [line for block in fences(text()) for line in block.splitlines() if line]
     commands = [c for c in commands if not c.startswith("Sealed blind result")]
     assert f"git clone {REPO} && cd every-heir" in commands

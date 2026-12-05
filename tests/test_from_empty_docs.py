@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("doc_path", ["README.md", "docs/family-format.md"])
+@pytest.mark.parametrize("doc_path", ["docs/engine.md", "docs/family-format.md"])
 def test_from_empty_docs_count_refused_calls(doc_path: str) -> None:
     vector = json.loads((ROOT / "vectors/from-empty.json").read_text(encoding="utf-8"))
     refused = sum("refused" in step["expect"] for step in vector["steps"])

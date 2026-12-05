@@ -10,7 +10,7 @@ from everyheir.rules import REPO_ROOT
 
 
 def section() -> str:
-    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "docs/porting.md").read_text(encoding="utf-8")
     return text.split("\n### Port it to another state\n", 1)[1].split("\n### ", 1)[0]
 
 

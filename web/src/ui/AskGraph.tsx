@@ -4,7 +4,7 @@ import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol
 import { dateText } from './answer';
 import './ask-graph.css';
 
-// The README's "Questions the graph answers" table, read at build time.
+// The "Questions the graph answers" table in docs/engine.md, read at build time.
 export const askPresets = questions;
 
 // What a preset's answer on this page leaves out, shown with the loaded query.

@@ -137,7 +137,7 @@ def test_a_family_with_a_settled_death_has_its_shares_as_edges(wc: Any) -> None:
 
 
 def readme_commands() -> str:
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     section = readme.split("\n### Seed a store from CSV\n", 1)[1].split("\n### ", 1)[0]
     (commands,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", section)
     return str(commands)
@@ -185,7 +185,7 @@ def test_the_readme_block_stops_when_the_import_fails(tmp_path: Path) -> None:
 
 
 def test_the_readme_block_runs_as_printed(tmp_path: Path) -> None:
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     section = readme.split("\n### Seed a store from CSV\n", 1)[1].split("\n### ", 1)[0]
     (commands,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", section)
     (shown,) = re.findall(r"(?ms)^```text\n(.*?)^```$", section)

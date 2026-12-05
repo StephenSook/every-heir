@@ -6118,3 +6118,16 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
 - Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
 - Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
+
+### Move the README's deep sections into docs/
+
+- What: the README goes from 810 to 487 lines. Sections move into four new pages with their text unchanged, each replaced by a link:
+  - `docs/engine.md`: what Relate decides and what Python decides, the questions the graph answers, the rollback check, and the test-data commands;
+  - `docs/try-it.md`: the court-family query, what-if, entering a family with MCP, pull and push over loopback, the holdings plan, the CSV seed, and the deep half of "Ask the store yourself" (no-clone loading, tract ids, the MCP checks, the recorded agent session, the skills, Bolt);
+  - `docs/porting.md`: porting to another state;
+  - `docs/licenses.md`: the third-party package and font table.
+  The README keeps the first screen, every generated block, the template headings and the Relate lines a judge runs, and lists the try-it pages in one place. The relate-notes bullet points at `docs/relate-notes.md` for the issues filed.
+- Readers follow the text: 23 tests, 20 claims rows (`surface` only), the page's build-time reader of the questions table (`web/plugins/readme-facts.ts`, with the Dockerfile copying `docs/engine.md`), the judge monitor's link check, and the Relate footprint, which counts command lines in the README and `docs/try-it.md`. Its sentence says so in the README and `docs/relate-notes.md`.
+- Why: the README was 810 lines, and judges skim. About 450 is the floor, since the generated blocks, the CLAIMS block and the template must stay in the README and the run-it lines carry the Relate criterion.
+- How: Codex CLI moved the text to a written spec, and I reviewed the diff. A line-by-line check finds every old README line in the README or a new page, apart from headings one level down, links given `../` for their new folder, and two lines I replaced on purpose. On review I also gathered the scattered link lines into one list, wrote the relate-notes bullet in the README's first person, and corrected the footprint sentence, which still said "only in README commands".
+- Checked: the full suite (1967 passed locally; Codex's sandbox couldn't open loopback sockets or git hardlinks for 16 of them), `claims_grep.py`, `verify.py`, the results, court families, FACTS and fact sheet checks. Node can't run here, so CI's web job and e2e check the page's reader.

@@ -171,11 +171,11 @@ def test_the_readme_and_the_judge_guide_link_the_session_with_its_own_lines() ->
     answer = fenced("markdown").splitlines()
     for line in EXCERPT:
         assert line in answer, line
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### Ask the store yourself", 1)[1].split("\n### ", 1)[0]
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    section = readme.split("An unknown tract id prints nothing", 1)[1].split("\n### ", 1)[0]
     judges = (REPO_ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8")
     step = judges.split("## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
-    for text, link in ((section, "(docs/mcp-session-real.md)"), (step, "(mcp-session-real.md)")):
+    for text, link in ((section, "(mcp-session-real.md)"), (step, "(mcp-session-real.md)")):
         assert link in text
         block = re.search(r"```text\n(.*?)\n```", text.split(link, 1)[1], flags=re.S)
         assert block is not None
