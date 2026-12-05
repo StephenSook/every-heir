@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
@@ -67,6 +67,23 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     clearOwn();
     closeEntry();
   }
+
+  // The header's Land link points at the land's own address, which the form also shows at, so a
+  // click on it changed nothing. On the form it goes back to the court family's land, as the form's
+  // own Land and Back to court family do, and like them it waits while the form is working.
+  useEffect(() => {
+    if (!formVisible) return;
+    function leave(event: MouseEvent) {
+      const link = event.target instanceof Element ? event.target.closest('.site-header nav a.land-link') : null;
+      if (!link || link.getAttribute('href') !== '#/' || event.button !== 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (document.querySelector('#land .own-family[data-busy]')) return;
+      event.preventDefault();
+      court();
+    }
+    document.addEventListener('click', leave);
+    return () => document.removeEventListener('click', leave);
+  });
 
   const ownSend = useCallback(async (request: WorkerRequest) => {
     if (request.kind === 'hood') return send({ ...request, privateFamily: true });

@@ -11,6 +11,19 @@ import { expectAccessible, expectReady } from './privacy';
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 
+test("the header's Land link leaves the form for the court family's land", async ({ page, viewport }) => {
+  // A phone hides the header links; its menu's Land already does this.
+  test.skip(!viewport || viewport.width < 900, 'Header links show on a desktop only');
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Start your own family' })).toBeVisible();
+  const land = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Land', exact: true });
+  await land.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8 owners. Smallest share 1/40.');
+  await expect(page.locator('.own-family')).toBeHidden();
+  await expect(land).toHaveAttribute('aria-current', 'page');
+});
+
 test('the 1899 example keeps the record range of a death within a year', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);

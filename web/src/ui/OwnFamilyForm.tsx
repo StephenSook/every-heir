@@ -425,7 +425,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 
-  return <article class="own-family">
+  return <article class="own-family" data-busy={busy || undefined}>
     {menu}
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
     <WillNotice />
