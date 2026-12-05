@@ -11,7 +11,8 @@ from typing import Any
 
 import pytest
 
-from everyheir import cli, export, vectors
+from everyheir import cli, export, vectors, worlds
+from everyheir.cypher import query
 from everyheir.engine import Refusal, Settlement
 from everyheir.families import build_graph
 from everyheir.rules import REPO_ROOT, load_rules
@@ -217,3 +218,96 @@ def test_ambiguous_death_from_the_repo_vectors_is_replayed_if_it_gets_a_share(
         shares = world_rows(block)
         assert shares == {h.owner: Fraction(h.num, h.den) for h in expected}
         assert sum(shares.values()) == 1
+
+
+def _posthumous_family() -> dict[str, Any]:
+    """Parent dies in January 2000. The child is born on February 10, after that whole month, and
+    the child's own death is recorded only as some day in 2000."""
+    raw = _test_family()
+    people = {p["id"]: p for p in raw["people"]}
+    people["child"]["born"] = "2000-02-10"
+    people["child"]["died"] = "2000"
+    return raw
+
+
+def test_an_order_that_needs_a_death_before_a_birth_is_not_a_world(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The child's death range (all of 2000) overlaps the parent's (January), but the child was
+    born on February 10, so the child can't have died first. Birth bounds a death range."""
+    use_test_input(_posthumous_family(), monkeypatch, tmp_path)
+    cli.main(["worlds", "--family", "test-family"])
+    out = capsys.readouterr().out
+    assert "1 world." in out
+    assert re.findall(r"^  Order: (.+)$", out, re.MULTILINE) == ["parent, child"]
+
+
+def test_an_order_no_real_dates_can_meet_is_dropped() -> None:
+    spans = {"a": (date(2000, 5, 1), date(2000, 6, 1)), "b": (date(2000, 1, 1), date(2000, 4, 1))}
+    assert not worlds.feasible(("a", "b"), spans)
+    assert worlds.feasible(("b", "a"), spans)
+    # Either order can occur on a shared day.
+    same = {"a": (date(2000, 1, 1), date(2000, 1, 1)), "b": (date(2000, 1, 1), date(2000, 1, 1))}
+    assert worlds.feasible(("a", "b"), same) and worlds.feasible(("b", "a"), same)
+
+
+@pytest.mark.parametrize("died_earlier", [False, True])
+def test_a_world_refuses_when_its_assumed_date_could_decide_an_after_birth_check(
+    died_earlier: bool,
+) -> None:
+    """A child born on or after the parent's earliest death is tested on how long they lived
+    after birth, from their own dates. A world that sets those dates to one assumed day would
+    decide that test, so it refuses and leaves the dates as recorded."""
+    raw = _posthumous_family()
+    with closing(build_graph(raw, load_rules())) as graph:
+        before = graph.query(query("person_dates"), id="child")
+        result = worlds._settle_in_world(graph, "parent", [("child", died_earlier)])
+        assert isinstance(result, Refusal)
+        assert [r.code for r in result.reasons] == ["posthumous_child"]
+        assert graph.query(query("person_dates"), id="child") == before
+        assert not graph.query(query("deaths"))[0]["settled"]
+
+
+def test_only_the_after_birth_check_reads_a_relatives_own_dates() -> None:
+    """worlds sets an assumed death to one day while it settles the other death. That is safe
+    only while the engine reads a relative's own death and sighting dates nowhere but the
+    after-birth check, which worlds refuses for. A new reader must be looked at here."""
+    engine = (REPO_ROOT / "src" / "everyheir" / "engine.py").read_text(encoding="utf-8")
+    reads = [m.start() for m in re.finditer(r'query\("person_dates"\), id=kin\.id', engine)]
+    assert len(reads) == 1
+    start = engine.index("    def _after_born(")
+    end = engine.index("\n    def ", start + 10)
+    assert start < reads[0] < end
+
+
+def test_assumed_dates_come_back_when_settling_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    with closing(build_graph(_test_family(), load_rules())) as graph:
+        before = graph.query(query("person_dates"), id="child")
+
+        def boom(_: str) -> Any:
+            raise RuntimeError("engine stopped mid-settle")
+
+        monkeypatch.setattr(graph, "_settle", boom)
+        with pytest.raises(RuntimeError, match="mid-settle"):
+            worlds._settle_in_world(graph, "parent", [("child", False)])
+        assert graph.query(query("person_dates"), id="child") == before
+
+
+def test_an_owner_who_died_unsettled_is_shown_as_such(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The child's 2001 death isn't in the file's replay list, so the child's half stays with
+    the child, marked as an estate not settled here, in the world and in the summary."""
+    raw = _test_family()
+    people = {p["id"]: p for p in raw["people"]}
+    people["parent"]["died"] = "2000-01-01"
+    people["child"]["died"] = "2001-06-01"
+    raw["deaths"] = ["parent"]
+    use_test_input(raw, monkeypatch, tmp_path)
+    assert cli.main(["worlds", "--family", "test-family"]) == 0
+    out = capsys.readouterr().out
+    assert "1 world." in out
+    assert "    child 1/2 Child (estate not settled in this family file)" in out
+    assert world_rows(out) == {"child": Fraction(1, 2), "sibling": Fraction(1, 2)}
+    summary = out.split("\nSummary\n", 1)[1]
+    assert "    child 1/2" in summary and "    sibling 1/2" in summary

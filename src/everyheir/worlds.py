@@ -27,8 +27,21 @@ def plain(text: str) -> str:
     return text.translate(PLAIN_PUNCTUATION)
 
 
+def feasible(order: Order, spans: Spans) -> bool:
+    """Whether real days inside each person's range can fall in this order. A range includes its
+    last day, and either order can occur on a shared day."""
+    latest: date | None = None
+    for person in order:
+        first, last = spans[person]
+        latest = first if latest is None else max(latest, first)
+        if latest > last:
+            return False
+    return True
+
+
 def _orders(spans: Spans, together: set[frozenset[str]]) -> list[tuple[Order, tuple[Pair, ...]]]:
-    """A date range includes its last day. Either order can occur on a shared day."""
+    """Every order the ranges allow. A date range includes its last day. Either order can occur
+    on a shared day. An order no real days can meet is not a world."""
     before: dict[str, set[str]] = {person: set() for person in spans}
     unresolved: list[Pair] = []
     for a, b in combinations(spans, 2):
@@ -58,11 +71,38 @@ def _orders(spans: Spans, together: set[frozenset[str]]) -> list[tuple[Order, tu
         for earlier, later in assumed:
             sorter.add(later, earlier)
         try:
-            worlds[assumed] = tuple(sorter.static_order())
+            order = tuple(sorter.static_order())
         except CycleError:
             # These pair choices disagree with each other or with the record.
             continue
+        if feasible(order, spans):
+            worlds[assumed] = order
     return [(order, assumed) for assumed, order in worlds.items()]
+
+
+def _after_birth_guard(
+    graph: Graph, decedent: str, neighbors: list[tuple[str, bool]]
+) -> Refusal | None:
+    """A refusal when an assumed date would land on a child born on or after the decedent's
+    earliest death. Whether such a child counts depends on how long they lived after birth,
+    read from their own dates (the engine's after-birth check), so one assumed day would decide
+    it. Every other read of an assumed person's dates is about order alone."""
+    died_from = graph.query(query("person_dates"), id=decedent)[0]["died_from"]
+    children = {
+        row["id"] for row in graph.query(query("descendants"), x=decedent) if row["depth"] == 1
+    }
+    for other, _ in neighbors:
+        if other not in children:
+            continue
+        born_to = graph.query(query("person_dates"), id=other)[0]["born_to"]
+        if born_to is not None and died_from is not None and born_to >= died_from:
+            message = (
+                f"{other} may have been born on or after the earliest day {decedent} could have"
+                f" died, so whether {other} counts depends on how long {other} lived after birth."
+                " This world would have to assume that date, so it gives no figure."
+            )
+            return Refusal(decedent, (Reason("posthumous_child", message),))
+    return None
 
 
 def _settle_in_world(
@@ -70,6 +110,9 @@ def _settle_in_world(
 ) -> Settlement | Refusal:
     if not neighbors:
         return graph.settle(person)
+    refused = _after_birth_guard(graph, person, neighbors)
+    if refused is not None:
+        return refused
 
     def settle_with_order(decedent: str) -> Settlement | Refusal:
         # Like what-if, expose the assumed order only to this estate's kin reads. The
@@ -182,7 +225,10 @@ def show_worlds(raw: dict[str, Any], book: RuleBook, tracts: list[str]) -> int:
             pid = person["id"]
             recorded[pid] = span
             alive = date.fromisoformat(person["alive_on"]) if person.get("alive_on") else span[0]
-            effective[pid] = (max(span[0], alive), span[1])
+            # A death comes after the birth, so the earliest birth day bounds the range too.
+            born = date_range(person.get("born"))
+            earliest = max(span[0], alive, born[0] if born is not None else span[0])
+            effective[pid] = (earliest, span[1])
 
     pairs = raw.get("simultaneous_deaths") or []
     # Keep the recorded link wherever the engine has a rule to check. A check that fails

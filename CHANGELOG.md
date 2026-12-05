@@ -6305,3 +6305,16 @@ One entry per change: what changed, why, and how it was checked.
   - Remote heirs (#100) let a sibling inherit by degree, so the test family meant to give one refused world now settles in both orders: the sibling takes 1/1, which is right. The test now uses a family whose only kin is a married child. If the parent dies first, the spouse ends with the land. If the child dies first, the parent has no heir in the record, and that world refuses with `no_heirs_in_scope`.
   - `too_many_worlds` makes 54 catalog codes. The counts in `docs/LEGAL_DESIGN.md` (3 in holdings now) and `docs/UPL-NOTE.md` are written from the catalog, and the fact sheet is regenerated.
 - Checked: the full gate, plus `everyheir worlds` on all nine court families. Each has one world. Reed, Frady, Gigger and Roach settle as `holdings` does. Bell, Hughes and Payton refuse as `survivorship_unclear`, Brittain as `election_unknown` and Jones as `spouse_not_covered`, the same codes the court check gives.
+
+### Keep everyheir worlds from guessing a date
+
+- What, from the review of #89 before merge. A wrong share is worse than a stop.
+  1. Orders ignored births. `_orders` compared death ranges only, so it could list a world where a child born after the parent's death died first. Now each death range starts no earlier than the person's earliest birth day (as it already did for a sighting). `feasible()` also drops any order that no real days inside the ranges can meet, which catches what pairwise checks miss.
+  2. To settle a death under an assumed order, a world sets the other person's death to one day just before or after. Every engine read of that person's dates is about order (the descendant, remote-kin and spouse labels), except one: the after-birth check reads a child's own death and sighting dates to see whether they lived 120 hours after birth. A world now refuses with `posthumous_child`, before setting anything, when the other person is the decedent's child and may have been born on or after the decedent's earliest death. A test pins that check as the engine's only read of a relative's own dates, so a new reader has to be looked at.
+- Tests:
+  - a child born after the parent's death gives one world, not two;
+  - `feasible` on an impossible order, and on a shared day;
+  - the guard in both directions, leaving the child's dates and the death unsettled as recorded;
+  - assumed dates restored when the engine raises mid-settle;
+  - an owner whose death isn't replayed shown as an estate not settled here, in the world and the summary.
+  The first three failed before the change. Restore-on-raise and the unsettled owner already held, and are now covered.
