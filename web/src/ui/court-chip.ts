@@ -6,5 +6,5 @@ const { sealed } = parseExactJson(rawEvidence) as {
   sealed: { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
 };
 
-export const courtChip = `Sealed court check: ${sealed.decided_matched} of ${sealed.decided_total} court figures matched, `
-  + `${sealed.decided_mismatched} wrong, ${sealed.decided_refused} refused`;
+// Short, beside the answer: the check page gives the full line, with the refused figures.
+export const courtChip = `Court check: ${sealed.decided_matched} of ${sealed.decided_total} matched, ${sealed.decided_mismatched} wrong`;

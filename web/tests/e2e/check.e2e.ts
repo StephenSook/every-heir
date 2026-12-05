@@ -302,12 +302,15 @@ test("the land's court chip gives the sealed check's counts and opens the court 
   await page.goto('./');
   await expectReady(page);
   const chip = page.getByRole('link', {
-    name: `Sealed court check: ${matched} of ${total} court figures matched, ${wrong} wrong, ${refused} refused`, exact: true,
+    name: `Court check: ${matched} of ${total} matched, ${wrong} wrong`, exact: true,
   });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('href', '#/check');
   await chip.click();
   await expect(page.getByRole('heading', { name: 'Sealed court check', exact: true })).toBeVisible();
+  // The check page gives the full line the chip shortens, refused figures included.
+  await expect(page.getByRole('main').getByText(`${matched} of ${total} court figures matched.`)).toBeVisible();
+  await expect(page.getByRole('main').getByText(`${wrong} wrong. ${refused} refused with a reason.`)).toBeVisible();
 });
 
 test('the check page serves the store with its SHA-256 and the holdings query', async ({ page }, testInfo) => {

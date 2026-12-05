@@ -500,7 +500,7 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   // One copy shows at each width, so a screen reader meets one link.
-  const chip = page.getByRole('link', { name: /^Sealed court check: / });
+  const chip = page.getByRole('link', { name: /^Court check: / });
   await expect(chip).toHaveCount(1);
   await expect(chip).toBeVisible();
   const box = (await chip.boundingBox())!;
