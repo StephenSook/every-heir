@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
+import { expectFoldedCode } from './refusal-codes';
 
 const holdings = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
 const every = '-[:PASSED_TO]->{0,30}';
@@ -100,7 +101,7 @@ test('one hop only reads the date and the family on screen', async ({ page }) =>
 test('one hop only compares nothing on a date the land refuses, and a family with no worked-out death has none', async ({ page }) => {
   await page.goto('./#/?asof=1920-06-01');
   await expectReady(page);
-  await expect(page.locator('[data-holdings-asof="1920-06-01"]').locator('[data-refusal-codes]').getByText('as_of_unclear', { exact: true })).toHaveCount(1);
+  await expectFoldedCode(page.locator('[data-holdings-asof="1920-06-01"]'), 'as_of_unclear');
   // The switch stays in place along the timeline, but there are no shares to compare on this date.
   const toggle = page.getByRole('button', { name: 'One hop only', exact: true });
   await toggle.click();

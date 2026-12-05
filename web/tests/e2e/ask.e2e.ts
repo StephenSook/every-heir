@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Request } from '@playwright/test';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 import { visualLines } from './text-lines';
+import { expectFoldedCode } from './refusal-codes';
 
 test('the Judge box reads the land graph, recovers from an error and refuses a write', async ({ context, page }) => {
   const requests: Request[] = [];
@@ -307,7 +308,7 @@ test('a question with a value the graph cannot give waits for it', async ({ page
 test("on a date the land refuses, Ask doesn't run a question that skips the date-range check", async ({ page }) => {
   await page.goto('./#/?asof=1920-06-01');
   await expectReady(page);
-  await expect(page.locator('[data-holdings-asof="1920-06-01"]').locator('[data-refusal-codes]').getByText('as_of_unclear', { exact: true })).toHaveCount(1);
+  await expectFoldedCode(page.locator('[data-holdings-asof="1920-06-01"]'), 'as_of_unclear');
   await page.evaluate(() => { location.hash = '#/judge'; });
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });

@@ -5,6 +5,7 @@ import { parseShare } from '../../src/engine/rational';
 import { dateText } from '../../src/ui/answer';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
+import { expectFoldedCode } from './refusal-codes';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const dates = Object.keys(reed.expected).sort();
@@ -313,7 +314,7 @@ finally:
     const code = page.getByText('as_of_unclear', { exact: true });
     // The engine refuses an unclear date.
     if (expected[date].unclear.length) {
-      await expect(list.locator('[data-refusal-codes]').getByText('as_of_unclear', { exact: true })).toHaveCount(1);
+      await expectFoldedCode(list, 'as_of_unclear');
       for (const name of expected[date].unclear) {
         const person = reed.facts.people.find((entry) => entry.name === name)!;
         const range = `between ${dateText(person.died_from!)} and ${dateText(person.died_to!)}`;
