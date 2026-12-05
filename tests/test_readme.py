@@ -519,21 +519,24 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     used = [f.name for f in footprint.FAMILIES if found.get(f.number)]
     code = footprint.in_code(found)
     commands = [f.name for f in footprint.FAMILIES if found.get(f.number) and f.number not in code]
-    (paragraph,) = [
+    total = len(footprint.FAMILIES)
+    (sentence,) = [
         p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` finds ")
     ]
-    flat = " ".join(paragraph.split())
-    total = len(footprint.FAMILIES)
-    assert flat.startswith(
+    assert " ".join(sentence.split()) == (
         f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
-        f" on the judged path: {len(code)} in the code, and {len(commands)} only in commands a test"
-        f" runs, in the README or docs/try-it.md ({listed(commands)})."
+        f" on the judged path, {len(code)} in the code and {len(commands)} only in commands a test"
+        " runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all"
+        f" {total} and says why the other {len(unused)} aren't needed."
     )
+    notes = (REPO_ROOT / "docs" / "relate-notes.md").read_text(encoding="utf-8")
+    (paragraph,) = [p for p in notes.split("\n\n") if p.startswith(f"The {len(unused)} it ")]
+    flat = " ".join(paragraph.split())
     assert len(unused) == total - len(used) and unused
     for name in unused:
         assert name in flat, name
     for name in used:
-        assert (name in flat) == (name in commands), name
+        assert name not in flat, name
 
 
 def test_the_readme_never_offers_the_cli_for_a_personal_family() -> None:
@@ -735,3 +738,20 @@ def test_each_verification_line_names_its_check(surface: Path, sentence: str, na
     text = " ".join(surface.read_text(encoding="utf-8").split())
     assert sentence in text
     assert (REPO_ROOT / named).is_file()
+
+
+def test_the_descendants_predicate_is_shown_whole() -> None:
+    """The primitives table shows the predicate exactly as cypher/descendants.cypher has it, not
+    cut off partway."""
+    cypher = " ".join((REPO_ROOT / "cypher" / "descendants.cypher").read_text("utf-8").split())
+    row = next(line for line in text().splitlines() if "[descendants.cypher]" in line)
+    literals = re.findall(r"`([^`]+)`", row.split(" | ", 1)[0])
+    start = next(i for i, lit in enumerate(literals) if lit.startswith("all(k IN "))
+    shown = " ".join(literals[start:])
+    # Shown as one literal per line of the Cypher, so claims_grep can find each one, and
+    # together they are the whole predicate.
+    assert shown == (
+        "all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)"
+        " OR EXISTS { (k)-[:DIED_WITH]-(x) })"
+    )
+    assert f"WHERE {shown} RETURN" in cypher

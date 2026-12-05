@@ -168,7 +168,13 @@ def test_the_graph_gets_the_credit_for_the_refusals() -> None:
     """In the graph arm Claude enters the facts and the graph gives the answer the scorer reads
     (Session.answer), so the README says the graph stopped, not Claude."""
     text = " ".join(readme().split())
-    assert "With the graph, Claude entered the facts and the graph stopped on all 20" in text
+    assert (
+        "In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still"
+        " printed a number. Each time the number matched the court's, but the facts Claude was"
+        " given don't say who died first, so they don't support any number and the right answer"
+        " was to stop. With the graph, Claude entered the same facts, and the graph stopped on"
+        " all 20 and named what was missing."
+    ) in text
     assert (
         "When Claude entered the same facts into the Relate graph, the graph stopped 20 times"
         in text
@@ -208,14 +214,59 @@ def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, in
 def test_the_gloss_says_the_blind_test_in_plain_words(writer: Any, inputs: Any) -> None:
     gloss = writer.refused_gloss(inputs[0])
     assert gloss == (
-        "In plain words: on the blind test the engine answered 3 of the 7 figures a court"
-        " decided, and none of its answers was wrong. It refused the other 4 and named why: the"
-        " record doesn't show whether an heir outlived the person who died (3 figures), it"
-        " doesn't say whether the widow took dower or a child's part (1), and that era's rule"
-        " covers only widows and the spouse isn't recorded as one (1). One figure has two of"
-        " these reasons. Refusing is the right answer when the record doesn't decide a share."
+        "On those 7 the engine answered 3, and none of its answers was wrong. It refused the"
+        " other 4 and named why: the record doesn't show whether an heir outlived the person who"
+        " died (3 figures), it doesn't say whether the widow took dower or a child's part (1),"
+        " and that era's rule covers only widows and the spouse isn't recorded as one (1). One"
+        " figure has two of these reasons. Refusing is the right answer when the record doesn't"
+        " decide a share."
     )
     assert gloss in readme()
+
+
+def test_the_court_block_says_why_eight_cases_give_seven_figures(writer: Any, inputs: Any) -> None:
+    clause = (
+        "In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come"
+        " from the other 5, and those 5 are the families the model test uses."
+    )
+    assert writer.cases_clause(inputs[0]) == clause
+    assert f"{clause} {writer.refused_gloss(inputs[0])}" in readme()
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("model_test.held_out.families", 4, "aren't the cases with a decided figure"),
+        ("court.sealed.families_no_decided_figure", 2, "aren't the cases with a decided figure"),
+        ("model_test.held_out.targets", 6, "aren't the figures the court decided"),
+    ],
+)
+def test_the_cases_clause_stops_when_the_counts_disagree(
+    writer: Any, inputs: Any, key: str, value: int, reason: str
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts[key]["value"] = value
+    with pytest.raises(ValueError, match=reason):
+        writer.cases_clause(facts)
+
+
+def test_the_model_test_families_are_the_cases_with_a_decided_figure(inputs: Any) -> None:
+    """The clause says the 5 cases with a decided figure are the model test's families, so the
+    family names must match too, not only the counts."""
+    from everyheir import court_check, sealed
+
+    found = sealed.recompute(ROOT)
+    decided = {
+        family.id: [f for f in family.figures if f.figure_kind in court_check.DECIDED]
+        for family in found.families
+    }
+    with_figure = {name for name, figures in decided.items() if figures}
+    scoring = inputs[2]
+    used = {entry["family"] for entry in scoring["held_out"]}
+    assert with_figure == used
+    assert sum(len(decided[name]) for name in used) == sum(
+        len(entry["targets"]) for entry in scoring["held_out"]
+    )
 
 
 def test_the_gloss_follows_the_facts(writer: Any, inputs: Any) -> None:
@@ -223,7 +274,7 @@ def test_the_gloss_follows_the_facts(writer: Any, inputs: Any) -> None:
     facts["court.sealed.mismatched"]["value"] = 1
     facts["court.sealed.refused"]["value"] = 3
     gloss = writer.refused_gloss(facts)
-    assert "answered 4 of the 7 figures a court decided, and 1 were wrong." in gloss
+    assert gloss.startswith("On those 7 the engine answered 4, and 1 of its answers was wrong.")
     assert "Two figures have two of these reasons." in gloss
 
 

@@ -108,11 +108,19 @@
   status: WIRED
 - id: primitive-all-k-in-nodes-p-1-1
   surface: "README.md"
-  says: "`all(k IN nodes(p)[1..-1]`"
+  says: "`all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`, `OR EXISTS { (k)-[:DIED_WITH]-(x) })`"
   technology: "Cypher 25 quantified path pattern"
-  proof: "all(k IN nodes(p)[1..-1]"
+  proof: "all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)"
   in: ["cypher/descendants.cypher"]
   test: "tests/test_engine.py::test_per_stirpes_reaches_down_through_two_predeceased_generations"
+  status: WIRED
+- id: primitive-or-exists-died-with
+  surface: "README.md"
+  says: "`OR EXISTS { (k)-[:DIED_WITH]-(x) })`"
+  technology: "Cypher 25 existential subquery"
+  proof: "OR EXISTS { (k)-[:DIED_WITH]-(x) })"
+  in: ["cypher/descendants.cypher"]
+  test: "tests/test_engine.py::test_a_simultaneous_death_from_1998_treats_the_other_as_dying_first"
   status: WIRED
 - id: primitive-g-passed-to-0-30-o-person
   surface: "README.md"
@@ -724,7 +732,7 @@
   status: WIRED
 - id: readme-results-court-figure-alone
   surface: "README.md"
-  says: "Claude alone gave the court's own figure"
+  says: "Claude alone still printed a number. Each time the number matched the court's"
   technology: "model test records"
   proof: "def stated_alone_without_survival"
   in: ["scripts/write_readme_results.py"]
