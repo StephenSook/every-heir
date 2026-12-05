@@ -1354,7 +1354,7 @@ uv run --frozen python -I -B scripts/relate_issues.py
 Stdout
 
 ```text
-relate issues: the docs match the 9 issues read on 2026-12-05
+relate issues: the docs match the 10 issues read on 2026-12-05
 ```
 
 ## `scripts/relate_version_assert.py`
