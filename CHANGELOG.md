@@ -6126,3 +6126,9 @@ One entry per change: what changed, why, and how it was checked.
   - The remote-degrees spec page says the rule.
 - Why: the web lane's port review reproduced it on both engines (links X to Q, X to P, P to A, Q to B, A to G, B to G, U to G).
 - Checked: `tests/test_remote_heirs.py` settles that family with its links entered in both orders, and both cite the chain through p. It failed before the fix, citing the chain through q.
+
+### Rebuild the outputs for the chain-order engine digest
+
+- What: the engine digest moved to `7cba63f6`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed. `core-vectors.json` gains the `remote-equal-chains` family, and lists `remote_kin` rows in the new order for `remote-two-lines` and `remote-cousins-two-lines-below`: the same rows, sorted. Every other file moved only in its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
