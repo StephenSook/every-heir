@@ -161,7 +161,15 @@ def test_a_missing_file_or_uri_stops_before_anything_runs(ap: Any, tmp_path: Pat
     assert ap.main([str(empty)]) == 2
 
 
-def test_the_shell_wrapper_runs_the_script() -> None:
-    wrapper = (ROOT / "scripts" / "aura_proof.sh").read_text(encoding="utf-8")
-    assert 'exec python3 -I "$here/aura_proof.py" "$@"' in wrapper
-    assert "set -x" not in wrapper
+def test_the_shell_wrapper_passes_on_the_scripts_exit_code(tmp_path: Path) -> None:
+    import subprocess
+
+    wrapper = ROOT / "scripts" / "aura_proof.sh"
+    assert "set -x" not in wrapper.read_text(encoding="utf-8")
+    shown = subprocess.run(["bash", str(wrapper), "--help"], capture_output=True, text=True)
+    assert shown.returncode == 0 and "CREDS" in shown.stdout.upper()
+    missing = subprocess.run(
+        ["bash", str(wrapper), str(tmp_path / "nothing.env")], capture_output=True, text=True
+    )
+    assert missing.returncode == 2
+    assert "no file at" in missing.stderr
