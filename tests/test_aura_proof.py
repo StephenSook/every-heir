@@ -1,6 +1,12 @@
 """scripts/aura_proof.py pushes the court store's data to a Neo4j or Aura instance, pulls it back
 and checks the answers. These tests check how it reads the credentials file and hides its values,
-the copy step and the comparison. The full round trip runs only when a real Neo4j is named.
+the copy step, the comparison and the result's first line.
+
+The round trip itself isn't a test here: it needs a Neo4j you can write to, and on CI a skipped
+test fails (tests/conftest.py). Like the model test's key runs, it's a command:
+`bash scripts/aura_proof.sh CREDS_FILE`. A `relate serve` target can't stand in for one, because
+on relate 1.5.0 its Query API stores pushed dates as strings. The local Neo4j runs (5.26.34 and
+2026.10.2) are recorded in CHANGELOG.md, and the Aura run in docs/relate-notes.md.
 """
 
 from __future__ import annotations
@@ -161,34 +167,46 @@ def test_the_copy_has_the_stores_data_without_its_endpoint_rules(ap: Any, tmp_pa
     assert log.count("unsupported kind RELATIONSHIP_TARGET_LABEL") == 8
 
 
-def test_push_pull_and_compare_against_a_real_neo4j(
-    ap: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("passes", [True, False])
+def test_main_hides_the_credentials_logs_and_deletes_its_temp_copies(
+    ap: Any,
+    passes: bool,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Needs a Neo4j you can write to: EVERY_HEIR_NEO4J_ENV names its env file. A `relate serve`
-    target won't do, because its Query API stores the pushed dates as strings, so the holdings
-    query on the round trip finds 1 owner instead of 8. Neo4j 2026.10.2 keeps them as dates.
-    Neo4j 5.26.34 answers the push with HTTP 415."""
-    import os
+    """main() around the remote steps, with those steps replaced: whatever they print goes
+    through the redaction, the log is where main says, and the temp folder is gone after a pass
+    and after a failure."""
     import tempfile
 
-    creds = os.environ.get("EVERY_HEIR_NEO4J_ENV")
-    if not creds:
-        pytest.skip("Set EVERY_HEIR_NEO4J_ENV to a Neo4j env file to run the round trip.")
-    if shutil.which("relate") is None:
-        pytest.skip("The relate CLI is not on PATH.")
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    password = ap.read_creds(Path(creds))["NEO4J_PASSWORD"]
+    monkeypatch.setattr(ap.shutil, "which", lambda name: f"/usr/local/bin/{name}")
+    creds = tmp_path / "creds.env"
+    creds.write_text(AURA_FILE, encoding="utf-8")
+    made: list[Path] = []
+
+    def remote_steps(run: Any, creds_path: Path, work: Path, uri: str) -> list[str]:
+        made.append(work)
+        assert work.is_dir() and work.parent == tmp_path
+        run.say(f"talking to {uri} as neo4j with s3cr3t-Pa55word-xyz")
+        if not passes:
+            raise ap.Mismatch("the holdings query on the pulled store differs")
+        lines: list[str] = ap.headline(False)
+        return lines
+
+    monkeypatch.setattr(ap, "prove", remote_steps)
     log = tmp_path / "proof.log"
-    assert ap.main([creds, "--log", str(log)]) == 0
+    assert ap.main([str(creds), "--log", str(log)]) == (0 if passes else 1)
     out = capsys.readouterr().out
     text = log.read_text(encoding="utf-8")
-    # A server from 2026.09 on takes the push; an older one proves pull from its seeded data.
-    assert re.search(r"PASS \((push and pull|pull only)\): the same data, without the graph", out)
-    assert "J. C. Reed: 5/8 by 2 paths" in text
-    assert password not in out and password not in text
+    for shown in (out, text):
+        assert "s3cr3t-Pa55word-xyz" not in shown and "ab12cd34" not in shown
+        assert "neo4j+s://<instance>.databases.neo4j.io" in shown
+        assert ("PASS (pull only)" in shown) == passes
+        assert ("FAIL: the holdings query" in shown) != passes
     assert f"log: {log}" in out
-    assert f"temp copies made in {tmp_path}/every-heir-aura-" in text
-    assert not list(tmp_path.glob("every-heir-aura-*"))
+    assert made and not made[0].exists()
 
 
 def test_a_missing_file_or_uri_stops_before_anything_runs(ap: Any, tmp_path: Path) -> None:
