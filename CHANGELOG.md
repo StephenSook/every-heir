@@ -6262,6 +6262,18 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the worksheet's papers list is new on the web, and each judge-facing claim has a ledger row checked against the code.
 - Checked: `scripts/claims_grep.py` passes with the row; `scripts/write_fact_sheet.py --check`.
 
+### Say what a table could do too, and what the graph adds
+
+- What: `docs/engine.md` gains "Could a table do this?", and the README's "How it uses Relate" points at it in one sentence. The section says plainly that a table with recursive SQL can walk a family and list who could inherit, since that's a closure over parent links. Then it names what the graph does here that a table wouldn't do as plainly:
+  - J. C. Reed's two paths multiplied and added in `holdings.cypher` along `PASSED_TO`, 1/2 + 1/8 = 5/8;
+  - the rule era and quote stored on each `PASSED_TO` edge, so the path is the reason;
+  - the `ANY SHORTEST` guards against loops and same-line marriages;
+  - each death settled in its own transaction, with a what-if that always rolls back and checks the node and edge counts;
+  - the same `cypher/` files run by the page, both phone apps and the CLI.
+  It ends with what the graph isn't needed for: Python takes the rule era and applies the statute to each death. A cold read of a rival's README showed it answers "could recursive SQL do this?" honestly, and ours had no such section.
+- Checked: `tests/test_why_a_graph.py` pins every claim to the file that does it: the holdings pattern, product and grouping, the edge fields, both guards, the what-if's rollback and count check, the iPhone bundle path, Android's asset copy, the web build's folder, and the engine table's era row. Each test failed before the section existed. The claims ledger gains `why-a-graph-two-paths`.
+- Swept the README, every `docs/` page and AGENTS.md for TODO, FIXME, "draft" and agent-to-user phrasing. The one hit is the README calling `docs/UPL-NOTE.md` "a draft for a Georgia lawyer to review", which is an accurate label, so it stays.
+
 ### See J. C. Reed's paths in Neo4j Browser
 
 - What: a "See the paths in Neo4j Browser" section in `docs/try-it.md`, with a 2x screenshot at `docs/img/neo4j-browser-jc-reed.png` and one README link. With the Bolt server already in that file running, it serves Neo4j's own Browser build (`neo4j-browser` 5.26.2 from npm, packed and unpacked in a temporary folder) on 127.0.0.1:8095 and connects with `bolt://127.0.0.1:7687` and no authentication. It then runs `cypher/owner_paths.cypher` for J. C. Reed on 1920-12-31, returning the paths, so Browser draws both lines from the Reed premises.

@@ -85,6 +85,8 @@ It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and
 
 The split between Relate and Python is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
 
+A table with recursive SQL could list who might inherit too. What the graph adds on top is in [docs/engine.md](docs/engine.md#could-a-table-do-this): one owner's paths multiplied and added in one query, the rule and quote on every share edge, loop and same-line marriage guards, what-ifs that roll back, and one set of queries on every client.
+
 <!-- FLAT-LOOKUP:START -->
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
