@@ -145,7 +145,8 @@ test('the Ask results keep each cell on one line and scroll sideways on a phone'
     const box = await table.evaluate((group) => ({ wider: group.scrollWidth > group.clientWidth,
       right: group.getBoundingClientRect().right, page: document.documentElement.clientWidth }));
     expect(box.wider).toBe(true);
-    expect(box.right).toBeLessThanOrEqual(box.page);
+    // Within 1 px: the table's right edge is a subpixel, the page width a whole pixel.
+    expect(box.right).toBeLessThanOrEqual(box.page + 1);
   }
 });
 

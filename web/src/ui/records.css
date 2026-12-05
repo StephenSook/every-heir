@@ -473,3 +473,28 @@ body:has(.worksheet) > footer {
     padding: var(--s-3);
   }
 }
+
+.worksheet-papers {
+  padding-block: var(--s-5);
+  border-block-end: var(--edge);
+  overflow-wrap: anywhere;
+}
+
+.worksheet-papers ul {
+  padding-inline-start: var(--s-5);
+}
+
+.worksheet-papers li {
+  margin-block-end: var(--s-3);
+  break-inside: avoid;
+}
+
+.worksheet-papers li p {
+  margin-block-end: var(--s-1);
+}
+
+.worksheet-sources > summary {
+  align-content: center;
+  min-height: var(--tap);
+  cursor: pointer;
+}

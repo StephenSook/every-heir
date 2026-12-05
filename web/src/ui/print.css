@@ -73,6 +73,11 @@
     break-after: avoid;
   }
 
+  /* The papers' source quotes print even when Sources is closed on screen. */
+  .worksheet-sources::details-content {
+    content-visibility: visible;
+  }
+
   .worksheet a::after {
     content: " (" attr(href) ")";
     font-size: 8pt;

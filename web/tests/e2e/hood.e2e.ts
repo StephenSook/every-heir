@@ -238,6 +238,7 @@ test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {
   });
   // The plan's last column is reached by scrolling the plan, by touch or keyboard, inside the page.
   expect(box).toEqual({ wider: true, scrolled: true, right: expect.any(Number), page: expect.any(Number), focusable: true });
-  expect(box.right).toBeLessThanOrEqual(box.page);
+  // Within 1 px: the plan's right edge is a subpixel, the page width a whole pixel.
+  expect(box.right).toBeLessThanOrEqual(box.page + 1);
   await expect(plan).toContainText('DB hits');
 });

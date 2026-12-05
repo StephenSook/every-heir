@@ -127,7 +127,8 @@ test('stopped_band_shows_after_a_refused_edit', async ({ page }) => {
   const headlineBox = (await headline.boundingBox())!;
   const bandBox = (await band.boundingBox())!;
   const landBarBox = (await page.locator('.land-stage > .land-strip').boundingBox())!;
-  expect(bandBox.y).toBeGreaterThanOrEqual(headlineBox.y + headlineBox.height);
+  // Within 1 px: layout rounds edges to subpixels, and a band over the headline is off by many.
+  expect(bandBox.y).toBeGreaterThanOrEqual(headlineBox.y + headlineBox.height - 1);
   expect(bandBox.y).toBeLessThan(landBarBox.y);
 
   await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();

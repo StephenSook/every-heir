@@ -6255,3 +6255,9 @@ One entry per change: what changed, why, and how it was checked.
   - The pitch test now expects the live demo, the action, the Relate line, then the pitch.
   - Two claims rows join the ledger.
 - New guard: `tests/test_export_quotes.py`. Every share in the committed exports (26 across 10 families) cites a clause of the era that settled its death, and the clause fits the share: the spouse line exactly for a spouse, the children line for a descendant. It failed on a planted wrong quote id.
+
+### Say in the README that the worksheet lists papers to gather
+
+- What: one line under Use case: the worksheet lists a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners whose paths use it and the Georgia office to ask. The claims ledger row `worksheet-papers-to-gather` ties it to "Papers to gather" in `web/src/ui/PapersToGather.tsx` and to `web/tests/e2e/worksheet-papers.e2e.ts::worksheet_lists_papers_to_gather_with_their_owners`. `docs/fact-sheet.md` counts the new row.
+- Why: the worksheet's papers list is new on the web, and each judge-facing claim has a ledger row checked against the code.
+- Checked: `scripts/claims_grep.py` passes with the row; `scripts/write_fact_sheet.py --check`.
