@@ -56,6 +56,14 @@ body {
   background: var(--green);
 }
 
+/* A link that stands on its own, not inside a sentence: at least 24px tall (WCAG 2.5.8) whatever
+   the fonts set its line to. */
+.text-target {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+
 .land-link {
   background: var(--forest);
   font: 500 var(--fs-label) / 1.2 var(--mono);

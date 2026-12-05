@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Request } from '@playwright/test';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 import { visualLines } from './text-lines';
 
 test('the Judge box reads the land graph, recovers from an error and refuses a write', async ({ context, page }) => {
@@ -271,7 +271,8 @@ test('the box opens with the first question run, and a question runs as soon as 
     .split('\n').filter((line) => line.startsWith('//')).map((line) => line.replace(/^\/\/\s?/, '')).join(' ');
   await about.getByText('About this query', { exact: true }).click();
   await expect(about.locator('p')).toHaveText(comments);
-  await expectAccessible(page, testInfo);
+  // Opening About scrolls the page part-way, which can leave a control under the sticky header.
+  await expectAccessibleFromTop(page, testInfo);
 
   // Choosing a question runs it and brings its result into view; from the keyboard, focus stays on
   // the question. (WebKit never focuses a button on a mouse click.)

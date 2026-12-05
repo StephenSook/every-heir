@@ -297,3 +297,14 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "phone-android-unpublished",
         "phone-ios-on-store",
     }
+
+
+def test_a_git_failure_is_an_error_not_a_file_missing_from_the_repo(
+    cg: Any, tmp_path: Path
+) -> None:
+    """In a container, git refuses a checkout another user owns ("dubious ownership") and
+    exits 128. That once printed 131 claims as "is not in the repo". A folder git can't read
+    gives the same exit, so the check has to say git failed instead."""
+    (tmp_path / "README.md").write_text("# App\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"git check-ignore failed for 'README\.md'"):
+        cg._in_repo(tmp_path, "README.md")
