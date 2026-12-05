@@ -125,6 +125,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   }));
 
   const chosen = useRef('');
+  // Set once anything is typed in the box: the opening question then leaves the box alone.
+  const typed = useRef(false);
   // A preset loads its query and runs it at once with the graph's own values, when it has one for
   // every parameter. A click brings the result into view; the first preset runs when the box opens.
   async function select(file: string, show = true) {
@@ -201,8 +203,10 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   }, [scope, running, loading]);
 
   // The box opens with the first question run, or on a date the land refuses, the question that
-  // finds the death whose date range covers it.
+  // finds the death whose date range covers it. This runs after the box is first drawn, so text
+  // typed or a question picked before it keeps the box: the opening question would replace it.
   useEffect(() => {
+    if (typed.current || chosen.current) return;
     const first = askPresets.find(({ file }) => !(unclearDate && skipsUnclearCheck.has(file)));
     if (first) void select(first.file, false);
   }, []);
@@ -227,6 +231,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
       <textarea id={`${id}-query`} rows={8} value={statement} readOnly={busy}
         aria-describedby={note ? `${id}-note` : undefined}
         spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
+          typed.current = true;
           chosen.current = '';
           setPreset('');
           setStatement(event.currentTarget.value);
