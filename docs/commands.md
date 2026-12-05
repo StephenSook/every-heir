@@ -493,7 +493,7 @@ options:
 
 ## `scripts/aura_proof.sh`
 
-Push a copy of the court store to Neo4j or Aura, pull it back and check the answers.
+Push the court store to Neo4j or Aura and pull it back, or prove pull alone on a 415.
 
 ```bash
 bash scripts/aura_proof.sh CREDS_FILE [--log FILE]
@@ -554,6 +554,20 @@ options:
   -h, --help  show this help message and exit
   --log LOG   where to write the log (default: a temp file)
 ```
+
+## `scripts/aura_seed.cypher`
+
+The court store's data as one Cypher statement, for Neo4j or Aura when push can't reach.
+
+```bash
+Paste the whole file into the Aura Query tool, or run it with cypher-shell
+```
+
+Written by `scripts/write_aura_seed.py`. It merges each node on its `id` and each relationship on its endpoints, with no graph type, so a second run changes nothing.
+
+- Exit `0` means every node and relationship was merged.
+
+Not run for this page: it writes to a Neo4j or Aura instance.
 
 ## `scripts/build_store.py`
 
@@ -1725,6 +1739,32 @@ Works out each fact in `facts/FACTS.json` again, checks the README and `docs/FAC
 - Exit `2` means the arguments are invalid.
 
 Not run for this page: it prints one line for each published fact and claims row.
+
+## `scripts/write_aura_seed.py`
+
+Build the Aura seed: the court store's data as one Cypher statement.
+
+```bash
+uv run --frozen python -I -B scripts/write_aura_seed.py [--check]
+```
+
+Reads `data/every-heir.rl` read-only and writes `scripts/aura_seed.cypher`. With `--check`, it compares the file.
+
+- Exit `0` means the seed was written or matched.
+- Exit `1` means the seed is stale.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/write_aura_seed.py --check
+```
+
+Stdout
+
+```text
+scripts/aura_seed.cypher is current
+```
 
 ## `scripts/write_benchmarks_md.py`
 
