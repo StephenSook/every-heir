@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Engine: settle.ts can work a death out under a rule era named by id (cypher/what_if_death_context.cypher, as engine.py what_if(death=, era=)), with no date-span check. A new parity test matches vectors/what-if-era.json: J. J. Reed's estate under the 1969 law (1/2 and 1/2), the 1968 gap (rule_date_disputed) and an unknown id (no_era). The context row matches too, except the problem sentences, which the page's rule book does not load.
 - Test: on CI each browser test records a trace (DOM snapshots, no screencast) and keeps it with a screenshot only when it fails; the e2e job uploads web/test-results/ as an artifact on failure, kept 7 days. Recording costs about 18% run time (28 s to 33 s on two specs locally); a deliberate failure kept a 2.8 MB trace.
 - Test: the unclear-date check leaves for the Check page and waits for it before coming back to the date, instead of setting two addresses in one step. It failed once on webkit-phone in CI when coming back did not bring the card back within 5 s; the fix removes the only step that needed the page to handle two quick address changes apart.
 - An owner's path opens with the share diamond: the tract, the holders and each PASSED_TO share drawn as one graph (laid out by dagre), so J. C. Reed's two lines, 1/2 straight from J. J. Reed and 1/4 of Rachel Norman Reed's 1/2, meet at his node, which reads 5/8. The drawing is aria-hidden and static; the lines and the sum below it are unchanged and stay the accessible form.
