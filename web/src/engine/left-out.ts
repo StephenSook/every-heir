@@ -23,7 +23,8 @@ export function readLeftOut(db: RelateDb, decedent: string): LeftOut[] {
     .map(({ person, name, reason, details }) => {
       const wording: string | undefined = leftOutWording[reason];
       if (wording === undefined) throw new Error(`left_out.cypher gave an unknown reason: ${reason}`);
-      return { person, name: name || person, reason, why: wording.replace('{}', details.join(', ')) };
+      // A replacer function, so a name holding $& or $' is not read as a replacement pattern.
+      return { person, name: name || person, reason, why: wording.replace('{}', () => details.join(', ')) };
     });
 }
 
