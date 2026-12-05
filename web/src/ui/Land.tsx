@@ -407,7 +407,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <RefusalCatalog />
     <StoreDownloads />
   </article></>;
-  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths} married={facts.married}
     ownStore={privateFamily?.sha256} exportSha256={exportSha256}
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;

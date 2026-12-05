@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- The worksheet lists the papers to gather after the shares table: a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners it holds up and which Georgia office to ask, with the official page's own words under Sources. A death before 1919 points to the county and the Georgia Archives. It starts "Start with these. Not legal advice." Edited marriages count.
 - A question picked in the Ask box before its opening question loads is the one that loads and runs.
 - Test: the two heavy-query Ask tests check that the answer is to the query they typed (the box still holds it, and a table has its one column, or the alert is the one that query can end on), so a question loaded over it or a wrong refusal can't pass them.
 - Text typed in the Ask box before its opening question loads stays in the box and is what Run sends; the opening question no longer replaces it and runs instead.
