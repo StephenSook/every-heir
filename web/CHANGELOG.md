@@ -1,5 +1,11 @@
 # Web changes
 
+## 2026-12-05
+
+- A question picked in the Ask box before its opening question loads is the one that loads and runs.
+- Test: the two heavy-query Ask tests check that the answer is to the query they typed (the box still holds it, and a table has its one column, or the alert is the one that query can end on), so a question loaded over it or a wrong refusal can't pass them.
+- Text typed in the Ask box before its opening question loads stays in the box and is what Run sends; the opening question no longer replaces it and runs instead.
+
 ## 2026-12-04
 
 - The page settles remote heirs as the engine does: a death that leaves no spouse and no line of descent goes to the nearest relatives (parents, then brothers and sisters and their children, grandparents, uncles and aunts, first cousins, then the nearest remaining degree, the half-blood counted as the whole-blood) under a law that quotes the nearest-degree rule, and a child born after the death counts when the law quotes the after-born rule and the record shows the birth and 120 hours of life. All 35 families of vectors/remote-heirs.json match the Python engine.
