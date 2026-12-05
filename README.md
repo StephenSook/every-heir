@@ -149,15 +149,9 @@ In 15 of the 20 answers where the recorded facts don't decide the share, Claude 
 Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
 <!-- MODEL-RESULTS:END -->
 
-The model test calls Anthropic's API with the model `claude-opus-5-5`.
+The model test calls Anthropic's API with the model `claude-opus-5-5`. `uv run everyheir model-test --check` re-scores every published record set without a key.
 
-To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
-
-A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
-
-The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run of the registered cases stops before any model call until the case list is registered again. A `--smoke` run uses its own fixture cases and can still call the model, up to its dollar cap. To re-run the registered test, check out its registration commit, `d897c19`, first.
-
-`uv run everyheir model-test --check` re-scores every published record set without a key.
+To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`. A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75. To re-run the registered test, check out its registration commit, `d897c19`, first. [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md#run-the-registered-test-today) says why.
 
 The questions and their Cypher files are in [docs/engine.md](docs/engine.md#questions-the-graph-answers).
 
@@ -187,7 +181,7 @@ The rollback check and its output are in [docs/engine.md](docs/engine.md).
 
 ## Setup and run
 
-You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
+You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker. To run every check CI runs on your own machine, see [docs/ci.md](docs/ci.md).
 
 ### Docker Compose
 
@@ -248,8 +242,6 @@ The first line is Reed v. Norman, the case the rules were built on. Every figure
 The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
-
-`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code, and its web checks need Node 22.13 or later. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`. The test suite runs on Python 3.13, which uv reads from `.python-version`. Argparse help text differs on 3.12, and one docs check compares it.
 
 ### The court cases
 

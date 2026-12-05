@@ -6327,3 +6327,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: "Check it yourself with the relate CLI" and "Search the law" move, word for word, to the end of `docs/try-it.md`. The README's primitives table and troubleshooting list now link there. Their tests (`tests/test_relate_cli_block.py`, `tests/test_search_quotes.py`) and four claims rows now read `docs/try-it.md`.
 - Why: the README was 507 lines, and these two blocks are extra ways in, not the steps a judge runs first. `docs/try-it.md` already holds the other extra ways.
 - Checked: both tests still run every line on the committed store and compare the printed output. `claims_grep.py` passes. `relate_footprint.py` still finds 16 of 24, 13 in code, because both pages count as command lines.
+
+### Move the CI notes and the model test's re-run caveat out of the README
+
+- What: the Setup section carried a paragraph on `scripts/ci_local.sh`, Node, the gitleaks pin and the Python pin. It moves word for word to a new `docs/ci.md`, which also names CI's two jobs, and Setup links there in one sentence. The model test's long sentence on the 1982 and 1985 eras (why a keyed run of the registered cases stops before any model call, and the smoke run) moves to a new "Run the registered test today" section in `eval/RUN-COMMANDS.md`, split into short sentences. The README keeps the one step a re-run needs: check out `d897c19` first, with a link to the reason. Its other model test lines merge into two paragraphs.
+- Why: Setup should hold only the steps a judge runs, and the re-run sentence didn't read on one pass.
+- Checked: `tests/test_ci_local_readme.py` and `tests/test_python_pin.py` read `docs/ci.md`, and the first also checks the README links it. `tests/test_run_commands.py` still finds exactly the two registered blocks. Every claims row on the model test's lines still holds.
