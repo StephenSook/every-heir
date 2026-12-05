@@ -70,3 +70,18 @@ test('the worker\'s late-heir edit matches Python Graph.edit', async () => {
     }
   });
 }, 60000);
+
+// An unrelated edit, run by the real worker, keeps every Reed card's late heir on offer.
+test('an unrelated edit keeps the late-heir cards on offer', async () => {
+  await withReplayWorker<unknown, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: text('reed-v-norman') })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const reply = await send({ kind: 'edit', asof: '1920-12-31', changes: [
+      { kind: 'add_person', id: 'unrelated', name: 'Unrelated person', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
+    ] });
+    if (reply.kind !== 'edited') throw new Error(`Expected an edit, got ${reply.kind}.`);
+    expect([...lateHeirParents(reply.facts, reply.deaths, '1920-12-31')].sort())
+      .toEqual(['elizabeth-norman-reed', 'jj-reed', 'rachel-norman-reed']);
+  });
+}, 30000);
