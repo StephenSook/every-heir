@@ -24,6 +24,18 @@ PYTHON = "uv run --frozen python -I -B"
 CLI = "uv run --frozen everyheir"
 BAD_ARGS = (2, "The arguments are invalid.")
 MODEL_ARGS = (2, "The arguments, credentials, registration or run setup failed a check.")
+AURA_EXITS = (
+    (0, "The pulled data and the holdings query on it match the committed store."),
+    (1, "A relate step failed, or the pulled data or its answers differ."),
+    (2, "The file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the"
+        " arguments are invalid."),
+)  # fmt: skip
+AURA_SKIP = "it writes to a Neo4j or Aura instance with that instance's own credentials."
+AURA_FILES = (
+    "Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and"
+    " `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file"
+    " and deletes its temp copies."
+)
 
 
 @dataclass(frozen=True)
@@ -169,6 +181,24 @@ COMMANDS = (
         ),
         skip="smoke mode calls the model's API with a key and writes records.",
         help_command=f"{CLI} model-test --help",
+    ),
+    Command(
+        "scripts/aura_proof.sh",
+        "bash scripts/aura_proof.sh CREDS_FILE [--log FILE]",
+        "Push a copy of the court store to Neo4j or Aura, pull it back and check the answers.",
+        AURA_FILES,
+        AURA_EXITS,
+        skip=AURA_SKIP,
+        help_command="bash scripts/aura_proof.sh --help",
+    ),
+    python_script(
+        "scripts/aura_proof.py",
+        "CREDS_FILE [--log FILE]",
+        "The steps behind `scripts/aura_proof.sh`: copy, push, pull back and compare.",
+        AURA_FILES,
+        AURA_EXITS,
+        skip=AURA_SKIP,
+        has_help=True,
     ),
     python_script(
         "scripts/build_store.py",
