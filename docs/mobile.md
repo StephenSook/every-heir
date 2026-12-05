@@ -702,6 +702,10 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   shipped court store, which holds Reed.
 - The iPhone worksheet names the tract, as before. The Android worksheet and the web's name the
   case ("Reed v. Norman (Ga. 1924)"). The iPhone shows the case on the land screen.
+- The law search lowercases a word as each platform does. Python's `lower()` writes a word-final
+  Greek capital sigma as `ς`. The iPhone writes `σ`, and Android does too after a modifier letter
+  such as `ʻ`. The rule book has no Greek, so both spellings find no quote, and only the words in
+  "No match for <words>." differ. No vector holds Greek.
 - The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
   (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
   the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
