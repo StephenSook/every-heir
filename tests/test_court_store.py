@@ -114,7 +114,7 @@ def test_the_cross_family_query_lists_eras_by_start_date() -> None:
 def test_the_readme_line_prints_the_readme_block() -> None:
     from test_readme import fence_after
 
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     section = readme.split("### Ask across the court families", 1)[1].split("\n### ", 1)[0]
     command = fence_after(section, "One read-only line").strip()
     assert command.startswith("DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only")

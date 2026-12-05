@@ -1,0 +1,267 @@
+# More ways to try Every Heir
+
+This page shows more ways to ask the store and work with a copy.
+
+An unknown tract id prints nothing and exits 0, so no rows means no tract has that id. This line lists the tract ids:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl 'MATCH (t:Tract) RETURN t.id AS tract'
+```
+
+`uv run python scripts/mcp_config.py` prints both configs with this clone's absolute paths, so your client can start from any folder.
+
+Open this repo in Claude Code and it finds both servers in [.mcp.json](../.mcp.json), with paths relative to the repo root.
+
+Run `scripts/mcp_ask.py` with no agent to list the tools, ask for holdings, try a write and check the store's SHA-256.
+
+```bash
+uv run python scripts/mcp_ask.py
+```
+
+It prints:
+
+```text
+Recorded SHA-256 of data/every-heir.rl.
+Started the README's MCP server.
+Initialized MCP 2025-06-18.
+Tools: get_schema, read_cypher
+{"owner": "jc-reed", "name": "J. C. Reed", "num": "5", "den": "8", "paths": 2, "died_unsettled": false}
+Write refused: Only MATCH queries are allowed for read-query
+Server opened the store read-only.
+SHA-256 unchanged.
+```
+
+A real agent asked the same store too. [docs/mcp-session-real.md](mcp-session-real.md) is one unedited Claude Code session, run headless with no tools except Relate's two MCP tools on this file. It called `get_schema` once and `read_cypher` three times, then answered who owns the Reed premises on 1920-12-31. Three lines of its final message, unchanged:
+
+```text
+| J. C. Reed | **5/8** | 1/2 | 1/8 |
+The shares add up to 1.
+J. C. Reed inherits twice because he is a child of both J. J. and Rachel.
+```
+
+[AGENTS.md](../AGENTS.md) tells an agent how to ask the store and report a share. The relate CLI can install Relate's own agent skill for Claude Code.
+
+```bash
+relate skill install --agent claude-code
+```
+
+This repo is also a Claude Code plugin with one skill of its own, [skills/every-heir/SKILL.md](../skills/every-heir/SKILL.md). The skill has the agent run `everyheir holdings` and report each share with its statute line, or each refusal word for word. Load it for one session from the repo root with `claude --plugin-dir .`. [docs/skill-session-real.md](skill-session-real.md) is one real headless run with it, asking about Roach v. Roach and Bell v. Carter.
+
+Serve the store over Bolt for any Neo4j driver with read-only access on loopback only.
+
+```bash
+DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none
+```
+
+In a second terminal, use the official Neo4j Python driver to connect to `bolt://localhost:7687` with no authentication and ask for J. C. Reed's two paths.
+The query needs a date holdings can answer, and `everyheir holdings` checks the date first.
+
+```bash
+uv run --no-project --with neo4j==6.4.1 python - <<'PY'
+from pathlib import Path
+
+from neo4j import GraphDatabase
+
+query = Path("cypher/owner_paths.cypher").read_text(encoding="utf-8")
+params = {"tract": "reed-premises", "as_of": "1920-12-31", "owner": "jc-reed"}
+
+with GraphDatabase.driver("bolt://localhost:7687", auth=None) as driver:
+    for record in driver.execute_query(query, parameters_=params).records:
+        print(" -> ".join(record["path"]))
+PY
+```
+
+It prints:
+
+```text
+J. J. Reed -> J. C. Reed
+J. J. Reed -> Rachel Norman Reed -> J. C. Reed
+```
+
+Writes fail because the store is loaded read-only, and Ctrl-C stops the server.
+
+You don't need a clone for this one. With the relate CLI 1.5.0 and curl, this loads the store and the query straight from GitHub:
+
+```bash
+q="$(curl -fsSL https://raw.githubusercontent.com/StephenSook/every-heir/main/cypher/holdings.cypher)" && DO_NOT_TRACK=1 relate --load https://raw.githubusercontent.com/StephenSook/every-heir/main/data/every-heir.rl --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$q"
+```
+
+The query is fetched first, so if it can't be downloaded the line stops with curl's error instead of running an empty query. `--load` fetches the store to a private temporary copy, opens it in memory read-only, and keeps nothing. It prints all eight owners on 1920-12-31:
+
+```text
+{"owner":"dj-norman","name":"a son of Rachel Norman Reed by her first marriage","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"grandchild-1","name":"Pranthia Robinson","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-2","name":"Fannie Middleton","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-3","name":"Ruth Davis","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-4","name":"Roland Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-5","name":"Norman Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"jb-norman","name":"J. B. Norman","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
+```
+
+### Ask across the court families
+
+`data/court-families.rl` holds all nine court families in one store, each settled the way its own export is. One read-only line asks which rule eras divided an estate across all of them, on how many tracts and how many deaths:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only --mode jsonl --max-rows 0 "$(cat cypher/court/eras_across_families.cypher)"
+```
+
+It prints:
+
+```text
+{"era":"ga-1863-widow-elects","title":"Code of 1863 through the Code of 1933: the widow elects a child's part or dower","tracts":2,"deaths":3}
+{"era":"ga-1969-widow-takes","title":"1969 to 1982: the widow takes a child's part with no election","tracts":1,"deaths":1}
+{"era":"ga-1985-ocga-53-4-2","title":"1985 amendment. Either surviving spouse takes a child's part.","tracts":1,"deaths":1}
+{"era":"ga-ocga-53-2-1","title":"O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)","tracts":1,"deaths":1}
+```
+
+`tests/test_court_store.py` checks that every family in this store answers the same as its own export, and that this query returns what the nine exports add up to.
+
+### Ask what one death would change
+
+`everyheir what-if` asks what one death would change.
+It adds the death inside a transaction, asks the engine to settle it, and always rolls the transaction back, so the graph ends as it began.
+It runs on a graph built in memory from the family file, and `data/every-heir.rl` isn't opened.
+Every line starts with `hypothetical:`.
+
+This asks what J. J. Reed's estate would have been if the 1969 rule had applied to his death.
+The court applied the 1863 rule, so this isn't what happened.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --death jj-reed --era ga-1969-widow-takes
+```
+
+It prints:
+
+```text
+hypothetical: jj-reed settled under ga-1969-widow-takes
+hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
+hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 88 relationships, after 94 nodes 85 relationships
+hypothetical: the store was not changed.
+```
+
+Under the 1969 rule the widow takes a child's part with no election, so Rachel Norman Reed and J. C. Reed would each take half. The counts show the rollback: 85 relationships before, 88 while the settlement was in, and 85 after. The question starts from the family with no death settled, so it counts 12 fewer relationships than the committed store's 97, which holds both settled deaths.
+
+`--dies-tomorrow` asks the same about a living owner who dies tomorrow.
+A death dated on or after 2027-01-01, where the newest rule era in `rules/georgia.json` ends, is refused with `no_era`.
+
+```bash
+uv run everyheir what-if --family reed-v-norman --dies-tomorrow jc-reed --tract reed-premises
+```
+
+On 2026-12-03 it printed:
+
+```text
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether a son of Rachel Norman Reed by her first marriage outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Pranthia Robinson outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Fannie Middleton outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Ruth Davis outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Roland Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether Norman Reed outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: jc-reed: survivorship_unclear: the record does not show whether J. B. Norman outlived J. C. Reed: no date places them alive, or dead, on a day after J. C. Reed's last possible death day
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 97 relationships, after 94 nodes 85 relationships
+hypothetical: the store was not changed.
+```
+
+The record names no spouse or child for J. C. Reed. In the 2022 era his nearest relatives would take, and the record gives seven of them no date that places them alive or dead after his death, so it refuses instead of guessing. The counts show the rollback again: 85, 97 and 85.
+
+### Enter a family with MCP
+
+`uv run everyheir mcp` serves the seven model test tools over stdio.
+Each connection starts with a fresh graph in memory, so nothing is written to the committed store. The server keeps every call and its reply in memory until the connection ends, and writes none of it to disk.
+When an AI agent drives these tools, every name, date and share it enters or reads goes to that agent's model provider, and the provider may keep the conversation. If you don't want that for your own family, enter it in the web page or a phone app.
+The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions.
+It refuses a marriage entered twice, in either order, as `already_married`, so one spouse is never counted twice.
+They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.
+Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show, text over 200 characters, and a name or id that's empty or only spaces, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
+The entry tools take each child link as the facts state it and don't ask the eligibility question. The web app asks it before every child link you add (a family you enter yourself, the Edit sheet and the late-heir example), and the phone apps ask it before every child link you add (a family you enter yourself and the Add a relative sheet). The court example fills Yes from the court record.
+Use this config and start your MCP client from the repo root.
+
+```json
+{
+  "mcpServers": {
+    "every-heir-entry": {
+      "command": "uv",
+      "args": ["run", "everyheir", "mcp"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
+```
+
+### Copy the graph with pull and push, over loopback
+
+`relate serve --http` speaks the HTTP Query API that `relate pull` and `relate push` use, so the round trip runs on your machine with no Neo4j server:
+
+```bash
+uv run python scripts/loopback_copy.py
+```
+
+It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1 and pulls every share that passed at a death into a new store. Then it dry-runs a push into a second, empty local server (nothing is sent), pushes for real, and reads J. C. Reed's share back. Both servers use `--auth none`, which is safe only because they listen on 127.0.0.1, and both stop before it exits. It prints:
+
+```text
+pulled 10 nodes and 10 PASSED_TO relationships from the read-only copy
+dry run: nothing sent, the target still holds 0 nodes
+pushed 10 nodes and 10 PASSED_TO relationships into the target
+J. C. Reed got 1/2 from J. J. Reed in the target, as in the store
+loopback copy: PASS
+```
+
+It pushes the pulled copy, not the store. In Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`, because the ontology's relationship endpoint constraints carry no properties. Pull skips them, so its copy pushes. `tests/test_loopback_copy.py` pins that failure, so the test fails once a Relate release fixes it.
+
+### Relate's plan for the holdings query
+
+`uv run everyheir explain` shows Relate's PROFILE plan for the holdings query on the committed store.
+
+```bash
+uv run everyheir explain
+```
+
+```text
+Relate's own PROFILE plan for cypher/holdings.cypher, read-only on data/every-heir.rl
+8 rows for reed-premises on 1920-12-31
+planner relate 1.5.0, runtime relate 1.5.0
+Operator                      Rows  DB hits  Time (ms)  Details
+ProduceResults                   8        0      0.040  6 item(s), ordered
+  Projection                     8        0      0.458  3 item(s)
+    EagerAggregation             8        0      0.014  2 item(s), keys: o, aggregation
+      Projection                 9        0      0.817  2 item(s)
+        Expand                   9       51      0.348  p = (g)-[:PASSED_TO*0..30]->(o:Person), WHERE filter, strategy: FrontierNfa
+          NodeIndexSeek          1        2      0.116  RANGE INDEX t:Tract(id) WHERE id = $tract, (t:Tract)<-[h:HELD]-(g:Person), strategy: MorselPipeline
+            NodeIndexSeek        -        -          -  fused into 5. RANGE INDEX t:Tract(id) WHERE id = $tract
+            Expand               -        -          -  fused into 5. (t:Tract)<-[h:HELD]-(g:Person)
+Total DB hits 53, elapsed 2.718 ms
+```
+
+Times change from run to run.
+
+### Seed a store from CSV
+
+`data/csv/` holds each court family as plain CSV files that `relate import` reads: people and tracts as nodes, and who held the land, each share passed at a death, parents and marriages as relationships. These lines build a new store from Reed v. Norman in a temp folder and ask it who owns the land at the end of 1920, with the same holdings query the engine uses.
+
+```bash
+csv=data/csv/reed-v-norman
+dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" &&
+DO_NOT_TRACK=1 relate import --database "$dir/reed.rl" --nodes Person=$csv/people.csv --nodes Tract=$csv/tracts.csv --relationships HELD=$csv/held.csv --relationships PASSED_TO=$csv/passed_to.csv --relationships CHILD_OF=$csv/child_of.csv --relationships MARRIED=$csv/married.csv > /dev/null &&
+DO_NOT_TRACK=1 relate --database "$dir/reed.rl" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+```
+
+They print:
+
+```text
+{"owner":"dj-norman","name":"a son of Rachel Norman Reed by her first marriage","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"grandchild-1","name":"Pranthia Robinson","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-2","name":"Fannie Middleton","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-3","name":"Ruth Davis","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-4","name":"Roland Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"grandchild-5","name":"Norman Reed","num":"1","den":"40","paths":1,"died_unsettled":false}
+{"owner":"jb-norman","name":"J. B. Norman","num":"1","den":"8","paths":1,"died_unsettled":false}
+{"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
+```
+
+- Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact.
+- `tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records. It also checks every stored value and type against the engine's own store.
+- Each line runs only if the one before it worked, so a failed temp folder or import stops the block.
+- `python3 scripts/write_csv.py` writes the files from `data/export`, and `--check` fails if they've drifted.

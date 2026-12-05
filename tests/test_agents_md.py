@@ -205,8 +205,8 @@ def test_research_leak_guard_accepts_the_guide() -> None:
 
 
 def test_readme_skill_install_and_check_use_a_temporary_home(tmp_path: Path) -> None:
-    readme = README.read_text(encoding="utf-8")
-    _, heading, tail = readme.partition("### Ask the store yourself\n")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    _, heading, tail = readme.partition("An unknown tract id prints nothing")
     assert heading
     section = tail.split("\n### ", 1)[0]
     assert [

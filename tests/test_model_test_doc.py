@@ -241,7 +241,9 @@ def test_the_table_agrees_with_facts_and_the_readme(inputs: Any) -> None:
         "Median seconds per run": values("{p50_seconds}"),
     }
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    block = readme.split("<!-- RESULTS:START -->", 1)[1].split("<!-- RESULTS:END -->", 1)[0]
+    block = readme.split("<!-- MODEL-RESULTS:START -->", 1)[1].split("<!-- MODEL-RESULTS:END -->")[
+        0
+    ]
     # The README gives each share its 95% interval. This page shows the counts alone.
     without_ranges = {
         label: tuple(re.sub(r" \(\d+% to \d+%\)$", "", cell) for cell in cells)

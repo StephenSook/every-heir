@@ -75,8 +75,10 @@ def test_a_commit_in_place_of_rollback_fails(monkeypatch: pytest.MonkeyPatch) ->
 def test_readme_shows_the_scripts_output() -> None:
     result = run()
     assert result.returncode == 0, result.stdout + result.stderr
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("<!-- CLAIMS:END -->", 1)[1].split("## Setup and run", 1)[0]
+    readme = (REPO_ROOT / "docs/engine.md").read_text(encoding="utf-8")
+    section = readme.split("`scripts/rollback_check.py` copies", 1)[1].split(
+        "\n`uv run python -m everyheir.fromempty`", 1
+    )[0]
     block = re.search(r"(?m)^It prints:\n\n```text\n(.*?)^```$", section, re.DOTALL)
     assert block is not None
     assert block.group(1) == result.stdout

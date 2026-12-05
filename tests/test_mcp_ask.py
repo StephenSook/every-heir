@@ -34,8 +34,8 @@ def test_the_mcp_check_matches_the_readme() -> None:
     assert 0 < len(refusal.removeprefix("Write refused: ")) <= 200
     assert lines[-1] == "SHA-256 unchanged."
 
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### Ask the store yourself\n", 1)[1].split("\n### ", 1)[0]
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    section = readme.split("An unknown tract id prints nothing", 1)[1].split("\n### ", 1)[0]
     example = section.split("uv run python scripts/mcp_ask.py\n```", 1)[1]
     assert run.stdout == fence_after(example, "It prints:")
 

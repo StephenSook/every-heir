@@ -38,7 +38,7 @@ States as of 2026-12-03. Five of the seven are merged upstream. All five merged 
 
 ## What Every Heir uses
 
-`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints the first hit in each family with its file and line, or every hit with `--list`. 16 of the 24 are used: 13 in the code, and 3 only in README commands a test runs (agent skill, Bolt or HTTP, and pull and push).
+`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints the first hit in each family with its file and line, or every hit with `--list`. 16 of the 24 are used: 13 in the code, and 3 only in commands a test runs, in the README or docs/try-it.md (agent skill, Bolt or HTTP, and pull and push).
 
 | # | Capability family | Used |
 | --- | --- | --- |

@@ -1,9 +1,10 @@
 """The check a judge would make by hand, run daily through judging by
 .github/workflows/judge-monitor.yml.
 
-The live page must open with its title, and every README link to this project's own surfaces (the
-page, the repo, its raw files, the app listing) must answer without a temporary redirect, a 401 or
-a 403: those are what a login wall or a private repo look like. A permanent redirect is followed.
+The live page must open with its title, and every link in the README and examples to this project's
+own surfaces (the page, the repo, its raw files, the app listing) must answer without a temporary
+redirect, a 401 or a 403: those are what a login wall or a private repo look like. A permanent
+redirect is followed.
 Links to other sites are reported but never fail the run, since some refuse CI runners.
 
 It prints one PASS, FAIL or NOTE line each, then "judge monitor: PASS (0 failed)" or the number
@@ -37,8 +38,15 @@ HOPS = 5
 Fetch = Callable[[str], tuple[int, str, str]]
 
 
+def judge_docs(root: Path) -> str:
+    return "\n".join(
+        (root / path).read_text(encoding="utf-8")
+        for path in ("README.md", "docs/try-it.md", "docs/relate-notes.md")
+    )
+
+
 def readme_links(readme: str) -> list[str]:
-    """Every http(s) link in the README, once each, without local addresses."""
+    """Every http(s) link in the given text, once each, without local addresses."""
     links = (match.rstrip(".,;:") for match in LINK.findall(readme))
     return [
         link
@@ -126,7 +134,7 @@ def _fetch(url: str) -> tuple[int, str, str]:
 
 
 def main() -> int:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = judge_docs(ROOT)
     live = LIVE.search(readme)
     page = os.environ.get("PAGE_URL") or (live[1] if live else "")
     if not page:
