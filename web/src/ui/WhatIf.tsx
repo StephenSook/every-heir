@@ -24,6 +24,11 @@ type Outcome =
   | { asked: Asked; refusal: Refusal }
   | { asked: Asked; failed: true };
 
+// Why a law can't answer, in a few words beside its years.
+const unusedLaw: Readonly<Record<string, string>> = {
+  unverified_era: 'not verified', not_person_checked: 'not checked yet', rule_date_disputed: 'start date disputed',
+};
+
 const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
 // A typed date the browser allows but no calendar date matches (a five-digit year) stays as typed.
 const longDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? dateText(iso) : iso;
@@ -66,12 +71,16 @@ export function WhatIf({ facts, deaths, names, send }: {
   const [outcome, setOutcome] = useState<Outcome>();
   // Each question asked; a reply to an older one, or to a question the form has moved on from, is dropped.
   const question = useRef(0);
-  const person = choices.find(({ id }) => id === chosen) ?? choices[0];
+  // The latest death by default: taking it away or moving it leaves every earlier death as the
+  // record has it, so the first try answers instead of stopping on an earlier death's survivors.
+  const person = choices.find(({ id }) => id === chosen) ?? choices[choices.length - 1];
   // The other laws this death could be worked out under: every era but the one the record used.
   const today = new Date().toISOString().slice(0, 10);
   const recordedEra = deaths.find((death) => death.person === person?.id)?.era;
+  // Newest law first; a law the engine would refuse to settle under goes last, labelled with why.
   const laws = (eras ?? []).map((era) => ({ ...era, years: lawYears(era.from, era.to, today) }))
-    .filter(({ id }) => id !== recordedEra);
+    .filter(({ id }) => id !== recordedEra)
+    .sort((a, b) => Number(a.unused !== null) - Number(b.unused !== null) || b.from.localeCompare(a.from));
   // A refused death has no worked-out estate to move or take away: only another law can change it.
   const asking: Change = person && !settled.has(person.id) ? 'era' : change;
   // A result belongs to the family and the person it was read for; an edit to the family clears it.
@@ -146,7 +155,8 @@ export function WhatIf({ facts, deaths, names, send }: {
         {(laws.length > 0 || !settled.has(person.id)) && <option value="era">Under another law</option>}
       </select></label>
       {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era" onChange={moveOn}>
-        {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
+        {laws.map(({ id, years, unused }) => <option key={id} value={id}>
+          {unused ? `${years} (${unusedLaw[unused] ?? "can't answer"})` : years}</option>)}
       </select></label>}
       {asking === 'move' && <div class="what-if-dates">
         <label>Date of death <input type="date" name="date" required max="9999-12-31" onInput={moveOn} /></label>
@@ -204,13 +214,14 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
       <h3>{heading}</h3>
       <button type="button" aria-label="Hide what-if result" onClick={dismiss}>Hide</button>
     </div>
-    <p class="what-if-count" role="status">{changed === 0 ? `No share changes on ${dateText(asked.asof)}.`
+    <p class="what-if-count" role="status">{changed === 0 ? `${asked.era ? 'Same shares under this law' : 'No share changes'} on ${dateText(asked.asof)}.`
       : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}
       {unsettled > 0 && ` ${unsettled === 1 ? '1 estate is' : `${unsettled} estates are`} not worked out in the what-if.`}</p>
     <table>
       <caption class="visually-hidden">Shares before and in the what-if</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
-      <tbody>{rows.map(({ owner, a, b, changed }) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}>
+      <tbody>{rows.map(({ owner, a, b, changed }, index) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}
+        style={`--row: ${index}`}>
         <th scope="row">{names.get(owner) ?? owner}{changed && <> <span class="what-if-tag">Changed</span></>}</th>
         {[a, b].map((row, index) => <td key={index}>{fraction(row)}
           {row?.died_unsettled && <> <span class="what-if-tag">Estate not worked out</span></>}</td>)}

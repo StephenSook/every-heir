@@ -54,6 +54,42 @@ test('a what-if with no recorded death for Rachel Norman Reed keeps her half wit
   await expect(result).toHaveCount(0);
 });
 
+// The first try with the panel's own choices answers: the latest death, taken away. Taking away
+// J. J. Reed's 1899 death instead would stop on whether he outlived Rachel Norman Reed.
+test("the what-if's first try with its own choices answers, and a changed share moves in", async ({ page }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('combobox', { name: 'Person' }).locator('option:checked')).toHaveText('Rachel Norman Reed (1920)');
+  await expect(panel.getByRole('combobox', { name: 'Change' }).locator('option:checked')).toHaveText('No recorded death');
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
+  const arriving = result.locator('[data-what-if-owner="jc-reed"] td').last();
+  await expect.poll(() => arriving.evaluate((cell) => getComputedStyle(cell).animationName)).toBe('what-if-arrive');
+  await expect(result.locator('[data-what-if-owner="jc-reed"] td').first()).toHaveCSS('color', 'rgb(79, 87, 84)');
+
+  // The newest law answers for her too, with the same shares, and says so.
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  await expect(panel.getByRole('combobox', { name: 'Law for deaths' }).locator('option:checked')).toHaveText('2022 to today');
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  await expect(result.getByRole('status')).toHaveText('Same shares under this law on December 31, 1920.');
+  await expect(result.locator('tr[data-changed]')).toHaveCount(0);
+});
+
+test('a changed share does not move for a reader who asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.locator('tr[data-changed]')).toHaveCount(9);
+  await expect(result.locator('[data-what-if-owner="jc-reed"] td').last()).toHaveCSS('animation-name', 'none');
+});
+
 test('a what-if that moves a death within the same law changes no share, and shows the statute for each', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
@@ -142,10 +178,12 @@ test('a what-if under another law shows whose share changes, with the statute fo
   const panel = whatIf(page);
   await panel.locator('summary').click();
   await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
-  // Every era but the 1985 law the record used, by the years each was in force.
+  // Every era but the 1985 law the record used, newest first, by the years each was in force. The
+  // two the engine would refuse to settle under go last, each with why.
   const law = panel.getByRole('combobox', { name: 'Law for deaths' });
-  await expect(law.locator('option')).toHaveText(['Before 1863', '1863 to 1968', '1968 to 1969', '1969 to 1982',
-    '1982 to 1985', '1998 to 2022', '2022 to today']);
+  await expect(law.locator('option')).toHaveText(['2022 to today', '1998 to 2022', '1982 to 1985', '1969 to 1982',
+    '1863 to 1968', '1968 to 1969 (start date disputed)', 'Before 1863 (not verified)']);
+  await expect(law.locator('option:checked')).toHaveText('2022 to today');
   await law.selectOption({ label: '1998 to 2022' });
   await panel.getByRole('button', { name: 'Try it' }).click();
 

@@ -45,7 +45,8 @@ export type WorkerRequest =
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
-export type RuleEraChoice = { id: string; title: string; from: string; to: string };
+// unused: the refusal the engine gives before settling a death under this era, or null.
+export type RuleEraChoice = { id: string; title: string; from: string; to: string; unused: string | null };
 // A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
 // before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
 export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };

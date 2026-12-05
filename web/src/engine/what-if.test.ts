@@ -81,7 +81,9 @@ test('a what-if under another law works one death out under the era it names, on
     expect(eras.eras.map(({ id }) => id)).toEqual(['ga-before-1863', 'ga-1863-widow-elects', 'ga-1968-gap',
       'ga-1969-widow-takes', 'ga-1982-ocga-53-4-2', 'ga-1985-ocga-53-4-2', 'ga-ocga-53-2-1', 'ga-ocga-53-2-1-2022']);
     expect(eras.eras[3]).toEqual({ id: 'ga-1969-widow-takes', title: "1969 to 1982: the widow takes a child's part with no election",
-      from: '1969-07-01', to: '1982-11-01' });
+      from: '1969-07-01', to: '1982-11-01', unused: null });
+    // The refusal each era would give before settling a death, so the what-if can say which can't answer.
+    expect(eras.eras.map(({ unused }) => unused)).toEqual(['unverified_era', null, 'rule_date_disputed', null, null, null, null, null]);
 
     // Under the 1998 law a spouse takes a child's part but never less than a third: 1/3, and 2/9 to
     // each child. Every other fact stays as entered.
