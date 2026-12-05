@@ -393,7 +393,6 @@ main p.land-stopped-band {
 .share-diamond rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
 .share-diamond .diamond-tract rect { fill: var(--soft); stroke-dasharray: 3 2; }
 .share-diamond .diamond-owner rect { fill: var(--lime); stroke-width: 2; }
-.share-diamond .diamond-owner text { font-weight: 700; }
 .share-diamond polyline { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .share-diamond .diamond-held polyline { stroke-dasharray: 4 3; }
 .share-diamond polygon { fill: var(--ink); }

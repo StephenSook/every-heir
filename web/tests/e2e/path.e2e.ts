@@ -573,6 +573,14 @@ test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ 
   expect(drawing!.y + drawing!.height).toBeLessThanOrEqual(firstLine!.y);
   expect(drawing!.x + drawing!.width).toBeLessThanOrEqual(box!.x + box!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  // Each name and share fits inside its box as rendered.
+  expect(await diamond.evaluate((svg) => [...svg.querySelectorAll('g')].flatMap((group) => {
+    const rect = group.querySelector('rect')!.getBBox();
+    return [...group.querySelectorAll('text')].filter((text) => {
+      const box = text.getBBox();
+      return box.x < rect.x - 0.5 || box.x + box.width > rect.x + rect.width + 0.5;
+    }).map((text) => text.textContent);
+  }))).toEqual([]);
   // On a phone the path is a dialog with its own scroll: nothing in it scrolls sideways either.
   expect(await panel.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
   await settleScroll(page);

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { PathStep } from '../engine/paths';
 import { parseExport } from '../engine/verify';
 import { layoutDiamond, wrapWords, type Diamond } from './share-diamond';
 
@@ -40,6 +41,23 @@ test('wrapWords keeps whole words to 22 characters and cuts only a longer word',
   const lines = wrapWords(name);
   expect(lines.join('')).toBe(name);
   expect(lines.map((line) => Array.from(line).length)).toEqual([22, 4]);
+});
+
+test('a wide script gets boxes as wide as its measured lines', () => {
+  // A measure where each character outside ASCII renders twice as wide as the estimate.
+  const measure = (text: string) => Array.from(text).reduce((width, letter) => width + (letter.codePointAt(0)! > 127 ? 14.4 : 7.2), 0);
+  const name = `A${'\u{20BB7}'.repeat(25)}`;
+  const lines = wrapWords(name, measure);
+  expect(lines.join('')).toBe(name);
+  for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(22 * 7.2);
+  const diamond = layoutDiamond({ tract: 'land', owner: 'o', total: { num: 1n, den: 1n }, measure,
+    lines: [{ start: 'w', initial: { num: 1n, den: 1n }, product: { num: 1n, den: 1n },
+      steps: [{ from: 'w', to: 'o', share: { num: 1n, den: 1n } } as PathStep] }],
+    names: new Map([['w', name], ['o', '\u4E00\u4E8C\u4E09']]) });
+  for (const node of diamond.nodes) {
+    for (const line of node.text) expect(measure(line) + 16).toBeLessThanOrEqual(node.width);
+  }
+  expectClean(diamond);
 });
 
 test('the Reed diamond: two lines from J. J. Reed meet at J. C. Reed', async () => {

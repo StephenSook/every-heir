@@ -1,8 +1,18 @@
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Point } from '@dagrejs/dagre';
 import type { PathLine } from '../engine/paths';
 import type { Share } from '../engine/rational';
-import { layoutDiamond } from './share-diamond';
+import { estimate, layoutDiamond, type Measure } from './share-diamond';
+
+// Measures text as the drawing renders it (12px of the page's mono font, weight 500), so a wide
+// script gets a box as wide as its rendered name.
+function renderedWidth(): Measure {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return estimate;
+  const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+  context.font = `500 12px ${mono}`;
+  return (text) => Math.ceil(context.measureText(text).width);
+}
 
 // The arrowhead at the end of a PASSED_TO line, drawn as a polygon so no marker id is shared.
 function arrowhead(points: Point[]) {
@@ -20,8 +30,16 @@ function arrowhead(points: Point[]) {
 export function ShareDiamond({ tract, owner, total, lines, names }: {
   tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>;
 }) {
-  const { width, height, nodes, edges } = useMemo(() => layoutDiamond({ tract, owner, total, lines, names }),
-    [tract, owner, total, lines, names]);
+  // Measured again once the page's fonts have loaded.
+  const [fonts, setFonts] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) setFonts(1); });
+    return () => { live = false; };
+  }, []);
+  const measure = useMemo(renderedWidth, [fonts]);
+  const { width, height, nodes, edges } = useMemo(() => layoutDiamond({ tract, owner, total, lines, names, measure }),
+    [tract, owner, total, lines, names, measure]);
   return <svg class="share-diamond" data-share-diamond viewBox={`0 0 ${width} ${height}`} width={width}
     aria-hidden="true" focusable="false">
     {edges.map(({ from, to, label, held, points, labelX, labelY, labelWidth }) => <g key={`${from}>${to}`}
