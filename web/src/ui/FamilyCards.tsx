@@ -87,7 +87,7 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   tookNothingMarks?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
   // The dead people whose card offers a late heir, and what pressing it does.
-  addHeir?: { parents: ReadonlySet<string>; busy: boolean; add: (parent: string, button: HTMLButtonElement) => void };
+  addHeir?: { parents: ReadonlySet<string>; busy: boolean; add: (parent: string) => void };
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [desktop, setDesktop] = useState(false);
@@ -172,7 +172,7 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                   {addHeir?.parents.has(id) && <button type="button" class="family-add-heir" data-add-heir={id}
                     aria-label={`Add a late heir to ${person.name}`} title="Add a late heir"
                     aria-disabled={addHeir.busy || undefined}
-                    onClick={(event) => { if (!addHeir.busy) addHeir.add(id, event.currentTarget); }}>
+                    onClick={() => { if (!addHeir.busy) addHeir.add(id); }}>
                     <span aria-hidden="true">+</span>
                   </button>}
                 </li>;

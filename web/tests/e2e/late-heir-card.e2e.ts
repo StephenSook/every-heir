@@ -101,3 +101,31 @@ test('a death the record refuses offers no late heir', async ({ page }) => {
     await expect(page.locator('[data-add-heir]'), family).toHaveCount(0);
   }
 });
+
+test('a question left open closes, and sends nothing, when its card stops offering a late heir', async ({ page }) => {
+  await open(page, '#/?asof=1899-12-31');
+  await page.evaluate(() => { location.hash = '#/?asof=1920-12-31'; });
+  const elizabeth = page.locator('[data-add-heir="elizabeth-norman-reed"]');
+  await elizabeth.click();
+  const dialog = page.getByRole('dialog', { name: 'Add a late heir' });
+  await expect(dialog).toBeVisible();
+  // Back to 1899: Elizabeth was alive, so her card has no + and the question closes.
+  await page.goBack();
+  await expect(page.locator('time').first()).toContainText('1899');
+  await expect(dialog).toHaveCount(0);
+  await expect(elizabeth).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeFocused();
+  await expect(page.locator('[data-person^="late-heir-"]')).toHaveCount(0);
+});
+
+test('a late heir asked for during the replay stops it and is added', async ({ page }) => {
+  await open(page, '#/');
+  await page.getByRole('button', { name: 'Replay from 1898', exact: true }).click();
+  const jj = page.locator('[data-add-heir="jj-reed"]');
+  await expect(jj).toBeVisible({ timeout: 15000 });
+  await jj.click();
+  await expect(page.getByRole('button', { name: 'Replay from 1898', exact: true })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
+  await expect(page.locator('[data-person="late-heir-jj-reed"]')).toHaveCount(1);
+});
