@@ -109,6 +109,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Title("Start your own family", 30)
+            Text(willNotice)
             OwnFamilyPrivacyNotice()
             if (exampleLoads > 0) {
                 Text(OwnFamilyEntry.courtExampleLine, Modifier.testTag("own-court-example-line"), color = Palette.quiet)

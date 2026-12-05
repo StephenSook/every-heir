@@ -25,6 +25,7 @@ tasks.test {
         repo.resolve("ios/EveryHeirCore/Tests/Vectors/core-vectors.json"),
         repo.resolve("ios/EveryHeirCore/Tests/Vectors/edit-vectors.json"),
         repo.resolve("vectors/random.json"),
+        repo.resolve("vectors/search-terms.json"),
         repo.resolve("data/export"),
         repo.resolve("docs/refusals.json"),
     )

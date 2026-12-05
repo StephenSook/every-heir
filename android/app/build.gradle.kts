@@ -21,8 +21,8 @@ android {
         // 26 is the relate-android AAR's floor.
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.4.0"
         // The engine library ships only these two ABIs. Without this filter JNA's other ABIs
         // would let the APK install on a phone where the engine cannot load.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
@@ -124,18 +124,25 @@ fun checkPinned(file: String, manifest: File) {
     check(actual == pinned) { "$file has SHA-256 $actual, but MANIFEST.sha256 pins $pinned" }
 }
 
-// The court family's export, for "Try the 1899 court death": the form is filled from the same
-// facts the page uses, at the path the manifest names it by, checked against its line here and
-// again by the app before it is read. -PeveryheirCourtManifest names another manifest for this
-// check only, so android/scripts/test-court-export-pin.sh can plant a wrong digest and watch the
-// build fail.
-val courtExport = "data/export/reed-v-norman.json"
+// Court exports are checked here and again by the app. The optional manifest is for the pin test.
+val courtExports = fileTree(rootDir.resolve("../data/export")) {
+    include("*.json")
+    exclude("schema.json", "rules-only.json")
+}
 val courtManifest = (findProperty("everyheirCourtManifest") as String?)?.let(::file) ?: engineManifest
 val bundleCourtExport = tasks.register<CopyIntoAssets>("bundleCourtExport") {
-    files.from(rootDir.resolve("../$courtExport"))
+    files.from(courtExports)
     folder.set("data/export")
     inputs.file(courtManifest)
-    doFirst { checkPinned(courtExport, courtManifest) }
+    doFirst {
+        val pinned = courtManifest.readLines().map { it.substringAfter("  ") }
+            .filter { it.startsWith("data/export/") && it.endsWith(".json") }
+            .filterNot { it == "data/export/schema.json" || it == "data/export/rules-only.json" }
+            .toSet()
+        val bundled = courtExports.files.map { "data/export/${it.name}" }.toSet()
+        check(pinned == bundled) { "Court exports and their manifest entries differ." }
+        bundled.forEach { checkPinned(it, courtManifest) }
+    }
 }
 
 val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {
@@ -162,6 +169,7 @@ val parityVectors = tasks.register<CopyIntoAssets>("stageParityVectors") {
         rootDir.resolve("../vectors/remote-heirs.json"),
         rootDir.resolve("../vectors/edits.json"),
         rootDir.resolve("../vectors/from-empty.json"),
+        rootDir.resolve("../vectors/search-terms.json"),
         rootDir.resolve("../web/tests/fixtures/own-family-vectors.json"),
         rootDir.resolve("../ios/EveryHeirCore/Tests/Vectors/edit-vectors.json"),
     )
@@ -296,4 +304,5 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("junit:junit:4.13.2")
 }

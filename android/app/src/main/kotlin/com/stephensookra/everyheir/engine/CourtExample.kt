@@ -1,7 +1,6 @@
 package com.stephensookra.everyheir.engine
 
 import android.content.res.AssetManager
-import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,9 +35,7 @@ internal data class CourtExample(
         }
 
         fun verified(bytes: ByteArray, manifest: String): CourtExample? {
-            val pinned = runCatching { BundledStore.pinnedDigest(manifest, asset) }.getOrNull() ?: return null
-            if (MessageDigest.getInstance("SHA-256").digest(bytes).hex() != pinned) return null
-            val export = JSONObject(bytes.decodeToString())
+            val export = CourtFamilies.verified(bytes, manifest, asset) ?: return null
             val assumptions = export.optJSONArray("deaths")?.objects().orEmpty().mapNotNull { death ->
                 val lines = death.optJSONArray("assumptions") ?: return@mapNotNull null
                 death.getString("person") to List(lines.length()) { lines.getString(it) }
