@@ -63,6 +63,7 @@ import com.stephensookra.everyheir.core.LandLayout
 import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.engine.AsOfRefusal
 import com.stephensookra.everyheir.engine.ChildEligibility
+import com.stephensookra.everyheir.engine.lawCoverage
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
@@ -77,6 +78,7 @@ private const val disclaimer = "A worksheet to bring to a lawyer. Not legal advi
 internal const val legalFooter = "Georgia only. " + disclaimer
 internal const val landLegal = "Georgia only. Not legal advice."
 internal const val limitLine = "Owners under the facts entered here. A lawyer confirms who must sign."
+internal const val willNotice = "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who died without one. Ask a lawyer."
 internal const val retentionLine = "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
 
 @Composable
@@ -84,6 +86,8 @@ internal fun EveryHeir(model: FamilyViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
     var owning by rememberSaveable { mutableStateOf(false) }
+    var lawSearch by rememberSaveable { mutableStateOf(false) }
+    var lawWords by rememberSaveable { mutableStateOf("") }
     var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
     val land = snapshot?.days?.getOrNull(model.selected)
@@ -91,23 +95,41 @@ internal fun EveryHeir(model: FamilyViewModel) {
     val worksheet = model.worksheet
     val shareContract = remember { ActivityResultContracts.StartActivityForResult() }
     val shareLauncher = rememberLauncherForActivityResult(shareContract) { model.worksheetShare.finish() }
-    BackHandler(worksheet != null || holding != null) {
-        model.closeWorksheet()
-        pathOwner = null
+    BackHandler(worksheet != null || holding != null || model.courtPickerOpen || lawSearch) {
+        when {
+            model.courtPickerOpen -> model.closeCourtPicker()
+            lawSearch -> lawSearch = false
+            else -> {
+                model.closeWorksheet()
+                pathOwner = null
+            }
+        }
     }
     Column(Modifier.fillMaxSize().background(Palette.paper).safeDrawingPadding()) {
-        if (worksheet != null) {
+        if (model.courtPickerOpen) {
+            CourtPicker(model)
+        } else if (lawSearch) {
+            LawSearchScreen(model, lawWords, { lawWords = it }) { lawSearch = false }
+        } else if (worksheet != null) {
             WorksheetScreen(worksheet, model.worksheetShare, { shareLauncher.launch(it) }, model::closeWorksheet)
         } else if (holding != null) {
             SharePathsScreen(holding, snapshot::assumptions, snapshot::noSpouse) { pathOwner = null }
         } else {
-            LandScreen(snapshot, land, model, {
-                model.clearReport()
-                adding = true
-            }, { about = true }, { pathOwner = it }, {
-                model.ownDraft = OwnFamilyEntry()
-                owning = true
-            })
+            LandScreen(
+                snapshot, land, model,
+                family = {
+                    model.clearReport()
+                    adding = true
+                },
+                about = { about = true },
+                sharePaths = { pathOwner = it },
+                startOwn = {
+                    model.ownDraft = OwnFamilyEntry()
+                    owning = true
+                },
+                courtPicker = model::showCourts,
+                lawSearch = { lawSearch = true },
+            )
         }
     }
     if (adding && snapshot != null) AddRelativeSheet(snapshot, model) { adding = false }
@@ -118,7 +140,8 @@ internal fun EveryHeir(model: FamilyViewModel) {
 @Composable
 private fun LandScreen(
     snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit,
-    about: () -> Unit, sharePaths: (String) -> Unit, startOwn: () -> Unit,
+    about: () -> Unit, sharePaths: (String) -> Unit, startOwn: () -> Unit, courtPicker: () -> Unit,
+    lawSearch: () -> Unit,
 ) {
     Column {
         Column(
@@ -148,6 +171,11 @@ private fun LandScreen(
             }
             model.cleanupNotice?.let { notice ->
                 Text(notice, Modifier.testTag("cleanup-notice"), color = Palette.stop)
+            }
+            if (snapshot?.own == true) Text(willNotice)
+            if (land == null && snapshot?.courtStops?.isNotEmpty() == true) {
+                MicroLabel(snapshot.tract)
+                Title("Shares are not worked out.", 40, Modifier.testTag("headline"))
             }
             if (snapshot != null && land != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -182,17 +210,19 @@ private fun LandScreen(
                 }
                 if (refusal == null) LimitLine()
                 if (snapshot.own) DeedsLine()
-                // The web's family actions: start your own family from the court family, or from
-                // an entered family start another one or go back to the court family.
+            }
+            if (snapshot != null) {
+                for (death in snapshot.courtStops) {
+                    StopCard(death.refusals, heading = "${death.name}'s death is not worked out", keptLine = false)
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Action(
                         if (snapshot.own) "Start another family" else "Start your own family", startOwn,
                         Modifier.fillMaxWidth().testTag("start-own-family"), enabled = !model.busy, arrow = true,
                     )
-                    if (snapshot.own) {
-                        Action("Back to court family", model::backToCourt,
-                            Modifier.fillMaxWidth().testTag("back-to-court"), enabled = !model.busy, arrow = true)
-                    }
+                    Action("Court families", courtPicker,
+                        Modifier.fillMaxWidth().testTag("court-families"), enabled = !model.busy, arrow = true)
+                    Action("Search the law", lawSearch, Modifier.fillMaxWidth(), arrow = true)
                 }
             }
         }
@@ -205,6 +235,73 @@ private fun LandScreen(
             }
             Action("Worksheet", model::requestWorksheet, Modifier.weight(1f).testTag("open-worksheet"),
                 enabled = model.canOpenWorksheet, arrow = true)
+        }
+    }
+}
+
+@Composable
+private fun CourtPicker(model: FamilyViewModel) {
+    Column {
+        DocumentHeader("Court families", model::closeCourtPicker, enabled = !model.busy)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (model.courtError) Text("The court family could not be read.", color = Palette.stop)
+            if (model.busy || (model.courts == null && !model.courtError)) {
+                Text("Reading the court records", color = Palette.quiet)
+            }
+            for (family in model.courts.orEmpty()) {
+                Action(
+                    family.title, { model.openCourt(family.id) },
+                    Modifier.fillMaxWidth().testTag("court-family"), enabled = !model.busy, arrow = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LawSearchScreen(model: FamilyViewModel, words: String, change: (String) -> Unit, back: () -> Unit) {
+    val focus = LocalFocusManager.current
+    val result = model.lawResult
+    val sent = result.sent
+    val count = result.matches.size
+    val status = when {
+        model.lawSearchFailed -> "The search did not run."
+        sent == null -> "Type a word of two or more letters."
+        count == 0 -> "No match for $sent."
+        count == 1 -> "1 match for $sent."
+        else -> "$count matches for $sent."
+    }
+    Column {
+        DocumentHeader("Search the law", back)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedTextField(
+                words, change, Modifier.fillMaxWidth().testTag("law-words"),
+                label = { Text("Words") }, singleLine = true, enabled = !model.searchingLaw,
+            )
+            Action(
+                if (model.searchingLaw) "Searching" else "Search",
+                {
+                    focus.clearFocus()
+                    model.searchLaw(words)
+                },
+                Modifier.fillMaxWidth(), Palette.green, enabled = !model.searchingLaw,
+            )
+            Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Palette.quiet)
+            for (match in result.matches) {
+                key(match.era, match.quoteId) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(lawCoverage(match.start, match.end, match.unused), fontWeight = FontWeight.Bold)
+                        QuoteExcerpt(match.quote)
+                    }
+                }
+            }
+            Text(landLegal, color = Palette.quiet)
         }
     }
 }
@@ -546,6 +643,11 @@ private fun ChangeList(before: List<Holding>, after: List<Holding>, summaryModif
 @Composable
 internal fun StopCard(
     stop: FamilyStore.Stop, modifier: Modifier = Modifier, heading: String? = null, keptLine: Boolean = true,
+) = StopCard(listOf(stop), modifier, heading, keptLine)
+
+@Composable
+private fun StopCard(
+    stops: List<FamilyStore.Stop>, modifier: Modifier = Modifier, heading: String? = null, keptLine: Boolean = true,
 ) {
     Column(
         modifier.fillMaxWidth().border(2.dp, Palette.stop).padding(12.dp)
@@ -553,15 +655,17 @@ internal fun StopCard(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (heading != null) Text(heading, color = Palette.stop, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(18.dp).background(Palette.stop), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(10.dp, 2.5.dp).background(Palette.paper))
+        for (stop in stops.distinctBy { it.code }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(18.dp).background(Palette.stop), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(10.dp, 2.5.dp).background(Palette.paper))
+                }
+                Label(stop.code, color = Palette.stop, size = 15)
             }
-            Label(stop.code, color = Palette.stop, size = 15)
+            Text(stop.reason)
+            if (stop.fix.isNotEmpty()) Text(stop.fix)
+            if (stop.detail != stop.reason) Text(stop.detail, color = Palette.quiet, fontSize = 13.sp)
         }
-        Text(stop.reason)
-        if (stop.fix.isNotEmpty()) Text(stop.fix)
-        if (stop.detail != stop.reason) Text(stop.detail, color = Palette.quiet, fontSize = 13.sp)
         if (keptLine) Text("Nothing was saved. The last good result stays.", color = Palette.quiet, fontSize = 14.sp)
     }
 }
@@ -587,7 +691,7 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, share: WorksheetShare, lau
         ) {
             if (snapshot.own) Text(worksheetPrivacyLine, Modifier.testTag("worksheet-privacy"), fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Title(snapshot.tract, 24)
+                Title(snapshot.worksheetTitle, 24)
                 Text("As of ${land.day}")
             }
             val refusal = land.asOfRefusal
@@ -644,12 +748,12 @@ private fun SharePathsScreen(
 }
 
 @Composable
-private fun DocumentHeader(title: String, back: () -> Unit) {
+private fun DocumentHeader(title: String, back: () -> Unit, enabled: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Action("Back", back)
+        Action("Back", back, enabled = enabled)
         Text(title, fontWeight = FontWeight.Bold)
     }
 }
