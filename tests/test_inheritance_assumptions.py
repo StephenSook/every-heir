@@ -155,8 +155,9 @@ def test_the_holdings_command_prints_the_deeds_line_for_each_tract(
 
 MOTHER = (
     "The eligibility question also refuses a child born outside the marriage who's linked to"
-    " the mother, though Georgia lets that child inherit from the mother. That rule's text"
-    " isn't encoded yet."
+    " the mother, though Georgia lets that child inherit from the mother. That rule is quoted"
+    " for deaths from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths"
+    " isn't encoded."
 )
 
 
@@ -168,3 +169,17 @@ def test_the_mother_link_over_refusal_is_stated_in_both_docs() -> None:
     limits = (REPO_ROOT / "README.md").read_text(encoding="utf-8").split("## Limits", 1)[1]
     for text in (step, limits):
         assert MOTHER in " ".join(text.split())
+
+
+def test_the_mother_rule_is_quoted_from_2022_only_and_not_applied() -> None:
+    """What MOTHER says about the rules file: the clause is quoted in the HB 327 era alone, which
+    starts on July 1, 2022, and rules/coverage.json records it as not applied."""
+    rules = json.loads((REPO_ROOT / "rules" / "georgia.json").read_text(encoding="utf-8"))
+    quoting = [
+        era
+        for era in rules["eras"]
+        if any("out of wedlock may inherit in the same manner" in q["text"] for q in era["quotes"])
+    ]
+    assert [(era["id"], era["from"]) for era in quoting] == [("ga-ocga-53-2-1-2022", "2022-07-01")]
+    coverage = json.loads((REPO_ROOT / "rules" / "coverage.json").read_text(encoding="utf-8"))
+    assert coverage["ga-ocga-53-2-1-2022/hb327-mother-side"]["status"] == "not_applied"
