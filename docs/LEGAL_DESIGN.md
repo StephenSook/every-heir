@@ -21,7 +21,7 @@ When the record or the law can't settle a death, Every Heir gives no figure. It 
 - Built by `scripts/write_refusals.py` from the codes in `src/everyheir/engine.py` and the wording in `src/everyheir/refusals.py`. `docs/refusals.md` is built by `scripts/write_refusals_md.py`.
 - Tests: `tests/test_refusals.py` (`test_the_list_holds_every_shipped_refusal_code`, `test_the_committed_list_equals_a_fresh_build`, `test_every_row_has_a_reason_a_fix_and_when_it_happens`), `tests/test_refusals_page.py`, `web/tests/e2e/refusal.e2e.ts` (`each_preset_refuses_with_the_catalog_wording`).
 - Where the law itself is open, it refuses: `shares_count_unsettled` (two readings of the spouse's share) and `rule_date_disputed` (April 8, 1968 to June 30, 1969). A rule era with no checked primary-source quote refuses as `unverified_era` (`docs/law.md`, status column).
-- Result: on the sealed blind test, 3 of 7 court figures matched, 0 mismatched and 4 were refused (README results block, from `facts/FACTS.json`).
+- Result: on the held-out test, 3 of 7 court figures matched, 0 mismatched and 4 were refused (README results block, from `facts/FACTS.json`).
 
 ## 3. End with questions for a lawyer, never advice
 

@@ -202,7 +202,7 @@ Expected output
 
 <!-- JUDGE-EXPECTED:START -->
 ```text
-Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 <!-- JUDGE-EXPECTED:END -->
 <!-- TIMING:START -->
@@ -215,13 +215,13 @@ The last lines it prints:
 ```text
 development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9
   families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0
-Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
   refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
-Rerun with the current engine (not blind): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
-  not blind: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
+  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
@@ -229,9 +229,9 @@ J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 
 Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')." The first line is Reed v. Norman, the case the rules were built on, and every figure the court decided matches.
 
-The `Sealed blind result` line is the held-out test at the top of this page. The command recomputes it from the sealed file on every run, and stops if that file isn't byte for byte the one committed in `2da54fc`. "Blind" here means only that the engine's predictions came before the court's answer file, `families/held-out-answers.json`, which was added in `0d6fec7`. The opinions, which state the holdings, were already in `sources/`.
+The `Held-out test` line is the result at the top of this page. The command recomputes it from the sealed file on every run, and stops if that file isn't byte for byte the one committed in `2da54fc`. Sealed means the engine's predictions were committed before the court's answer file, `families/held-out-answers.json`, which was added in `0d6fec7`. The opinions, which state the holdings, were already in `sources/`, so this isn't a blind test.
 
-The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md), so this run isn't blind. Its numbers are the same.
+The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md), so this run is labelled "after the seal". Its numbers are the same.
 
 ### Docker Compose
 
@@ -394,6 +394,7 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 - Deeds aren't read, so a sale or gift by an heir after a death doesn't change who the engine says owns the land. A year's support isn't modeled either. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
+- Georgia's 2022 rules on a child born outside a marriage (HB 327) aren't applied: each entered child link is treated as able to inherit, and every result says so. A death before July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 

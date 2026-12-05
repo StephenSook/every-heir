@@ -1,7 +1,7 @@
 """Write the README's court cases table between its COURT-FAMILIES markers: one row per family
 file, with its citation, its set, the rule era each death was settled under (or why it was
 refused), the figures the court decided, the result and the command that replays it. Held-out
-rows come from the sealed blind record, recomputed by everyheir.sealed. The development row and
+rows come from the sealed record, recomputed by everyheir.sealed. The development row and
 the line on today's engine come from a fresh court check. With --check, exit 1 if the README's
 block is not what a fresh run gives.
 

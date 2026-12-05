@@ -44,7 +44,7 @@ FIGURE_ROW = re.compile(
     rf" +{SHARE} {VERDICT}   \[[^\]]+\](?: \([^)]*\))?"
 )
 SEALED_ROW = re.compile(
-    r"Sealed blind result \(engine [0-9a-f]{8}, commit [0-9a-f]{7,64}\): "
+    r"Held-out test \(engine [0-9a-f]{8}, sealed in [0-9a-f]{7,64}\): "
     r"\d+ of \d+ court-decided figures matched, \d+ mismatched, \d+ refused"
 )
 
@@ -218,7 +218,7 @@ def measure(repo: Path, cache: str, count: int, out: Path) -> dict[str, Any]:
             if first is None:
                 raise MeasurementError("judge-demo.sh did not print a first figure row")
             if sealed is None:
-                raise MeasurementError("judge-demo.sh did not print the Sealed blind result line")
+                raise MeasurementError("judge-demo.sh did not print the Held-out test line")
             if index == 0:
                 first_line = first[1]
             runs.append(

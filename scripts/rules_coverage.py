@@ -3,6 +3,11 @@
 Keys follow the graph's era-id/quote-id format, also used for survivorship rules.
 An applied row tracks the quote selected by the engine. It makes no claim about
 other provisions bundled into the same excerpt.
+
+Each pinned function must have a call site in the engine, outside its own body, so a quote
+checked only in dead code isn't counted as applied, by a check or by --write. A call site
+doesn't prove the call runs for any one family, so a reviewer of a rules/coverage.json diff
+should still read the function names it pins.
 """
 
 from __future__ import annotations
@@ -166,6 +171,39 @@ def engine_uses(engine_path: Path, rules: dict[str, Any]) -> dict[str, list[str]
     return uses
 
 
+def _called_name(node: ast.Call) -> str | None:
+    if isinstance(node.func, ast.Name):
+        return node.func.id
+    if isinstance(node.func, ast.Attribute):
+        return node.func.attr
+    return None
+
+
+def uncalled(engine_path: Path, names: set[str]) -> list[str]:
+    """The pinned functions with no call site in the engine outside their own body."""
+    tree = ast.parse(engine_path.read_text(encoding="utf-8"), filename=str(engine_path))
+    bodies: dict[str, ast.AST] = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            bodies[node.name] = node
+        elif isinstance(node, ast.ClassDef):
+            bodies.update(
+                (f"{node.name}.{part.name}", part)
+                for part in node.body
+                if isinstance(part, ast.FunctionDef)
+            )
+    found = []
+    for name in sorted(names):
+        own = {id(node) for node in ast.walk(bodies[name])} if name in bodies else set()
+        short = name.rsplit(".", 1)[-1]
+        if not any(
+            isinstance(node, ast.Call) and id(node) not in own and _called_name(node) == short
+            for node in ast.walk(tree)
+        ):
+            found.append(name)
+    return found
+
+
 def written_reason(entry: Any) -> bool:
     return (
         isinstance(entry, dict)
@@ -189,6 +227,12 @@ def check(root: Path, *, write: bool) -> dict[str, Any]:
     uses = engine_uses(root / "src/everyheir/engine.py", rules)
     errors = [f"{key}: stale coverage entry" for key in sorted(entries.keys() - keys)]
     errors.extend(f"{key}: engine selects a missing clause" for key in sorted(uses.keys() - keys))
+    engine_file = "src/everyheir/engine.py"
+    pinned = {name for names in uses.values() for name in names}
+    errors.extend(
+        f"{name}: nothing in {engine_file} calls it, so its quotes aren't applied"
+        for name in uncalled(root / engine_file, pinned)
+    )
     updated: dict[str, Any] = {}
     for key in sorted(keys):
         entry = entries.get(key)

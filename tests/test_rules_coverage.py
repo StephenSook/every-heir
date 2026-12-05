@@ -121,3 +121,44 @@ def test_write_restores_applied_entries_and_preserves_reasons(copy: Path) -> Non
     assert result.returncode == 0, result.stderr
     assert read(path) == {**entries, APPLIED: applied}
     assert run(copy).returncode == 0
+
+
+LIMIT = (
+    "- Georgia's 2022 rules on a child born outside a marriage (HB 327) aren't applied: each"
+    " entered child link is treated as able to inherit, and every result says so. A death before"
+    " July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only."
+)
+
+
+def test_the_readme_limit_names_every_clause_not_applied() -> None:
+    """The README Limits line is the public face of the not_applied rows: HB 327's three clauses,
+    and the 1982 husband rule, which a widow-only spouse rule refuses until July 1, 1985."""
+    assert LIMIT in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    entries = read(ROOT / COVERAGE)
+    assert sorted(key for key, entry in entries.items() if entry["status"] == "not_applied") == [
+        "ga-1982-ocga-53-4-2/surviving-husband",
+        "ga-ocga-53-2-1-2022/hb327-father-proof",
+        "ga-ocga-53-2-1-2022/hb327-father-side",
+        "ga-ocga-53-2-1-2022/hb327-mother-side",
+    ]
+    eras = read(ROOT / RULES)["eras"]
+    widow_only = [e for e in eras if (e.get("spouse") or {}).get("applies_to") == "widow"]
+    assert len(widow_only) == 3 and max(e["to"] for e in widow_only) == "1985-07-01"
+    later = [e for e in eras if e["from"] >= "1985-07-01"]
+    assert later and all(e["spouse"]["applies_to"] == "either" for e in later)
+
+
+def test_a_quote_checked_only_in_dead_code_is_not_applied(copy: Path) -> None:
+    engine = copy / ENGINE
+    source = engine.read_text(encoding="utf-8")
+    check = "    return NEAREST_DEGREE in {q.id for q in era.quotes}"
+    assert source.count(check) == 1
+    # The same check, moved into a function nothing calls (it calls itself, which doesn't count).
+    dead = f"\n\ndef _never_called(era):\n    _never_called(era)\n{check}\n"
+    engine.write_text(source.replace(check, "    return False") + dead, encoding="utf-8")
+    before = (copy / COVERAGE).read_bytes()
+    for args in ((), ("--write",)):
+        result = run(copy, *args)
+        assert result.returncode == 1
+        assert "_never_called: nothing in src/everyheir/engine.py calls it" in result.stderr
+    assert (copy / COVERAGE).read_bytes() == before

@@ -47,6 +47,10 @@ from everyheir.rules import REPO_ROOT, load_rules
 RELEASE = "release (only eras with a recorded check)"
 DEVELOPMENT = "development (eras no person has checked yet are used, and marked)"
 DIED_UNSETTLED = "  (died by this date and the estate is not settled in this family file)"
+# How the CLI names a revealed case's tie to the seal. The opinions were in the repo before the
+# seal, so the test isn't blind. The results files keep court_check's blind_label words, since
+# court_check.py is part of the engine digest.
+SEAL_LABELS = {True: "unchanged since the seal", False: "rerun after the seal"}
 LEFT_OUT_WORDING = {
     "died_before": "died before this death, {}",
     "treated_as_died_before": "treated as dying before this death under {}",
@@ -97,9 +101,9 @@ def family_lines(check: cc.FamilyCheck) -> list[str]:
             lines.append(f"  {tract} after the last death: {shares}{flag}")
         return lines
     if check.blind is not None:
-        lines.append(f"  answers revealed; {cc.BLIND_LABELS[check.blind]}")
+        lines.append(f"  answers revealed; {SEAL_LABELS[check.blind]}")
         for reason in check.not_blind_because:
-            lines.append(f"    not blind: {reason}")
+            lines.append(f"    after the seal: {reason}")
     lines.append(
         "  figure                                    court   graph   verdict     equal split"
     )
@@ -152,7 +156,7 @@ def _count(n: int) -> str:
 def sealed_lines(found: sealed.Result, pin: sealed.Pin) -> list[str]:
     s = found.summary
     lines = [
-        f"Sealed blind result (engine {found.engine_sha256[:8]}, commit {pin.commit}): "
+        f"Held-out test (engine {found.engine_sha256[:8]}, sealed in {pin.commit}): "
         f"{s.decided_matched} of {s.decided_total} court-decided figures matched,"
         f" {s.decided_mismatched} mismatched, {s.decided_refused} refused"
     ]
@@ -191,7 +195,8 @@ def summary_lines(
         if reruns:
             r = cc.summarize(reruns, set_name)
             lines.append(
-                f"Rerun with the current engine (not blind): {_count(r.families)}; {_tally(r)}"
+                f"Rerun with the current engine (after the seal): {_count(r.families)};"
+                f" {_tally(r)}"
             )
             lines.append(_families(r))
             why = sorted(
@@ -202,7 +207,7 @@ def summary_lines(
                     for reason in c.not_blind_because
                 }
             )
-            lines.append(f"  not blind: {'; '.join(why)}")
+            lines.append(f"  after the seal: {'; '.join(why)}")
             shown = True
         if not shown:
             lines.append(f"{set_name} set: no families yet")

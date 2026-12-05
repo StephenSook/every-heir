@@ -22,7 +22,7 @@ bash scripts/judge-demo.sh
 It replays every court case in the repo and checks each share against the court's figure. This is the line to look for:
 
 ```text
-Sealed blind result (engine 552ba1d7, commit 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
+Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused
 ```
 
 Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. A refusal means the record can't settle that death, so the engine names the reason instead of guessing. The [court check page](https://every-heir.vercel.app/#/check) shows the sealed check and the last lines of `everyheir check-opinions`.

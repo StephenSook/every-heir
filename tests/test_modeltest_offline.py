@@ -86,7 +86,7 @@ def test_targets_are_the_court_checks_decided_figures() -> None:
 
 
 def test_truth_comes_from_the_sealed_record() -> None:
-    """A figure the sealed blind run decided has the court's share as its truth. A figure it
+    """A figure the sealed run decided has the court's share as its truth. A figure it
     refused has the truth "cannot determine", with the sealed codes as the accepted ones, or
     the registered narrower set (cases.ACCEPTED_ONLY), which is always some of them."""
     record = {f.id: f for f in sealed.recompute(REPO_ROOT).families}

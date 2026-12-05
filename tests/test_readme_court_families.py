@@ -1,5 +1,5 @@
 """The README's court cases table is what scripts/write_court_families.py writes today: one row
-per family file, the held-out results taken from the sealed blind record, and each replay line a
+per family file, the held-out results taken from the sealed record, and each replay line a
 command that runs and exits 1 exactly when a death on the way can't be settled."""
 
 from __future__ import annotations
