@@ -143,6 +143,45 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });
 
+// J. B. Norman's 1/8 came down one line: J. J. Reed's 1899 death to his widow, then her 1920 death
+// to her son by her first marriage, along the dashed line the record names only her for.
+test("the family chart sweeps the owner's PASSED_TO steps in the order the deaths happened", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The family chart draws its lines on a desktop only');
+  await page.goto('./');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: /J\. B\. Norman/ }).click();
+  const passed = family.locator('.family-edges > .family-passed > polyline');
+  await expect(passed).toHaveCount(2);
+  expect(await passed.evaluateAll((lines) => lines.map((line) => line.getAttribute('data-passed'))))
+    .toEqual(['jj-reed>rachel-norman-reed', 'rachel-norman-reed>jb-norman']);
+  // The sweep sits under the chart's own lines, so the dashed line stays dashed on top of it.
+  expect(await family.locator('.family-edges > *').first().getAttribute('class')).toBe('family-passed');
+  await expect(passed.first()).toHaveCSS('animation-name', 'family-pass');
+  await expect(passed.last()).toHaveCSS('animation-delay', '0.5s');
+  // Once drawn, each step reaches its heir.
+  await expect.poll(() => passed.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).strokeDashoffset)))
+    .toEqual(['0px', '0px']);
+
+  await page.getByRole('button', { name: 'Close path' }).click();
+  await expect(passed).toHaveCount(0);
+  await family.getByRole('button', { name: /J\. C\. Reed/ }).click();
+  await expect(passed).toHaveCount(3);
+});
+
+test('the PASSED_TO sweep is drawn still for a reader who asks for less motion', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The family chart draws its lines on a desktop only');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: /J\. B\. Norman/ }).click();
+  const passed = family.locator('.family-passed > polyline');
+  await expect(passed).toHaveCount(2);
+  await expect(passed.first()).toHaveCSS('animation-name', 'none');
+  await expect(passed.last()).toHaveCSS('stroke-dashoffset', '0px');
+});
+
 test('desktop path brings the arithmetic into view under the land bar', async ({ page, viewport }) => {
   test.skip(!viewport || viewport.width < 900, 'Desktop path only');
   const transfers = ["× 1/2 of J. J. Reed's 1/1", "× 1/4 of Rachel Norman Reed's 1/2"];

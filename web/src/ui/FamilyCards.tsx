@@ -1,3 +1,4 @@
+import type { Point } from '@dagrejs/dagre';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Holding } from '../engine/verify';
@@ -6,7 +7,47 @@ import type { LandPattern } from './land-layout';
 
 const minChartScale = 0.75;
 
-export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir, looped }: {
+// One PASSED_TO step on the selected owner's lines: the person who died, the heir, and the step's
+// place on its line, so the chart draws the steps in the order the deaths happened.
+export type PassedStep = { from: string; to: string; order: number };
+
+// The chart's own lines, walked from the person who died to the heir. A step between people the
+// chart does not join directly (a sister to a brother, a grandmother to a grandchild) follows the
+// shortest run of drawn lines between them, through the cards in between.
+function routeSteps(edges: ReturnType<typeof layoutFamily>['edges'], steps: readonly PassedStep[]) {
+  const links = new Map<string, { other: string; points: Point[] }[]>();
+  function link(a: string, b: string, points: Point[]) {
+    links.set(a, [...links.get(a) ?? [], { other: b, points }]);
+    links.set(b, [...links.get(b) ?? [], { other: a, points: [...points].reverse() }]);
+  }
+  for (const { from, to, kind, points } of edges) {
+    if (kind === 'marriage') link(from[0], to, points);
+    else for (const parent of from) link(parent, to, points);
+  }
+  return steps.flatMap(({ from, to, order }) => {
+    const previous = new Map<string, { id: string; points: Point[] }>();
+    const queue = [from];
+    for (let i = 0; i < queue.length && !previous.has(to); i++) {
+      for (const { other, points } of links.get(queue[i]) ?? []) {
+        if (other === from || previous.has(other)) continue;
+        previous.set(other, { id: queue[i], points });
+        queue.push(other);
+      }
+    }
+    if (from === to || !previous.has(to)) return [];
+    const runs: Point[][] = [];
+    for (let id = to; id !== from;) {
+      const { id: back, points } = previous.get(id)!;
+      runs.unshift(points);
+      id = back;
+    }
+    const points = runs.flat();
+    const length = points.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - points[i].x, point.y - points[i].y), 0);
+    return [{ key: `${from}>${to}`, order, length: Math.ceil(length), points }];
+  });
+}
+
+export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -15,6 +56,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   newHeir?: string;
   highlighted: ReadonlySet<string>;
   replayHighlighted: ReadonlySet<string>;
+  // The selected owner's PASSED_TO steps, drawn over the chart's lines from each death to its heir.
+  passed?: readonly PassedStep[];
   // People on the loop a refused edit would close.
   looped?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
@@ -25,6 +68,9 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const chart = useMemo(() => layoutFamily(facts), [facts]);
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
+  const passedKey = passed?.map(({ from, to, order }) => `${from}>${to}@${order}`).join(' ') ?? '';
+  // passedKey stands for passed, which Land rebuilds on every render.
+  const routes = useMemo(() => routeSteps(chart.edges, passed ?? []), [chart, passedKey]);
   const shares = new Map(rows.map((holding) => [holding.owner, holding]));
   const folded = facts.people.length > 300;
   const diagram = desktop && !folded;
@@ -50,6 +96,11 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
       <div class={diagram ? 'family-chart' : 'family-list'}
         style={diagram ? { width: chart.width, height: chart.height, zoom: scale } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
+          {/* Under the chart's own lines, so a dashed line stays dashed where a share passed along it. */}
+          {routes.length > 0 && <g key={selected} class="family-passed">
+            {routes.map(({ key, order, length, points }) => <polyline key={key} data-passed={key}
+              style={`--length: ${length}; --order: ${order}`} points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
+          </g>}
           {chart.edges.map(({ from, to, kind, points }, i) => {
             const active = highlighted.has(to) && from.some((parent) => highlighted.has(parent))
               || replayHighlighted.has(to) && from.some((parent) => replayHighlighted.has(parent));

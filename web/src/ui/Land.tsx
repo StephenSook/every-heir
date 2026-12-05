@@ -15,7 +15,7 @@ import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
-import { FamilyCards } from './FamilyCards';
+import { FamilyCards, type PassedStep } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
@@ -73,6 +73,21 @@ function replayStart(firstYear: number, facts: Facts) {
   before.setUTCDate(before.getUTCDate() - 1);
   const dayBefore = before.toISOString().slice(0, 10);
   return dayBefore < yearEnd ? dayBefore : yearEnd;
+}
+
+// The owner's PASSED_TO steps on every line and tract, each once, at its earliest place on a line.
+function passedSteps(paths: Snapshot['paths'], owner?: string) {
+  const steps = new Map<string, PassedStep>();
+  for (const { owner: holder, lines } of paths) {
+    if (holder !== owner) continue;
+    for (const line of lines) {
+      line.steps.forEach(({ from, to }, order) => {
+        const key = `${from}>${to}`;
+        if ((steps.get(key)?.order ?? Infinity) > order) steps.set(key, { from, to, order });
+      });
+    }
+  }
+  return [...steps.values()];
 }
 
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
@@ -519,6 +534,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
+        passed={selected ? passedSteps(snapshot.paths, selected) : undefined}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
