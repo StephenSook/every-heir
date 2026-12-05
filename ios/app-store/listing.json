@@ -615,25 +615,46 @@
   "whats_new": [
     [
       {
-        "text": "New: a \"Married to\" choice on each marriage in your own family.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Married to\", \"marriage-"}]
-      },
-      {
-        "text": "Marry a spouse to the first holder or to any heir, so an heir's widow takes her share from that heir's death.",
+        "text": "New: for a death from 1998 on with no surviving spouse or descendants, the shares now go to the nearest relatives.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": ".marriage(a: $0.partner, b: $0.spouse)"},
-          {"file": "ios/EveryHeirTests/OwnFamilyGenerationTests.swift", "has": "func testAnHeirsWidowTakesFromThatHeirAsTheSharedVectorSays("}
+          {"file": "docs/refusals.json", "has": "For a death from 1998 on"},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "settleByDegree("}
         ]
       },
       {
-        "text": "When an heir dies with no spouse entered, the worksheet says the shares assume none survived.",
-        "evidence": [{"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "This assumes none survived."}]
+        "text": "That means parents first, then brothers and sisters and their children, then grandparents, then aunts, uncles and cousins.",
+        "evidence": [
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(4) parents."},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(7) uncles and aunts, then first cousins."}
+        ]
+      },
+      {
+        "text": "Half brothers and sisters take the same as whole ones.",
+        "evidence": [
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "with the half-blood counted as the whole-blood"}
+        ]
+      },
+      {
+        "text": "A child born after the death counts when the record shows the birth within ten months and the child alive at least seven days after.",
+        "evidence": [
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "public static let afterBirthDays = 7"},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "ten-month anniversary of the death and"}
+        ]
       }
     ],
     [
       {
-        "text": "A \"Shares stopped\" card now goes away as soon as you change the form.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": ".onChange(of: entry) { _ in card = nil }"}]
+        "text": "The worksheet now ends with questions to ask your lawyer.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "static let questionsHeading = \"Questions for your lawyer\""}
+        ]
+      },
+      {
+        "text": "Tap an owner on the land screen, or their part of the bar, to open the worksheet at that owner.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".accessibilityHint(\"Opens the worksheet at this owner\")"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "if let owner = plan.owner(at: Double(location.x), width: width) { open(owner) }"}
+        ]
       }
     ]
   ],

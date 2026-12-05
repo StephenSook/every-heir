@@ -59,11 +59,11 @@ Everything runs on your phone, with no account and no sign-in. It works with no 
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## What's New in This Version (338 characters)
+## What's New in This Version (580 characters)
 
-New: a "Married to" choice on each marriage in your own family. Marry a spouse to the first holder or to any heir, so an heir's widow takes her share from that heir's death. When an heir dies with no spouse entered, the worksheet says the shares assume none survived.
+New: for a death from 1998 on with no surviving spouse or descendants, the shares now go to the nearest relatives. That means parents first, then brothers and sisters and their children, then grandparents, then aunts, uncles and cousins. Half brothers and sisters take the same as whole ones. A child born after the death counts when the record shows the birth within ten months and the child alive at least seven days after.
 
-A "Shares stopped" card now goes away as soon as you change the form.
+The worksheet now ends with questions to ask your lawyer. Tap an owner on the land screen, or their part of the bar, to open the worksheet at that owner.
 
 ## Review notes (3203 characters)
 
