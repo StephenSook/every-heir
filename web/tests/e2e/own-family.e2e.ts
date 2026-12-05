@@ -18,10 +18,42 @@ test("the header's Land link leaves the form for the court family's land", async
   await expectReady(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Start your own family' })).toBeVisible();
   const land = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Land', exact: true });
-  await land.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8 owners. Smallest share 1/40.');
+  await land.focus();
+  await page.keyboard.press('Enter');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('8 owners. Smallest share 1/40.');
+  // The land's heading takes focus, as it does on any other view change.
+  await expect(heading).toBeFocused();
   await expect(page.locator('.own-family')).toBeHidden();
   await expect(land).toHaveAttribute('aria-current', 'page');
+});
+
+test("while the form works out shares, the header's Land link waits", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Header links show on a desktop only');
+  // Hold the worker's settle_all, so the form stays busy until the test lets it go.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const page = window as unknown as { releaseSettle?: () => void };
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+      const request = message as { kind?: string; step?: { call?: string } };
+      if (request?.kind !== 'own_call' || request.step?.call !== 'settle_all') return post.call(this, message, ...rest);
+      page.releaseSettle = () => post.call(this, message, ...rest);
+    } as Worker['postMessage'];
+  });
+  // From the Roach family's form, the header's Land (#/) would load the Reed family under it.
+  await page.goto('./#/?family=roach-v-roach&start=own');
+  await expectReady(page);
+  const form = page.locator('#land .own-family');
+  await form.getByRole('button', { name: /^Try the \d{4} court death$/ }).click();
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(form).toHaveAttribute('data-busy', 'true');
+  await page.waitForFunction(() => typeof (window as unknown as { releaseSettle?: unknown }).releaseSettle === 'function');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Land', exact: true }).click();
+  await expect(page).toHaveURL(/#\/\?family=roach-v-roach$/);
+  await expect(form).toBeVisible();
+  await page.evaluate(() => (window as unknown as { releaseSettle: () => void }).releaseSettle());
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Start your own family');
 });
 
 test('the 1899 example keeps the record range of a death within a year', async ({ page }) => {

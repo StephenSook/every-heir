@@ -77,9 +77,13 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
       const link = event.target instanceof Element ? event.target.closest('.site-header nav a.land-link') : null;
       if (!link || link.getAttribute('href') !== '#/' || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (document.querySelector('#land .own-family[data-busy]')) return;
+      // While busy, nothing: following the link would load the Reed family under the form's work.
       event.preventDefault();
+      if (document.querySelector('#land .own-family[data-busy]')) return;
       court();
+      // Focus is on the header link, so closeEntry's restore leaves it there: the land opens with
+      // its heading focused, as any other view does.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true }));
     }
     document.addEventListener('click', leave);
     return () => document.removeEventListener('click', leave);
