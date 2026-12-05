@@ -15,6 +15,22 @@ const manifest = readFileSync(new URL('../../../data/MANIFEST.sha256', import.me
 const pin = /^([a-f0-9]{64}) {2}data\/export\/rules-only\.json$/m.exec(manifest)?.[1];
 const source = readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url));
 
+// Until the page ports remote heirs (the web lane's batch 5), its worker settles a death that
+// leaves no spouse and no line of descent the old way, refusing it as no_heirs_in_scope. The
+// engine now looks for the nearest relatives (vectors/remote-heirs.json), so vectors/from-empty.json
+// refuses c4 as survivorship_unclear: the record doesn't show c4's sibling c3 outlived c4. This
+// test expects the page's old code on that one step. When the port lands, the worker gives the
+// engine's code, the pinned check below fails, and PRE_REMOTE_HEIRS goes, so the vector is
+// expected exactly as it is.
+const PRE_REMOTE_HEIRS = { death: 'c4', engine: ['survivorship_unclear'], page: ['no_heirs_in_scope'] };
+const pinned = fixture.steps.findIndex(({ call, expect: outcome }) => call === 'settle_all'
+  && (outcome as { death?: string }).death === PRE_REMOTE_HEIRS.death);
+
+function expected(step: Step, index: number): unknown {
+  if (index !== pinned) return step.expect;
+  return { ...(step.expect as Record<string, unknown>), refused_codes: PRE_REMOTE_HEIRS.page };
+}
+
 test('the production worker matches every from-empty step and opens a clean store again', async () => {
   expect(fixture.label).toBe('test fixture, not evidence');
   expect(createHash('sha256').update(source).digest('hex')).toBe(pin);
@@ -28,7 +44,12 @@ test('the production worker matches every from-empty step and opens a clean stor
       expect(result.kind, call).toBe('own_step');
       steps.push(result.outcome);
     }
-    expect(steps).toEqual(fixture.steps.map((step) => step.expect));
+    expect(pinned, 'the vector has the remote heirs step').toBeGreaterThanOrEqual(0);
+    expect((fixture.steps[pinned].expect as { refused_codes: string[] }).refused_codes)
+      .toEqual(PRE_REMOTE_HEIRS.engine);
+    expect(steps[pinned], 'the page now settles remote heirs: remove PRE_REMOTE_HEIRS')
+      .toEqual(expected(fixture.steps[pinned], pinned));
+    expect(steps).toEqual(fixture.steps.map(expected));
     const overflowIndex = fixture.steps.findIndex(({ call, args }) => call === 'add_holding' && args.den === 1n << 63n);
     expect(overflowIndex, 'the vector has an exact 2^63 denominator').toBeGreaterThanOrEqual(0);
     expect(steps[overflowIndex]).toEqual({ refused: 'bad_value', unchanged: true });

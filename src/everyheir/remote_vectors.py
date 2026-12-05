@@ -190,6 +190,13 @@ def families() -> list[tuple[str, str, Family]]:
     f = _grandmother(Family()).alive("aunt", "grandmother").dead("u1", "grandmother")
     f.dead("u", "grandmother", "u1").dead("u-child", "u").alive("u-grandchild", "u-child")
     add("uncle-grandchild", "a dead uncle's grandchild, not a second line", f)
+    f = Family().dead("p").dead("q").parent_of("a", "p", "q")
+    for parent, grand in (("p", ("gp1", "gp2")), ("q", ("gq1", "gq2"))):
+        for g in grand:
+            f.dead(g)
+        f.parent_of(parent, *grand)
+    f.alive("u", "gp1", "gq1")
+    add("half-uncle-both-parents", "an uncle half-blood through both parents, (b)(2)", f)
     f = Family()
     f.person("s", alive_on=ALIVE_ON, sex="F")
     f.marriages.append({"a": "a", "b": "s"})

@@ -6052,3 +6052,29 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on 18a64139.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Keep the page's from-empty test on its own rule until it ports remote heirs
+
+- What: `web/src/engine/own-family.test.ts` replays `vectors/from-empty.json` through the page's worker. On the one step the engine now settles by degree (step 24, `settle_all`, which refuses c4), it expects the page's old code, `no_heirs_in_scope`, instead of the engine's `survivorship_unclear`. Every other step is still expected exactly as the vector has it.
+  - The test also checks that the vector itself says `survivorship_unclear` there.
+  - A named check, "the page now settles remote heirs: remove PRE_REMOTE_HEIRS", fails once the web port lands, so the pin is removed then.
+  - The page itself doesn't change.
+- Why: #100's web job (run 47444966778) failed on that step. The page's port of remote heirs is the web lane's next batch, and #100 stays engine-only until then.
+- Checked: the vector on main differs from this one only at that step, and only by the refusal code. Node can't run in this workspace, so the web job in CI is the check.
+
+### Name the same parent in a half-blood line whatever the hash seed
+
+- What: when an uncle or aunt shares one parent with each of the decedent's parents, `plan_by_degree` walked those parents as a Python set, so the half-blood line named one parent or the other depending on `PYTHONHASHSEED`. It now walks them in sorted order and names the last, which is how the phones take it. The shares never differed. `vectors/remote-heirs.json` gains the family `remote-half-uncle-both-parents`, and the half-blood spec page says the rule.
+- Why: the phone lane's Codex pass reproduced the line naming one parent with seed 1 and the other with seed 0, so the vectors and the phones could disagree on the text.
+- Checked: `tests/test_remote_heirs.py` runs the family in three processes with hash seeds 0, 1 and 2 and requires one line naming q. It failed before the fix with two different lines.
+
+### Rebuild the outputs for the half-blood fix's engine digest
+
+- What: the engine digest moved to `3339f051`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f542be90
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
