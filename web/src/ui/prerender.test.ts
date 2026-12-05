@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { gcd } from '../engine/rational';
+import { prerenderLand } from '../../plugins/prerender';
+
+const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
+const evidence = readFileSync(new URL('../evidence/court.json', import.meta.url), 'utf8');
+const { facts } = JSON.parse(readFileSync(new URL('../../../facts/FACTS.json', import.meta.url), 'utf8')) as {
+  facts: Record<string, { value: string | number }>;
+};
+
+// The bar on the first byte must say what the fact sheet says about the Reed land. FACTS reads the
+// store on 1923-01-27; no one dies between the prerendered date and then, so the owners are the same.
+test('the prerendered bar matches the fact sheet', () => {
+  const { asof, segments, css } = prerenderLand(reed, evidence);
+  expect(asof).toBe('1920-12-31');
+  expect(segments.every(({ kind }) => kind === 'owner')).toBe(true);
+  expect(segments).toHaveLength(Number(facts['reed.owners'].value));
+  const total = segments.reduce((sum, { weight }) => sum + BigInt(weight), 0n);
+  const share = (weight: string) => {
+    const divisor = gcd(BigInt(weight), total);
+    return `${BigInt(weight) / divisor}/${total / divisor}`;
+  };
+  expect(segments[0]).toMatchObject({ owners: ['jc-reed'], pattern: '0' });
+  expect(share(segments[0].weight)).toBe(facts['reed.two_line_share'].value);
+  expect(share(segments.at(-1)!.weight)).toBe(facts['reed.smallest_share'].value);
+  // The stylesheet gives each segment its column, in the bar's order.
+  expect(css).toBe(`#land[data-prerendered] .prerender-strip { grid-template-columns: ${
+    segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ')}; }\n`);
+});
+
+test('the prerendered page draws the app\'s first screen: case line, chip, answer, room for two rows, bar', () => {
+  const { html } = prerenderLand(reed, evidence);
+  expect(html).toContain('<p class="case-label">Reed v. Norman (Ga. 1924)</p>');
+  expect(html).toContain('As of <time datetime="1920-12-31">December 31, 1920</time>');
+  expect(html.match(/<a class="court-chip" href="#\/check">Court check: \d+ of \d+ matched, \d+ wrong<\/a>/g)).toHaveLength(2);
+  expect(html).toContain('<span>8 owners. Smallest share 1/40.</span></h1>');
+  expect(html.match(/class="[^"]*prerender-reserve"/g)).toHaveLength(2);
+  expect(html.match(/<span data-segment="owner"/g)).toHaveLength(8);
+});
+
+test('a family whose bar folds by width gets no static bar', () => {
+  const family = JSON.parse(reed) as { expected: Record<string, { owner: string; num: string; den: string }[]> };
+  // A 1/1000 share is under 3 px on a phone, so the app folds it there and not on a wide desktop.
+  const rows = family.expected['1920-12-31'];
+  const jc = rows.findIndex(({ owner }) => owner === 'jc-reed');
+  expect(rows[jc]).toMatchObject({ num: '5', den: '8' });
+  rows[jc] = { ...rows[jc], num: '624', den: '1000' };
+  rows.push({ ...rows[jc], owner: 'tiny-owner', num: '1', den: '1000' });
+  expect(() => prerenderLand(JSON.stringify(family), evidence)).toThrow(/folds differently by width/);
+});

@@ -1,4 +1,6 @@
 import { signal } from '@preact/signals';
+// The prerendered bar's column widths (plugins/prerender.ts), linked from the built index.html.
+import 'virtual:prerender-land.css';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';

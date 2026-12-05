@@ -58,6 +58,10 @@ main p.land-stopped-band {
 :root { --land-label-height: 24px; }
 
 .land-stage { position: relative; margin-block-start: var(--s-7); }
+/* The prerendered page holds the room of the Replay and One hop rows the app draws above the bar,
+   so the bar is already where the app will draw it. */
+.prerender-reserve { visibility: hidden; }
+.prerender-tap { display: block; block-size: var(--tap); }
 .land-stage > .land-strip { margin-block-start: 0; }
 .land-labels {
   position: relative;
