@@ -354,6 +354,14 @@
   in: ["web/src/ui/limits.ts"]
   test: "web/tests/e2e/worksheet.e2e.ts::says_not_legal_advice"
   status: WIRED
+- id: worksheet-papers-to-gather
+  surface: "README.md"
+  says: "The worksheet lists the papers to gather: a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners it holds up and the Georgia office to ask."
+  technology: "papers to gather"
+  proof: "Papers to gather"
+  in: ["web/src/ui/PapersToGather.tsx"]
+  test: "web/tests/e2e/worksheet-papers.e2e.ts::worksheet_lists_papers_to_gather_with_their_owners"
+  status: WIRED
 - id: license
   surface: "README.md"
   says: "The code is under the [Apache License 2.0](LICENSE)."

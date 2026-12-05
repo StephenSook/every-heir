@@ -6197,3 +6197,9 @@ One entry per change: what changed, why, and how it was checked.
   - The phone rows in "What leaves this device" now say why nothing leaves. Relate runs inside each app, from the official Relate Swift package 1.5.0 (`ios/project.yml`) or the official relate-android library (`android/app/build.gradle.kts`). A test reads both build files.
   - Trimmed for skimming. The footprint paragraph becomes one sentence and a link. Its list of the 8 unused families and why moves, unchanged, under the table in `docs/relate-notes.md`. The `ci_local` paragraph moves below the keyless quick start.
 - Checked: the touched tests and the claims ledger first, then the full gate. Each new test failed before its change.
+
+### Say in the README that the worksheet lists papers to gather
+
+- What: one line under Use case: the worksheet lists a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners it holds up and the Georgia office to ask. The claims ledger row `worksheet-papers-to-gather` ties it to "Papers to gather" in `web/src/ui/PapersToGather.tsx` and to `web/tests/e2e/worksheet-papers.e2e.ts::worksheet_lists_papers_to_gather_with_their_owners`. `docs/fact-sheet.md` counts the new row.
+- Why: the worksheet's papers list is new on the web, and each judge-facing claim has a ledger row checked against the code.
+- Checked: `scripts/claims_grep.py` passes with the row; `scripts/write_fact_sheet.py --check`.
