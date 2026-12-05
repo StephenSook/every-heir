@@ -20,7 +20,9 @@ PLAIN_PUNCTUATION = str.maketrans("\u2013\u2014\u2018\u2019\u201c\u201d", "--''\
 type Order = tuple[str, ...]
 type Pair = tuple[str, str]
 type Spans = dict[str, tuple[date, date]]
-type Shares = dict[str, tuple[int, int]]
+# An owner's share, and whether it sits in an estate this family file doesn't settle.
+type Shares = dict[str, tuple[int, int, bool]]
+UNSETTLED = " (estate not settled in this family file)"
 
 
 def plain(text: str) -> str:
@@ -37,6 +39,28 @@ def feasible(order: Order, spans: Spans) -> bool:
         if latest > last:
             return False
     return True
+
+
+def windows(order: Order, spans: Spans) -> Spans:
+    """Each death's range inside one world: no earlier than any death before it starts, no later
+    than any death after it ends. Only the order narrows a range here, never a birth or a
+    sighting, so the engine reads the same facts it reads outside the world."""
+    out: Spans = {}
+    latest_start: date | None = None
+    for person in order:
+        first, last = spans[person]
+        latest_start = first if latest_start is None else max(latest_start, first)
+        out[person] = (latest_start, last)
+    earliest_end: date | None = None
+    for person in reversed(order):
+        first, last = out[person]
+        earliest_end = last if earliest_end is None else min(earliest_end, last)
+        out[person] = (first, earliest_end)
+    return out
+
+
+def _overlap(a: tuple[date, date], b: tuple[date, date]) -> bool:
+    return a[0] <= b[1] and b[0] <= a[1]
 
 
 def _orders(spans: Spans, together: set[frozenset[str]]) -> list[tuple[Order, tuple[Pair, ...]]]:
@@ -91,8 +115,9 @@ def _after_birth_guard(
     children = {
         row["id"] for row in graph.query(query("descendants"), x=decedent) if row["depth"] == 1
     }
-    for other, _ in neighbors:
-        if other not in children:
+    for other, died_earlier in neighbors:
+        # A child assumed to die first is predeceased, and the after-birth check never runs.
+        if died_earlier or other not in children:
             continue
         born_to = graph.query(query("person_dates"), id=other)[0]["born_to"]
         if born_to is not None and died_from is not None and born_to >= died_from:
@@ -178,7 +203,7 @@ def _holdings_lines(
     if not held.owners:
         lines.append("    No owners recorded.")
     lines.append(f"  Total: {held.total.numerator}/{held.total.denominator}")
-    return lines, {owner.owner: (owner.num, owner.den) for owner in held.owners}
+    return lines, {o.owner: (o.num, o.den, o.died_unsettled) for o in held.owners}
 
 
 def _summary(shares: dict[str, list[Shares]]) -> None:
@@ -189,7 +214,12 @@ def _summary(shares: dict[str, list[Shares]]) -> None:
         differs = []
         for owner in sorted({owner for world in worlds for owner in world}):
             parts = (world.get(owner) for world in worlds)
-            values = [f"{part[0]}/{part[1]}" if part is not None else "absent" for part in parts]
+            values = [
+                f"{part[0]}/{part[1]}{UNSETTLED if part[2] else ''}"
+                if part is not None
+                else "absent"
+                for part in parts
+            ]
             if len(set(values)) == 1:
                 same.append(f"    {owner} {values[0]}")
             else:
@@ -201,12 +231,24 @@ def _summary(shares: dict[str, list[Shares]]) -> None:
 
 
 def _replay_world(
-    graph: Graph, raw: dict[str, Any], order: Order, assumed: tuple[Pair, ...]
+    graph: Graph,
+    raw: dict[str, Any],
+    order: Order,
+    assumed: tuple[Pair, ...],
+    window: Spans,
 ) -> list[tuple[str, Settlement | Refusal | None]]:
-    if not assumed:
-        return settle_listed(raw, graph.settle)
+    # Every death keeps only the days this world allows it, so each rule the engine checks
+    # against a death's own range (the era, a spouse's or child's birth) sees this world.
+    for person, (first, last) in window.items():
+        row = graph.query(query("person_dates"), id=person)[0]
+        del row["name"]
+        graph.query(query("set_dates"), id=person, **{**row, "died_from": first, "died_to": last})
+    # An assumed pair whose ranges still share days needs its order told to the engine.
+    open_pairs = [(a, b) for a, b in assumed if _overlap(window[a], window[b])]
+    if not open_pairs:
+        return settle_listed(raw if not assumed else {**raw, "deaths": order}, graph.settle)
     neighbors: dict[str, list[tuple[str, bool]]] = defaultdict(list)
-    for earlier, later in assumed:
+    for earlier, later in open_pairs:
         neighbors[earlier].append((later, False))
         neighbors[later].append((earlier, True))
     # The file's replay list can omit a person who could not be shown to inherit.
@@ -232,12 +274,26 @@ def show_worlds(raw: dict[str, Any], book: RuleBook, tracts: list[str]) -> int:
 
     pairs = raw.get("simultaneous_deaths") or []
     # Keep the recorded link wherever the engine has a rule to check. A check that fails
-    # remains a refusal. If neither death has a rule, the pair is open to both orders.
-    governed = [
-        p for p in pairs if any(book.survivorship_covering(*recorded[x]) for x in p["people"])
-    ]
+    # remains a refusal. A pair no read rule covers is refused as the engine refuses it, never
+    # opened to both orders.
+    governed = []
+    for pair in pairs:
+        if not any(book.survivorship_covering(*recorded[x]) for x in pair["people"]):
+            a, b = pair["people"]
+            raise Refused(
+                "simultaneous_death_rule_unread",
+                f"no evidence shows whether {a} or {b} died first, and no single"
+                " simultaneous-death rule has been read for those deaths",
+            )
+        governed.append(pair)
     together = {frozenset(p["people"]) for p in governed}
+    # Enter the family once before any world, so a fact the engine refuses (a birth after the
+    # death, say) stops here instead of leaving no world to show.
+    with closing(build_graph({**raw, "simultaneous_deaths": governed}, book)):
+        pass
     worlds = _orders(effective, together)
+    if not worlds:
+        raise Refused("bad_date_range", "no order of the recorded deaths fits their dates")
 
     print("Every Heir worlds. Georgia only. Not legal advice.")
     print(plain(raw["opinion"]["cite"]))
@@ -246,7 +302,14 @@ def show_worlds(raw: dict[str, Any], book: RuleBook, tracts: list[str]) -> int:
         a, b = pair["people"]
         print(plain(f"{a} and {b} are recorded as simultaneous. No order is assumed for them."))
 
-    as_of = max((last for _, last in recorded.values()), default=date.today())
+    # The latest day the record names, so no holder or heir shows before a recorded birth.
+    named = [last for _, last in recorded.values()]
+    for person in raw["people"]:
+        if (born := date_range(person.get("born"))) is not None:
+            named.append(born[1])
+        if person.get("alive_on"):
+            named.append(date.fromisoformat(person["alive_on"]))
+    as_of = max(named, default=date.today())
     print(f"Shares on {as_of}.")
     shares: dict[str, list[Shares]] = {tract: [] for tract in tracts}
     refused = 0
@@ -255,7 +318,7 @@ def show_worlds(raw: dict[str, Any], book: RuleBook, tracts: list[str]) -> int:
         label = "Replay order" if governed else "Order"
         print(plain(f"  {label}: {', '.join(order) or 'no recorded deaths'}"))
         with closing(build_graph({**raw, "simultaneous_deaths": governed}, book)) as graph:
-            results = _replay_world(graph, raw, order, assumed)
+            results = _replay_world(graph, raw, order, assumed, windows(order, recorded))
             failure = next((r for _, r in results if isinstance(r, Refusal)), None)
             if failure is not None:
                 refused += 1

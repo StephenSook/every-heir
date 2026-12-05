@@ -6332,3 +6332,15 @@ One entry per change: what changed, why, and how it was checked.
   - assumed dates restored when the engine raises mid-settle;
   - an owner whose death isn't replayed shown as an estate not settled here, in the world and the summary.
   The first three failed before the change. Restore-on-raise and the unsettled owner already held, and are now covered.
+
+### Close the wrong-success paths a review found in everyheir worlds
+
+- What, from the Codex adversarial review of #89 at d61a8fd. Each case was written as a failing test from the reviewer's family first.
+  - **A spouse born after the death could inherit (high).** A world placed X's death before Z's (June 1, 2000), but the engine still read X's whole 2000 to 2020 range, so a spouse born in 2001 passed the spouse birth check. Each world now narrows every death's range to the days its order allows (`windows`: no earlier than any death before it starts, no later than any death after it ends), and the engine reads that. The narrowing comes from the order only, never a birth or a sighting. The world now refuses with `spouse_born_after`, as the ordinary engine does at June 1, 2000. An assumed pair is told its order only when the narrowed ranges still share days.
+  - **The report date could precede a holder's birth (high).** It was the latest death. It's now the latest day the record names, births and sightings included.
+  - **The summary dropped the unsettled-estate warning (high).** A share in an estate the file doesn't settle keeps "(estate not settled in this family file)" in the summary too. The earlier test asserted the bare row and now asserts the marker.
+  - **No order fitting the dates ended in an empty success (medium).** The family is entered once before any world, so the engine's `bad_date_range` stops it, and zero worlds refuses with the same code.
+  - **The after-birth guard refused valid child-first worlds (medium).** A child assumed to die first is predeceased and never reaches the check, so the guard now covers only a child assumed to outlive the parent.
+  - **A recorded simultaneous pair with no read rule was opened to both orders (medium).** It now refuses as `simultaneous_death_rule_unread`, as the ordinary engine does.
+- Not changed: building the precedence graph again for each of up to 720 permutations is slow with hundreds of fixed deaths (the reviewer measured 51 s with 300). It's a speed issue, not a wrong share, and real families are small.
+- Checked: 21 worlds tests. The nine court families give the same outcomes as `holdings` and the court check.

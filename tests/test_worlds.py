@@ -251,17 +251,16 @@ def test_an_order_no_real_dates_can_meet_is_dropped() -> None:
     assert worlds.feasible(("a", "b"), same) and worlds.feasible(("b", "a"), same)
 
 
-@pytest.mark.parametrize("died_earlier", [False, True])
-def test_a_world_refuses_when_its_assumed_date_could_decide_an_after_birth_check(
-    died_earlier: bool,
-) -> None:
-    """A child born on or after the parent's earliest death is tested on how long they lived
-    after birth, from their own dates. A world that sets those dates to one assumed day would
-    decide that test, so it refuses and leaves the dates as recorded."""
+def test_a_world_refuses_when_its_assumed_date_could_decide_an_after_birth_check() -> None:
+    """A child born on or after the parent's earliest death, assumed to outlive the parent, is
+    tested on how long they lived after birth, from their own dates. A world that set those
+    dates to one assumed day would decide that test, so it refuses and leaves the dates as
+    recorded. (The other direction, the child dying first, makes the child predeceased and
+    never reaches the check; `_orders` doesn't even list it for this family.)"""
     raw = _posthumous_family()
     with closing(build_graph(raw, load_rules())) as graph:
         before = graph.query(query("person_dates"), id="child")
-        result = worlds._settle_in_world(graph, "parent", [("child", died_earlier)])
+        result = worlds._settle_in_world(graph, "parent", [("child", False)])
         assert isinstance(result, Refusal)
         assert [r.code for r in result.reasons] == ["posthumous_child"]
         assert graph.query(query("person_dates"), id="child") == before
@@ -310,4 +309,127 @@ def test_an_owner_who_died_unsettled_is_shown_as_such(
     assert "    child 1/2 Child (estate not settled in this family file)" in out
     assert world_rows(out) == {"child": Fraction(1, 2), "sibling": Fraction(1, 2)}
     summary = out.split("\nSummary\n", 1)[1]
-    assert "    child 1/2" in summary and "    sibling 1/2" in summary
+    # The summary keeps the warning: an estate not settled here isn't current ownership.
+    assert "    child 1/2 (estate not settled in this family file)" in summary
+    assert "    sibling 1/2\n" in summary
+
+
+def _family(people: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
+    """A small test family on one tract, held whole by the first person."""
+    raw: dict[str, Any] = {
+        "id": "test-family",
+        "opinion": {"cite": "Test input"},
+        "people": people,
+        "children": [],
+        "marriages": [],
+        "holdings": [
+            {"person": people[0]["id"], "tract": TRACT, "tract_name": "Test land", "share": [1, 1]}
+        ],
+        "deaths": [p["id"] for p in people if "died" in p],
+    }
+    raw.update(extra)
+    return raw
+
+
+def world_blocks(out: str) -> dict[str, str]:
+    """Each world's printed block, by its order line."""
+    blocks = out.split("\nSummary")[0].split("\nWorld ")[1:]
+    return {re.search(r"Order: (.+)", b).group(1): b for b in blocks}  # type: ignore[union-attr]
+
+
+def test_a_spouse_born_after_the_death_in_that_world_does_not_inherit(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """X dies sometime in 2000 to 2020, Z on June 1, 2000. In the world where X dies before Z,
+    X died by June 1, 2000, so the spouse born in 2001 can't have been married at the death.
+    The ordinary engine refuses that as spouse_born_after, and so must the world."""
+    raw = _family(
+        [
+            {"id": "x", "name": "X", "died": ["2000", "2020"]},
+            {"id": "s", "name": "S", "born": "2001-01-01", "died": "2020-12-31"},
+            {"id": "z", "name": "Z", "died": "2000-06-01"},
+            {"id": "cx", "name": "CX", "alive_on": "2021-01-01"},
+            {"id": "cs", "name": "CS", "alive_on": "2021-01-01"},
+        ],
+        children=[{"child": "cx", "parent": "x"}, {"child": "cs", "parent": "s"}],
+        marriages=[{"a": "x", "b": "s"}],
+    )
+    use_test_input(raw, monkeypatch, tmp_path)
+    cli.main(["worlds", "--family", "test-family"])
+    blocks = world_blocks(capsys.readouterr().out)
+    block = blocks["x, z, s"]
+    assert "spouse_born_after" in block
+    assert not re.search(r"^    cs ", block, re.MULTILINE)
+
+
+def test_the_report_date_is_after_every_recorded_date(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The holder was born in 2010, and the only death is in 2000. Shares on the latest death
+    would show a holder before their birth, so the date is the latest day the record names."""
+    raw = _family(
+        [
+            {"id": "x", "name": "X", "born": "2010-01-01"},
+            {"id": "z", "name": "Z", "died": "2000-01-01"},
+        ]
+    )
+    use_test_input(raw, monkeypatch, tmp_path)
+    cli.main(["worlds", "--family", "test-family"])
+    out = capsys.readouterr().out
+    assert "Shares on 2010-01-01." in out
+
+
+def test_dates_no_order_can_meet_refuse_instead_of_an_empty_success(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    raw = _family([{"id": "x", "name": "X", "born": "2001-01-01", "died": "2000-01-01"}])
+    use_test_input(raw, monkeypatch, tmp_path)
+    assert cli.main(["worlds", "--family", "test-family"]) != 0
+    cap = capsys.readouterr()
+    assert "bad_date_range" in cap.out + cap.err
+    assert "Summary\n" not in cap.out
+
+
+def test_a_child_who_died_first_needs_no_after_birth_check(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """C was born January 5 and died January 15. In the world where C dies before X, C is
+    predeceased and the after-birth check never runs, so K takes it all."""
+    raw = _family(
+        [
+            {"id": "x", "name": "X", "died": "2000-01"},
+            {"id": "c", "name": "C", "born": "2000-01-05", "died": "2000-01-15"},
+            {"id": "k", "name": "K", "alive_on": "2001-01-01"},
+        ],
+        children=[{"child": "c", "parent": "x"}, {"child": "k", "parent": "x"}],
+    )
+    use_test_input(raw, monkeypatch, tmp_path)
+    cli.main(["worlds", "--family", "test-family"])
+    block = world_blocks(capsys.readouterr().out)["c, x"]
+    assert world_rows(block) == {"k": Fraction(1)}
+
+
+def test_a_recorded_simultaneous_death_with_no_rule_refuses_as_the_engine_does(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Before 1998 no simultaneous-death rule is read, so the ordinary engine refuses a recorded
+    pair as simultaneous_death_rule_unread. Trying both orders would hide that."""
+    raw = _family(
+        [
+            {"id": "x", "name": "X", "died": "1997-01"},
+            {"id": "c", "name": "C", "died": "1997-01-15"},
+            {"id": "k", "name": "K", "alive_on": "1998-01-01"},
+            {"id": "h", "name": "H", "alive_on": "1998-01-01"},
+        ],
+        children=[
+            {"child": "c", "parent": "x"},
+            {"child": "k", "parent": "x"},
+            {"child": "h", "parent": "c"},
+        ],
+        simultaneous_deaths=[{"people": ["x", "c"]}],
+    )
+    use_test_input(raw, monkeypatch, tmp_path)
+    assert cli.main(["worlds", "--family", "test-family"]) != 0
+    cap = capsys.readouterr()
+    assert "simultaneous_death_rule_unread" in cap.out + cap.err
+    assert "World 1" not in cap.out

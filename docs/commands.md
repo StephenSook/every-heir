@@ -316,7 +316,7 @@ Stdout
 Every Heir worlds. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
 1 world.
-Shares on 1920-12-31.
+Shares on 1923-01-27.
 
 World 1 of 1
   Order: jj-reed, elizabeth-norman-reed, rachel-norman-reed
