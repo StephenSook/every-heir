@@ -555,6 +555,35 @@ options:
   --log LOG   where to write the log (default: a temp file)
 ```
 
+## `scripts/aura_rebuild.py`
+
+Rebuild the store from the graph exported out of Aura, and check it holds the same data.
+
+```bash
+python3 -I scripts/aura_rebuild.py [EXPORT_JSON] [--store PATH]
+```
+
+Reads `results/aura-export-2026-12-05.json`, `data/every-heir.rl` read-only and `cypher/holdings.cypher`. Builds the rebuilt store in a temp folder and deletes it.
+
+- Exit `0` means the export, the committed store and the rebuilt store agree.
+- Exit `1` means a graph or a holdings row differs, or relate failed.
+- Exit `2` means the export doesn't hold one row, or the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+python3 -I scripts/aura_rebuild.py
+```
+
+Stdout
+
+```text
+PASS: the graph copied out of Aura rebuilds the committed store's data
+the Aura export, the committed store and the rebuilt store hold the same 94 nodes and 97 relationships, each property with its value type
+holdings on 1920-12-31: 8 rows, the same on both stores
+holdings on 1923-01-27: 8 rows, the same on both stores
+```
+
 ## `scripts/aura_seed.cypher`
 
 The court store's data as one Cypher statement, for Neo4j or Aura when push can't reach.
