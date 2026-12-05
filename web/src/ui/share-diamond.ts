@@ -20,13 +20,14 @@ export type Measure = (text: string) => number;
 
 export type DiamondNode = { id: string; x: number; y: number; width: number; height: number; text: string[];
   kind: 'tract' | 'person' | 'owner' };
+export type DiagramNode = Pick<DiamondNode, 'id' | 'kind'> & { label: string };
 // Characters, not UTF-16 code units, so a name outside the Basic Multilingual Plane is never cut
 // in half.
 const chars = (text: string) => Array.from(text);
 export const estimate: Measure = (text) => chars(text).length * charWidth;
 
-export type DiamondEdge = { from: string; to: string; label: string; held: boolean; points: Point[];
-  labelX: number; labelY: number; labelWidth: number };
+export type DiagramEdge = { from: string; to: string; label: string; held: boolean; arrow?: 'forward' | 'backward' };
+type DiamondEdge = DiagramEdge & { points: Point[]; labelX: number; labelY: number; labelWidth: number };
 export type Diamond = { width: number; height: number; nodes: DiamondNode[]; edges: DiamondEdge[] };
 
 // A word wider than a line, cut by whole characters into pieces that each fit (one character at
@@ -62,30 +63,51 @@ function box(text: string[], measure: Measure) {
 // The tract's node id cannot be a person id: person ids never hold a NUL.
 const tractNode = '\u0000tract';
 
-export function layoutDiamond({ tract, owner, total, lines, names, measure = estimate }: {
-  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>; measure?: Measure;
-}): Diamond {
+export function layoutPathDiagram(nodes: DiagramNode[], edges: DiagramEdge[], measure: Measure = estimate): Diamond {
   const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>()
     .setGraph({ rankdir: 'TB', ranksep: 30, nodesep: 20, edgesep: 12, marginx: 2, marginy: 2 });
   const text = new Map<string, string[]>();
-  const kinds = new Map<string, DiamondNode['kind']>();
-  const name = (id: string) => names.get(id) ?? id;
-  function node(id: string, words: string, kind: DiamondNode['kind']) {
-    if (text.has(id)) return;
-    const wrapped = wrapWords(words, measure);
+  for (const { id, label } of nodes) {
+    const wrapped = wrapWords(label, measure);
     text.set(id, wrapped);
-    kinds.set(id, kind);
     graph.setNode(id, box(wrapped, measure));
+  }
+  for (const { from, to, label } of edges) {
+    graph.setEdge(from, to, { width: measure(label) + 4, height: lineHeight, labelpos: 'c' });
+  }
+  layout(graph);
+  const { width, height } = graph.graph();
+  return {
+    width: width!,
+    height: height!,
+    nodes: nodes.map(({ id, kind }) => {
+      const { x, y, width, height } = graph.node(id)!;
+      if (x === undefined || y === undefined) throw new Error(`No diamond position for ${id}.`);
+      return { id, x, y, width, height, text: text.get(id)!, kind };
+    }),
+    edges: edges.map((entry) => {
+      const { points, x, y } = graph.edge(entry.from, entry.to)!;
+      return { ...entry, points: points ?? [], labelX: x!, labelY: y!, labelWidth: measure(entry.label) + 4 };
+    }),
+  };
+}
+
+export function layoutDiamond({ tract, owner, total, lines, names, measure }: {
+  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>; measure?: Measure;
+}): Diamond {
+  const nodes = new Map<string, DiagramNode>();
+  const edges = new Map<string, DiagramEdge>();
+  const name = (id: string) => names.get(id) ?? id;
+  function node(id: string, label: string, kind: DiamondNode['kind']) {
+    if (!nodes.has(id)) nodes.set(id, { id, label, kind });
   }
   // The owner's node carries the sum the lines meet in.
   node(owner, `${name(owner)} ${fraction(total)}`, 'owner');
   node(tractNode, tract, 'tract');
-  const edges = new Map<string, Pick<DiamondEdge, 'from' | 'to' | 'label' | 'held'>>();
   function edge(from: string, to: string, label: string, held: boolean) {
     const key = JSON.stringify([from, to]);
     if (edges.has(key)) return;
-    edges.set(key, { from, to, label, held });
-    graph.setEdge(from, to, { width: measure(label) + 4, height: lineHeight, labelpos: 'c' });
+    edges.set(key, held ? { from, to, label, held } : { from, to, label, held, arrow: 'forward' });
   }
   for (const { start, initial, steps } of lines) {
     node(start, name(start), 'person');
@@ -95,19 +117,5 @@ export function layoutDiamond({ tract, owner, total, lines, names, measure = est
       edge(from, to, fraction(share), false);
     }
   }
-  layout(graph);
-  const { width, height } = graph.graph();
-  return {
-    width: width!,
-    height: height!,
-    nodes: [...text].map(([id, words]) => {
-      const { x, y, width, height } = graph.node(id)!;
-      if (x === undefined || y === undefined) throw new Error(`No diamond position for ${id}.`);
-      return { id, x, y, width, height, text: words, kind: kinds.get(id)! };
-    }),
-    edges: [...edges.values()].map((entry) => {
-      const { points, x, y } = graph.edge(entry.from, entry.to)!;
-      return { ...entry, points: points ?? [], labelX: x!, labelY: y!, labelWidth: measure(entry.label) + 4 };
-    }),
-  };
+  return layoutPathDiagram([...nodes.values()], [...edges.values()], measure);
 }

@@ -2,6 +2,9 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
+import { readQueryPath } from './query-path';
+import { layoutPathDiagram } from './share-diamond';
+import { PathDiagram, useDiagramMeasure } from './ShareDiamond';
 import './ask-graph.css';
 
 // The "Questions the graph answers" table in docs/engine.md, read at build time.
@@ -76,6 +79,22 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
+type QueryPath = NonNullable<ReturnType<typeof readQueryPath>>;
+
+// The worker sends up to 100 rows. Drawing every path would bury the table, so the first few are
+// drawn and the table keeps them all.
+const drawnPaths = 3;
+
+function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
+  const measure = useDiagramMeasure();
+  const drawings = useMemo(() => Array.from(paths.values()).slice(0, drawnPaths).map(({ nodes, edges, label }) =>
+    ({ drawing: layoutPathDiagram(nodes, edges, measure), label })), [paths, measure]);
+  return <div class="ask-paths">
+    {paths.size > drawnPaths && <p class="ask-paths-note">{drawnPaths} of {paths.size} paths drawn. The table has them all.</p>}
+    {drawings.map(({ drawing, label }, index) => <PathDiagram key={index} drawing={drawing} label={label} />)}
+  </div>;
+}
+
 export function AskGraph({ defaults, send, scope = '', people = [], family, years, unclearDate = false, reveal = false }: {
   defaults: Readonly<Record<string, string | undefined>>;
   // Opened from a link to this box (a path's "Run it in Ask the graph"): it scrolls to the top of the
@@ -112,6 +131,18 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
   const persons = useMemo(() => new Set(people), [people]);
+  const paths = useMemo(() => {
+    const found = new Map<unknown, QueryPath>();
+    if (result?.kind !== 'ask_result') return found;
+    for (const row of result.rows) {
+      for (const column of result.columns) {
+        const value = row[column];
+        const path = readQueryPath(value);
+        if (path) found.set(value, path);
+      }
+    }
+    return found;
+  }, [result]);
   // Where the person links open the land, when that isn't the date the query read.
   const linked = result?.kind === 'ask_result'
     && result.rows.some((row) => result.columns.some((column) => typeof row[column] === 'string' && persons.has(row[column] as string)));
@@ -272,7 +303,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
           `${result.rows.length} ${result.rows.length === 1 ? 'row' : 'rows'} shown.${result.cut ? ` ${result.cut} more left out.` : ''}`)}
       </div>
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
-      {result?.kind === 'ask_result' && result.columns.length > 0 &&
+      {result?.kind === 'ask_result' && result.columns.length > 0 && <div class={paths.size ? 'ask-path-results' : undefined}>
+        {paths.size > 0 && <ResultPaths paths={paths} />}
         <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
           <table class="record-table" aria-label="Results">
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
@@ -280,11 +312,13 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
               {result.columns.map((column, cell) => {
                 const value = Object.hasOwn(row, column) ? row[column] : null;
                 return <td key={cell}>{typeof value === 'string' && persons.has(value)
-                  ? <a class="text-target" href={personLink(value, read?.asof, family, years)}>{value}</a> : cellText(value)}</td>;
+                  ? <a class="text-target" href={personLink(value, read?.asof, family, years)}>{value}</a>
+                  : paths.get(value)?.text ?? cellText(value)}</td>;
               })}
             </tr>)}</tbody>
           </table>
-        </div>}
+        </div>
+      </div>}
       {movedTo && <p class="ask-note">The person links ask for {dateText(movedTo)}, the land's last date.</p>}
       {beforeLand && years && <p class="ask-note">The land starts in {years.first}, so the person links carry no date.</p>}
     </section>
