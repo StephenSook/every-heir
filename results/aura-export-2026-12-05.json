@@ -1,0 +1,5601 @@
+[
+  {
+    "node_count": 94,
+    "rel_count": 97,
+    "nodes": [
+      {
+        "id": "dj-norman",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "a son of Rachel Norman Reed by her first marriage"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "dj-norman"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "M"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "elizabeth-norman-reed",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Elizabeth Norman Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "elizabeth-norman-reed"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "F"
+          },
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1902-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1902-01-01"
+          }
+        ]
+      },
+      {
+        "id": "grandchild-1",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Pranthia Robinson"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandchild-1"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "grandchild-2",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Fannie Middleton"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandchild-2"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "grandchild-3",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Ruth Davis"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandchild-3"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "grandchild-4",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Roland Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandchild-4"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "grandchild-5",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Norman Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandchild-5"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "jb-norman",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "J. B. Norman"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "jb-norman"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "M"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          }
+        ]
+      },
+      {
+        "id": "jc-reed",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "J. C. Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "jc-reed"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "M"
+          },
+          {
+            "k": "alive_on",
+            "t": "DATE NOT NULL",
+            "v": "1923-01-27"
+          },
+          {
+            "k": "born_to",
+            "t": "DATE NOT NULL",
+            "v": "1883-03-31"
+          },
+          {
+            "k": "born_from",
+            "t": "DATE NOT NULL",
+            "v": "1883-03-01"
+          }
+        ]
+      },
+      {
+        "id": "jj-reed",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "J. J. Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "jj-reed"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "M"
+          },
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1899-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1898-01-01"
+          },
+          {
+            "k": "spouse_election",
+            "t": "STRING NOT NULL",
+            "v": "child_part"
+          }
+        ]
+      },
+      {
+        "id": "rachel-norman-reed",
+        "labels": [
+          "Person"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "Rachel Norman Reed"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "rachel-norman-reed"
+          },
+          {
+            "k": "sex",
+            "t": "STRING NOT NULL",
+            "v": "F"
+          },
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children stand in the first degree from the intestate, and inherit equally all property of every description, accounting for advancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1861/2452-4.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "8be9d249ad233c26ed14413c0e7c3a91eed72dee584432f93eb91867b6f2787c"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1863 § 2452(4)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children stand in the first degree from the intestate, and in- herit equally all property of every description, accounting for ad- vancements as hereinafter explained. Posthumous children stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children stand in the place of their deceased parents ; and in all cases of inheritance from a lineal ancestor, the distribution is per stirpe and not per capita."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/children-first-degree-1933",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/children-first-degree-1933"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the. first degree from the intestate and inherit equally all property of every description, accounting for advancements as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their deceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1933/113-903-4.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(4)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/code-1867-s2",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/code-1867-s2"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "This Code shall take effect on the first day of January,"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1867-copy2/section-2.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "059f69947be4a425ef281ac51256cd003d4222e32d8c2e6d8bc6ee01ed5bbd73"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Revised Code of 1867 § 2"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "This Code shall take effect on the first day of January,"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofstateofgeo1867clar/codeofstateofgeo1867clar_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/code-1873-s2",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/code-1873-s2"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "day of January, 1863."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1873/section-2.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "c83b52283d156500ae35df6e4e5dd5fc06e47fadf07d24751e2a8fb7c98b995f"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1873 § 2"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "day of January, 1863."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofstateofgeo00prep/codeofstateofgeo00prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1861/2452-2.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "c2e401e8e5f8862bd16e7630523c359ff36b61e7db8e20d8f08674bfa5528708"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1863 § 2452(2)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If the intestate dies without children, or the descendants of children, leaving a wife, the wife is his sole heir."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/spouse-alone-1933",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/spouse-alone-1933"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take possession of his estate without administration."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1933/113-903-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If there are children, or those representing deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1861/2452-3.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "457e473d5cca48d7ff42101019b08a966db597bd0016cbef9385a929b99f8c84"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1863 § 2452(3)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects/spouse-and-descendants-1933",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects/spouse-and-descendants-1933"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If, upon death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1933/113-903-3.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "d321a2f5ebb4b7c9c8718a1d02f1d774ca984b9ec31496f2eec06448ed161d0e"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(3)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If, upon death of the husband, there are children, or representa- tives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife shall elect to take her dower she shall have no further interest in the realty."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1968-gap/act-approved",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1968-gap/act-approved"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Approved April 8, 1968."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1968/act-1048-approved.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "9b1af6d9dbfc045a8633011a2e3b527a9a4242b31e932a6bb7875ac038f9c412"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1968, p. 1094"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Approved April 8, 1968."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1968-gap/seymour-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1968-gap/seymour-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/cap/ga-239-572-seymour-v-presley.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Seymour v. Presley, 239 Ga. 572 (1977)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://static.case.law/ga/239/cases/0572-01.json"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the. first degree from the intestate and inherit equally all property of every description, accounting for advancements as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their deceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1933/113-903-4.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(4)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/default-date-1968",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/default-date-1968"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1968/act-1170.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "f54dfa162f2603975d391b50b873ba6f0a5ccc9b42bcb93ee558eb2b8ae5278c"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1968, pp. 1364-1365, Section 1"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/default-date-1969",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/default-date-1969"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1969/act-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "475720cdd85611e6f58f44fd2c343f5a5e1857311948109eec4debdf4750b35c"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1969, pp. 7-8, Section 1 as restated"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/dower-abolished",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/dower-abolished"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. The right of dower is hereby abolished."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1969/act-139.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1969, p. 123, § 1"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Section 1. The right of dower is hereby abolished."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/dower-approved",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/dower-approved"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Approved March 26, 1969."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1969/act-139-approved.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1969, p. 124"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Approved March 26, 1969."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/dower-repealer",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/dower-repealer"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1969/act-139.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1969, p. 124, § 3"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/seymour-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/seymour-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/cap/ga-239-572-seymour-v-presley.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Seymour v. Presley, 239 Ga. 572 (1977)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://static.case.law/ga/239/cases/0572-01.json"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take possession of his estate without administration."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ia/code-1933/113-903-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1968/act-1048.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "1aa2cdd9f1a9b47738ab6dc5e2028c896d7551bf7036de8c69eaaa76072c0835"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the first degree from the intestate and inherit"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the first degree from the intestate and inherit"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/deceased-parents",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/deceased-parents"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "lineal descendants of children shall stand in the place of their deceased parents"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "lineal descendants of children shall stand in the place of their deceased parents"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/effective-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/effective-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "shall take effect on November 1, 1982"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1981-ex/act-1-section-5.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "7cdbf75b64a806f12104aeea8b6e1fe31f0ca31cb2f15bdab6dcdbe342593681"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1981, Ex. Sess., p. 9, Section 5"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "shall take effect on November 1, 1982"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_zlgl_427010381/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/five-shares",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/five-shares"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "the wife shall have a child's part, unless the shares exceed five in number"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "the wife shall have a child's part , unless the shares exceed five in number"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/husband-with-children",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/husband-with-children"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If, upon the death of the husband, there are children or"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If , upon the death of the husband , there are children or"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/one-fifth",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/one-fifth"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "in which case the wife shall have one-fifth part of the estate; (3)"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "in which case the wife shall have one - fifth part of the estate ; ( 3 )"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/per-stirpes",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/per-stirpes"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "the distribution is per stirpes and not per capita; (5)"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "the distribution is per stirpes and not per capita ; ( 5 )"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "(1) Upon the death of the husband without lineal descendants, the wife is his sole heir and upon the"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "( 1 ) Upon the death of the husband without lineal descendants , the wife is his sole heir and upon the"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "deceased children, the wife shall have a child's part, unless the shares"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "deceased children , the wife shall have a child's part , unless the shares"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2/surviving-husband",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2/surviving-husband"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the wife, the husband is her sole heir and, upon payment of her individual debts, if any, may take possession of her estate without"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of the wife , the husband is her sole heir and , upon payment of her individual debts , if any , may take possession of her estate without"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/amended-paragraphs",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/amended-paragraphs"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1258, Section 1"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "is amended by striking paragraphs (1) and (2) of Code Section 53-4-2, relating to heirs upon the death of the husband or wife, and inserting in their place new paragraphs (1) and (2)"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/approved",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/approved"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Approved April 10, 1985."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-approved.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "78de95573e3856f8f6c5a8a7669bf59e4aed63caa55887e02f16e98e9882463e"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1259, approval line"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Approved April 10, 1985."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the first degree from the intestate and inherit"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children shall stand in the first degree from the intestate and inherit"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/deceased-parents",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/deceased-parents"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "lineal descendants of children shall stand in the place of their deceased parents"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "lineal descendants of children shall stand in the place of their deceased parents"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/effective-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/effective-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-3.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "b1ff47f66765e16682c5e1ad712e5d3ae4bfa4a411f8b61a1657326aa55d56cb"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1259, Section 3"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "This Act shall become effective upon July 1, 1985, and shall apply in all cases in which a person dies intestate on or after July 1, 1985."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/husband-rule-repealed",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/husband-rule-repealed"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "repealing Code Section 53-4-3"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-2.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "da12c8a40bd940cdd1804bdf0e742b35e61f450265087db88b1e4ab5d63e01a6"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1258, Section 2"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "repealing Code Section 53-4-3"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/no-election",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/no-election"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "No election by the surviving spouse shall be necessary to entitle that spouse to the portion of the estate allowed by this paragraph"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/per-stirpes",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/per-stirpes"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "the distribution is per stirpes and not per capita; (5)"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-1982-ocga/OBhKAQAAIAAJ.json"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "86f9e68f86f3987e12412ae196b2b2968804b743873fe4e75cc3b2d0d603228d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-4-2(4) (1982). 1982 Official Code, read from search snippets of two printings. No page image."
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "the distribution is per stirpes and not per capita ; ( 5 )"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://books.google.com/books?id=OBhKAQAAIAAJ"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1))"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "(1) Upon the death of the husband or wife without lineal descendants, the surviving spouse is the sole heir and upon payment of that deceased spouse's debts, if any, may take possession of the estate without administration;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/dlg/ga-laws-1985/act-685-section-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "160e4fc37a8d9c000449ec39ddd1387b6c6c361c9fff3a4a4bedee76c707a881"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2))"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "(2) If, upon the death of the husband or wife, there are children or representatives of deceased children, the surviving spouse shall have a child's part, unless the shares exceed four in number, in which case the surviving spouse shall have one-fourth part of the estate"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://dlg.usg.edu/record/dlg_ggpd_y-ga-bl407-b1985-bv-p1/fulltext.text"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-10-2/simultaneous-death",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-10-2/simultaneous-death"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-10-2.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "a720b3ff94b2c53e7a41e6c1314746038817f04cfc6495276f6eb922eee25757"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-10-2"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/after-born-children",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/after-born-children"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(b)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(3)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/effective-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/effective-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-1-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-1-1(b)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/first-cousins",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/first-cousins"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(7)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/grandparents-fourth-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/grandparents-fourth-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(6)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/half-blood",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/half-blood"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(b)(2)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-laws/2025-hb327.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 2025, HB 327, Section 34"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Said title is further amended by revising Code Section 53-2-2, which is reserved, as follows:"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/hb327-father-proof",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/hb327-father-proof"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "There is other clear and convincing evidence that the child is the child of the"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-laws/2025-hb327.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)(vi)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "There is other clear and convincing evidence that the child is the child of the"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/hb327-father-side",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/hb327-father-side"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "A child born out of wedlock may not inherit from or through the child's father,"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-laws/2025-hb327.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(2)(A)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "A child born out of wedlock may not inherit from or through the child's father,"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-laws/2025-hb327.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-27(b)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/hb327-mother-side",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/hb327-mother-side"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "A child born out of wedlock may inherit in the same manner as though legitimate"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ga-laws/2025-hb327.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "e7d64d18669017b3d1cb645002d42d446eabddf2869cb38488b22384e87f1e3b"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "Ga. L. 2025, HB 327, revising O.C.G.A. 53-2-3(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "A child born out of wedlock may inherit in the same manner as though legitimate"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://gov.georgia.gov/document/2025-signed-legislation/hb-327/download"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/nearest-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/nearest-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(2)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/nieces-and-nephews",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/nieces-and-nephews"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(5)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/parents-second-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/parents-second-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(4)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/remote-degrees",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/remote-degrees"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(8)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/siblings-third-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/siblings-third-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(5)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r86/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(7)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/after-born-children",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/after-born-children"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(b)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/children-first-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/children-first-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(3)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/effective-date",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/effective-date"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-1-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "8fb93d551cea36289587bed86ea6119eee373bfa95621cffaf49ad07c9eb9bc4"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-1-1(b)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year’s support, succession, or inheritance shall be impaired."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/first-cousins",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/first-cousins"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(7)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/grandparents-fourth-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/grandparents-fourth-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(6)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/half-blood",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/half-blood"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(b)(2)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/nearest-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/nearest-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(2)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/nieces-and-nephews",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/nieces-and-nephews"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(5)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/parents-second-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/parents-second-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(4)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/remote-degrees",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/remote-degrees"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(8)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/siblings-third-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/siblings-third-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(5)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/spouse-alone",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/spouse-alone"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir."
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/spouse-and-descendants",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/spouse-and-descendants"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(1)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child’s share, per stirpes; provided, however, that the spouse’s portion shall not be less than a one-third share;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree",
+        "labels": [
+          "Quote"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree"
+          },
+          {
+            "k": "reading_text",
+            "t": "STRING NOT NULL",
+            "v": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+          },
+          {
+            "k": "file",
+            "t": "STRING NOT NULL",
+            "v": "sources/ocga/r85/53-2-1.txt"
+          },
+          {
+            "k": "sha256",
+            "t": "STRING NOT NULL",
+            "v": "218326a2469a0b52f50acfc3ada067cb68d67af840e7046b9ca617367563fc6d"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-2-1(c)(7)"
+          },
+          {
+            "k": "text",
+            "t": "STRING NOT NULL",
+            "v": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+          },
+          {
+            "k": "url",
+            "t": "STRING NOT NULL",
+            "v": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+          }
+        ]
+      },
+      {
+        "id": "ga-1863-widow-elects",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1968-04-08"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<INTEGER NOT NULL> NOT NULL",
+            "v": [
+              5
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1863-01-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 5
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "child_part_if_elected"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "Code of 1863 through the Code of 1933: the widow elects a child's part or dower"
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "widow"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-1968-gap",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1968-gap"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1969-07-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1968-04-08"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<STRING NOT NULL> NOT NULL",
+            "v": [
+              "no recorded check covers quotes ['act-approved', 'seymour-date']"
+            ]
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969"
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "gap_code",
+            "t": "STRING NOT NULL",
+            "v": "rule_date_disputed"
+          }
+        ]
+      },
+      {
+        "id": "ga-1969-widow-takes",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1969-widow-takes"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1982-11-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<INTEGER NOT NULL> NOT NULL",
+            "v": [
+              5
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1969-07-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 5
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "share_with_child_lines"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "1969 to 1982: the widow takes a child's part with no election"
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "widow"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-1982-ocga-53-4-2",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1982-ocga-53-4-2"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1985-07-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<INTEGER NOT NULL> NOT NULL",
+            "v": [
+              5
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1982-11-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 5
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "share_with_child_lines"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "1982 Official Code. A widow takes a child's part."
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "widow"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-1985-ocga-53-4-2",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-1985-ocga-53-4-2"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1998-01-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<INTEGER NOT NULL> NOT NULL",
+            "v": [
+              4
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1985-07-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 4
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "share_with_child_lines"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "1985 amendment. Either surviving spouse takes a child's part."
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "either"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-before-1863",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-before-1863"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "1863-01-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1700-01-01"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "Georgia law before the Code of 1863 (not verified)"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<STRING NOT NULL> NOT NULL",
+            "v": [
+              "no quotes to check"
+            ]
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<STRING NOT NULL> NOT NULL",
+            "v": [
+              "no quote from a primary source"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "2022-07-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1998-01-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 3
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "share_with_child_lines"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)"
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "either"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-2-1-2022",
+        "labels": [
+          "Rule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-2-1-2022"
+          },
+          {
+            "k": "end_before",
+            "t": "DATE NOT NULL",
+            "v": "2027-01-01"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "unsettled_line_counts",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "floor_num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "2022-07-01"
+          },
+          {
+            "k": "floor_den",
+            "t": "INTEGER NOT NULL",
+            "v": 3
+          },
+          {
+            "k": "spouse_mode",
+            "t": "STRING NOT NULL",
+            "v": "share_with_child_lines"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 86 (2022.11), checked against the acts of 2023 to 2026"
+          },
+          {
+            "k": "descendants",
+            "t": "STRING NOT NULL",
+            "v": "per_stirpes"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "requires_election",
+            "t": "BOOLEAN NOT NULL",
+            "v": false
+          },
+          {
+            "k": "applies_to",
+            "t": "STRING NOT NULL",
+            "v": "either"
+          },
+          {
+            "k": "gap_reason",
+            "t": "STRING NOT NULL",
+            "v": ""
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ga-ocga-53-10-2",
+        "labels": [
+          "SurvivorshipRule"
+        ],
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "ga-ocga-53-10-2"
+          },
+          {
+            "k": "cite",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-10-2"
+          },
+          {
+            "k": "person_checked",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "verified",
+            "t": "BOOLEAN NOT NULL",
+            "v": true
+          },
+          {
+            "k": "start",
+            "t": "DATE NOT NULL",
+            "v": "1998-01-01"
+          },
+          {
+            "k": "title",
+            "t": "STRING NOT NULL",
+            "v": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)"
+          },
+          {
+            "k": "person_problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "problems",
+            "t": "LIST<NOTHING> NOT NULL",
+            "v": [
+
+            ]
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "each_as_if_survived"
+          }
+        ]
+      },
+      {
+        "id": "reed-premises",
+        "labels": [
+          "Tract"
+        ],
+        "props": [
+          {
+            "k": "name",
+            "t": "STRING NOT NULL",
+            "v": "the premises in dispute, Catoosa County"
+          },
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "reed-premises"
+          }
+        ]
+      }
+    ],
+    "rels": [
+      {
+        "from": "dj-norman",
+        "props": [
+
+        ],
+        "to": "rachel-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "elizabeth-norman-reed",
+        "props": [
+
+        ],
+        "to": "rachel-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "grandchild-1",
+        "props": [
+
+        ],
+        "to": "elizabeth-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "grandchild-2",
+        "props": [
+
+        ],
+        "to": "elizabeth-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "grandchild-3",
+        "props": [
+
+        ],
+        "to": "elizabeth-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "grandchild-4",
+        "props": [
+
+        ],
+        "to": "elizabeth-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "grandchild-5",
+        "props": [
+
+        ],
+        "to": "elizabeth-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "jb-norman",
+        "props": [
+
+        ],
+        "to": "rachel-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "jc-reed",
+        "props": [
+
+        ],
+        "to": "jj-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "jc-reed",
+        "props": [
+
+        ],
+        "to": "rachel-norman-reed",
+        "type": "CHILD_OF"
+      },
+      {
+        "from": "jj-reed",
+        "props": [
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          }
+        ],
+        "to": "reed-premises",
+        "type": "HELD"
+      },
+      {
+        "from": "jj-reed",
+        "props": [
+
+        ],
+        "to": "rachel-norman-reed",
+        "type": "MARRIED"
+      },
+      {
+        "from": "jj-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1899-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1898-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 2
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "jc-reed",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "jj-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1899-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1898-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 2
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "rachel-norman-reed",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "jj-reed",
+        "props": [
+
+        ],
+        "to": "ga-1863-widow-elects",
+        "type": "SETTLED_UNDER"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 4
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "dj-norman",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 20
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "grandchild-1",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 20
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "grandchild-2",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 20
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "grandchild-3",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 20
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "grandchild-4",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 20
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "grandchild-5",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 4
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "jb-norman",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+          {
+            "k": "died_to",
+            "t": "DATE NOT NULL",
+            "v": "1920-12-31"
+          },
+          {
+            "k": "died_from",
+            "t": "DATE NOT NULL",
+            "v": "1920-01-01"
+          },
+          {
+            "k": "rule",
+            "t": "STRING NOT NULL",
+            "v": "ga-1863-widow-elects"
+          },
+          {
+            "k": "num",
+            "t": "INTEGER NOT NULL",
+            "v": 1
+          },
+          {
+            "k": "den",
+            "t": "INTEGER NOT NULL",
+            "v": 4
+          },
+          {
+            "k": "quote",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "jc-reed",
+        "type": "PASSED_TO"
+      },
+      {
+        "from": "rachel-norman-reed",
+        "props": [
+
+        ],
+        "to": "ga-1863-widow-elects",
+        "type": "SETTLED_UNDER"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-1863-widow-elects/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree-1933"
+          }
+        ],
+        "to": "ga-1863-widow-elects/children-first-degree-1933",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "code-1867-s2"
+          }
+        ],
+        "to": "ga-1863-widow-elects/code-1867-s2",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "code-1873-s2"
+          }
+        ],
+        "to": "ga-1863-widow-elects/code-1873-s2",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-1863-widow-elects/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone-1933"
+          }
+        ],
+        "to": "ga-1863-widow-elects/spouse-alone-1933",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-1863-widow-elects/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1863-widow-elects",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants-1933"
+          }
+        ],
+        "to": "ga-1863-widow-elects/spouse-and-descendants-1933",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1968-gap",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "act-approved"
+          }
+        ],
+        "to": "ga-1968-gap/act-approved",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1968-gap",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "seymour-date"
+          }
+        ],
+        "to": "ga-1968-gap/seymour-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-1969-widow-takes/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "default-date-1968"
+          }
+        ],
+        "to": "ga-1969-widow-takes/default-date-1968",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "default-date-1969"
+          }
+        ],
+        "to": "ga-1969-widow-takes/default-date-1969",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "dower-abolished"
+          }
+        ],
+        "to": "ga-1969-widow-takes/dower-abolished",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "dower-approved"
+          }
+        ],
+        "to": "ga-1969-widow-takes/dower-approved",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "dower-repealer"
+          }
+        ],
+        "to": "ga-1969-widow-takes/dower-repealer",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "seymour-date"
+          }
+        ],
+        "to": "ga-1969-widow-takes/seymour-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-1969-widow-takes/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1969-widow-takes",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-1969-widow-takes/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "deceased-parents"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/deceased-parents",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "effective-date"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/effective-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "five-shares"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/five-shares",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "husband-with-children"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/husband-with-children",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "one-fifth"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/one-fifth",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "per-stirpes"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/per-stirpes",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1982-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "surviving-husband"
+          }
+        ],
+        "to": "ga-1982-ocga-53-4-2/surviving-husband",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "amended-paragraphs"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/amended-paragraphs",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "approved"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/approved",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "deceased-parents"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/deceased-parents",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "effective-date"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/effective-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "husband-rule-repealed"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/husband-rule-repealed",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "no-election"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/no-election",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "per-stirpes"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/per-stirpes",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-1985-ocga-53-4-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-1985-ocga-53-4-2/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "after-born-children"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/after-born-children",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "effective-date"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/effective-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "first-cousins"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/first-cousins",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandparents-fourth-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/grandparents-fourth-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "half-blood"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/half-blood",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "nearest-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/nearest-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "nieces-and-nephews"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/nieces-and-nephews",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "parents-second-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/parents-second-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "remote-degrees"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/remote-degrees",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "siblings-third-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/siblings-third-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "uncles-and-aunts-fifth-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "after-born-children"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/after-born-children",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "children-first-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/children-first-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "effective-date"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/effective-date",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "first-cousins"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/first-cousins",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "grandparents-fourth-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/grandparents-fourth-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "half-blood"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/half-blood",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "hb327-chapter-2-starts-at-53-2-2"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "hb327-father-proof"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/hb327-father-proof",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "hb327-father-side"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/hb327-father-side",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "hb327-keeps-after-born-rule"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "hb327-mother-side"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/hb327-mother-side",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "nearest-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/nearest-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "nieces-and-nephews"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/nieces-and-nephews",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "parents-second-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/parents-second-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "remote-degrees"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/remote-degrees",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "siblings-third-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/siblings-third-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-alone"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/spouse-alone",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "spouse-and-descendants"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/spouse-and-descendants",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-2-1-2022",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "uncles-and-aunts-fifth-degree"
+          }
+        ],
+        "to": "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree",
+        "type": "QUOTES"
+      },
+      {
+        "from": "ga-ocga-53-10-2",
+        "props": [
+          {
+            "k": "id",
+            "t": "STRING NOT NULL",
+            "v": "simultaneous-death"
+          }
+        ],
+        "to": "ga-ocga-53-10-2/simultaneous-death",
+        "type": "STATED_BY"
+      }
+    ]
+  }
+]

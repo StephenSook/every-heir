@@ -201,6 +201,19 @@ COMMANDS = (
         has_help=True,
     ),
     Command(
+        "scripts/aura_rebuild.py",
+        "python3 -I scripts/aura_rebuild.py [EXPORT_JSON] [--store PATH]",
+        "Rebuild the store from the graph exported out of Aura, and check it holds the same data.",
+        "Reads `results/aura-export-2026-12-05.json`, `data/every-heir.rl` read-only and"
+        " `cypher/holdings.cypher`. Builds the rebuilt store in a temp folder and deletes it.",
+        (
+            (0, "The export, the committed store and the rebuilt store agree."),
+            (1, "A graph or a holdings row differs, or relate failed."),
+            (2, "The export doesn't hold one row, or the arguments are invalid."),
+        ),
+        example="python3 -I scripts/aura_rebuild.py",
+    ),
+    Command(
         "scripts/aura_seed.cypher",
         "Paste the whole file into the Aura Query tool, or run it with cypher-shell",
         "The court store's data as one Cypher statement, for Neo4j or Aura when push can't reach.",

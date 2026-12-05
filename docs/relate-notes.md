@@ -53,6 +53,14 @@ Then `cypher/holdings.cypher` with `:param {tract: 'reed-premises', as_of: '1920
 
 J. C. Reed's row has 2 paths, and every row has `died_unsettled` false. That was a run in the Aura console, which CI can't repeat. `tests/test_relate_notes.py` checks that the rows recorded here are the ones the committed store gives.
 
+## Copied back out of Aura
+
+The graph also came back out. On the same day, a read-only export query (`EXPORT_Q` in `scripts/aura_rebuild.py`) ran in the same Aura instance's Query tool. For every node it returns the id, the labels and each property with its value type, with DATE values as ISO strings. For every relationship it returns its endpoints, type and properties the same way. The console's "Download JSON" saved the result, which is committed as [results/aura-export-2026-12-05.json](../results/aura-export-2026-12-05.json), SHA-256 `dd5bc77f4648d6a5e0c6b8022a026281b37de2bb82a8dc824f0408b0804077b3`. It's public court data only.
+
+`scripts/aura_rebuild.py` turns that file into one `CREATE` with typed literals, `date('...')` for a DATE, and runs it into a fresh store. Then it runs the same export query on the committed store and on the rebuilt one. All three hold the same 94 nodes and 97 relationships, every label and every property with its value type. `cypher/holdings.cypher` gives the same rows on both stores, in the same order, on 1920-12-31 and on 1923-01-27: 8 rows each, with J. C. Reed at 5/8 by 2 paths. `tests/test_aura_rebuild.py` runs this from the committed file on every CI run, so the round trip is checked with no Aura access. A planted extra property in the export fails it, and so does a rebuild that drops one.
+
+This isn't `relate pull`. Pull needs the instance's password, and nobody ran it. The data came out through the signed-in console. `scripts/aura_proof.sh` is the `relate pull` path for anyone holding the credentials file.
+
 ## Issues I filed on Relate
 
 | Issue | What happens | Status |
