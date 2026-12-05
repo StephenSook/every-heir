@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -251,3 +252,59 @@ def test_a_state_that_drifts_is_caught() -> None:
     assert planted != readme
     with pytest.raises(AssertionError):
         assert notes_states(planted) == STATES
+
+
+CAP_TEXT = (
+    "`--logical-graph-size-limit` caps the graph and indexes Relate builds in memory. It stops a"
+    " statement that builds data past the cap: creating 2,000 nodes in an in-memory store stops at"
+    " a 20,000-byte cap with `capacity exceeded` and exit 1, and runs at 1 MB."
+)
+
+
+def relate_run(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["relate", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env={**os.environ, "DO_NOT_TRACK": "1"},
+    )
+
+
+def test_the_size_cap_binds_when_a_statement_builds_data() -> None:
+    assert CAP_TEXT in " ".join(notes().split())
+    build = "UNWIND range(1, 2000) AS i CREATE (:N {i: i, s: 'some text to take up room'})"
+    build += " RETURN count(*) AS c"
+    small = relate_run("--logical-graph-size-limit", "20000", "--mode", "jsonl", build)
+    assert small.returncode == 1 and "capacity exceeded" in small.stdout + small.stderr
+    roomy = relate_run("--logical-graph-size-limit", "1mb", "--mode", "jsonl", build)
+    assert roomy.returncode == 0 and roomy.stdout.strip() == '{"c":2000}'
+
+
+def test_the_size_cap_does_not_bind_when_relate_only_reads(tmp_path: Path) -> None:
+    """A read-only open and a --load read the committed file under a 1-byte cap and give every
+    owner, and an import runs under a 2,000-byte cap. So the project sets no cap."""
+    holdings = (REPO_ROOT / "cypher" / "holdings.cypher").read_text(encoding="utf-8")
+    params = ["--param", "tract=reed-premises", "--param", 'as_of="1920-12-31"']
+    for opened in (
+        ["--database", "data/every-heir.rl", "--read-only"],
+        ["--load", "data/every-heir.rl"],
+    ):
+        run = relate_run(
+            *opened, "--logical-graph-size-limit", "1", "--mode", "jsonl", "--max-rows", "0",
+            *params, holdings,
+        )  # fmt: skip
+        assert run.returncode == 0, run.stderr
+        assert len(run.stdout.splitlines()) == 8, opened
+    csv = "data/csv/reed-v-norman"
+    run = relate_run(
+        "--logical-graph-size-limit", "2000", "import", "--database", str(tmp_path / "reed.rl"),
+        "--nodes", f"Person={csv}/people.csv", "--nodes", f"Tract={csv}/tracts.csv",
+        "--relationships", f"HELD={csv}/held.csv",
+        "--relationships", f"PASSED_TO={csv}/passed_to.csv",
+    )  # fmt: skip
+    assert run.returncode == 0, run.stderr
+    flat = " ".join(notes().split())
+    assert "It doesn't apply when Relate only reads." in flat
+    assert "so the project sets no cap" in flat

@@ -22,6 +22,12 @@ A write on a store opened with `read_only=True` fails with `WriteOnReadOnlyAcces
 
 Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeModeViolation`, because the query is an unbounded read: it returns one row per owner and has no `LIMIT`. With `--no-safe`, the default, it returns the eight owners. So no command in the README turns safe mode on.
 
+## The graph size cap only binds when a statement builds data
+
+`--logical-graph-size-limit` caps the graph and indexes Relate builds in memory. It stops a statement that builds data past the cap: creating 2,000 nodes in an in-memory store stops at a 20,000-byte cap with `capacity exceeded` and exit 1, and runs at 1 MB. The message reads `used=258 limit=20000`, with the used number below the limit, so the two seem to be in different units.
+
+It doesn't apply when Relate only reads. The holdings query on the committed store returns all 8 owners under a 1-byte cap, opened read-only or loaded with `--load`, and `relate import` of the Reed v. Norman CSV files runs under a 2,000-byte cap. Every Heir only reads the committed store with the CLI, and the engine settles through the Python package, which takes no cap, so the project sets no cap. `tests/test_relate_notes.py` runs each of these, so the notes change if a Relate release changes them.
+
 ## Issues I filed on Relate
 
 | Issue | What happens | Status |
