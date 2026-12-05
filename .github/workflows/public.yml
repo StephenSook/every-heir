@@ -91,15 +91,30 @@ jobs:
           if-no-files-found: ignore
 
   # The check the merge gates read, by this name. It runs even when a shard failed or was cancelled
-  # and passes only when every shard passed, so a shard that didn't run can't read as green.
+  # and passes only when every shard passed, so a shard that didn't run can't read as green. It
+  # checks each shard in the run's own job list (each listed once, passed, its suite step passed),
+  # and the shards' combined result as well.
   e2e:
     name: e2e
     needs: e2e-shard
     if: always() && (github.event.repository.private == false || inputs.run_public_jobs)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Every shard passed
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Each shard ran its browser suite and passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"
+          python3 -I scripts/e2e_shards_check.py "$RUNNER_TEMP/jobs.json" 4
+
+      - name: The shards' combined result is success
+        if: always()
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
         run: |

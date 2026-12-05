@@ -81,6 +81,14 @@ def test_the_e2e_check_passes_only_when_every_shard_passed() -> None:
     assert "needs: e2e-shard\n" in check
     assert "SHARDS: ${{ needs.e2e-shard.result }}" in check
     assert '  test "$SHARDS" = success\n' in check
+    # Each shard on its own, from the run's job list, for as many shards as the matrix holds.
+    assert "actions: read" in check
+    assert "jobs?filter=latest&per_page=100" in check
+    shards = re.search(r"shard: \[([\d, ]+)\]", job(PUBLIC, "e2e-shard"))
+    assert shards is not None
+    count = len(shards[1].split(","))
+    assert f'python3 -I scripts/e2e_shards_check.py "$RUNNER_TEMP/jobs.json" {count}\n' in check
+    assert f"--shard=${{{{ matrix.shard }}}}/{count}" in job(PUBLIC, "e2e-shard")
 
 
 def test_the_judge_path_runs_the_readme_steps_on_a_clean_python_image() -> None:
