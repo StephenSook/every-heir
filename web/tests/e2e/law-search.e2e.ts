@@ -52,6 +52,13 @@ test('the law can be searched by its own words, each match with its statute line
   await search(page, 'telephone');
   await expect(status).toHaveText('No match for telephone.');
   await expect(matches).toHaveCount(0);
+
+  // Relate reads an uppercase AND as an operator. Sent as typed, "WIDOW AND" stopped the parser and
+  // the page said the search did not run. Sent lowercase, it finds what "widow" finds.
+  await search(page, 'WIDOW AND');
+  await expect(status).toHaveText('2 matches for widow and.');
+  await expect(matches).toHaveCount(2);
+  await expect(section.getByText('The search did not run.')).toHaveCount(0);
 });
 
 test('a long search word wraps and the page keeps its width', async ({ page }) => {

@@ -6,13 +6,15 @@ import { isWasmTrap } from './trap';
 // Relate's full-text parser reads words split by spaces, any one of which matches. It refuses an
 // empty query, parentheses and an escaped term its analyzer would split, and a one-letter word such
 // as the "s" of "widow's" matches nearly every quote. So, as src/everyheir/search.py does, a
-// person's text is cut to its runs of letters and digits two or more long, and nothing is sent when
-// none are left. Python 3.13's [^\W_] and \p{L}\p{N} agree on every Unicode 15.1 character.
+// person's text is cut to its runs of letters and digits two or more long, lowercased (uppercase AND,
+// OR and NOT are operators to the parser), and nothing is sent when none are left. Python 3.13's
+// [^\W_] and \p{L}\p{N} agree on every Unicode 15.1 character.
 const word = /[\p{L}\p{N}]{2,}/gu;
 
 export function terms(text: string): string | null {
   const words = text.match(word);
-  return words ? words.join(' ') : null;
+  // Lowercase, as search.py does: Relate reads uppercase AND, OR and NOT as operators.
+  return words ? words.map((w) => w.toLowerCase()).join(' ') : null;
 }
 
 // One row of cypher/search_quotes.cypher: a matching quote and a rule era (or survivorship rule)

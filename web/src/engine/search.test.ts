@@ -55,6 +55,15 @@ test('an apostrophe ends a word, a hyphen splits one, and letters outside Englis
   expect(terms('   ')).toBeNull();
 });
 
+// Relate's full-text parser reads uppercase AND, OR and NOT as operators: "WIDOW AND" stops it and
+// "NOT widow" finds nothing. Every word goes lowercase, so they search as words.
+test('operator words in capitals are sent lowercase, as search.py sends them', () => {
+  expect(terms('WIDOW AND')).toBe('widow and');
+  expect(terms('NOT widow')).toBe('not widow');
+  expect(terms('widow OR telephone')).toBe('widow or telephone');
+  expect(terms('Half Blood')).toBe('half blood');
+});
+
 test('the worker searches the law before any family is open, with each quote as the rule book holds it', async () => {
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     await send({ kind: 'init' });
