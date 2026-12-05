@@ -225,6 +225,21 @@ COMMANDS = (
         example="bash scripts/data_unchanged.sh",
     ),
     python_script(
+        "scripts/facts_freeze.py",
+        "--record | --check [--root PATH] [--now ISO-8601]",
+        "Record the fact values in `facts/FREEZE.json`, and check that they stay the same.",
+        "With `--record`, writes `facts/FREEZE.json` from the committed `facts/FACTS.json`."
+        " With `--check`, reads both, and the `facts/FACTS.json` in Git at the commit"
+        " `facts/FREEZE.json` names.",
+        (
+            (0, "The values were recorded or match `facts/FREEZE.json`, or it isn't written yet."),
+            (1, "A value changed, `facts/FREEZE.json` is wrong, or it's missing after the date."),
+            BAD_ARGS,
+        ),
+        skip="its answer depends on the date and on `facts/FREEZE.json`.",
+        has_help=True,
+    ),
+    python_script(
         "scripts/fetch_sources.py",
         "[--check]",
         "Fetch source documents and check the extracts against them.",
