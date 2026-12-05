@@ -167,6 +167,34 @@ final class ThreeScreensUITests: XCTestCase {
         XCTAssertTrue(equations.allSatisfy { sum.frame.minY < $0.frame.minY })
     }
 
+    /// Tapping an owner's segment of the land bar, or the owner's row, opens the worksheet at
+    /// that owner, as the web's clickable bar opens the owner's path (web #82).
+    func testABarSegmentOrOwnerRowOpensTheWorksheetAtThatOwner() throws {
+        waitUntilVerified()
+        let bar = element("land-bar")
+        XCTAssertTrue(bar.waitForExistence(timeout: 30))
+        // The bar's last segment is Norman Reed's 1/40, the last of the equal smallest shares: the
+        // worksheet has to scroll to reach that owner.
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.988, dy: 0.5)).tap()
+        let last = element("sheet-owner-grandchild-5")
+        XCTAssertTrue(last.waitForExistence(timeout: 30), "the bar tap did not open the worksheet at Norman Reed")
+        // Scrolled to: the section's top sits in the window's upper half. (Its center can sit below
+        // the screen, since a section with its quotes is taller than a phone.)
+        let window = app.windows.firstMatch.frame
+        var top = last.frame.minY
+        for _ in 0..<20 where !(top >= window.minY && top < window.midY) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            top = last.frame.minY
+        }
+        XCTAssertTrue(top >= window.minY && top < window.midY, "Norman Reed's section starts at \(top), not near the top")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let row = element("owner-dj-norman")
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        row.tap()
+        XCTAssertTrue(element("sheet-owner-dj-norman").waitForExistence(timeout: 30), "the row did not open the worksheet")
+    }
+
     func testTheAboutSheetSaysGeorgiaAndLinksThePrivacyPolicy() throws {
         waitUntilVerified()
         app.buttons["open-about"].tap()

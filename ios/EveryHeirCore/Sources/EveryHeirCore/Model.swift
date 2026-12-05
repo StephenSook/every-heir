@@ -76,11 +76,14 @@ public struct Era: Equatable, Sendable {
     public let gapReason: String
     public let descendants: String?
     public let spouse: SpouseRule?
+    /// The ids of the quotes the era holds, as death_context returns them. Which rules the era
+    /// covers follows from them: `nearest-degree` and `after-born-children` among them.
+    public let quoteIDs: [String]
 
     public init(
         id: String, title: String, start: CivilDate, endBefore: CivilDate?, verified: Bool,
         problems: [String], personChecked: Bool, personProblems: [String], gapCode: String?,
-        gapReason: String, descendants: String?, spouse: SpouseRule?
+        gapReason: String, descendants: String?, spouse: SpouseRule?, quoteIDs: [String]
     ) {
         self.id = id
         self.title = title
@@ -94,6 +97,7 @@ public struct Era: Equatable, Sendable {
         self.gapReason = gapReason
         self.descendants = descendants
         self.spouse = spouse
+        self.quoteIDs = quoteIDs
     }
 }
 
@@ -130,6 +134,33 @@ public struct SurvivorshipRule: Equatable, Sendable {
 
     func covers(from diedFrom: CivilDate, to diedTo: CivilDate) -> Bool {
         start <= diedFrom && (endBefore.map { diedTo < $0 } ?? true)
+    }
+}
+
+/// A quote's cite, text and url, as `quotes_cited` returns them: the words a settle quotes in an
+/// assumption (the after-born and half-blood rules).
+public struct QuoteText: Equatable, Sendable {
+    public let cite: String
+    public let text: String
+    public let url: String
+
+    public init(cite: String, text: String, url: String) {
+        self.cite = cite
+        self.text = text
+        self.url = url
+    }
+}
+
+/// One person's recorded dates, as `person_dates` returns them.
+public struct PersonDates: Equatable, Sendable {
+    public let bornTo: CivilDate?
+    public let diedFrom: CivilDate?
+    public let aliveOn: CivilDate?
+
+    public init(bornTo: CivilDate?, diedFrom: CivilDate?, aliveOn: CivilDate?) {
+        self.bornTo = bornTo
+        self.diedFrom = diedFrom
+        self.aliveOn = aliveOn
     }
 }
 
