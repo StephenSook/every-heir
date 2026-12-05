@@ -635,8 +635,9 @@
         ]
       },
       {
-        "text": "A child born after the death counts when the record shows the birth within ten months and the child alive at least seven days after.",
+        "text": "From 1998 on, a child born after the death also counts when the record shows the birth within ten months and the child alive at least seven days after.",
         "evidence": [
+          {"file": "docs/refusals.json", "has": "From 1998 on such a child counts"},
           {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "public static let afterBirthDays = 7"},
           {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "ten-month anniversary of the death and"}
         ]
