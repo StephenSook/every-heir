@@ -1,4 +1,6 @@
 import { signal } from '@preact/signals';
+// The prerendered bar's column widths (plugins/prerender.ts), linked from the built index.html.
+import 'virtual:prerender-land.css';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';
@@ -22,6 +24,36 @@ const engineCell = cell;
 const loaderRoot = loader;
 const landRoot = land;
 const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
+
+// The prerendered page is Reed's plain land on its latest date. Until the app takes over it shows
+// only on that route: as soon as this script runs, and on every route change, it is taken down for
+// any other page, family, date, owner or start, and put back on return, so it never stands in for
+// a page it is not, even when the engine never starts. Only family, asof and start change the land.
+const prerenderedAsof = landRoot.querySelector('time')?.getAttribute('datetime');
+const prerendered = [...landRoot.childNodes].map((node) => node.cloneNode(true));
+function prerenderFits(hash: string) {
+  const { path, params } = readRoute(hash);
+  return (path === '/' || path === '') && !params.has('start')
+    && (params.get('family') ?? reedFamilyId) === reedFamilyId
+    && (params.get('asof') ?? prerenderedAsof) === prerenderedAsof;
+}
+function syncPrerender() {
+  if (!landRoot.hasAttribute('data-prerendered')) return;
+  const fits = prerenderFits(location.hash);
+  if (fits === landRoot.hasChildNodes()) return;
+  landRoot.replaceChildren(...(fits ? prerendered.map((node) => node.cloneNode(true)) : []));
+}
+syncPrerender();
+addEventListener('hashchange', syncPrerender);
+
+// The app takes the land over from the prerendered page. Focus inside it (the court chip, say)
+// moves to the new page's heading instead of being dropped with the old copy.
+function takeOverLand() {
+  const focused = landRoot.contains(document.activeElement);
+  landRoot.removeAttribute('data-prerendered');
+  landRoot.replaceChildren();
+  return () => { if (focused) landRoot.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); };
+}
 
 const status = signal<EngineStatus | undefined>({ state: 'checking' });
 const applyUpdate = signal<(() => void) | undefined>(undefined);
@@ -173,12 +205,12 @@ async function start(load: FamilyLoad) {
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
-    landRoot.removeAttribute('data-prerendered');
-    landRoot.replaceChildren();
+    const refocus = takeOverLand();
     render(<FamilyEntry family={{ ...family, deaths: replay.deaths }} exportSha256={exportSha256} initial={latest} send={send}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);
+    refocus();
     showVerified(latest);
     updateLoader({}, true);
     try {

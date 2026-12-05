@@ -58,6 +58,10 @@ main p.land-stopped-band {
 :root { --land-label-height: 24px; }
 
 .land-stage { position: relative; margin-block-start: var(--s-7); }
+/* The prerendered page holds the room of the Replay and One hop rows the app draws above the bar,
+   so the bar is already where the app will draw it. */
+.prerender-reserve { visibility: hidden; }
+.prerender-tap { display: block; block-size: var(--tap); }
 .land-stage > .land-strip { margin-block-start: 0; }
 .land-labels {
   position: relative;
@@ -107,6 +111,9 @@ main p.land-stopped-band {
 /* A segment chooses its owner, like the owner list beside it. */
 .land-strip > span:is([data-segment="owner"], [data-segment="tail"]) { cursor: pointer; }
 .land-strip > span:is([data-segment="owner"], [data-segment="tail"]):hover { box-shadow: inset 0 0 0 2px var(--ink); }
+/* The prerendered bar is a picture until the app takes over: no pointer, no hover. */
+.prerender-strip > span:is([data-segment="owner"], [data-segment="tail"]) { cursor: auto; }
+.prerender-strip > span:is([data-segment="owner"], [data-segment="tail"]):hover { box-shadow: none; }
 .land-motion[data-phase="crack"] [data-piece] { box-shadow: none; }
 
 .land-strip-detail {
