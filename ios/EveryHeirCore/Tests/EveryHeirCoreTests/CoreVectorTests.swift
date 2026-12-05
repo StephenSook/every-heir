@@ -31,6 +31,14 @@ final class CoreVectorTests: XCTestCase {
         let survivorship: [SurvivorshipRow]
         /// What descent_over_bound returned, or nil when the engine did not ask it.
         let descentOverBound: Bool?
+        /// The quotes_cited rows for the era's after-born and half-blood quotes.
+        let quotes: [CitedRow]
+        /// What kin_over_bound returned, or nil when the engine did not ask it.
+        let kinOverBound: Bool?
+        /// The remote_kin rows, or nil when the engine did not read them.
+        let remoteKin: [RemoteKinRow]?
+        /// Each person_dates call the engine made, in order.
+        let personDates: [PersonDatesCall]
         let spouses: [KinRow]?
         let descendants: [KinRow]?
         let written: [ShareRow]?
@@ -100,6 +108,34 @@ final class CoreVectorTests: XCTestCase {
         let birthUnrecorded: Bool?
         let bornFrom: String?
         let bornTo: String?
+    }
+
+    struct CitedRow: Decodable {
+        let era: String
+        let id: String
+        let cite: String
+        let text: String
+        let url: String
+    }
+
+    struct RemoteKinRow: Decodable {
+        let id: String
+        let name: String
+        let status: String
+        let upPath: [String]
+        let downPath: [String]
+        let birthUnrecorded: Bool
+    }
+
+    struct PersonDatesRow: Decodable {
+        let bornTo: String?
+        let diedFrom: String?
+        let aliveOn: String?
+    }
+
+    struct PersonDatesCall: Decodable {
+        let id: String
+        let row: PersonDatesRow
     }
 
     struct ShareRow: Decodable, Equatable {
@@ -208,7 +244,7 @@ final class CoreVectorTests: XCTestCase {
             endBefore: try date(row.endBefore), verified: row.verified, problems: row.problems,
             personChecked: row.personChecked, personProblems: row.personProblems,
             gapCode: row.gapCode, gapReason: row.gapReason ?? "", descendants: row.descendants,
-            spouse: spouse)
+            spouse: spouse, quoteIDs: row.quoteIds)
     }
 
     private func survivorship(_ row: SurvivorshipRow) throws -> SurvivorshipRule {
@@ -259,10 +295,48 @@ final class CoreVectorTests: XCTestCase {
         case .ok(let found):
             let spouses = try XCTUnwrap(c.spouses, "\(label): the core read on, the engine stopped")
             let descendants = try XCTUnwrap(c.descendants, label)
+            // The later reads come from the engine's recorded rows; each records that it ran, so
+            // the core reads only where the engine read.
+            var askedKinBound = false
+            var askedRemote = false
+            var datesAsked: [String] = []
+            let rules = try c.survivorship.map(survivorship)
+            let reads = Settle.Reads(
+                survivorship: { rules },
+                personDates: { id in
+                    datesAsked.append(id)
+                    let calls = c.personDates
+                    guard datesAsked.count <= calls.count, calls[datesAsked.count - 1].id == id else {
+                        throw CocoaError(.coderValueNotFound)
+                    }
+                    let row = calls[datesAsked.count - 1].row
+                    return PersonDates(
+                        bornTo: try self.date(row.bornTo), diedFrom: try self.date(row.diedFrom),
+                        aliveOn: try self.date(row.aliveOn))
+                },
+                kinOverBound: {
+                    askedKinBound = true
+                    return try XCTUnwrap(c.kinOverBound, "\(label): the core asked kin_over_bound, the engine did not")
+                },
+                remoteKin: {
+                    askedRemote = true
+                    return try XCTUnwrap(c.remoteKin, "\(label): the core read remote_kin, the engine did not").map {
+                        RemoteKin(
+                            id: $0.id, name: $0.name, status: $0.status, up: $0.upPath, down: $0.downPath,
+                            birthUnrecorded: $0.birthUnrecorded)
+                    }
+                },
+                quote: { id in
+                    let row = try XCTUnwrap(
+                        c.quotes.first { $0.era == found.id && $0.id == id }, "\(label): no quotes_cited row for \(id)")
+                    return QuoteText(cite: row.cite, text: row.text, url: row.url)
+                })
             outcome = try Settle.plan(
                 context: ctx, era: found, spouses: try spouses.map(kin),
-                descendants: try descendants.map(kin), survivorship: try c.survivorship.map(survivorship),
-                development: c.development)
+                descendants: try descendants.map(kin), development: c.development, reads: reads)
+            XCTAssertEqual(askedKinBound, c.kinOverBound != nil, "\(label): kin_over_bound asked where the engine asks it")
+            XCTAssertEqual(askedRemote, c.remoteKin != nil, "\(label): remote_kin read where the engine reads it")
+            XCTAssertEqual(datesAsked, c.personDates.map(\.id), "\(label): person_dates asked where the engine asks it")
         }
 
         switch outcome {

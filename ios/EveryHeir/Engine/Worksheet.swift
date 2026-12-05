@@ -144,6 +144,44 @@ struct Worksheet: Equatable, Sendable {
     var privacyNotice: String? {
         own ? "Private. This lists your family's owners. Share it only with your lawyer." : nil
     }
+    /// The web worksheet's heading over what the shares assume, kept word for word because a
+    /// lawyer question names it.
+    static let assumptionsHeading = "What these shares assume"
+    static let questionsHeading = "Questions for your lawyer"
+
+    private static let saleQuestion =
+        "Ask your lawyer: has any owner listed here sold, given away or renounced a share? This worksheet doesn't read deeds."
+    private static let signQuestion = "Ask your lawyer: who must sign for each owner listed here?"
+    private static let assumptionsQuestion =
+        "Ask your lawyer: does each line under \"What these shares assume\" hold for this family?"
+
+    /// The web's `lawyerQuestions` (web/src/ui/lawyer-questions.ts), word for word: two or three
+    /// plain questions built from what the worksheet shows. Questions only, never advice.
+    static func lawyerQuestions(missingFor: [String], assumes: Bool) -> [String] {
+        var asked: [String] = []
+        if !missingFor.isEmpty {
+            let names = missingFor.count > 1
+                ? missingFor.dropLast().joined(separator: ", ") + " and " + missingFor.last!
+                : missingFor.joined()
+            asked.append("Ask your lawyer: what record would settle the facts still missing for \(names)?")
+        }
+        if assumes { asked.append(assumptionsQuestion) }
+        asked += [saleQuestion, signQuestion]
+        return Array(asked.prefix(3))
+    }
+
+    /// The questions this worksheet ends with: none when no owner is shown, as on the web.
+    var questions: [String] {
+        guard asOfRefusal == nil, !owners.isEmpty else { return [] }
+        var missingFor: [String] = []
+        for owner in owners where !owner.missing.isEmpty && !missingFor.contains(owner.name) {
+            missingFor.append(owner.name)
+        }
+        let assumes = owners.contains { owner in
+            owner.lines.contains { line in line.steps.contains { $0.noSpouse != nil || !$0.assumptions.isEmpty } }
+        }
+        return Self.lawyerQuestions(missingFor: missingFor, assumes: assumes)
+    }
 
     static func build(
         snapshot: Snapshot, owners: [OwnerRow], unclearRanges: [String], asOf: CivilDate, made: Date,
@@ -247,6 +285,7 @@ struct Worksheet: Equatable, Sendable {
             out += ownershipTextLines
         }
         if own { out.append(Self.deeds) }
+        if !questions.isEmpty { out += ["", Self.questionsHeading.uppercased()] + questions + [""] }
         out += [
             "Made \(made) on Relate \(version).", "Store SHA-256: \(storeHash)", "",
             Self.legal,
@@ -269,6 +308,9 @@ struct Worksheet: Equatable, Sendable {
                     if !step.readingText.isEmpty { out.append("      \"\(step.readingText)\"") }
                     let source = [step.cite, step.source].filter { !$0.isEmpty }.joined(separator: ", ")
                     if !source.isEmpty { out.append("      Source: \(source)") }
+                    if step.noSpouse != nil || !step.assumptions.isEmpty {
+                        out.append("      \(Self.assumptionsHeading.uppercased())")
+                    }
                     if let noSpouse = step.noSpouse { out.append("      \(noSpouse)") }
                     out += step.assumptions.map { "      \($0)" }
                 }

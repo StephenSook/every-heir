@@ -43,6 +43,43 @@ internal const val deedsLine = "No sale or gift by an heir is recorded, and deed
 internal const val worksheetPrivacyLine = "Private. This lists your family's owners. Share it only with your lawyer."
 private const val worksheetTitle = "EVERY HEIR WORKSHEET"
 
+/** The web worksheet's heading over what the shares assume, kept word for word because a lawyer question names it. */
+internal const val assumptionsHeading = "What these shares assume"
+internal const val questionsHeading = "Questions for your lawyer"
+
+/** The worksheet's questions for a lawyer, the web's lawyer-questions.ts word for word. */
+internal object LawyerQuestions {
+    private const val sale =
+        "Ask your lawyer: has any owner listed here sold, given away or renounced a share? This worksheet doesn't read deeds."
+    private const val sign = "Ask your lawyer: who must sign for each owner listed here?"
+    private const val assumptions = "Ask your lawyer: does each line under \"What these shares assume\" hold for this family?"
+
+    /** Two or three plain questions built from what the worksheet shows. Questions only, never advice. */
+    fun questions(missingFor: List<String>, assumes: Boolean): List<String> {
+        val asked = mutableListOf<String>()
+        if (missingFor.isNotEmpty()) {
+            val names = if (missingFor.size > 1) missingFor.dropLast(1).joinToString(", ") + " and " + missingFor.last()
+            else missingFor.joinToString("")
+            asked += "Ask your lawyer: what record would settle the facts still missing for $names?"
+        }
+        if (assumes) asked += assumptions
+        asked += listOf(sale, sign)
+        return asked.take(3)
+    }
+
+    /** The questions a worksheet ends with: none when no owner is shown, as on the web. */
+    fun forWorksheet(snapshot: FamilySnapshot, land: Land): List<String> {
+        if (land.asOfRefusal != null || land.holdings.isEmpty()) return emptyList()
+        val missingFor = land.holdings.filter { it.missing.isNotEmpty() }.map { it.owner.name }.distinct()
+        val assumes = land.holdings.any { holding ->
+            holding.paths.any { path ->
+                path.transfers.any { snapshot.noSpouse(it) != null || snapshot.assumptions(it).isNotEmpty() }
+            }
+        }
+        return questions(missingFor, assumes)
+    }
+}
+
 internal fun worksheetDate(): String = CivilDate.now(ZoneOffset.UTC).toString()
 
 internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = worksheetDate()): String = buildString {
@@ -65,6 +102,13 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
         appendLine()
     }
     if (snapshot.own) appendLine(deedsLine)
+    val questions = LawyerQuestions.forWorksheet(snapshot, land)
+    if (questions.isNotEmpty()) {
+        appendLine()
+        appendLine(questionsHeading.uppercase())
+        for (question in questions) appendLine(question)
+        appendLine()
+    }
     appendLine("Made $made on Relate ${snapshot.version}")
     appendLine("Store SHA-256 ${snapshot.storeHash}")
     appendLine()
@@ -87,8 +131,11 @@ private fun StringBuilder.appendOwnership(snapshot: FamilySnapshot, land: Land) 
                 appendLine("      \"${quote.readingText}\"")
                 val source = listOf(quote.cite, quote.url).filter { it.isNotEmpty() }.joinToString(", ")
                 if (source.isNotEmpty()) appendLine("      Source: $source")
-                snapshot.noSpouse(transfer)?.let { appendLine("      $it") }
-                for (line in snapshot.assumptions(transfer)) appendLine("      $line")
+                val noSpouse = snapshot.noSpouse(transfer)
+                val assumed = snapshot.assumptions(transfer)
+                if (noSpouse != null || assumed.isNotEmpty()) appendLine("      ${assumptionsHeading.uppercase()}")
+                noSpouse?.let { appendLine("      $it") }
+                for (line in assumed) appendLine("      $line")
             }
             appendLine("    ${path.arithmetic.equation()}")
         }
@@ -133,7 +180,8 @@ private class WorksheetPages(
             val end = start + line.length
             val face = when {
                 index == titleIndex -> phudu
-                line == "OWNERS" || line == "FACTS STILL MISSING" || line.trimStart().startsWith("Source:") ||
+                line == "OWNERS" || line == "FACTS STILL MISSING" || line == questionsHeading.uppercase() ||
+                    line.trim() == assumptionsHeading.uppercase() || line.trimStart().startsWith("Source:") ||
                     line.startsWith("Store SHA-256") -> geist
                 else -> null
             }

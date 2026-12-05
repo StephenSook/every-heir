@@ -3,6 +3,7 @@ package com.stephensookra.everyheir
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -51,6 +53,19 @@ internal class LandBarPlan(
             val names = owners.associate { it.owner.id to it.owner.name }
             return LandBarPlan(bar, LandLayout.patterns(bar), LandLayout.labels(bar, names, width, measure))
         }
+    }
+
+    /**
+     * The owner whose segment sits under [x] on a bar [width] wide (both in the same unit), as the
+     * web's clickable bar finds it (web #82). Null for the folded block of small shares and for
+     * land no owner holds: those owners are in the list.
+     */
+    fun owner(x: Double, width: Double): String? {
+        val bar = bar ?: return null
+        for ((segment, span) in bar.segments.zip(LandLayout.spans(bar, width))) {
+            if (x in span) return (segment as? LandLayout.Segment.Owner)?.slice?.row?.owner
+        }
+        return null
     }
 }
 
@@ -109,12 +124,23 @@ internal fun DrawScope.fillLandPattern(pattern: LandLayout.Pattern, rect: Rect) 
  * depends on.
  */
 @Composable
-internal fun LandBar(plan: LandBarPlan, owners: Int, measurer: TextMeasurer, onWidth: (Double) -> Unit) {
+internal fun LandBar(
+    plan: LandBarPlan,
+    owners: Int,
+    measurer: TextMeasurer,
+    // Called with the owner whose segment was tapped. TalkBack reaches the same owners through the
+    // owner list, as on the web, so the bar stays one element.
+    open: (String) -> Unit = {},
+    onWidth: (Double) -> Unit,
+) {
     val density = LocalDensity.current
     Column(Modifier.fillMaxWidth()) {
         Canvas(
             Modifier.fillMaxWidth().height(48.dp).background(Palette.paper).border(1.dp, Palette.ink)
                 .onSizeChanged { onWidth(with(density) { it.width.toDp().value.toDouble() }) }
+                .pointerInput(plan) {
+                    detectTapGestures { offset -> plan.owner(offset.x.toDouble(), size.width.toDouble())?.let(open) }
+                }
                 .semantics { contentDescription = "Land bar, $owners owners" }.testTag("land-bar"),
         ) {
             val bar = plan.bar ?: return@Canvas
