@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessible, expectReady } from './privacy';
 
 // Two or three questions after every owner's section, and the page stays not legal advice.
-test('worksheet_ends_with_questions_for_a_lawyer', async ({ page }) => {
+test('worksheet_ends_with_questions_for_a_lawyer', async ({ page }, testInfo) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
   const sheet = page.locator('[data-worksheet]');
@@ -18,4 +18,5 @@ test('worksheet_ends_with_questions_for_a_lawyer', async ({ page }) => {
   // The questions come after every owner's section.
   expect(await sheet.locator('[data-worksheet-owner] ~ [data-worksheet-questions]').count()).toBe(1);
   await expect(sheet.locator('[data-share-limit]')).toContainText('Not legal advice');
+  await expectAccessible(page, testInfo);
 });

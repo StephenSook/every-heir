@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { parseExactJson } from '../../src/engine/rational';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 type Entry = { call: string; args: Record<string, unknown> };
 type Case = {
@@ -87,7 +87,7 @@ test('the vector file is what the Python engine gives now', () => {
   expect(check.trim()).toBe('own-family-vectors.json is current');
 });
 
-test('a family typed in splits death by death, with nothing sent or stored', async ({ context, page }) => {
+test('a family typed in splits death by death, with nothing sent or stored', async ({ context, page }, testInfo) => {
   const { entries, owners } = vectors.cases.three_generations;
   const requests: Request[] = [];
   context.on('request', (request) => requests.push(request));
@@ -110,6 +110,7 @@ test('a family typed in splits death by death, with nothing sent or stored', asy
 
   expect(requests.slice(before).map((request) => request.url())).toEqual([]);
   expect(await storage()).toEqual(stored);
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('an heir who died before the first holder takes nothing', async ({ page }) => {

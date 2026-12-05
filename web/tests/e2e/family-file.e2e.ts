@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import type { FamilyFileValues } from '../../src/ui/family-file';
 import { landRows } from './edit-fixture';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 const familyFields = ['First holder', 'Tract name', 'First holder share', 'Date of death or range'] as const;
 
@@ -56,7 +56,7 @@ async function ownerShares(page: Page, death: string) {
   return (await rows.allTextContents()).sort();
 }
 
-test('a saved and reopened 1899 family keeps the 1920 death range', async ({ page }) => {
+test('a saved and reopened 1899 family keeps the 1920 death range', async ({ page }, testInfo) => {
   await page.goto('./');
   const form = await startFamily(page);
   await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
@@ -76,6 +76,7 @@ test('a saved and reopened 1899 family keeps the 1920 death range', async ({ pag
   await form.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
   await expect(form.locator('[data-death-range]')).toHaveText(
     ['Died between January 1, 1920 and December 31, 1920, as the record gives it. Changing the date makes it exact.']);
+  await expectAccessibleFromTop(page, testInfo);
   // The worker refuses a date inside the range for this family (court-example-range.test.ts).
   await form.getByRole('button', { name: 'Work out shares', exact: true }).click();
   await expect(landRows(page)).toBeVisible();

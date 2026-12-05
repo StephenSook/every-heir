@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 // Two read-only queries that can run for a long time on the land graph: an unbounded
 // variable-length path count, and a four-way cartesian count over every node. The Ask box must
@@ -90,7 +90,7 @@ test('a query past the time limit is stopped and the graph is ready again withou
   await simpleQueryRuns(box);
 });
 
-test('Stop ends a running query and the graph is ready again', async ({ page }) => {
+test('Stop ends a running query and the graph is ready again', async ({ page }, testInfo) => {
   const box = await openAsk(page);
   await box.query.fill(slow);
   await box.run.click();
@@ -98,6 +98,7 @@ test('Stop ends a running query and the graph is ready again', async ({ page }) 
   await box.stop.click();
   await expect(box.results.getByRole('alert')).toHaveText('You stopped that query. The graph is ready again.', { timeout: 10_000 });
   await expect(box.stop).toHaveCount(0);
+  await expectAccessibleFromTop(page, testInfo);
   await simpleQueryRuns(box);
 });
 

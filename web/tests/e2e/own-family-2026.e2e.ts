@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 const rules = JSON.parse(readFileSync(new URL('../../../rules/georgia.json', import.meta.url), 'utf8')) as {
   eras: { id: string; title: string; from: string; to: string }[];
 };
 
-test('a 2026 death in a typed-in family settles under the 2022 rule', async ({ page }) => {
+test('a 2026 death in a typed-in family settles under the 2022 rule', async ({ page }, testInfo) => {
   const death = '2026-03-01';
   const era = rules.eras.find(({ from, to }) => from <= death && death < to)!;
   expect(era.id).toBe('ga-ocga-53-2-1-2022');
@@ -33,4 +33,5 @@ test('a 2026 death in a typed-in family settles under the 2022 rule', async ({ p
   await owners.filter({ hasText: name('Child') }).getByRole('button').click();
   const panel = page.locator('[data-share-path]');
   await expect(panel).toContainText(`${era.title}.`);
+  await expectAccessibleFromTop(page, testInfo);
 });

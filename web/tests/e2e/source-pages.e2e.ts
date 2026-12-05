@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 type SourcePage = { rule: string; quote: string; url: string; printed_page?: string | number };
 
@@ -63,7 +63,7 @@ test.describe('source-page fetch', () => {
   // Observe the page's own GET directly.
   test.use({ serviceWorkers: 'block' });
 
-  test('requests source pages on open and reuses them in the worksheet', async ({ context, page }) => {
+  test('requests source pages on open and reuses them in the worksheet', async ({ context, page }, testInfo) => {
     const requests: Request[] = [];
     context.on('request', (request) => requests.push(request));
     await goToReed(page);
@@ -86,6 +86,7 @@ test.describe('source-page fetch', () => {
     const origin = new URL(page.url()).origin;
     expect(afterReady.map((request) => [request.method(), new URL(request.url()).origin]))
       .toEqual(afterReady.map(() => ['GET', origin]));
+    await expectAccessibleFromTop(page, testInfo);
   });
 
   test('keeps the quote visible when the source-page request fails', async ({ page }) => {

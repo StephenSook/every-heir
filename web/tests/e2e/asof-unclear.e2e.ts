@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessible, expectReady } from './privacy';
 
 function cliReason(asof: string) {
   let output: string;
@@ -21,7 +21,7 @@ function cliReason(asof: string) {
   throw new Error(`Expected the CLI to exit 3.\n${output}`);
 }
 
-test('an unclear date refuses shares on Land and the worksheet', async ({ page, viewport }) => {
+test('an unclear date refuses shares on Land and the worksheet', async ({ page, viewport }, testInfo) => {
   const asof = '1920-06-01';
   // The CLI refuses the same date for the same person; the card names them with their range and
   // gives the catalogue's reason and fix.
@@ -49,6 +49,7 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   await expect(strip.locator('[data-segment="owner"], [data-segment="tail"]')).toHaveCount(0);
   const stripHeight = await strip.evaluate((element) => element.getBoundingClientRect().height);
   await expect(main.locator('.family-share, [data-share-path]')).toHaveCount(0);
+  await expectAccessible(page, testInfo);
 
   // Move off the date first: the slider is pressed only once the page has settled on its route.
   const slider = main.getByRole('slider', { name: 'Year' });

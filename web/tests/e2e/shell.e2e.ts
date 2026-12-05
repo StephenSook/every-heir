@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessible, expectReady } from './privacy';
 
 test('header_exists_without_js', async ({ browser, baseURL, viewport }) => {
   const context = await browser.newContext({ baseURL, viewport, javaScriptEnabled: false });
@@ -51,17 +51,13 @@ test('axe_clean_on_home', async ({ page }, testInfo) => {
   // could hang Playwright's Firefox (1 of 10 runs in a probe; 0 of 60 once ready).
   await expectReady(page);
 
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(results.violations).toEqual([]);
-
   const widths = await page.evaluate(() => ({
     document: document.documentElement.scrollWidth,
     viewport: document.documentElement.clientWidth,
   }));
   expect(widths.document).toBe(widths.viewport);
   expect(errors).toEqual([]);
+  await expectAccessible(page, testInfo);
   await page.screenshot({ path: testInfo.outputPath('home.png') });
 });
 

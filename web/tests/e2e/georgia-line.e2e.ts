@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 const shareLine = 'Georgia only. Not legal advice.';
 const worksheetLine = 'Georgia only. A worksheet to bring to a lawyer. Not legal advice.';
 
-test('every share view says Georgia only and not legal advice', async ({ page }) => {
+test('every share view says Georgia only and not legal advice', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const main = page.getByRole('main');
@@ -25,6 +25,7 @@ test('every share view says Georgia only and not legal advice', async ({ page })
   await page.evaluate(() => { location.hash = '#/worksheet'; });
   await expect(main.locator('[data-worksheet]')).toBeVisible();
   await expect(main.locator('[data-share-limit]')).toHaveText([worksheetLine]);
+  await expectAccessibleFromTop(page, testInfo);
 
   // A family typed in has the same one line, in the footer.
   await page.evaluate(() => { location.hash = '#/'; });
