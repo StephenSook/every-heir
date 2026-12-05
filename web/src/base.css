@@ -77,6 +77,14 @@ body {
   background-repeat: no-repeat;
 }
 
+/* Forced colors drops the gradient caret, so there the select keeps its native box and arrow. */
+@media (forced-colors: active) {
+  :is(.edit-form, .own-family) select:not([multiple]):not([size]) {
+    appearance: auto;
+    padding-inline-end: var(--s-3);
+  }
+}
+
 .land-link {
   background: var(--forest);
   font: 500 var(--fs-label) / 1.2 var(--mono);

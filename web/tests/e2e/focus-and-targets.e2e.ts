@@ -28,7 +28,7 @@ test('no focused control is hidden under a sticky or fixed bar, on any route', a
   test.skip(browserName === 'webkit', 'WebKit Tab skips buttons and links by default');
   test.setTimeout(120_000);
   const hidden: string[] = [];
-  let walked = 0;
+  const short: string[] = [];
   for (const route of routes) {
     await page.goto(route);
     await expectReady(page);
@@ -36,23 +36,28 @@ test('no focused control is hidden under a sticky or fixed bar, on any route', a
     // Forward, then back the same way: Shift+Tab scrolls each control in from the top, where the
     // header sits.
     for (const key of ['Tab', 'Shift+Tab']) {
-      const seen = new Set<string>();
+      // Each control is known by identity, so two alike never end the walk early.
+      const seen = new Set<number>();
       for (let step = 0; step < 150; step++) {
         await page.keyboard.press(key);
         const at = await page.evaluate(() => {
           const element = document.activeElement;
-          return element && element !== document.body ? `${element.tagName}:${element.id}:${element.textContent?.slice(0, 30)}:${element.getBoundingClientRect().top + scrollY}` : '';
+          if (!element || element === document.body) return -1;
+          const walk = window as unknown as { focusWalk?: WeakMap<Element, number>; focusWalkNext?: number };
+          const ids = walk.focusWalk ??= new WeakMap();
+          if (!ids.has(element)) ids.set(element, walk.focusWalkNext = (walk.focusWalkNext ?? 0) + 1);
+          return ids.get(element)!;
         });
-        if (!at || seen.has(at)) break;
+        if (at === -1 || seen.has(at)) break;
         seen.add(at);
-        walked++;
         const found = await hiddenFocus(page);
         if (found) hidden.push(`${route} ${key}: ${found}`);
       }
+      // The walk reached real controls on this route in this direction, so an empty list means something.
+      if (seen.size < 3) short.push(`${route} ${key}: ${seen.size}`);
     }
   }
-  // The walk reached real controls on every route, so an empty list means something.
-  expect(walked).toBeGreaterThan(routes.length * 5);
+  expect(short).toEqual([]);
   expect(hidden).toEqual([]);
 });
 
@@ -81,4 +86,21 @@ test('every select on the edit sheet, the what-if and the own-family form is at 
   expect(heights.length).toBeGreaterThanOrEqual(6);
   expect(heights.filter((height) => height < 24)).toEqual([]);
   await expectAccessible(page, testInfo);
+});
+
+test('with forced colors on, the forms keep the native select and its arrow', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright emulates forced colors in Chromium');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Change a date' }).click();
+  // Forced colors drops the gradient caret, so the native box draws the arrow.
+  const selects = sheet.locator('select:visible');
+  await expect(selects).toHaveCount(2);
+  for (const select of await selects.all()) {
+    expect(await select.evaluate((element) => getComputedStyle(element).appearance)).toBe('auto');
+    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  }
 });
