@@ -343,7 +343,7 @@ checked on 2026-12-05 after build 12 merged (#102), and again after #108.
 | Item | Result | Evidence |
 |---|---|---|
 | The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.3, build 12, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `scan-binary.sh`: no crypto, TLS or hash library, no network import, one Mach-O. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. App Store Connect: VALID |
-| The new features on a real iPhone | Pending | The remote-heirs, lawyer-question and bar-tap flows on Stephen's iPhone against the archived build |
+| The new features on a real iPhone | PASS | On Stephen's iPhone 17 Pro, iOS 27.2.1, built from the archived source (development-signed): `testEveryRemoteHeirsVectorMatches` replayed all 35 remote-heirs families, `LawyerQuestionsTests` passed 5 of 5, and `testABarSegmentOrOwnerRowOpensTheWorksheetAtThatOwner` opened the worksheet at the tapped owner |
 | First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE Simulator, iOS 26.5: 15 of 15 passed, the bar tap test among them |
 | iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, the element-tap XCUITest ran the court example to "2 owners", and the bar tap opened the worksheet at Norman Reed's lines |
 | Slow or no network | PASS | No network code (`guard-network` in `ci-local-ios.sh`). Build 12 adds none |
