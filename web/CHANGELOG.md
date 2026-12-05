@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The what-if panel's Change list has "Under another law": pick a law by the years it was in force (every era but the one the record used) and the death is worked out under it on a copy, with whose share changes and each share's statute line and source under Details. A law that does not cover the case is refused with its reason (Gigger v. White under the 1982 law: her husband is not covered).
 - Engine: the worker answers what_if_era (one worked-out death worked out again under a rule era named by id, on a copy, every later death from it) and rule_eras (the rule book's eras with their dates). On Gigger v. White the 1998 law gives the husband 1/3 and each child 2/9, where the record's 1985 law gave 1/4 each; the 1982 law refuses spouse_not_covered.
 - Engine: settle.ts can work a death out under a rule era named by id (cypher/what_if_death_context.cypher, as engine.py what_if(death=, era=)), with no date-span check. A new parity test matches vectors/what-if-era.json: J. J. Reed's estate under the 1969 law (1/2 and 1/2), the 1968 gap (rule_date_disputed) and an unknown id (no_era). The context row matches too, except the problem sentences, which the page's rule book does not load.
 - Test: on CI each browser test records a trace (DOM snapshots, no screencast) and keeps it with a screenshot only when it fails; the e2e job uploads web/test-results/ as an artifact on failure, kept 7 days. Recording costs about 18% run time (28 s to 33 s on two specs locally); a deliberate failure kept a 2.8 MB trace.

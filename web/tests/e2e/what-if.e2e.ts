@@ -128,3 +128,61 @@ test('a family with no worked-out death has no what-if', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(whatIf(page)).toHaveCount(0);
 });
+
+// Gigger v. White: the record works out the decedent's 1988 estate under the 1985 law. Under the
+// 1998 law her husband takes at least a third. A hypothetical, not what happened.
+test('a what-if under another law shows whose share changes, with the statute for each', async ({ page }, testInfo) => {
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  const headline = await page.getByRole('heading', { level: 1 }).textContent();
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  // Every era but the 1985 law the record used, by the years each was in force.
+  const law = panel.getByRole('combobox', { name: 'Law' });
+  await expect(law.locator('option')).toHaveText(['Before 1863', '1863 to 1968', '1968 to 1969', '1969 to 1982',
+    '1982 to 1985', '1998 to 2022', '2022 to today']);
+  await law.selectOption({ label: '1998 to 2022' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 }))
+    .toHaveText('If the decedent (mother of the appellants) died under the 1998 to 2022 law');
+  await expect(result.getByRole('status'))
+    .toHaveText('4 owners change on December 31, 1994. 1 estate is not worked out in the what-if.');
+  await expect(result.locator('[data-what-if-owner="gigger-husband"] td'))
+    .toHaveText(['1/4 Estate not worked out', '1/3 Estate not worked out']);
+  for (const child of ['gigger-daughter-1', 'gigger-daughter-2', 'gigger-son']) {
+    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['1/4', '2/9']);
+  }
+  await expect(result.locator('tr[data-changed]')).toHaveCount(4);
+
+  // Each share rests on the 1998 law's own statute line and source.
+  await result.locator('summary', { hasText: 'Details' }).click();
+  await expect(result.getByText(/^the decedent \(mother of the appellants\)'s estate, worked out under O\.C\.G\.A\. § 53-2-1/))
+    .toBeVisible();
+  await expect(result.locator('[data-what-if-step]')).toHaveCount(4);
+  const husband = result.locator('[data-what-if-step="gigger-husband"]');
+  await expect(husband).toContainText('her husband (stepfather of her children) 1/3.');
+  await expect(husband.getByRole('link', { name: 'Source' })).toHaveAttribute('href', /^https:\/\//);
+  await expectAccessibleFromTop(page, testInfo);
+  // The family's own land does not move.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline!);
+});
+
+test('a law that does not cover the surviving spouse is refused, with its reason', async ({ page }) => {
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  await panel.getByRole('combobox', { name: 'Law' }).selectOption({ label: '1982 to 1985' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  await expect(panel.getByRole('heading', { level: 3 }))
+    .toHaveText('If the decedent (mother of the appellants) died under the 1982 to 1985 law');
+  const refusal = panel.getByRole('alert');
+  await expect(refusal.locator('strong')).toContainText('What if stopped');
+  await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
+  await expect(refusal.getByText('About her husband (stepfather of her children)').first()).toBeVisible();
+  await expect(panel.getByRole('region', { name: 'What-if result' })).toHaveCount(0);
+});
