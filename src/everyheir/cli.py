@@ -195,8 +195,7 @@ def summary_lines(
         if reruns:
             r = cc.summarize(reruns, set_name)
             lines.append(
-                f"Rerun with the current engine (after the seal): {_count(r.families)};"
-                f" {_tally(r)}"
+                f"Rerun with the current engine (after the seal): {_count(r.families)}; {_tally(r)}"
             )
             lines.append(_families(r))
             why = sorted(

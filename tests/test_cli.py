@@ -155,7 +155,8 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     out = capsys.readouterr().out
     assert "answers revealed; rerun after the seal" in out
     assert "held-out set:" not in out
-    assert "Rerun with the current engine (after the seal): 1 family; figures a court decided" in out
+    rerun = "Rerun with the current engine (after the seal): 1 family; figures a court decided"
+    assert rerun in out
     assert "  after the seal: the engine changed since sealing" in out
     assert "Held-out test (engine" not in out  # a copied root carries no seal pin
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
