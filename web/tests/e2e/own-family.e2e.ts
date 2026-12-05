@@ -416,7 +416,7 @@ test('fix this goes only where a fix exists', async ({ page }) => {
 
     await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
     await submit.click();
-    await expect(card.getByText('shares_count_unsettled', { exact: true })).toBeVisible();
+    await expect(card.locator('[data-refusal-codes]').getByText('shares_count_unsettled', { exact: true })).toHaveCount(1);
     await expect.soft(fix).toHaveCount(0);
   });
 
@@ -443,7 +443,7 @@ test('fix this goes only where a fix exists', async ({ page }) => {
     await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
 
     await submit.click();
-    await expect(card.getByText('survivorship_unclear', { exact: true })).toBeVisible();
+    await expect(card.locator('[data-refusal-codes]').getByText('survivorship_unclear', { exact: true })).toHaveCount(1);
     await fix.click();
     await expect(evidenceDate).toBeFocused();
   });
@@ -481,7 +481,7 @@ test('does not ask the election when the engine will refuse survivorship', async
   await submit.click();
   const card = page.getByRole('alert');
   const { code, reason } = copy.refusals.find(({ code }) => code === 'survivorship_unclear')!;
-  await expect(card.getByText(code, { exact: true })).toBeVisible();
+  await expect(card.locator('[data-refusal-codes]').getByText(code, { exact: true })).toHaveCount(1);
   await expect(card.getByText(reason, { exact: true })).toBeVisible();
 });
 

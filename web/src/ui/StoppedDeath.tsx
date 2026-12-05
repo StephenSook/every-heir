@@ -1,7 +1,8 @@
+import { RefusalCodes } from './RefusalCodes';
 import { deathNotWorkedOut, deathRefusalFix } from './refusal-text';
 
-// One dark stop card per death the engine could not work out: each refusal code, the reason from
-// docs/refusals.json and its fix. It is on the page from the start, so it is not an alert.
+// One dark stop card per death the engine could not work out: the reason for each refusal code from
+// docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
 export function StoppedDeath({ person, name, codes, about, typedIn }: {
   person: string;
   name: string;
@@ -15,11 +16,11 @@ export function StoppedDeath({ person, name, codes, about, typedIn }: {
       const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
       const fix = deathRefusalFix(code, typedIn);
       return <div key={code} class="land-stop-reason">
-        <code>{code}</code>
         <p>{deathNotWorkedOut(name, code, typedIn)}</p>
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
         {fix && <p>{fix}</p>}
       </div>;
     })}
+    <RefusalCodes codes={codes} />
   </article>;
 }
