@@ -83,7 +83,7 @@
   test: "tests/test_search_quotes.py::test_half_blood_finds_the_half_blood_quote_in_both_eras_that_quote_it"
   status: WIRED
 - id: search-the-law-plural
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The index uses Relate's English analyzer, so a word also finds its plural."
   technology: "Relate full-text search, English analyzer"
   proof: "`fulltext.analyzer`: 'english'"
@@ -212,7 +212,7 @@
   status: WIRED
 - id: relate-db-pin
   surface: "README.md"
-  says: "It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine"
+  says: "the `relate-db` Python package 1.5.0, which runs the engine"
   technology: "relate-db 1.5.0"
   proof: "relate-db==1.5.0"
   in: ["pyproject.toml", "requirements.txt"]
@@ -220,7 +220,7 @@
   status: WIRED
 - id: relate-cli-writes-stores
   surface: "README.md"
-  says: "the `relate` CLI writes the stores"
+  says: "the `relate` CLI 1.5.0, which writes the stores"
   technology: "relate CLI 1.5.0"
   proof: "\"clone\""
   in: ["src/everyheir/store.py"]
@@ -339,7 +339,7 @@
   test: "tests/test_vectors.py::test_the_committed_file_equals_a_fresh_build"
   status: WIRED
 - id: scale-121-deaths
-  surface: "README.md"
+  surface: "docs/limits.md"
   says: "a test settles all 121 deaths of a six-generation family in under 5 seconds"
   technology: "scale test"
   proof: "assert len(deaths) == 121"
@@ -347,7 +347,7 @@
   test: "tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time"
   status: WIRED
 - id: scale-5-seconds
-  surface: "README.md"
+  surface: "docs/limits.md"
   says: "in under 5 seconds"
   technology: "scale test"
   proof: "SECONDS = 5.0"
@@ -660,7 +660,7 @@
   status: WIRED
 - id: heirs-property-extent
   surface: "README.md"
-  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  says: "A 2023 USDA Forest Service paper estimated it from LightBox parcel records across the country: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881)) That's a count of land parcels in the whole U.S. It isn't a count of families, and it isn't a Georgia number."
   technology: "cited source"
   proof: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories."
   in: ["docs/cited.json"]
@@ -668,14 +668,14 @@
   status: WIRED
 - id: heirs-property-extent-checked
   surface: "README.md"
-  says: "A 2023 USDA Forest Service paper estimated how much there is from parcel records: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))"
+  says: "A 2023 USDA Forest Service paper estimated it from LightBox parcel records across the country: \"The method estimated 444,172 heirs’ parcels for the U.S., not including territories.\" ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881)) That's a count of land parcels in the whole U.S. It isn't a count of families, and it isn't a Georgia number."
   technology: "cited source"
   proof: "the quote is not in the PDF's text"
   in: ["scripts/check_cited.py"]
   test: "tests/test_cited.py::test_the_pdf_check_needs_the_bytes_the_hash_and_the_quote"
   status: WIRED
 - id: relate-cli-read-only-refusal
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`)"
   technology: "relate CLI read-only open"
   proof: "assert result.returncode == 6"
@@ -683,7 +683,7 @@
   test: "tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why"
   status: WIRED
 - id: relate-cli-writable-control
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The same statement works on a copy opened for writing"
   technology: "relate CLI read-only open"
   proof: "def test_the_same_write_works_on_a_copy_opened_for_writing"
@@ -691,7 +691,7 @@
   test: "tests/test_relate_cli_block.py::test_the_same_write_works_on_a_copy_opened_for_writing"
   status: WIRED
 - id: relate-cli-block-output
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "These lines open the committed store read-only and pass values in as parameters."
   technology: "relate CLI parameters"
   proof: "assert \"\".join(out) == shown"
@@ -804,7 +804,7 @@
   status: WIRED
 - id: troubleshooting-read-only-example
   surface: "README.md"
-  says: "The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only."
+  says: "The [CLI example](docs/try-it.md#check-it-yourself-with-the-relate-cli) opens the store read-only."
   technology: "relate CLI read-only open"
   proof: "assert len(lines) == 3 and all(\"--read-only\" in line for line in lines)"
   in: ["tests/test_relate_cli_block.py"]
@@ -892,7 +892,7 @@
   status: WIRED
 - id: top-no-model-works-out-a-share
   surface: "README.md"
-  says: "No AI model works out a share. The graph and the Georgia rules do."
+  says: "No AI model works out a share. Relate and the Georgia rules do."
   technology: "model-test source boundary, phone apps"
   proof: "def test_the_top_says_no_model_works_out_a_share"
   in: ["tests/test_readme_results.py"]

@@ -401,7 +401,7 @@ def test_an_untouched_seal_is_blind_with_no_reasons(tmp_path: Path) -> None:
 
 
 def test_a_development_fact_edited_under_the_same_quote_fails_its_court_figures() -> None:
-    """Facts are not bound to their quotes (README, Limits). For a development family the
+    """Facts are not bound to their quotes (docs/limits.md). For a development family the
     court's figures are the catch: Reed's holding halved still loads, and every figure fails."""
     raw = reed()
     raw["holdings"][0]["share"] = [1, 2]

@@ -1,63 +1,69 @@
 # Every Heir
 
+Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece, and nobody can say who owns how much.
+
 Live demo (no install): https://every-heir.vercel.app
 
 Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it.
 
-Relate works out that 5/8 itself. The Georgia rule in force at each death gives that death's split, and [cypher/holdings.cypher](cypher/holdings.cypher) multiplies the fractions along each `PASSED_TO` line and adds the lines up.
+Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. Each share shows the Georgia rule in force on the day of that death and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
 
-Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
+Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
-No AI model works out a share. The graph and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
+Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it.
+
+No AI model works out a share. Relate and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
-
-Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review. What it can't do yet is in [Limits](#limits).
 
 <!-- RESULTS:START -->
 ### Answers the recorded facts support
 
+Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures and got all 3 right. It refused the other 4 and named the missing fact. It gave no wrong answer.
+
 | Court check | Result |
 | --- | --- |
-| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answer file was added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused. 95% intervals: matched 16% to 75%, mismatched 0% to 35% |
-| An equal split among the descendants, on the same 7 figures | 1 of 7 matched (3% to 51%) |
-| Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
+| Held-out test: 8 Georgia court cases | 3 of 7 court figures matched, 0 wrong, 4 refused |
+| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
+| Reed v. Norman, the development case | 9 of 9 court figures matched |
 
-In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5, and those 5 are the families the model test uses. On those 7 the engine answered 3, and none of its answers was wrong. It refused the other 4 and named why: the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons. Refusing is the right answer when the record doesn't decide a share.
+3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5. Those 5 are the families the model test uses. The engine refused 4 because the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons.
 
-Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
+What was sealed: the engine's predictions were committed in `2da54fc` on December 2, 2026, with SHA-256 hashes of the engine, the rules and the court's answer file, before that answer file was added to the repo. The opinions, which state the court's figures, were already in `sources/`. So the predictions came before the answer file, not before anyone could read the cases.
+
+95% Wilson intervals: matched 16% to 75%, wrong 0% to 35%, and the equal split 3% to 51%. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
 
 How Claude does on 5 of these held-out cases, alone and entering the facts into the graph, is in [The model test](#the-model-test). Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift.
 <!-- RESULTS:END -->
 
 **Judge itinerary**
 
-1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For every court case in the repo it prints, for each figure the court gave, the court's share, the engine's share and an equal split's share, then the totals. A figure can cover one heir or several together.
-2. Run `uv run python scripts/verify.py` (or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv). With Python alone, no Node and no `relate` CLI, it works out every published fact again, checks the README and docs/FACTS.md numbers against them, checks every claims row, and checks that `data/every-heir.rl` has the same SHA-256 at the end as at the start: one PASS line each, then `verify: PASS (0 failed)`.
+1. From a fresh clone, run `bash scripts/judge-demo.sh` (the [quick start](#keyless-quick-start-without-docker)). For each court case it prints the court's share, the engine's share and an equal split's share for every figure the court gave, then the totals. A figure can cover one heir or several together.
+2. Run `uv run python scripts/verify.py`, or `.venv-pip/bin/python scripts/verify.py` after the quick start without uv. With Python alone, no Node and no `relate` CLI, it works out every published fact again, checks this README and docs/FACTS.md against them, checks every claims row, and checks that `data/every-heir.rl` has the same SHA-256 at the end as at the start. It ends with `verify: PASS (0 failed)`.
 3. [Ask the store yourself](#ask-the-store-yourself). One read-only `relate` line on `data/every-heir.rl` shows J. C. Reed holding 5/8 of the land by two paths.
-4. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any family on any date from its earliest record with `uv run everyheir holdings`.
+4. Point your own agent at the same store with the [MCP config](#ask-the-store-yourself), or replay any court family on any date from its earliest record with `uv run everyheir holdings`.
 
-[docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
-
-The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. For eight of them, the engine's predictions were committed before the court's answer file was added to the repo.
+The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
 ### Judging criteria at a glance
 
 | Criterion | Where to look |
 | --- | --- |
-| Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate) and the [Relate primitives](#relate-primitives) table, which names each primitive and the file that uses it. Every client runs its queries from the same [cypher/](cypher/holdings.cypher) files on [data/every-heir.rl](data/every-heir.rl). |
-| Functionality and completeness (25) | The [live demo](https://every-heir.vercel.app) loads every recorded death into a live graph. Steps 1 and 2 above check the shares against the court cases from a fresh clone. |
-| Usefulness (20) | [Use case](#use-case): who owns a piece today, how small it is, and the path and facts behind it, ready to print. |
-| Documentation and reproducibility (15) | Steps 1 and 2 above and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has each rule era and its statute text, and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
+| Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate) says what Relate does and what Python does. [Where Relate runs](#where-relate-runs) shows the four clients and the Relate build each one runs, and the [Relate primitives](#relate-primitives) table names each primitive and the file that uses it. |
+| Functionality and completeness (25) | The [live demo](https://every-heir.vercel.app) loads every recorded death into a live graph. Steps 1 and 2 above check the shares against [the court cases](#the-court-cases) from a fresh clone. |
+| Usefulness (20) | [Use case](#use-case): who it's for, and what they get. Who owns a piece today, how small it is, and the path and facts behind it, ready to print for a lawyer. |
+| Documentation and reproducibility (15) | Steps 1 and 2 above, [Setup and run](#setup-and-run) and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has each rule era and its statute text, and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
 | Creativity (10) | [J. C. Reed's two paths](#j-c-reeds-two-paths). Each share follows the rule in force on the day of each death, and one owner can hold land through two lines of descent. |
 
 ## Use case
 
-Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs the law names on that date. After a few generations it's hard to say who owns what, and a sale, a loan or a clear title needs that answer. A 2023 USDA Forest Service paper estimated how much there is from parcel records: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories." ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881))
+Heirs' property is land passed down with no will. Each time an owner dies, their share splits among the heirs Georgia law names on that date. After a few generations it's hard to say who owns what, and selling the land, getting a loan or clearing the title all need that answer.
 
-Every Heir holds the family as a graph: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing. Every reason it can give, with what to add or change, is in [docs/refusals.md](docs/refusals.md).
+It's common. A 2023 USDA Forest Service paper estimated it from LightBox parcel records across the country: "The method estimated 444,172 heirs’ parcels for the U.S., not including territories." ([Dobbs and Johnson Gaither, 2023](https://research.fs.usda.gov/treesearch/66881)) That's a count of land parcels in the whole U.S. It isn't a count of families, and it isn't a Georgia number.
 
-The worksheet lists the papers to gather: a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners whose paths use it and the Georgia office to ask.
+Every Heir is for the heirs. You enter the family: who's whose child, who married whom, who died when, and who first held the land. It settles each death in date order under the Georgia rule in force that day and passes the share down each line. Then it answers who owns each tract on any date, as exact fractions, with the statute line and source behind every share. When the record can't settle a death, like when nobody knows who died first, it refuses and names the reason instead of guessing. Every reason it can give, with what to add or change, is in [docs/refusals.md](docs/refusals.md).
+
+The worksheet lists the papers to gather: a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners whose paths use it and the Georgia office to ask. It ends with questions to ask a lawyer.
 
 ## How it uses Relate
 
@@ -81,9 +87,11 @@ flowchart LR
   R -- "QUOTES" --> Q
 ```
 
-It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.
+<!-- STORE:START -->
+The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with the Georgia rule eras and the statute lines they quote: 94 nodes and 97 relationships of 7 types. The rules file has 8 Georgia rule eras, and 6 of them are checked: their quotes match the source text, and each has a recorded check, either my own read or a cross-check against a second copy by a Claude session I handed the check to. By default the engine refuses a death that falls in either of the other 2.
+<!-- STORE:END -->
 
-The split between Relate and Python is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
+Here's how the work splits. Relate walks the family and keeps every share. Its holdings query matches `(g)-[:PASSED_TO]->{0,30}(o:Person)` from the first holder, keeps only the deaths certainly over by `date($as_of)`, multiplies the fractions along each path and adds up the paths that end at the same person, all in one query. Relate 1.5.0 has no gcd function, so the query runs Euclid's algorithm inside a bounded `reduce` to keep every fraction in lowest terms and inside 64-bit integers. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it. Each share then goes into the graph as a `PASSED_TO` edge, inside one transaction per death. The full split, question by question, is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
 
 A table with recursive SQL could list who might inherit too. What the graph adds on top is in [docs/engine.md](docs/engine.md#could-a-table-do-this): one owner's paths multiplied and added in one query, the rule and quote on every share edge, loop and same-line marriage guards, what-ifs that roll back, and one set of queries on every client.
 
@@ -91,7 +99,7 @@ A table with recursive SQL could list who might inherit too. What the graph adds
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
 
-Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason.
+Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the engine refused all 20 times and named the missing fact.
 
 ### Where Relate runs
 
@@ -102,8 +110,11 @@ Without the graph, the model test below shows what breaks. On the 20 held-out an
 | iPhone | Checks the bundled `every-heir.rl` against `data/MANIFEST.sha256` with `verifiedURL`. Opens it read-only as the reference, copies it with `copyItem(at: url, to: copy)`, settles every death again in the copy, and compares the owners with the reference. | The match is the "verified on this phone" line. Edits commit to the copy, so the shipped file stays as it was checked. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift), [FamilySession.swift](ios/EveryHeir/Engine/FamilySession.swift) |
 | Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
 
-- A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
-- What Relate 1.5.0 does that shaped the code, and the eight issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
+All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. They draw each owner's lines of descent differently. The page reads them with `owner_path_steps.cypher`, the Android app reads the `PASSED_TO` edges and joins them in Kotlin, and the iPhone walks its settlement plans in Swift. The page and the Android app check those lines against holdings.
+
+Each client pins its own Relate build. The CLI and Python use the `relate-db` Python package 1.5.0, which runs the engine, and the `relate` CLI 1.5.0, which writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0. The page uses `@relate/relate-wasm` 1.5.0, and the iPhone app the Relate Swift package 1.5.0. Relate's v1.5.0 release has no Android build, so I built relate-android 1.5.1 from the relatedb/relate commit that merged PR #1108. It reads stores written by Relate 1.5.0, and its pins are in [docs/mobile.md](docs/mobile.md#pinned-parts).
+
+A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the eight issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
 ### J. C. Reed's two paths
 
@@ -136,81 +147,42 @@ Claude Opus 5.5 (`claude-opus-5-5`) on 5 of the 8 held-out families (7 court fig
 
 Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider.
 
-In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude was given don't say who died first, so they don't support any number and the right answer was to stop. With the graph, Claude entered the same facts, and the graph stopped on all 20 and named what was missing.
+In 15 of the 20 answers where the recorded facts don't decide the share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude was given don't say who died first, so they don't support any number and the right answer was to stop. The court decided from the whole case, and Claude saw only those recorded facts, never the opinion. With the graph, Claude entered the same facts, and the engine refused all 20 and named the missing fact.
 
 Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
 <!-- MODEL-RESULTS:END -->
 
-The model test calls Anthropic's API with the model `claude-opus-5-5`.
+The model test calls Anthropic's API with the model `claude-opus-5-5`. `uv run everyheir model-test --check` re-scores every published record set without a key.
 
-To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
-
-A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
-
-The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run of the registered cases stops before any model call until the case list is registered again. A `--smoke` run uses its own fixture cases and can still call the model, up to its dollar cap. To re-run the registered test, check out its registration commit, `d897c19`, first.
-
-`uv run everyheir model-test --check` re-scores every published record set without a key.
-
-The questions and their Cypher files are in [docs/engine.md](docs/engine.md#questions-the-graph-answers).
+To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`. A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75. To re-run the registered test, check out its registration commit, `d897c19`, first. [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md#run-the-registered-test-today) says why.
 
 ### Relate primitives
 
+<!-- CLAIMS:START -->
 | Primitive | Where | What it does |
 | --- | --- | --- |
 | `relate.Database`, `read_only=True` | [store.py](src/everyheir/store.py), [engine.py](src/everyheir/engine.py) | Opens a store in the Python process. The committed store opens read-only. |
 | `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
 | `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
-| `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](#search-the-law). |
+| `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](docs/try-it.md#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
 | `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`, `OR EXISTS { (k)-[:DIED_WITH]-(x) })` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first or died together with the person, so a grandchild steps into a dead parent's place. |
 | `(g)-[:PASSED_TO]->{0,30}(o:Person)`, `relationships(p)`, `date($as_of)` | [holdings.cypher](cypher/holdings.cypher) | Follows each share from the first holder through every death by a date, multiplies the fractions along each path, and adds up the paths that end at the same person. |
 | `db.ontology.get`, `SHOW CONSTRAINTS` | [store_ontology.cypher](cypher/store_ontology.cypher), [store_constraints.cypher](cypher/store_constraints.cypher) | The store check reads what a store holds and compares it with a rebuild. |
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
-
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
-
-<!-- CLAIMS:START -->
-- `relate.Database`
-- `read_only=True`
-- `begin_transaction`
-- `commit_transaction`
-- `rollback_transaction`
-- `db.ontology.set`
-- `db.ontology.apply()`
-- `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }`
-- `CREATE FULLTEXT INDEX`
-- `db.index.fulltext.queryNodes`
-- `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`
-- `(x)<-[:CHILD_OF]-{1,30}(d:Person)`
-- `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`
-- `OR EXISTS { (k)-[:DIED_WITH]-(x) })`
-- `(g)-[:PASSED_TO]->{0,30}(o:Person)`
-- `relationships(p)`
-- `date($as_of)`
-- `db.ontology.get`
-- `SHOW CONSTRAINTS`
-- `CALL dbms.components()`
-- `[cli, "clone", str(folder), str(dest)]`
 <!-- CLAIMS:END -->
 
-The rollback check and its output are in [docs/engine.md](docs/engine.md).
+`python3 scripts/claims_grep.py` reads every literal in the Primitive column above and checks it's in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
 
-`scripts/relate_footprint.py` finds 16 of Relate's 24 capability families on the judged path, 13 in the code and 3 only in commands a test runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all 24 and says why the other 8 aren't needed.
+`scripts/relate_footprint.py` checks a list of 24 Relate capability families that I put together for this project. It's my own grouping of what Relate can do, not an official Neo4j list. It finds 16 on the judged path: 13 in the code, and 3 only in command lines in the README or docs/try-it.md that a test runs (agent skill, Bolt or HTTP, and pull and push). [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all 24 and says why the other 8 aren't needed.
+
+The questions the graph answers, each with its Cypher file, are in [docs/engine.md](docs/engine.md#questions-the-graph-answers), and so is the rollback check.
 
 ## Setup and run
 
-You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
-
-### Docker Compose
-
-```sh
-EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build
-```
-
-Compose prints the court check results, then serves the page at
-http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
+You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker. To run every check CI runs on your own machine, see [docs/ci.md](docs/ci.md).
 
 ### Keyless quick start, without Docker
 
@@ -218,7 +190,7 @@ http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
 git clone https://github.com/StephenSook/every-heir.git && cd every-heir
 ```
 
-In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. If uv is installed, the script runs `uv run --frozen everyheir check-opinions`. If it isn't, the script makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer. After that it takes under a second on my Mac.
+In the cloned repo, run this one command. It replays every family's deaths under the Georgia rule in force on each date, then checks the shares against the court's own figures. With uv, the script runs `uv run --frozen everyheir check-opinions`. Without uv, it makes a virtual environment in `.venv-pip` and installs `relate-db` 1.5.0 with pip from `requirements.txt`, which is exported from `uv.lock` with every wheel's hash. The first run installs the packages, so it takes longer.
 
 <!-- JUDGE-QUICK-START:START -->
 ```bash
@@ -255,19 +227,23 @@ J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
 
-Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')."
+Without the relate CLI, the last line is "relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI')." The first line is Reed v. Norman, the case the rules were built on, and every figure the court decided matches.
 
-The first line is Reed v. Norman, the case the rules were built on. Every figure the court decided matches.
+The `Sealed blind result` line is the held-out test at the top of this page. The command recomputes it from the sealed file on every run, and stops if that file isn't byte for byte the one committed in `2da54fc`. "Blind" here means only that the engine's predictions came before the court's answer file, `families/held-out-answers.json`, which was added in `0d6fec7`. The opinions, which state the holdings, were already in `sources/`.
 
-The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
+The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md), so this run isn't blind. Its numbers are the same.
 
-The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
+### Docker Compose
 
-`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code, and its web checks need Node 22.13 or later. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`. The test suite runs on Python 3.13, which uv reads from `.python-version`. Argparse help text differs on 3.12, and one docs check compares it.
+```sh
+EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build
+```
+
+Compose prints the court check results, then serves the page at http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt.
 
 ### The court cases
 
-Each family in `families/` comes from one Georgia court opinion. Reed v. Norman is the development case, and the other eight are the held-out cases above, shown with their sealed blind results. The last column replays a family up to the last date the court gave a figure for. It exits 1 and names the reason when a death on the way can't be settled. `scripts/write_court_families.py` writes the table, and its `--check` fails when the table is stale.
+Each family in `families/` comes from one Georgia court opinion. Reed v. Norman is the development case, and the rest are the held-out cases above. The last column replays a family up to the last date the court gave a figure for, and exits 1 with the reason when a death on the way can't be settled. `scripts/write_court_families.py` writes the table, and its `--check` fails when it's stale.
 
 <!-- COURT-FAMILIES:START -->
 | Case | Set | Deaths, by rule era | Figures the court decided | Result | Replay it |
@@ -310,17 +286,16 @@ License: Apache 2.0 (binary)
 ### Troubleshooting
 
 - The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').` Run `bash scripts/install-relate.sh`. The script installs into `~/.local/bin` unless you give it another folder as its argument. See [Install the relate CLI](#install-the-relate-cli).
-- Relate refuses the write on the committed store with exit code 6. This is expected. The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only. The file stays byte for byte the same. To try the write on a copy, run `dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" && cp data/every-heir.rl "$dir/every-heir.rl" && DO_NOT_TRACK=1 relate --database "$dir/every-heir.rl" "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'"`.
+- Relate refuses the write on the committed store with exit code 6. This is expected. The [CLI example](docs/try-it.md#check-it-yourself-with-the-relate-cli) opens the store read-only. The file stays byte for byte the same. To try the write on a copy, run `dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" && cp data/every-heir.rl "$dir/every-heir.rl" && DO_NOT_TRACK=1 relate --database "$dir/every-heir.rl" "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'"`.
 - In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`. Run `git fetch --unshallow`, then run the check again.
 - If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`. Run `EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build`. The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker.
 - If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`. Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`.
 
 ## Where the data lives
 
-- The committed store is `data/every-heir.rl`, one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
-- `data/court-families.rl` holds all nine court families in one store, so one query can [ask across them](docs/try-it.md#ask-across-the-court-families).
+- `data/every-heir.rl` is the committed store: one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
+- `data/court-families.rl` holds every court family in one store, so one query can [ask across them](docs/try-it.md#ask-across-the-court-families).
 - Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
-- Rebuild it with `uv run python scripts/build_store.py`, as in [Rebuild the data](#rebuild-the-data).
 
 | Source | Version or date | License | Use in the graph |
 | --- | --- | --- | --- |
@@ -335,17 +310,6 @@ License: Apache 2.0 (binary)
 Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`. The lines a family quotes are in its family file.
 Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
 
-### What leaves this device, and to whom
-
-| Surface | What leaves | To whom | Where it's checked |
-| --- | --- | --- | --- |
-| Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts` in the browser suite, which runs before each merge (CI doesn't run it yet), and `connect-src 'self'` in `vercel.json` |
-| iPhone app | Nothing. Relate runs inside the app, from the official Relate Swift package 1.5.0, so the app makes no network call. | Nobody | `ios/scripts/guards.py` |
-| Android app | Nothing. Relate runs inside the app, from the official relate-android library, so the app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
-| MCP servers | Every name, date and share an agent enters or reads. | The agent's model provider, which may keep the conversation. The servers run on your machine, and the config sets `DO_NOT_TRACK=1`. | `src/everyheir/mcp_server.py`, and `.mcp.json` |
-| Model test | The facts of public court families, in the prompts and tool results it sends, on a keyed run only. | Anthropic's API, with your own key in `ANTHROPIC_API_KEY`. | `src/everyheir/modeltest/runner.py` |
-| Docker preview | The page's own files, served on your machine. | Your browser, on `127.0.0.1:8080` only. | `compose.yaml` |
-
 ### Ask the store yourself
 
 `data/every-heir.rl` is the committed Relate store for Reed v. Norman, with every death that passes a share settled. Each line runs on it or on the same family:
@@ -356,10 +320,8 @@ uv run python scripts/store_opens.py data/every-heir.rl
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
 ```
 
-`everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
-
 - `holdings` replays one family and prints who owns each tract on that date, with the statute line and source behind every share. If `holdings` reports an unknown family id, pick an id from the list it prints. A date before the earliest date in the family file is refused with exit 5. Before the first death it still answers, with an `assumed:` line saying the file doesn't date when that holding began.
-- `store_opens.py` opens the committed store read-only with no `RELATE_PREVIEW` set. It checks the file's SHA-256 against `data/MANIFEST.sha256` and checks that its owners on both dates equal `data/export/reed-v-norman.json`.
+- `store_opens.py` opens the committed store read-only, checks its SHA-256 against `data/MANIFEST.sha256`, and checks its owners against `data/export/reed-v-norman.json`.
 - The `relate` line needs the relate CLI 1.5.0 ([install it](#install-the-relate-cli)). It runs the engine's own holdings query on the store, read-only, and prints one JSON row per owner. J. C. Reed's row:
 
 ```text
@@ -367,6 +329,8 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --m
 ```
 
 He holds 5/8 by two paths: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
+
+`everyheir holdings` prints names and exact shares to the terminal, and `everyheir what-if` takes person and tract ids as arguments. The output can stay in a terminal recording or a file you send it to, and the arguments in your shell history.
 
 To point your own agent at the store, add this to your MCP client's config. It needs the relate CLI 1.5.0 and starts `relate serve` over stdio. Start the client from the repo root, or give `--database` the store's absolute path. The server has two tools, `read_cypher` and `get_schema`. `read_cypher` refuses any statement that writes, and the server opens the store read-only.
 
@@ -385,81 +349,30 @@ To point your own agent at the store, add this to your MCP client's config. It n
 Ask it for `read_cypher` with the text of `cypher/holdings.cypher` as the statement and `{"tract": "reed-premises", "as_of": "1920-12-31"}` as the parameters, and you get the same eight rows as the `relate` line.
 The `relate` line skips the check for a death whose date range includes the date ([holdings_unclear.cypher](cypher/holdings_unclear.cypher)), and so does `read_cypher` with that one query. Run `everyheir holdings` for the checked answer.
 
-More ways in, each with its command and what it prints, are in [docs/try-it.md](docs/try-it.md):
+More ways in, each with its command and what it prints, are in [docs/try-it.md](docs/try-it.md): the store straight from GitHub with no clone, a recorded Claude Code session and agent skills, Bolt and [Neo4j Browser](docs/try-it.md#see-the-paths-in-neo4j-browser), a query [across the court families](docs/try-it.md#ask-across-the-court-families), [what one death would change](docs/try-it.md#ask-what-one-death-would-change), [entering a family with MCP](docs/try-it.md#enter-a-family-with-mcp), pull and push, Relate's query plan, a store seeded from CSV, the CLI checks and the law search.
 
-- load the store straight from GitHub with no clone, list the tract ids, and run the MCP checks with no agent
-- a recorded Claude Code session, Relate's own agent skill and this repo's skill, and the store over Bolt
-- [see the paths in Neo4j Browser](docs/try-it.md#see-the-paths-in-neo4j-browser)
-- [ask across the court families](docs/try-it.md#ask-across-the-court-families)
-- [ask what one death would change](docs/try-it.md#ask-what-one-death-would-change)
-- [enter a family with MCP](docs/try-it.md#enter-a-family-with-mcp)
-- [copy the graph with pull and push, over loopback](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)
-- [Relate's plan for the holdings query](docs/try-it.md#relates-plan-for-the-holdings-query)
-- [seed a store from CSV](docs/try-it.md#seed-a-store-from-csv)
+### What leaves this device, and to whom
 
-### Check it yourself with the relate CLI
-
-These lines open the committed store read-only and pass values in as parameters. The last one tries a write. Each needs the relate CLI 1.5.0 and runs from the repo root.
-
-```bash
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param id=jc-reed 'MATCH (c:Person {id: $id})-[:CHILD_OF]->(p:Person) RETURN p.name AS parent ORDER BY parent'
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl 'MATCH (d:Person)-[:SETTLED_UNDER]->(r:Rule) RETURN d.name AS died, toString(d.died_from) AS on, r.id AS rule ORDER BY on'
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'" > /dev/null 2>&1 || echo "refused, exit $?"
-```
-
-They print:
-
-```text
-{"parent":"J. J. Reed"}
-{"parent":"Rachel Norman Reed"}
-{"died":"J. J. Reed","on":"1898-01-01","rule":"ga-1863-widow-elects"}
-{"died":"Rachel Norman Reed","on":"1920-01-01","rule":"ga-1863-widow-elects"}
-refused, exit 6
-```
-
-- The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
-- The second line lists each death the store settled and the rule era it was settled under.
-- The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
-
-### Search the law
-
-Every store keeps a full-text index over the text of every quote it holds, from the statutes and from the court opinions the rules quote. So you can look a rule up by its own words. The index uses Relate's English analyzer, so a word also finds its plural. This line needs the relate CLI 1.5.0 and runs from the repo root:
-
-```bash
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=widow "$(cat cypher/search_quotes.cypher)"
-```
-
-It prints:
-
-```text
-{"quote":"seymour-date","era":"ga-1968-gap","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
-{"quote":"seymour-date","era":"ga-1969-widow-takes","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
-```
-
-No quote says "widow". Seymour v. Presley says "widows", and the two eras that quote it come back, each with its cite and source page. The query is `cypher/search_quotes.cypher`, and `q=half-blood` finds the O.C.G.A. 53-2-1(b)(2) quote in the 1998 and 2022 eras.
+A family you type into the page stays in the browser tab, and the phone apps make no network call. Anything an agent enters or reads over MCP goes to that agent's model provider, and a keyed model test run sends public court facts to Anthropic. [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check behind it.
 
 ### Rebuild the data
 
-The committed data is built from the family files, the Georgia rules and the engine. `data/every-heir.rl` holds Reed v. Norman with every death that passes a share settled, and `data/export/` holds one export per family, plus `rules-only.json`. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family. It's where you start your own family: copy it, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. `data/export/rules-only.json` holds the same content as JSON, so a client can build its empty graph without opening a `.rl` file.
+The committed data is built from the family files, the Georgia rules and the engine. `data/export/` holds one export per family, plus `rules-only.json`, which a client can build its empty graph from without opening a `.rl` file.
 
 ```
 uv run python scripts/build_store.py          # writes data/every-heir.rl, data/rules-only.rl, data/export/*.json and data/MANIFEST.sha256
 uv run python scripts/build_store.py --check  # writes nothing and exits 1 if anything is stale
 ```
 
-Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it.
+Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it. A `.rl` file isn't byte-for-byte reproducible, because Relate 1.5.0 names a store's node segments at random. So the check compares the exports byte for byte, and compares what each store holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a rebuilt `.rl` with the committed one by hash. `data/MANIFEST.sha256` pins the committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
 
-A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node segments at random, so two builds of the same store give different bytes. So the check compares the exports byte for byte, and for each store compares what it holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a rebuilt `.rl` with the committed one by hash. `data/MANIFEST.sha256` pins both committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
-
-The test data commands are in [docs/engine.md](docs/engine.md).
-
-The steps to port Every Heir to another state are in [docs/porting.md](docs/porting.md#port-it-to-another-state).
+To start your own family, copy `data/rules-only.rl`, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. The test data commands are in [docs/engine.md](docs/engine.md), and the steps to port Every Heir to another state are in [docs/porting.md](docs/porting.md#port-it-to-another-state).
 
 ### AI use and earlier work
 
 I built it with AI coding tools, and I'm responsible for the result. Claude Code was my main tool for the engine, the page and the phone apps. Codex built parts of the web page, the Android app and several scripts. A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It put the court's figures in a separate answer file, `families/held-out-answers.json`, and that file was added only after the engine's predictions were committed in `2da54fc`. Codex, Gemini and Grok reviewed the code and the claims, and each finding was checked against the source before anything changed. No model runs on the core path. The shares come from the engine, and the only model call is the optional model test.
 
-The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December 11, 2026. This repository starts with commit `81dc777` on December 2, 2026, and has no history before it. What I didn't write is credited where it's used: Relate 1.5.0 and the other packages in [License](#license), the Georgia statutes and court opinions in [Where the data lives](#where-the-data-lives), and the idea it builds on in [Where this comes from](#where-this-comes-from).
+The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December 11, 2026. This repository starts with commit `81dc777` on December 2, 2026, and no commit in it is dated before the contest opened. What I didn't write is credited where it's used: Relate 1.5.0 and the other packages in [License](#license), the Georgia statutes and court opinions in [Where the data lives](#where-the-data-lives), and the idea it builds on in [Where this comes from](#where-this-comes-from).
 
 ### Phone apps
 
@@ -478,24 +391,13 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 ### Limits
 
-- A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests in `results/held-out-sealed.json` catch edits.
+- Deeds aren't read, so a sale or gift by an heir after a death doesn't change who the engine says owns the land. A year's support isn't modeled either. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
-- At the exact count where a spouse's floor might apply (five child lines for deaths from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, four child lines for deaths from July 1, 1985 through December 31, 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.
-- A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
-- A fact carries the date something was true: a birth or death range, or a day someone was alive. No fact carries the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
-- The descendant, relative and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
-- The page keeps an owner whose own death was refused, as an unsettled estate, and names the refusal. `everyheir holdings` refuses that date instead.
-- A share that passes to a grandchild through a child who died first cites the descendants clause. The representation clause isn't quoted on its own yet.
-- Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
-- A day someone was seen alive doesn't place their birth. A relative whose birth range overlaps the death is refused as `birth_unclear` even when they were seen alive before it, because a sighting can contradict the family. A death before the decedent's does place them.
-- A relative born after the death, other than the decedent's own child, is refused as `born_after`. No quote covers that case, and one conceived before the death may count.
-- Dates carry no time zone, so every date is read on one clock. A child born after the death counts as living 120 hours when a day they were alive is seven or more days after the birth.
-- A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
-- Deaths with the same date range settle by name, then id. Two people with the same name and the same death range fall back to their ids, which can differ between the page and the phones.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
-- The own-family forms on the page and in both phone apps ask the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
+
+The rest, from how dates are read to what the own-family forms ask, are in [docs/limits.md](docs/limits.md).
 
 ### License
 

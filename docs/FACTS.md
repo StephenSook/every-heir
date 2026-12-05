@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `7754dd0e5bfb`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `2f38e04fe04a`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ Last built on top of commit `7754dd0e5bfb`, on 2026-12-05. MEASURED means the re
 | `court.rerun.equal_split_matched` | 1 | MEASURED | court-decided held-out figures an equal split among descendants matches (rerun, not blind) | uv run everyheir check-opinions (the rerun with the current engine, labelled not blind) |
 | `court.rerun.figures` | 7 | MEASURED | court-decided held-out figures | uv run everyheir check-opinions (the rerun with the current engine, labelled not blind) |
 | `court.sealed.commit` | 2da54fc | MEASURED | the commit that sealed the held-out replay, before the court's answer file was added | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
+| `court.sealed.committed_on` | 2026-12-02 | MEASURED | the day that commit was made, by its author date | git show -s --format=%as 2da54fc |
 | `court.sealed.families` | 8 | MEASURED | held-out Georgia court families | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.families_matched` | 2 | MEASURED | families matched | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.families_no_decided_figure` | 3 | MEASURED | families whose opinion decided no figure | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
@@ -168,6 +169,6 @@ Last built on top of commit `7754dd0e5bfb`, on 2026-12-05. MEASURED means the re
 | `reed.two_line_paths` | 2 | MEASURED | lines of descent behind it | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `reed.two_line_share` | 5/8 | MEASURED | the share of the one Reed owner whose share comes down two lines | data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27 |
 | `relate.capability_families` | 16 | MEASURED | of the 24 Relate capability families, the ones the judged path uses | uv run python scripts/relate_footprint.py |
-| `relate.capability_families_in_code` | 13 | MEASURED | of those, the ones code on the judged path uses; the rest are only in README commands | uv run python scripts/relate_footprint.py |
+| `relate.capability_families_in_code` | 13 | MEASURED | of those, the ones code on the judged path uses; the rest are only in command lines in the README or docs/try-it.md | uv run python scripts/relate_footprint.py |
 | `rules.eras` | 8 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
 | `rules.eras_checked` | 6 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |

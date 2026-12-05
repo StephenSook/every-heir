@@ -56,7 +56,8 @@ def test_the_network_guard_sentence_names_every_api_the_guard_scans() -> None:
     assert not missing, missing
 
 
-# Each surface in the README's "What leaves this device" table, the file its row names as the
+# Each surface in the "What leaves this device" table in docs/privacy.md, the file its row
+# names as the
 # check, and a line that file holds.
 LEAVES = {
     "Web page": ("web/tests/e2e/network.e2e.ts", "only_get_only_same_origin"),
@@ -68,9 +69,9 @@ LEAVES = {
 }
 
 
-def test_the_readme_says_what_leaves_each_surface_and_names_the_check() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### What leaves this device, and to whom", 1)[1].split("\n### ", 1)[0]
+def test_the_privacy_page_says_what_leaves_each_surface_and_names_the_check() -> None:
+    readme = (ROOT / "docs" / "privacy.md").read_text(encoding="utf-8")
+    section = readme.split("# What leaves this device, and to whom", 1)[1].split("\n#", 1)[0]
     rows = [line for line in section.splitlines() if line.startswith("| ") and "---" not in line]
     header, *body = rows
     assert header == "| Surface | What leaves | To whom | Where it's checked |"
@@ -86,19 +87,43 @@ def test_the_readme_says_what_leaves_each_surface_and_names_the_check() -> None:
 def test_the_phone_rows_say_relate_runs_inside_the_app() -> None:
     """Each phone app sends nothing because Relate runs in the app itself, and each row names the
     package it runs, as the build files pin it."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### What leaves this device, and to whom", 1)[1].split("\n### ", 1)[0]
+    readme = (ROOT / "docs" / "privacy.md").read_text(encoding="utf-8")
+    section = readme.split("# What leaves this device, and to whom", 1)[1].split("\n#", 1)[0]
     rows = {row.split(" | ")[0].removeprefix("| "): row for row in section.splitlines()}
     assert (
         "| Nothing. Relate runs inside the app, from the official Relate Swift package 1.5.0, so"
         " the app makes no network call. |"
     ) in rows["iPhone app"]
     assert (
-        "| Nothing. Relate runs inside the app, from the official relate-android library, so the"
-        " app makes no network call, and the release check fails an APK that asks for the"
-        " internet permission. |"
+        "| Nothing. Relate runs inside the app, from relate-android 1.5.1 built from the"
+        " relatedb/relate source, so the app makes no network call, and the release check fails"
+        " an APK that asks for the internet permission. |"
     ) in rows["Android app"]
     project = (ROOT / "ios" / "project.yml").read_text(encoding="utf-8")
     assert "url: https://github.com/relatedb/relate\n    exactVersion: 1.5.0" in project
     gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     assert 'implementation("ai.relatedb:relate-android:$relateLockVersion")' in gradle
+    lock = (ROOT / "android" / "relate-android.lock").read_text(encoding="utf-8")
+    assert (
+        "\nversion=1.5.1\n" in lock and "\nsource_repo=https://github.com/relatedb/relate\n" in lock
+    )
+
+
+def test_the_readme_sums_up_the_privacy_page_and_links_it() -> None:
+    """The README keeps one paragraph: what stays (a typed family, the phones) and what leaves
+    (MCP to the agent's model provider, a keyed model test run to Anthropic), as the page's rows
+    say it."""
+    readme = flat("README.md")
+    section = readme.split("### What leaves this device, and to whom", 1)[1].split(" ### ", 1)[0]
+    assert section.strip() == (
+        "A family you type into the page stays in the browser tab, and the phone apps make no"
+        " network call. Anything an agent enters or reads over MCP goes to that agent's model"
+        " provider, and a keyed model test run sends public court facts to Anthropic."
+        " [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check"
+        " behind it."
+    )
+    page = flat("docs/privacy.md")
+    assert "A family you type in or open stays in the tab" in page
+    assert page.count("| Nothing. Relate runs inside the app") == 2
+    assert "| Every name, date and share an agent enters or reads. | The agent's model" in page
+    assert "on a keyed run only. | Anthropic's API" in page

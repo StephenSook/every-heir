@@ -6292,6 +6292,73 @@ One entry per change: what changed, why, and how it was checked.
   `--live` also reads GitHub again and fails when the saved list has drifted. `tests/test_relate_notes.py` now takes its issue list from the saved file, and the map of fixing pull requests must cover exactly those issues.
 - Checked: the list was read on 2026-12-05 (8 issues: 5 closed as completed, 3 open). Relate's latest release is still v1.5.0, so "none is in a release yet" stands. New tests fail on a new issue, an issue merged but shown open, one closed as not planned, a stale count word and a drifted live list. They failed before the list was saved. FACTS holds no issue count, so it doesn't change.
 
+### Check the primitives table itself, not a second list of the same literals
+
+- What: the README listed the 21 code literals twice, once in the Relate primitives table and once as a bullet list under it, which `scripts/claims_grep.py` read. The CLAIMS markers now wrap the table, and `read_claims` takes every backticked literal in a body row's first cell, in order. The bullet list is gone. A list block still reads as before, so the self-test and the ledger tests keep working.
+- Why: a judge reading the README met the same 21 lines twice in a row.
+- Checked: `python3 scripts/claims_grep.py` and `--selftest` pass and still find all 21 literals in application code. `tests/test_claims_ledger.py` gains a table read (a comma inside a literal stays in it) and four refused tables: no divider, a row with no literal, a duplicate and `REPLACE_ME`. `tests/test_readme.py` now checks that the block is the table and that no bullet list follows it.
+
+### Credit the engine with the model test's refusals, and say why Claude's numbers matched
+
+- What: two README sentences said "the graph stopped" on the 20 held-out answers the recorded facts don't decide. The graph alone doesn't refuse: Relate walks the family and Python's settle code turns the missing fact into a refusal (`cc.replay`, which `Session.answer` reads). Both now say "the engine refused all 20 ... and named the missing fact". `verify.relate_sentence` builds the first one and writes "k times out of n" if the counts ever differ. The model test paragraph also read as if Claude was right and marked wrong. It now says the court decided from the whole case, while Claude saw only the recorded facts and never the opinion (eval/PREREG.md: neither arm sees an opinion's text), and counts the 15 of 20 as answers, not runs (4 undecided targets times 5 runs).
+- Kept: the sentence the web page's model-test card shares word for word ("Claude alone still printed a number. Each time the number matched the court's ..."), so `tests/test_web_copy.py` still holds. The card's own "the graph stopped" line is web copy and isn't changed here.
+- Checked: `scripts/write_readme_results.py --check` and `scripts/verify.py` pass. `tests/test_readme_results.py` pins both new sentences and now fails on "the graph stopped" or "the graph refused" anywhere in the README.
+
+### Lead the court results with one plain sentence, and stop calling the held-out test blind
+
+- What: the first cell of the README's court table held a commit hash, three counts and two intervals, under the name "Sealed blind test". The block now opens with one sentence a judge can repeat: "Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures and got all 3 right. It refused the other 4 and named the missing fact. It gave no wrong answer." The table holds only counts. Under it come why it refused, then "What was sealed" with the commit and its date, then the intervals.
+- Why the name changed: the engine's predictions were committed before the court's answer file was added, but the opinions, which state the figures, were already in `sources/`. "Blind" claimed more than that. The block now says so in those words and calls it the held-out test. The `Sealed blind result` line `everyheir check-opinions` prints is left as it is.
+- How: `write_readme_results.py` gains `lead`, which refuses when matched, wrong and refused don't add up to the figures, and words a wrong answer, a single answer and no answer. The sealed sentence is written only while `results/held-out-sealed.json` holds the three hashes it names (engine, rules, answer file). Its date is a new fact, `court.sealed.committed_on`, the author date git shows for `2da54fc` (2026-12-02), so it isn't typed by hand.
+- Checked: `make_facts.py --check`, `write_readme_results.py --check` and `verify.py` pass. New tests cover the lead's wording for three other outcomes, a sum that doesn't add up, a missing hash and the block's order, and that the block never says "blind".
+
+### Say the store's size and how many rule eras are checked, from the facts
+
+- What: the README never said how big the committed store is or how many of the Georgia rule eras the engine may use. A new STORE block in "How it uses Relate" says it in one paragraph: 94 nodes and 97 relationships of 7 types, 8 rule eras, 6 of them checked, and that by default a death in either of the other 2 is refused. It names who can make the recorded check, as the fact counts it: my own read, or a cross-check against a second copy by a Claude session I handed the check to.
+- How: `write_readme_results.py` writes the block from `graph.nodes`, `graph.relationships`, `graph.relationship_types`, `rules.eras` and `rules.eras_checked`, words one, two or more unchecked eras, and stops when the checked count can't be said or the fact no longer counts both kinds of check. `verify.py` checks it as a page, like the other blocks.
+- Checked: `write_readme_results.py --check` and `verify.py` pass. A new test runs `Graph._checked_era` in release mode on each era that isn't both verified and checked (ga-before-1863, ga-1968-gap) and gets a refusal for each, so the "refused" sentence rests on the engine, not on the count alone.
+
+### Say whose list the 24 Relate capability families are, and where the other 3 are found
+
+- What: the README said `scripts/relate_footprint.py` "finds 16 of Relate's 24 capability families", which reads like an official Neo4j list. The 24 are the script's own grouping. The sentence now says so, and names the 3 families found only in command lines (agent skill, Bolt or HTTP, and pull and push). The fact `relate.capability_families_in_code` and the fact sheet said those 3 were "only in README commands". All 3 are in `docs/try-it.md`, so both now say "the README or docs/try-it.md", as the script itself prints.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check` and `verify.py` pass, with 16 and 13 unchanged. `tests/test_readme.py` builds the sentence from the footprint, names the command-only families from it, and checks each of their hits is in one of those two pages.
+
+### Move the CLI checks and the law search out of the README, into docs/try-it.md
+
+- What: "Check it yourself with the relate CLI" and "Search the law" move, word for word, to the end of `docs/try-it.md`. The README's primitives table and troubleshooting list now link there. Their tests (`tests/test_relate_cli_block.py`, `tests/test_search_quotes.py`) and four claims rows now read `docs/try-it.md`.
+- Why: the README was 507 lines, and these two blocks are extra ways in, not the steps a judge runs first. `docs/try-it.md` already holds the other extra ways.
+- Checked: both tests still run every line on the committed store and compare the printed output. `claims_grep.py` passes. `relate_footprint.py` still finds 16 of 24, 13 in code, because both pages count as command lines.
+
+### Move the CI notes and the model test's re-run caveat out of the README
+
+- What: the Setup section carried a paragraph on `scripts/ci_local.sh`, Node, the gitleaks pin and the Python pin. It moves word for word to a new `docs/ci.md`, which also names CI's two jobs, and Setup links there in one sentence. The model test's long sentence on the 1982 and 1985 eras (why a keyed run of the registered cases stops before any model call, and the smoke run) moves to a new "Run the registered test today" section in `eval/RUN-COMMANDS.md`, split into short sentences. The README keeps the one step a re-run needs: check out `d897c19` first, with a link to the reason. Its other model test lines merge into two paragraphs.
+- Why: Setup should hold only the steps a judge runs, and the re-run sentence didn't read on one pass.
+- Checked: `tests/test_ci_local_readme.py` and `tests/test_python_pin.py` read `docs/ci.md`, and the first also checks the README links it. `tests/test_run_commands.py` still finds exactly the two registered blocks. Every claims row on the model test's lines still holds.
+
+### Keep five limits in the README, move the rest to docs/limits.md, and drop a stale one
+
+- What: the README's Limits list had 19 bullets. It keeps the five that matter most when someone tries it: deeds and a year's support (now led by deeds), adoption, the mother-link refusal, renunciation, and running the quick start in WSL on Windows. The other 13 move word for word to a new `docs/limits.md`, which the README links. The bullet "iPhone version 1.1 on the App Store marries every spouse to the first holder" is dropped: version 1.2 (build 11), on the App Store since December 5, 2026, adds "Married to" on each marriage row (`docs/mobile.md`, the 1.2 row and its read-back).
+- Checked: the limits tests in `tests/test_readme.py`, `tests/test_eras_1982_1997.py` and `tests/test_inheritance_assumptions.py` read the page each line is on now. A new test checks the README keeps exactly five bullets, links the page, and repeats none of the page's bullets. The two scale claims rows (121 deaths in under 5 seconds) now name `docs/limits.md`.
+- Note: open PR #122 also drops the 1.1 line, in the README. Whichever merges second gets a small conflict in the Limits section.
+
+### Open the README on the family's problem, and say plainly what Relate does and what Python does
+
+- What: the README opened on J. C. Reed's 5/8 and `PASSED_TO` before saying who it's for. It now opens: "Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece, and nobody can say who owns how much." The live demo and the J. C. Reed line follow, then what Every Heir lets you do, then "A worksheet to bring to a lawyer, not legal advice." Then one paragraph on the split: Relate's holdings query multiplies the fractions down each line and adds the lines up, and Python reads each death's Georgia rule, works out that split and refuses when the record can't settle it.
+- Also in this change:
+  - "How it uses Relate" spells the split out: the quantified path, the `date($as_of)` filter, and Euclid's algorithm in a bounded `reduce`, because Relate 1.5.0 has no gcd function.
+  - "Where Relate runs" says what each client actually does. All four load their Cypher from `cypher/` and read owners with `holdings.cypher`, but they draw each owner's lines of descent differently: the page with `owner_path_steps.cypher`, Android from the `PASSED_TO` edges in Kotlin, and the iPhone from its settlement plans in Swift. The old line said every client runs its queries on `data/every-heir.rl`, which the page doesn't open.
+  - It names each client's Relate build: `relate-db` and the `relate` CLI 1.5.0, `@relate/relate-wasm` 1.5.0, the Relate Swift package 1.5.0, and relate-android 1.5.1 built from the relatedb/relate commit that merged PR #1108 (checked with `gh api repos/relatedb/relate/pulls/1108`: merge commit `567c79367b47`). The old line said "It's pinned to Relate 1.5.0" for all of it, and the privacy table called the Android build "the official relate-android library".
+  - The 444,172 figure now says it counts land parcels across the whole U.S., from LightBox parcel records, and isn't a count of families or a Georgia number.
+  - The quick start's notes call the `Sealed blind result` line the held-out test and say what "blind" means there.
+  - "has no history before it" now reads "no commit in it is dated before the contest opened", which is what `tests/test_contest_window.py` checks.
+  - Rebuild the data said `data/MANIFEST.sha256` pins "both" committed `.rl` files. It pins three (`tests/test_readme_surfaces.py` lists them), so it now says "the committed `.rl` files".
+  - The Ask the store yourself section sits under Where the data lives again, and Docker Compose follows the quick start.
+- Kept as it was: the phone apps paragraph, so open PR #122 can change its App Store line without a conflict there. The README went from 507 lines to 415, with five blocks moved to `docs/`.
+- Checked: every README test passes (768). New tests in `tests/test_readme_surfaces.py` pin each sentence about the clients to the code that does it (the loaders, `paths.ts`, `FamilyStore.kt`, `Worksheet.swift`) and each build to its pin (`pyproject.toml`, `web/package.json`, `ios/project.yml`, `android/relate-android.lock`). `tests/test_readme.py` checks the new opening order. The opening sentence passes the first-clause check. `claims_grep.py`, `check_cited.py`, `relate_issues.py`, `write_readme_results.py --check` and `write_court_families.py --check` pass.
+
+### Sum up what leaves each device in one README paragraph, with the table in docs/privacy.md
+
+- What: the README's six-row "What leaves this device, and to whom" table moves word for word to a new `docs/privacy.md`. The README keeps the heading and one paragraph: a family typed into the page stays in the tab, the phones make no network call, MCP sends what an agent enters or reads to that agent's model provider, and a keyed model test run sends public court facts to Anthropic. `docs/LEGAL_DESIGN.md` now points at the table's new page.
+- Checked: `tests/test_privacy_docs.py` checks every row against its file on the new page, and a new test checks the README paragraph word for word and that each thing it says is on the page. README: 415 to 408 lines.
 ### Correct the judge-facing sweep note
 
 - What: the note under "Say what a table could do too" said a sweep found one "draft" hit. That sweep was empty, not clean: `\bdraft\b` matches nothing under `git grep -E`, and a `docs/**/*.md` pathspec walks no file without `:(glob)`. Run again with a file count (37 Markdown files) and a word every page has as a control, it finds:

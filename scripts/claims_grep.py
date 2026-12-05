@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Match each literal in the README CLAIMS block to an application source file, then check the
-claims ledger, claims/claims.yml.
+"""Match each literal in the README CLAIMS block (its Relate primitives table) to an application
+source file, then check the claims ledger, claims/claims.yml.
 
 Each ledger row names a claim a judge reads: the surface it's on, its exact wording, the
 technology, a proof literal and the files that must hold it, and a status. A WIRED row's wording
@@ -63,18 +63,44 @@ EXCLUDES = (
 )
 
 
+DIVIDER = re.compile(r"\|(?:\s*:?-+:?\s*\|)+")
+
+
+def _literal(found: str, line: str) -> str:
+    if not found.strip() or "REPLACE_ME" in found:
+        raise ValueError(f"Expected one exact code literal per claim: {line!r}")
+    return found
+
+
 def read_claims(readme: Path) -> list[str]:
+    """The code literals between the README's CLAIMS markers. The block is either a list, one
+    `- `literal`` line per claim, or a table: a header row, a divider, then body rows whose first
+    cell holds one or more literals in backticks. The README's block is its Relate primitives
+    table, so the table a judge reads is the list this script checks."""
     text = readme.read_text()
     start = "<!-- CLAIMS:START -->"
     end = "<!-- CLAIMS:END -->"
     if text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end):
         raise ValueError("README needs exactly one ordered CLAIMS block")
+    lines = text.split(start)[1].split(end)[0].strip().splitlines()
+    table = [line for line in lines if line.startswith("|")]
+    if table and (len(table) < 3 or not DIVIDER.fullmatch(table[1].strip())):
+        raise ValueError("A CLAIMS table needs a header row, a divider and at least one row")
     claims: list[str] = []
-    for line in text.split(start)[1].split(end)[0].strip().splitlines():
+    for line in lines:
+        if line.startswith("|"):
+            if line in table[:2]:
+                continue
+            first = line.strip().strip("|").split(" | ", 1)[0]
+            found = re.findall(r"`([^`]+)`", first)
+            if not found:
+                raise ValueError(f"Expected a code literal in the row's first cell: {line!r}")
+            claims.extend(_literal(literal, line) for literal in found)
+            continue
         match = re.fullmatch(r"- `([^`]+)`", line)
-        if not match or not match[1].strip() or "REPLACE_ME" in match[1]:
+        if not match:
             raise ValueError(f"Expected one exact code literal per claim: {line!r}")
-        claims.append(match[1])
+        claims.append(_literal(match[1], line))
     if not claims or len(claims) != len(set(claims)):
         raise ValueError("CLAIMS needs at least one literal and no duplicates")
     return claims

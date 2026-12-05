@@ -33,7 +33,7 @@ def test_python_pin_matches_workflows_docker_and_readme() -> None:
     for tag in docker_tags:
         assert tag.startswith(f"{version}-"), f"Dockerfile must use Python {version}, found {tag}"
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (ROOT / "docs" / "ci.md").read_text(encoding="utf-8")
     paragraph = next(
         (p for p in readme.split("\n\n") if p.startswith("`bash scripts/ci_local.sh`")), ""
     )
@@ -41,4 +41,4 @@ def test_python_pin_matches_workflows_docker_and_readme() -> None:
         f"The test suite runs on Python {version}, which uv reads from `.python-version`. "
         "Argparse help text differs on 3.12, and one docs check compares it."
     )
-    assert sentences in " ".join(paragraph.split()), "README must describe the Python pin"
+    assert sentences in " ".join(paragraph.split()), "docs/ci.md must describe the Python pin"
