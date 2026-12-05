@@ -75,13 +75,16 @@ def test_the_browser_query_draws_the_owner_paths_for_jc_reed() -> None:
 
 
 def test_the_browser_steps_serve_neo4j_browser_on_loopback() -> None:
-    """Neo4j's own Browser build, pinned, served on loopback only, reaches the read-only Bolt
-    server above with bolt:// and no authentication. The README links here and the
-    screenshot is a 2x PNG."""
-    command = fence("bash")
-    assert "\n" not in command
-    assert command.startswith('cd "$(mktemp -d)" && npm pack neo4j-browser@5.26.2 && ')
-    assert command.endswith("python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist")
+    """The Browser line is pinned whole: Neo4j's own build at one version, unpacked in a new
+    temporary folder (a failed mktemp stops the line), the tarball npm pack names for that
+    version, served on loopback only. The steps name bolt:// to the Bolt server above with no
+    authentication, the README links here, and the screenshot is a 2x PNG. The commands were
+    run on a fresh clone; this test can't run npm or a browser."""
+    assert fence("bash") == (
+        'd="$(mktemp -d)" && cd "$d" && npm pack neo4j-browser@5.26.2'
+        " && tar -xzf neo4j-browser-5.26.2.tgz"
+        " && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist"
+    )
     text = " ".join(section().split())
     for step in ("`http://127.0.0.1:8095`", "`bolt://`", "`127.0.0.1:7687`", "No authentication"):
         assert step in text, step

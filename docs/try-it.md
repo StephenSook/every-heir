@@ -104,7 +104,7 @@ The query is fetched first, so if it can't be downloaded the line stops with cur
 Neo4j Browser can draw J. C. Reed's two paths from the Bolt server above. The hosted Browser at browser.neo4j.io offers only encrypted connections (`bolt+s://`, `neo4j+s://`, `https://`), and `relate serve` has no TLS. Instead, serve Neo4j's own Browser build from npm on loopback, in a third terminal:
 
 ```bash
-cd "$(mktemp -d)" && npm pack neo4j-browser@5.26.2 && tar -xzf neo4j-browser-5.26.2.tgz && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist
+d="$(mktemp -d)" && cd "$d" && npm pack neo4j-browser@5.26.2 && tar -xzf neo4j-browser-5.26.2.tgz && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist
 ```
 
 Open `http://127.0.0.1:8095`, choose `bolt://`, enter `127.0.0.1:7687`, set Authentication to No authentication, and connect. This is the query in [cypher/owner_paths.cypher](../cypher/owner_paths.cypher) for J. C. Reed on 1920-12-31, returning the paths so Browser can draw them:
