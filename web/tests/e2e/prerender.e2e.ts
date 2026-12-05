@@ -58,19 +58,26 @@ test('the prerendered Reed bar never stands in for another page', async ({ page 
     await page.goto('about:blank');
     await page.goto(`./${hash}`);
   };
-  for (const hash of ['#/check', '#/judge', '#/worksheet', '#/?family=roach-v-roach', '#/?asof=1899-12-31', '#/?start=own']) {
+  for (const hash of ['#/check', '#/judge', '#/worksheet', '#/?family=roach-v-roach', '#/?asof=1899-12-31', '#/?start=own',
+    '#/owner/jc-reed']) {
     await load(hash);
     await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
     await expect(page.locator('.prerender-strip'), hash).toHaveCount(0);
     await expect(page.getByText('8 owners. Smallest share 1/40.'), hash).toHaveCount(0);
   }
-  // On Reed's land itself the prerendered answer and bar stay, as they did before.
-  await load('#/');
-  await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
-  await expect(page.locator('.prerender-strip [data-segment]')).toHaveCount(8);
-  // Leaving the land before the app takes over takes the bar down too.
+  // On Reed's land itself the prerendered answer and bar stay, as they did before, whatever other
+  // parameter the link carries.
+  for (const hash of ['#/', '#/?family=reed-v-norman&asof=1920-12-31', '#/?utm_source=demo']) {
+    await load(hash);
+    await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
+    await expect(page.locator('.prerender-strip [data-segment]'), hash).toHaveCount(8);
+  }
+  // Leaving the land before the app takes over takes the bar down; coming back puts it back.
   await page.evaluate(() => { location.hash = '#/check'; });
   await expect(page.locator('.prerender-strip')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(page.locator('.prerender-strip [data-segment]')).toHaveCount(8);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8 owners. Smallest share 1/40.');
 });
 
 test('focus on the prerendered court chip moves to the new heading when the app takes over', async ({ page }) => {

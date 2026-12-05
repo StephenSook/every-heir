@@ -25,21 +25,26 @@ const loaderRoot = loader;
 const landRoot = land;
 const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
 
-// The prerendered page is Reed's land on its latest date. On any other page, family, date or start,
-// take it down as soon as this script runs, and whenever the route moves away before the app takes
-// over, so it never stands in for a page it is not, even when the engine never starts.
+// The prerendered page is Reed's plain land on its latest date. Until the app takes over it shows
+// only on that route: as soon as this script runs, and on every route change, it is taken down for
+// any other page, family, date, owner or start, and put back on return, so it never stands in for
+// a page it is not, even when the engine never starts. Only family, asof and start change the land.
 const prerenderedAsof = landRoot.querySelector('time')?.getAttribute('datetime');
+const prerendered = [...landRoot.childNodes].map((node) => node.cloneNode(true));
 function prerenderFits(hash: string) {
-  const { view, params } = readRoute(hash);
-  return view === '/' && [...params.keys()].every((key) => key === 'family' || key === 'asof')
+  const { path, params } = readRoute(hash);
+  return (path === '/' || path === '') && !params.has('start')
     && (params.get('family') ?? reedFamilyId) === reedFamilyId
     && (params.get('asof') ?? prerenderedAsof) === prerenderedAsof;
 }
-function dropUnfitPrerender() {
-  if (landRoot.hasAttribute('data-prerendered') && !prerenderFits(location.hash)) landRoot.replaceChildren();
+function syncPrerender() {
+  if (!landRoot.hasAttribute('data-prerendered')) return;
+  const fits = prerenderFits(location.hash);
+  if (fits === landRoot.hasChildNodes()) return;
+  landRoot.replaceChildren(...(fits ? prerendered.map((node) => node.cloneNode(true)) : []));
 }
-dropUnfitPrerender();
-addEventListener('hashchange', dropUnfitPrerender);
+syncPrerender();
+addEventListener('hashchange', syncPrerender);
 
 // The app takes the land over from the prerendered page. Focus inside it (the court chip, say)
 // moves to the new page's heading instead of being dropped with the old copy.
