@@ -6137,3 +6137,8 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on 31cc4dc3.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Count the equal-chains family in docs/mobile.md
+
+- What: `docs/mobile.md` says 35 remote heirs families (36 deaths, 24 settled, owners at 24 dates), and the core vectors 96 deaths in 89 families, 53 settled, with 265 settled shares.
+- Checked: `tests/test_mobile_doc_counts.py` recounts each from the files and passes.
