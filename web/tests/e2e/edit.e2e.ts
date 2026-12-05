@@ -162,6 +162,9 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('9 owners. Smallest share 1/50.');
   const change = page.getByRole('region', { name: 'Shares after replay' });
   await expect(change.getByText('8 owners got smaller')).toBeVisible();
+  // The replay leaves out Elizabeth Norman Reed's 1902 death (she holds nothing), with no reason:
+  // no empty stop card under the headline.
+  await expect(page.locator('[data-stopped-death]')).toHaveCount(0);
   await expect(change.locator('.replay-outline').getByText('Before', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('before-after.png'), animations: 'disabled' });
   await change.getByText('Share changes', { exact: true }).click();

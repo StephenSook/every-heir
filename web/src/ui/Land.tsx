@@ -471,7 +471,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
-    {deaths.filter(({ settled }) => !settled).map((death) => {
+    {/* A replay leaves out the death of someone who holds nothing, with no reason to show: no card. */}
+    {deaths.filter(({ settled, codes }) => !settled && codes.length > 0).map((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
