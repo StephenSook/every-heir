@@ -156,8 +156,10 @@ test("a what-if says why a later death it could not work out was refused, in the
     `${daughter}'s death is not worked out: ${reason('spouse_not_covered')}`,
     `${daughter}'s death is not worked out: ${reason('election_unknown')}`,
   ]);
-  // The codes themselves stay off the main result.
+  // The codes themselves stay off the main result, in its Details, each once.
   await expect(result.locator('ul.what-if-open code')).toHaveCount(0);
+  await result.locator('summary', { hasText: 'Details' }).click();
+  await expect(result.locator('.what-if-details [data-code-list] code')).toHaveText(['spouse_not_covered', 'election_unknown']);
   await expectAccessibleFromTop(page, testInfo);
 });
 

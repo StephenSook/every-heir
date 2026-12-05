@@ -7,6 +7,7 @@ import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
 import { lawYears } from './law-years';
 import { RefusalToast } from './RefusalToast';
+import { CodeList } from './RefusalCodes';
 import { deathNotWorkedOut } from './refusal-text';
 import './what-if.css';
 
@@ -234,6 +235,7 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
     return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, false) }))
       : [{ key: owner, text: `The court record does not work out ${name}'s estate.` }];
   });
+  const openCodes = open.flatMap(({ owner }) => stopped.find(({ person }) => person === owner)?.codes ?? []);
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
   const steps = after.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
@@ -271,6 +273,7 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
       <p data-what-if-graph>Copy, with the rule book loaded: {graph.during.nodes} nodes, {graph.during.relationships} relationships.
         Family graph before: {graph.before.nodes} nodes, {graph.before.relationships} relationships.
         After: {graph.after.nodes} nodes, {graph.after.relationships} relationships.</p>
+      {openCodes.length > 0 && <CodeList codes={openCodes} />}
     </details>
   </section>;
 }
