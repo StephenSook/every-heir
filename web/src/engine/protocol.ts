@@ -30,8 +30,14 @@ export type WorkerRequest =
   | { kind: 'own_view'; asof: string; commit?: true }
   | { kind: 'hood'; asof: string; privateFamily: boolean }
   | { kind: 'holdings'; asof: string }
+  | { kind: 'one_hop'; asof: string }
+  // One hypothetical change to one death, tried on a copy of the graph: died null takes the death
+  // away (alive_on keeps the day the record still shows them alive), a range moves it. The
+  // family's own graph stays as it is.
+  | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string }
   | AskRequest;
 
+export type GraphSize = { nodes: number; relationships: number };
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
@@ -74,4 +80,7 @@ export type WorkerResponse =
   | Refusal
   | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
+  | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
+  | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
+      graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

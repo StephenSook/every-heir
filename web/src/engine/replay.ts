@@ -2,8 +2,10 @@ import { RelateDb } from '@relate/relate-wasm';
 import { DataError, isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
-import { query, ReplayRefusal, type Death } from './graph';
+import { query, queryStatement, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
+import { everyHop, oneHop } from './hops';
+import { loadCypher } from './queries';
 import { ownerPathsReader, type HoldingPaths, type StoreLink } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
@@ -30,12 +32,17 @@ export function writeDeath(db: RelateDb, death: Death) {
   if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
 }
 
-export function readHoldings(db: RelateDb, tract: string, asof: string) {
+export function readHoldings(db: RelateDb, tract: string, asof: string, statement = loadCypher('holdings')) {
   const params = holdingsParameters(tract, asof);
-  const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, 'holdings', params);
+  const owners = queryStatement<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, statement, params);
   return owners.map(({ owner, died_unsettled, paths, num, den }) => ({
     tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
   }));
+}
+
+export function oneHopStatement(statement = loadCypher('holdings')) {
+  if (statement.split(everyHop).length !== 2) throw new Error(`holdings.cypher must contain ${everyHop} once.`);
+  return statement.replace(everyHop, oneHop);
 }
 
 function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
@@ -129,6 +136,14 @@ export class Replay {
     return new Replay(family, undefined, changes);
   }
 
+  // A what-if: one change to one death, on a copy. A what-if that takes a worked-out death away
+  // also takes it out of the recorded deaths, which an edit never does: an edit that would drop a
+  // worked-out death is refused (no_death_date). Every other death is worked out again.
+  whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
+    const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
+  }
+
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,
     peopleById: ReadonlyMap<string, FamilyExport['facts']['people'][number]>): Death[] {
       const eras = new Set<string>();
@@ -175,6 +190,14 @@ export class Replay {
       for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(tract, asof))) unclear.add(id);
     }
     return { rows, unclear: [...unclear], paths };
+  }
+
+  // Owners when each share is followed through one death only. Shares that passed on again go
+  // unfound, so the rows can cover less than the tract.
+  oneHop(asof: string): { rows: Holding[] } {
+    const statement = oneHopStatement();
+    const tracts = [...this.family.facts.tracts].sort((a, b) => a.id.localeCompare(b.id, 'en'));
+    return { rows: tracts.flatMap(({ id }) => readHoldings(this.db, id, asof, statement)) };
   }
 
   close() {
