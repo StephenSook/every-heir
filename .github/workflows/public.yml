@@ -21,11 +21,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  e2e:
-    name: e2e
+  # The browser suite runs in four shards at once, each on its own runner with its own build and
+  # servers, and the same projects and workers as one run. The e2e job below is the one check.
+  e2e-shard:
+    name: e2e shard ${{ matrix.shard }} of 4
     if: github.event.repository.private == false || inputs.run_public_jobs
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       DO_NOT_TRACK: "1"
       RELATE_TELEMETRY: "off"
@@ -70,8 +76,8 @@ jobs:
           command -v pdftotext
           pdftotext -v 2>&1 || true
 
-      - name: Browser suite
-        run: npm --prefix web run e2e
+      - name: Browser suite (shard ${{ matrix.shard }} of 4)
+        run: npm --prefix web run e2e -- --shard=${{ matrix.shard }}/4
 
       # A failing run keeps each failed test's trace, screenshot and error context for 7 days. The
       # pages hold only the demo court families.
@@ -79,10 +85,26 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-test-results-attempt-${{ github.run_attempt }}
+          name: e2e-test-results-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: web/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # The check the merge gates read, by this name. It runs even when a shard failed or was cancelled
+  # and passes only when every shard passed, so a shard that didn't run can't read as green.
+  e2e:
+    name: e2e
+    needs: e2e-shard
+    if: always() && (github.event.repository.private == false || inputs.run_public_jobs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "The shards' result: $SHARDS"
+          test "$SHARDS" = success
 
   judge-path:
     name: judge path (no uv)

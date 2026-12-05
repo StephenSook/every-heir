@@ -6187,3 +6187,9 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `scripts/verify.py` re-rendered only the court block after the model table moved into its own block, so a drifted number in the model table would have passed. It now renders both blocks and compares the page to them. The registered-model test counted `claude-opus-5-5` exactly once in "The model test", and the section now names it twice (the table and the API line), so it checks that every model named there is the registered one.
 - Checked: `tests/test_verify.py::test_the_pages_fail_when_a_published_number_drifts` changes a cell in the model table and failed until verify read both blocks. Then the full suite.
+
+### Run the browser suite in four shards
+
+- What: `public.yml`'s browser suite runs as `e2e-shard`, a matrix of four jobs (`fail-fast: false`), each running `npm --prefix web run e2e -- --shard=N/4` with its own install, build and servers. Each keeps its failed tests' traces under its own artifact name. A job still named `e2e` needs the shards, runs even when one failed or was cancelled, and passes only when their combined result is `success`. The project list, workers (2) and retries (none) are unchanged.
+- Why: the suite ran all eight Playwright projects in one job, 45.7 min of a ~47 min run (run 47488121040). The merge gates read the `e2e` check by name, so it stays one check.
+- Checked: `tests/test_public_workflows.py` pins the four shards, the shard run command, the per-shard artifact, and the `e2e` check's `needs`, `if` and success test. With the old workflow, 4 of its tests fail. The PR's own CI run gives each shard's counts and times, and a throwaway branch with one test forced to fail shows `e2e` going red.
