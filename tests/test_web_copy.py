@@ -98,41 +98,42 @@ def test_a_phone_worksheet_missing_a_question_is_caught() -> None:
 
 
 # The will notice: the web's sentence, and the two phone sources that show it.
-WILL_NOTICE_FILES = (
-    UI / "WillNotice.tsx",
-    REPO_ROOT / "ios/EveryHeir/Engine/Worksheet.swift",
-    REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt",
-)
+# The will notice as each platform declares it: the web's constant, the iOS worksheet's and the
+# Android screens'. Each pattern takes the whole string literal, so text added to one fails.
+WILL_NOTICE_DECLARATIONS = {
+    UI / "WillNotice.tsx": r'export const WILL_NOTICE = "([^"\\]*)";',
+    REPO_ROOT / "ios/EveryHeir/Engine/Worksheet.swift": r'static let willNotice =\s*"([^"\\]*)"',
+    REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt": (
+        r'internal const val willNotice = "([^"\\]*)"'
+    ),
+}
 
 
-def will_notice() -> str:
-    """The will notice as WillNotice.tsx writes it."""
-    source = (UI / "WillNotice.tsx").read_text(encoding="utf-8")
-    found: list[str] = re.findall(r'export const WILL_NOTICE = "([^"]+)";', source)
-    assert len(found) == 1, found
-    return found[0]
-
-
-def will_notice_counts(sentence: str) -> dict[str, int]:
-    """How many times each source holds the sentence, word for word."""
-    return {
-        path.name: path.read_text(encoding="utf-8").count(sentence) for path in WILL_NOTICE_FILES
-    }
+def will_notices(texts: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Each source's will notice literals, read from the files or from the texts given."""
+    found: dict[str, list[str]] = {}
+    for path, pattern in WILL_NOTICE_DECLARATIONS.items():
+        text = texts[path.name] if texts else path.read_text(encoding="utf-8")
+        found[path.name] = re.findall(pattern, text)
+    return found
 
 
 def test_the_web_and_both_phones_show_the_same_will_notice() -> None:
-    """The web, iOS and Android each hold the will notice exactly once, word for word. A read that
-    finds fewer than the three sources fails."""
-    sentence = will_notice()
-    assert sentence.startswith("Stop if the person who died signed a will.")
-    counts = will_notice_counts(sentence)
-    assert len(counts) == len(WILL_NOTICE_FILES) == 3, counts
-    assert counts == {"WillNotice.tsx": 1, "Worksheet.swift": 1, "Screens.kt": 1}
+    """The web, iOS and Android each declare the will notice once, and the three strings are the
+    same, word for word. A read that finds fewer than the three sources fails."""
+    found = will_notices()
+    assert len(found) == 3 and all(len(values) == 1 for values in found.values()), found
+    notices = {values[0] for values in found.values()}
+    assert len(notices) == 1, found
+    assert notices.pop().startswith("Stop if the person who died signed a will.")
 
 
-def test_a_changed_will_notice_word_is_caught() -> None:
-    """Control: the same sentence with one word changed is in none of the three sources."""
-    sentence = will_notice()
-    changed = sentence.replace("Ask a lawyer.", "Ask a friend.")
-    assert changed != sentence
-    assert set(will_notice_counts(changed).values()) == {0}
+def test_a_will_notice_with_a_word_changed_or_added_is_caught() -> None:
+    """Control: a phone string with one word changed, or a sentence added, no longer matches."""
+    texts = {path.name: path.read_text(encoding="utf-8") for path in WILL_NOTICE_DECLARATIONS}
+    for changed in ("Ask a friend.", "Ask a lawyer. Call today."):
+        edited = dict(
+            texts, **{"Screens.kt": texts["Screens.kt"].replace("Ask a lawyer.", changed)}
+        )
+        found = will_notices(edited)
+        assert found["Screens.kt"] and found["Screens.kt"] != found["WillNotice.tsx"], found
