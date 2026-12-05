@@ -11,6 +11,7 @@ struct LandView: View {
     @State private var focusOwner: String?
     @State private var about = false
     @State private var owning = false
+    @State private var searching = false
 
     var body: some View {
         NavigationStack {
@@ -86,6 +87,7 @@ struct LandView: View {
             .sheet(isPresented: $adding) { AddRelativeSheet() }
             .sheet(isPresented: $about) { AboutSheet() }
             .sheet(isPresented: $owning) { OwnFamilySheet() }
+            .sheet(isPresented: $searching) { LawSearchSheet() }
         }
     }
 
@@ -135,6 +137,9 @@ struct LandView: View {
                     .disabled(session.busy)
                     .accessibilityIdentifier("back-to-court")
             }
+            Button { searching = true } label: { ArrowLabel("Search the law") }
+                .buttonStyle(EdgeButtonStyle())
+                .accessibilityIdentifier("search-the-law")
         }
     }
 
