@@ -213,10 +213,23 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     }, () => undefined);
     return () => { live = false; };
   }, [stepKey, facts, deaths, privateFamily, send]);
+  // Someone known to be born after a death was no relative at it. left_out.cypher, which the CLI
+  // shares, does not check birth dates yet, so the land leaves them out.
+  const bornAfter = (person: string, death: string) => {
+    const born = people.get(person)?.born_from;
+    const died = people.get(death)?.died_to;
+    return !!born && !!died && born > died;
+  };
   // A read for another step, or from before an edit, is not shown.
   const tookNothing = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey
-    ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person, rows: leftOutRead.persons[person] ?? [] }))
-      .filter(({ rows }) => rows.length > 0) : [];
+    ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
+      rows: (leftOutRead.persons[person] ?? []).filter((row) => !bornAfter(row.person, person)) }))
+      .filter(({ rows: left }) => left.length > 0) : [];
+  // A card is marked only on a step with one death, so the mark names no other death, and never
+  // next to a share: a widow who took dower took something, and so does an owner.
+  const tookNothingMarks = new Set(stepKey && !stepKey.includes(' ') ? tookNothing.flatMap(({ rows: left }) => left
+    .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
+    .map(({ person }) => person)) : []);
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
@@ -559,6 +572,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
         passed={selected ? passedSteps(snapshot.paths, selected) : undefined} tookNothing={tookNothing}
+        tookNothingMarks={tookNothingMarks}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
