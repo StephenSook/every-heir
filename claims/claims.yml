@@ -610,13 +610,53 @@
   in: ["docs/mobile.md"]
   untested: "An App Store state. docs/mobile.md's builds table names each App Store build's source: 1.1 (10) and 1.2 (11) were archived before the questions reached the phone worksheets. No offline test can read which build a phone installs."
   status: WIRED
-- id: phone-court-families-search-will
+- id: phone-ios-court-families
   surface: "README.md"
-  says: "Both apps also open all nine court families, search the law by its own words through Relate's full-text index, and show the will notice, as the page does."
+  says: "Both apps also open all nine court families, as the page does."
+  technology: "court families"
+  proof: "try CourtFamilies.enter(facts, tx)"
+  in: ["ios/EveryHeir/Engine/FamilySession.swift"]
+  test: "ios/EveryHeirTests/CourtFamiliesTests.swift::testEachFamilyOpensThroughTheAppsPathAsItsExportSays"
+  status: WIRED
+- id: phone-android-court-families
+  surface: "README.md"
+  says: "Both apps also open all nine court families, as the page does."
+  technology: "court families"
+  proof: "enterCourtFacts(queries, conn, family.getJSONObject(\"facts\"))"
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/CourtFamilies.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/CourtVerdictTest.kt::everyCourtFamilyMatchesItsExport"
+  status: WIRED
+- id: phone-ios-law-search
+  surface: "README.md"
+  says: "Both search the law by its own words through Relate's full-text index."
   technology: "full-text search"
   proof: "search_quotes"
-  in: ["ios/EveryHeir/Engine/LawSearch.swift", "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/LawSearch.kt"]
+  in: ["ios/EveryHeir/Engine/LawSearch.swift"]
   test: "ios/EveryHeirTests/LawSearchTests.swift::testSearchFindsTheEngineQuotesForEveryVectorInOrder"
+  status: WIRED
+- id: phone-android-law-search
+  surface: "README.md"
+  says: "Both search the law by its own words through Relate's full-text index."
+  technology: "full-text search"
+  proof: "search_quotes"
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/LawSearch.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/LawSearchTest.kt::matchesEverySearchVectorAndTheStoreMetadata"
+  status: WIRED
+- id: phone-ios-will-notice
+  surface: "README.md"
+  says: "Both show the will notice on the own-family form."
+  technology: "will notice"
+  proof: "Stop if the person who died signed a will."
+  in: ["ios/EveryHeir/Engine/Worksheet.swift"]
+  test: "ios/EveryHeirUITests/OwnFamilyUITests.swift::testAnEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes"
+  status: WIRED
+- id: phone-android-will-notice
+  surface: "README.md"
+  says: "Both show the will notice on the own-family form."
+  technology: "will notice"
+  proof: "Stop if the person who died signed a will."
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/Android14ScreensTest.kt::willNoticeGoesOnTheFormAndItsLandOnly"
   status: WIRED
 - id: phone-court-families-search-will-predate
   surface: "README.md"
