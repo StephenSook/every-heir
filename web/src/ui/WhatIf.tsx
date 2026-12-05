@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { FamilyExport, Person } from '../engine/export-types';
 import type { GraphSize, Refusal, RuleEraChoice, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
@@ -64,6 +64,8 @@ export function WhatIf({ facts, deaths, names, send }: {
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
+  // Each question asked; a reply to an older one, or to a question the form has moved on from, is dropped.
+  const question = useRef(0);
   const person = choices.find(({ id }) => id === chosen) ?? choices[0];
   // The other laws this death could be worked out under: every era but the one the record used.
   const today = new Date().toISOString().slice(0, 10);
@@ -72,8 +74,12 @@ export function WhatIf({ facts, deaths, names, send }: {
     .filter(({ id }) => id !== recordedEra);
   // A refused death has no worked-out estate to move or take away: only another law can change it.
   const asking: Change = person && !settled.has(person.id) ? 'era' : change;
-  // A result belongs to the family it was read for; an edit to the family clears it.
-  const shown = outcome?.asked.deaths === deaths ? outcome : undefined;
+  // A result belongs to the family and the person it was read for; an edit to the family clears it.
+  const shown = outcome?.asked.deaths === deaths && outcome.asked.person === person?.id ? outcome : undefined;
+  function moveOn() {
+    question.current++;
+    setOutcome(undefined);
+  }
 
   // The rule book's eras, read from the worker the first time the panel opens. The worker takes one
   // request at a time, so a busy worker is asked again a few times; until then the panel offers only
@@ -99,10 +105,12 @@ export function WhatIf({ facts, deaths, names, send }: {
     const asked: Asked = { person: person.id, died, asof: compareDate(facts, died), deaths,
       ...(law ? { era: { id: law.id, years: law.years } } : {}) };
     const alive = died || law ? undefined : aliveWithoutDeath(person);
+    const ticket = ++question.current;
     setPending(true);
     try {
       const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof }
         : { kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      if (ticket !== question.current) return;
       if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
         setOutcome({ asked, before: reply.before, after: reply.after, graph: reply.graph });
       } else if (reply.kind === 'refused') {
@@ -111,7 +119,7 @@ export function WhatIf({ facts, deaths, names, send }: {
         setOutcome({ asked, failed: true });
       }
     } catch {
-      setOutcome({ asked, failed: true });
+      if (ticket === question.current) setOutcome({ asked, failed: true });
     } finally {
       setPending(false);
     }
@@ -121,10 +129,16 @@ export function WhatIf({ facts, deaths, names, send }: {
   return <details class="what-if" onToggle={(event) => { if (event.currentTarget.open) void loadEras(); }}>
     <summary>What if a death were different</summary>
     <form class="what-if-form" autoComplete="off" onSubmit={submit}>
-      <label>Person <select name="person" value={person.id} onChange={(event) => setChosen(event.currentTarget.value)}>
+      <label>Person <select name="person" value={person.id} onChange={(event) => {
+        moveOn();
+        setChosen(event.currentTarget.value);
+      }}>
         {choices.map(({ id, name, died_to }) => <option key={id} value={id}>{name} ({died_to!.slice(0, 4)})</option>)}
       </select></label>
-      <label>Change <select value={asking} onChange={(event) => setChange(event.currentTarget.value as Change)}>
+      <label>Change <select value={asking} onChange={(event) => {
+        moveOn();
+        setChange(event.currentTarget.value as Change);
+      }}>
         {settled.has(person.id) && <>
           <option value="remove">No recorded death</option>
           <option value="move">Died on another date</option>

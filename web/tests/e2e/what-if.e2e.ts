@@ -215,7 +215,8 @@ test('a death the record refused for its law can be tried under another law only
   // Mollie Nunnally's own estate is the same in both readings.
   await expect(result.locator('[data-what-if-owner="nunnally-child-2"] td')).toHaveText(['1/3', '1/3']);
 
-  // Back on Mollie Nunnally, the date changes return.
+  // Back on Mollie Nunnally, the date changes return, and the daughter's result goes.
   await person.selectOption({ label: 'Mollie Nunnally (1924)' });
   await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
+  await expect(result).toHaveCount(0);
 });
