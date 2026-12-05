@@ -359,12 +359,22 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   }, [hidden, worksheetToday, facts, today, send, todayResult]);
 
   // A tab left open on the today worksheet moves to the new date a second after local midnight,
-  // and the read above runs again for it.
+  // and the read above runs again for it. The date is checked when this runs (a render just before
+  // midnight can run its effects just after) and again at the next midnight, at most 15 minutes
+  // apart, so a timer that fires early or late after a time zone change still moves the page.
   useEffect(() => {
     if (hidden || !worksheetToday) return;
-    const now = new Date();
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-    const timer = setTimeout(() => setDayRolled((rolls) => rolls + 1), midnight - now.getTime() + 1000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      const now = new Date();
+      if (now.toLocaleDateString('sv-SE') !== today) {
+        setDayRolled((rolls) => rolls + 1);
+        return;
+      }
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+      timer = setTimeout(check, Math.min(midnight - now.getTime() + 1000, 15 * 60_000));
+    };
+    check();
     return () => clearTimeout(timer);
   }, [hidden, worksheetToday, today]);
 
