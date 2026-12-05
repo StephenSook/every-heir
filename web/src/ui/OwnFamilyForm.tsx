@@ -5,8 +5,10 @@ import { childEligibility, eligibilityRefusal } from '../engine/child-eligibilit
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { parseGedcom } from '../gedcom/parse';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
+import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
@@ -30,6 +32,7 @@ const tractId = 'tract';
 // differ), so it widens through unknown; the export itself is checked against Python in tests.
 const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
+const importGedcomLabel = 'Import GEDCOM file';
 type Marriage = MarriageRow;
 type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
@@ -61,11 +64,13 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
+  const [gedcomFileError, setGedcomFileError] = useState('');
+  const [gedcom, setGedcom] = useState<Exclude<ReturnType<typeof parseGedcom>, { refused: unknown }>>();
   // Set by a submit that found problems: from then on each problem shows beside its fields and
   // goes as soon as the field is fixed. attempts moves focus to the first marked field.
   const [checked, setChecked] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [pending, setPending] = useState<'file' | 'shares'>();
+  const [pending, setPending] = useState<'file' | 'gedcom' | 'shares'>();
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   // A widow's election belongs to the widows it was given for, by id. It shows, saves and is sent
   // only while those are still the first holder's qualifying widows, so an answer never passes to
@@ -77,6 +82,9 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   const [exampleYear, setExampleYear] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const gedcomInput = useRef<HTMLInputElement>(null);
+  const gedcomButton = useRef<HTMLButtonElement>(null);
+  const gedcomOpener = useRef<HTMLElement | null>(null);
   const election = useRef<HTMLSelectElement>(null);
   const focusedExample = useRef(0);
   // Set when a file opens: its answer is checked against the opened family's widows the first time
@@ -288,37 +296,71 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const text = await readFamilyText(file);
       if (!input.isConnected) return;
       if (text === null) throw new Error('This file could not be read.');
-      const values = parseFamilyFile(text);
-      const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
-      const heirId = (number: number) => openedHeirs[number - 1].id;
-      const opened = openedMarriages(values.marriages, holderId, heirId, () => crypto.randomUUID());
-      const openedChildren = values.children.map(({ child, parent, eligible }) => ({
-        id: crypto.randomUUID(), child: heirId(child), parent: parent === holderId ? holderId : heirId(parent), eligible,
-      }));
-
-      setHolder(values.holder);
-      setTract(values.tract);
-      setShare(values.share);
-      setDeath(values.death);
-      setHeirs(openedHeirs);
-      setMarriages(opened);
-      setChildren(openedChildren);
-      // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
-      const widows = values.electionFor?.map(heirId).sort();
-      setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
-      checkOpenedAnswer.current = !!widows;
-      focusedExample.current = 0;
-      setExampleLoads(0);
-      setExampleYear('');
-      setRefusal(undefined);
-      setError('');
-      setChecked(false);
-      onDraftInput?.();
+      loadFamilyFile(parseFamilyFile(text));
     } catch (error) {
       setFileError(error instanceof Error ? error.message : 'This file could not be read.');
     } finally {
       setPending(undefined);
     }
+  }
+
+  function loadFamilyFile(values: FamilyFileValues) {
+    const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
+    const heirId = (number: number) => openedHeirs[number - 1].id;
+    const opened = openedMarriages(values.marriages, holderId, heirId, () => crypto.randomUUID());
+    const openedChildren = values.children.map(({ child, parent, eligible }) => ({
+      id: crypto.randomUUID(), child: heirId(child), parent: parent === holderId ? holderId : heirId(parent), eligible,
+    }));
+    // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
+    const widows = values.electionFor?.map(heirId).sort();
+
+    setHolder(values.holder);
+    setTract(values.tract);
+    setShare(values.share);
+    setDeath(values.death);
+    setHeirs(openedHeirs);
+    setMarriages(opened);
+    setChildren(openedChildren);
+    setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
+    checkOpenedAnswer.current = !!widows;
+    focusedExample.current = 0;
+    setExampleLoads(0);
+    setExampleYear('');
+    setRefusal(undefined);
+    setError('');
+    setChecked(false);
+    setFileError('');
+    setGedcomFileError('');
+    onDraftInput?.();
+  }
+
+  function pickGedcom(opener: Element | null) {
+    gedcomOpener.current = opener instanceof HTMLElement ? opener : gedcomButton.current;
+    gedcomInput.current?.click();
+  }
+
+  async function openGedcomFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || busy || gedcom) return;
+    setPending('gedcom');
+    setGedcomFileError('');
+    try {
+      const result = parseGedcom(await file.text());
+      if (!input.isConnected) return;
+      if ('refused' in result) setGedcomFileError(result.refused[0].reason);
+      else setGedcom(result);
+    } catch {
+      if (input.isConnected) setGedcomFileError('This GEDCOM file could not be read.');
+    } finally {
+      if (input.isConnected) setPending(undefined);
+    }
+  }
+
+  function closeGedcomReview() {
+    setGedcom(undefined);
+    (gedcomOpener.current ?? gedcomButton.current)?.focus();
+    gedcomOpener.current = null;
   }
 
   function loadCourtExample(example: ReturnType<typeof courtExample>) {
@@ -420,6 +462,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     families={[{ label: title, run: () => heading.current?.focus() }]}
     actions={[
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
+      ...(!busy ? [{ label: importGedcomLabel, run: () => pickGedcom(document.activeElement) }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
       { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
@@ -445,9 +488,15 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         <button type="button" disabled={busy} onClick={saveFamilyFile} aria-describedby="own-file-note">Save family file</button>
       </div>
       <p id="own-file-note" class="own-file-note">This file lists your family's owners. Keep it private, and share it only with your lawyer.</p>
-      <label>Open family file <input type="file" accept=".json,application/json" disabled={busy}
-        onInput={(event) => event.stopPropagation()}
-        onChange={(event) => { void openFamilyFile(event.currentTarget); }} /></label>
+      <div class="own-actions own-open-files">
+        <label>Open family file <input type="file" accept=".json,application/json" disabled={busy}
+          onInput={(event) => event.stopPropagation()}
+          onChange={(event) => { void openFamilyFile(event.currentTarget); }} /></label>
+        <button type="button" ref={gedcomButton} disabled={busy} onClick={(event) => pickGedcom(event.currentTarget)}>
+          {importGedcomLabel}
+        </button>
+      </div>
+      {gedcomFileError && <p role="alert">{gedcomFileError}</p>}
       {fileError && <p role="alert">{fileError}</p>}
       <fieldset disabled={busy}>
         <legend>Land and first holder</legend>
@@ -580,5 +629,8 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
         <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
       </div>
     </form>
+    <input ref={gedcomInput} type="file" accept=".ged" aria-label={importGedcomLabel} hidden
+      onChange={(event) => { void openGedcomFile(event.currentTarget); }} />
+    {gedcom && <GedcomReview {...gedcom} add={loadFamilyFile} close={closeGedcomReview} />}
   </article>;
 }
