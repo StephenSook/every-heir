@@ -257,8 +257,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const reedExamples = !privateFamily && !routeFamilyId;
   // A court family's dead person can take one late heir at a time; a private family adds children in its form.
   const heirParents = privateFamily || unclear ? new Set<string>() : lateHeirParents(facts, deaths, snapshot.asof);
-  // A card's question closes when its card stops offering a late heir: another date, another edit.
-  const askedGone = !!askLateHeir?.card && !heirParents.has(askLateHeir.parent);
+  // A question closes when the land is left, and a card's question when its card stops offering a
+  // late heir: another date, another edit.
+  const askedGone = !!askLateHeir && (hidden || view !== '/'
+    || askLateHeir.card && !heirParents.has(askLateHeir.parent));
   useEffect(() => {
     if (!askedGone) return;
     setAskLateHeir(undefined);
@@ -525,19 +527,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       name={name} names={names} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = lateHeirIn(facts);
-  async function answerLateHeir(eligible: Eligibility) {
+  function answerLateHeir(eligible: Eligibility) {
     const asked = askLateHeir;
+    // While a date is still loading the question stays open and sends nothing: the press counts
+    // once the date has landed, against the cards that date offers. Nothing waits in the background.
+    if (!asked || reading.current) return;
     setAskLateHeir(undefined);
     // A card that no longer offers a late heir sends nothing.
-    if (!asked || asked.card && !heirParents.has(asked.parent)) return;
+    if (asked.card && !heirParents.has(asked.parent)) return;
     const changes = asked.card ? lateHeirChanges(facts, asked.parent, eligible) : [
       { kind: 'add_person', id: lateHeirId, name: lateHeirName, born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
       { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed', eligible },
     ] satisfies EditChange[];
-    if (!changes) return;
-    // A date read still in flight would turn the edit away unseen: send it once the read lands.
-    while (reading.current) await new Promise((resolve) => setTimeout(resolve, 25));
-    await change({ kind: 'edit', changes });
+    if (changes) void change({ kind: 'edit', changes });
   }
   const secondaryActions = <>
     {privateFamily ? <>
@@ -589,7 +591,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
     {askLateHeir && <LateHeirConfirm child={lateHeirName}
       parent={names.get(askLateHeir.parent) ?? askLateHeir.parent}
-      answer={(eligible) => { void answerLateHeir(eligible); }} cancel={() => {
+      answer={answerLateHeir} cancel={() => {
         const { parent, card } = askLateHeir;
         setAskLateHeir(undefined);
         // The card may have been drawn again while the question was open: find its + by person.

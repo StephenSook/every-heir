@@ -125,7 +125,26 @@ test('a late heir asked for during the replay stops it and is added', async ({ p
   await expect(jj).toBeVisible({ timeout: 15000 });
   await jj.click();
   await expect(page.getByRole('button', { name: 'Replay from 1898', exact: true })).toBeVisible();
-  await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
+  // A press while the replay's last date is still loading keeps the question open and sends nothing;
+  // the next press counts.
+  const dialog = page.getByRole('dialog', { name: 'Add a late heir' });
+  await expect(async () => {
+    if (await dialog.count()) await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.locator('[data-person^="late-heir-"]')).toHaveCount(1);
   await expect(page.locator('[data-person="late-heir-jj-reed"]')).toHaveCount(1);
+});
+
+test('leaving the land closes an open late-heir question, and coming back does not reopen it', async ({ page }) => {
+  await open(page, '#/');
+  await page.locator('[data-add-heir="rachel-norman-reed"]').click();
+  const dialog = page.getByRole('dialog', { name: 'Add a late heir' });
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(dialog).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator('[data-add-heir="rachel-norman-reed"]')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-person^="late-heir-"]')).toHaveCount(0);
 });
