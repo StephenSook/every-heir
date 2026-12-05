@@ -6215,3 +6215,33 @@ One entry per change: what changed, why, and how it was checked.
 - What: the `e2e` check fetches the run's job list up to three times, 10 s apart, before failing. `scripts/e2e_shards_check.py` fails a job list with no `total_count`. The workflow test requires the checker step to have no `if:` of its own and the combined-result step to keep `if: always()`. The offline reload in `web/tests/e2e/offline.e2e.ts` keeps the 5 s default wait.
 - Why: Codex's second review found no false green, and three low items. One failed API request turned a passing suite red. A job list without `total_count` skipped the completeness check. The workflow test still passed with `if: false` on the checker step. And the 20 s wait also covered a reload in a browser already running, where the cold-start reason doesn't apply.
 - Checked: with `if: false` on the checker step the workflow test fails, and with the previous checker the new `total_count` test fails. Full pytest; offline e2e.
+
+### Make main_green.py read every workflow that runs on push to main
+
+- What: `scripts/main_green.py` read only `ci.yml` and `e2e.yml`, and `e2e.yml` is now `public.yml`. So a main SHA could read GREEN while Public's e2e was red or still running. Codex found this while reviewing the e2e sharding PR. The script now:
+  - reads every workflow file committed at the SHA, ci.yml first;
+  - requires each one whose push trigger covers the branch: today `ci.yml` and `public.yml`, while `time-first-answer.yml` pushes only on `bench/**`;
+  - floors each workflow on its jobs as the file defines them. A matrix job counts once per combination, named the way GitHub names its check-run, so the sharded Public (#114) floors at 7: four shards, the `e2e` aggregator and the two judge paths;
+  - counts a job with no `name:` under its id. Before, it was skipped, which lowered the floor;
+  - stops the verdict on a matrix built with include, exclude or an expression, on a push filtered by path, and on a branch pattern it can't match, rather than guessing a floor.
+- Checked: new tests for a green CI and Public, a red Public, a missing Public run, a cancelled shard, a shard with no check-run, matrix counting and naming, unnamed jobs, push branch filters, and the real workflows. The end-to-end test fails once Public's run is red. Live and read-only: f0e12b4 read NOT GREEN while its Public e2e was still running, which the old script read as green. e39d04e read GREEN on all five jobs.
+
+### Close the false greens a review found in main_green.py
+
+- What, from a Codex adversarial review of #115 (round 1). I reproduced all six against the code first.
+  1. The hand-written workflow parser missed valid YAML: a block event list with `push`, a branches list at its key's own indent, and `- main # comment`. Each made a required workflow silently not required, and with none left the verdict read GREEN on nothing. Workflow files are now parsed with `yaml.safe_load`. The `on` key is read as `"on"` or as YAML 1.1's `true`, and a file with neither, or both, stops the verdict. A trigger, push key, filter or branch pattern it can't read stops the verdict too, and so does an empty set of required workflows.
+  2. Runs were matched by display name, so two files sharing a name shared one run. Each required file now finds its runs by its workflow path, the exact SHA, the push event and the branch.
+  3. Any check-run with a matching name counted toward the floor, even one from another workflow. Now:
+     - each expected job in a green push run is joined to its own check-run by id, read from the job's `check_run_url`, and each id counts once;
+     - slots are distinct push runs (a dispatch run fills none), read from each run's latest attempt;
+     - jobs that share a name need that many jobs.
+  4. `timing: # comment` dropped an unnamed job, and a quoted second matrix axis shrank the legs. Jobs and legs now come from the parsed YAML. A matrix with include, exclude, an expression, a list or map value, a float, no values, or a name using a key it doesn't list stops the verdict, and so does a job that calls a reusable workflow.
+  5. All three API reads stopped at 100 records. Each list is now read page by page. A page without its list or total, a total the pages don't reach, or a page that adds nothing stops the verdict. That last one also ends a read that would otherwise loop.
+  6. `--runs 0` or a negative value passed an empty record. The CLI refuses values below 1 (exit 2), and so does the verdict.
+- Dependency: PyYAML 6.0.3 joins the dev group only, pinned with hashes in `uv.lock`, and the script uses only `yaml.safe_load`. All 39 locked files come from files.pythonhosted.org, and their sha256 hashes match PyPI's published digests for 6.0.3. `requirements.txt`, the judge's pip path, is unchanged, and `uv export --no-dev` still matches it. A mypy override covers PyYAML's missing type hints.
+- Checked: the rewritten tests (68) cover each finding, a red job on a second page, a green 101-job run, and the real workflows. Run against the old script, 51 of them fail. Live and read-only: e39d04e reads GREEN, 5c3eee2 reads NOT GREEN while Public runs, and `--runs 2` on e39d04e finds one push run per workflow, since GitHub's merge commit had no lane push.
+
+### Read workflow file names whole in main_green.py
+
+- What, from a Gemini review of #115 (round 2), confirmed in the code: `git ls-tree --name-only` split on whitespace and C-quoted non-ASCII names. So `deploy ci.yml` broke into tokens, and `café.yml` came back as `"caf\303\251.yml"` and failed the suffix check. Either way a required workflow dropped out and the verdict could read GREEN. The listing is now `git ls-tree -z`, split on NUL, with each entry's mode and type. A `.yml` or `.yaml` entry that isn't a regular file, an entry it can't read, or a file `git show` can't read stops the verdict. Git output is decoded as strict UTF-8.
+- Checked: a repo with `deploy ci.yml` and `café.yml` beside ci.yml requires all three. A failing job in either reads NOT GREEN, and so does a missing run of either. A directory named `nested.yml` stops the verdict by name. 70 main_green tests, then the full gate.
