@@ -19,7 +19,7 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 | An equal split among the descendants, on the same 7 figures | 1 of 7 matched (3% to 51%) |
 | Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
 
-In plain words: on the blind test the engine answered 3 of the 7 figures a court decided, and none of its answers was wrong. It refused the other 4 and named why: the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons. Refusing is the right answer when the record doesn't decide a share.
+In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5, and those 5 are the families the model test uses. On those 7 the engine answered 3, and none of its answers was wrong. It refused the other 4 and named why: the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons. Refusing is the right answer when the record doesn't decide a share.
 
 Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
 
@@ -128,7 +128,7 @@ Claude Opus 5.5 (`claude-opus-5-5`) on 5 of the 8 held-out families (7 court fig
 
 Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider.
 
-On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason.
+In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude was given don't say who died first, so they don't support any number and the right answer was to stop. With the graph, Claude entered the same facts, and the graph stopped on all 20 and named what was missing.
 
 Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
 <!-- MODEL-RESULTS:END -->
@@ -155,7 +155,7 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
 | `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
-| `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1]` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first, so a grandchild steps into a dead parent's place. |
+| `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`, `OR EXISTS { (k)-[:DIED_WITH]-(x) })` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first or died together with the person, so a grandchild steps into a dead parent's place. |
 | `(g)-[:PASSED_TO]->{0,30}(o:Person)`, `relationships(p)`, `date($as_of)` | [holdings.cypher](cypher/holdings.cypher) | Follows each share from the first holder through every death by a date, multiplies the fractions along each path, and adds up the paths that end at the same person. |
 | `db.ontology.get`, `SHOW CONSTRAINTS` | [store_ontology.cypher](cypher/store_ontology.cypher), [store_constraints.cypher](cypher/store_constraints.cypher) | The store check reads what a store holds and compares it with a rebuild. |
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
@@ -176,7 +176,8 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 - `db.index.fulltext.queryNodes`
 - `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`
 - `(x)<-[:CHILD_OF]-{1,30}(d:Person)`
-- `all(k IN nodes(p)[1..-1]`
+- `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`
+- `OR EXISTS { (k)-[:DIED_WITH]-(x) })`
 - `(g)-[:PASSED_TO]->{0,30}(o:Person)`
 - `relationships(p)`
 - `date($as_of)`
@@ -188,13 +189,11 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 
 The rollback check and its output are in [docs/engine.md](docs/engine.md).
 
-`scripts/relate_footprint.py` finds 16 of Relate's 24 capability families on the judged path: 13 in the code, and 3 only in commands a test runs, in the README or docs/try-it.md (agent skill, Bolt or HTTP, and pull and push). The 8 it doesn't find are vector search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching meaning, the law is looked up only by its own words, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.
+`scripts/relate_footprint.py` finds 16 of Relate's 24 capability families on the judged path, 13 in the code and 3 only in commands a test runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all 24 and says why the other 8 aren't needed.
 
 ## Setup and run
 
 You need bash and Python 3.12 or later. [uv](https://docs.astral.sh/uv/getting-started/installation/) is the fast path, but you don't need it. You don't need a key, an account or Docker.
-
-`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code, and its web checks need Node 22.13 or later. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`. The test suite runs on Python 3.13, which uv reads from `.python-version`. Argparse help text differs on 3.12, and one docs check compares it.
 
 ### Docker Compose
 
@@ -255,6 +254,8 @@ The first line is Reed v. Norman, the case the rules were built on. Every figure
 The sealed block is the blind test. Eight court cases were held out. Their facts were encoded and the engine's predictions were committed in `2da54fc`. Only after that was the court's answer file, `families/held-out-answers.json`, added, in `0d6fec7`. The opinion texts, which state the holdings, were already in `sources/`. The command recomputes this block from that sealed file on every run, and it stops if the file isn't byte for byte the one committed in `2da54fc`. Of the 7 figures a court decided, 3 matched, none came out wrong, and 4 were refused. A refusal means the engine gives no number and names the reason, like a record that doesn't show who died first. One refused figure has two reasons, so the reasons add up to 5.
 
 The rerun block replays the same eight cases with today's engine. The engine changed after the seal, and every change is listed in `docs/CHANGES-AFTER-SEAL.md`, so this run isn't blind. Its numbers are the same.
+
+`bash scripts/ci_local.sh` runs every check CI runs and prints each check's own exit code, and its web checks need Node 22.13 or later. CI runs the web checks as a second job beside the others, and pins gitleaks 8.30.1, while the local run uses the gitleaks on your PATH. If Node can't run, set `CI_LOCAL_SKIP_WEB=1` and the web steps print `NOT RUN`. The test suite runs on Python 3.13, which uv reads from `.python-version`. Argparse help text differs on 3.12, and one docs check compares it.
 
 ### The court cases
 
@@ -331,8 +332,8 @@ Find a readable page for each statute quote and each court opinion in [`sources/
 | Surface | What leaves | To whom | Where it's checked |
 | --- | --- | --- | --- |
 | Web page | GET requests for the page's own files, such as the Relate WASM, a court family's export and its source-page list. A family you type in or open stays in the tab, and so do edits. | The host that serves the page, for those files only. | `web/tests/e2e/network.e2e.ts` in the browser suite, which runs before each merge (CI doesn't run it yet), and `connect-src 'self'` in `vercel.json` |
-| iPhone app | Nothing. The app makes no network call. | Nobody | `ios/scripts/guards.py` |
-| Android app | Nothing. The app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
+| iPhone app | Nothing. Relate runs inside the app, from the official Relate Swift package 1.5.0, so the app makes no network call. | Nobody | `ios/scripts/guards.py` |
+| Android app | Nothing. Relate runs inside the app, from the official relate-android library, so the app makes no network call, and the release check fails an APK that asks for the internet permission. | Nobody | `android/scripts/check-apk.sh`, and the same guard as the iPhone |
 | MCP servers | Every name, date and share an agent enters or reads. | The agent's model provider, which may keep the conversation. The servers run on your machine, and the config sets `DO_NOT_TRACK=1`. | `src/everyheir/mcp_server.py`, and `.mcp.json` |
 | Model test | The facts of public court families, in the prompts and tool results it sends, on a keyed run only. | Anthropic's API, with your own key in `ANTHROPIC_API_KEY`. | `src/everyheir/modeltest/runner.py` |
 | Docker preview | The page's own files, served on your machine. | Your browser, on `127.0.0.1:8080` only. | `compose.yaml` |
