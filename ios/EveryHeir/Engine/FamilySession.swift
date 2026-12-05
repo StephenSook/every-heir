@@ -179,7 +179,16 @@ final class FamilySession: ObservableObject {
     @Published private(set) var cleanupNotice: String?
     /// The child links of the entered family currently shown. Nil for the court family.
     @Published private(set) var ownLinks: [Settle.ChildLink]?
+    /// The court family shown, by its export's id. Nil while an entered family is shown.
+    @Published private(set) var courtID: String? = CourtFamilies.reed
     private static let courtAssumptions = CourtExample.read()?.assumptions ?? [:]
+    /// The shown court family's assumptions for its settled deaths, from its export.
+    private var shownAssumptions: [String: [String]] = FamilySession.courtAssumptions
+    /// Each court family's title, from its pinned export, in the web page's order. A family whose
+    /// bundled export is not the pinned one is left out.
+    static let courtFamilies: [(id: String, title: String)] = CourtFamilies.ids.compactMap { id in
+        CourtFamilies.load(id).map { (id, $0.title) }
+    }
     /// The rule eras that need the widow's election, which the own-family form asks about, read
     /// with the shared election_eras statement from the rules-only store when the form opens. Nil
     /// until read: as on the web, shares are not worked out before.
@@ -281,9 +290,12 @@ final class FamilySession: ObservableObject {
 
     var verified: Bool { stage == .ready(.verified) }
     var isOwn: Bool { ownLinks != nil }
-    /// Edits are for the court family. An entered family is started again instead, as on the web.
-    var canEdit: Bool { verified && !busy && !isOwn }
-    var canUndo: Bool { verified && !busy && !isOwn && !committed.isEmpty }
+    /// The shown court family's title, "Reed v. Norman (Ga. 1924)". Nil for an entered family.
+    var familyTitle: String? { courtID.flatMap { id in Self.courtFamilies.first { $0.id == id }?.title } }
+    /// Edits are for the court family the app opens on: Undo rebuilds from its shipped store. An
+    /// entered family is started again instead, as on the web.
+    var canEdit: Bool { verified && !busy && !isOwn && courtID == CourtFamilies.reed }
+    var canUndo: Bool { canEdit && !committed.isEmpty }
 
     /// The engine cell's text.
     var engineLine: String {
@@ -447,6 +459,7 @@ final class FamilySession: ObservableObject {
                 adopt(opened)
                 adopted = true
                 ownLinks = calls.links
+                courtID = nil
                 committed = []
                 report = nil
                 return .shown
@@ -486,6 +499,42 @@ final class FamilySession: ObservableObject {
         do {
             adopt(try await Self.open(replaying: [], workRoot: workRoot))
             ownLinks = nil
+            courtID = CourtFamilies.reed
+            shownAssumptions = Self.courtAssumptions
+            committed = []
+            report = nil
+        } catch {
+            snapshot = nil
+            report = nil
+            stage = .failed(String(describing: error))
+        }
+    }
+
+    /// Shows one of the nine court families. Reed opens from the shipped court store as at launch;
+    /// any other from its pinned export, entered into a fresh copy of the rules-only store.
+    func openCourt(_ id: String) async {
+        if id == CourtFamilies.reed { return await backToCourt() }
+        guard !busy else { return }
+        guard let family = CourtFamilies.load(id) else {
+            snapshot = nil
+            report = nil
+            stage = .failed("the bundled export for \(id) is not the pinned one")
+            return
+        }
+        busy = true
+        generation += 1
+        let candidate = workRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        var adopted = false
+        defer {
+            if !adopted { discardWorkingStore(candidate) }
+            busy = false
+        }
+        do {
+            adopt(try await Self.openCourtFamily(family, directory: candidate))
+            adopted = true
+            ownLinks = nil
+            courtID = id
+            shownAssumptions = family.assumptions
             committed = []
             report = nil
         } catch {
@@ -517,7 +566,7 @@ final class FamilySession: ObservableObject {
             await afterRead?()
         #endif
         guard !busy, generation == started else { throw Failure.settling }
-        let courtAssumptions = !isOwn && committed.isEmpty ? Self.courtAssumptions : [:]
+        let courtAssumptions = !isOwn && committed.isEmpty ? shownAssumptions : [:]
         return try Worksheet.build(
             snapshot: snapshot, owners: owners, unclearRanges: ranges, asOf: asOf, made: made,
             version: version, storeHash: storeHash, own: isOwn, courtAssumptions: courtAssumptions, refusals: refusals,
@@ -622,6 +671,78 @@ final class FamilySession: ObservableObject {
         return Opened(
             database: database, directory: directory, version: version, storeHash: storeHash, verdict: verdict,
             snapshot: snapshot)
+    }
+
+    /// A court family other than Reed: its facts entered into a fresh copy of the shipped
+    /// rules-only store, its deaths replayed in its export's order, and the result checked against
+    /// the export. Verified only when every death settles or stops as the export says, with the
+    /// same codes, and the owners read back at each settled death's date are the export's.
+    nonisolated static func openCourtFamily(_ family: CourtFamilies.File, directory: URL) async throws -> Opened {
+        let url = try BundledStore.verifiedURL(.rulesOnly)
+        let storeHash = StoreCheck.sha256Hex([UInt8](try Data(contentsOf: url)))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let copy = directory.appendingPathComponent("court-family.rl")
+        try FileManager.default.copyItem(at: url, to: copy)
+        let database = try Database(path: copy.path)
+        let version = try await EngineVersion.read(from: database)
+        let facts = family.facts
+        try await database.write { tx in try CourtFamilies.enter(facts, tx) }
+
+        var plans: [Plan] = []
+        var stopped: StoreSettle.StoppedDeath?
+        var outcomes: [CourtOutcome] = []
+        for death in try await StoreSettle.replay(family.deaths.map(\.person), on: database) {
+            switch death.outcome {
+            case .ok(let plan):
+                plans.append(plan)
+                outcomes.append(CourtOutcome(person: death.person, settled: true, codes: []))
+            case .refused(let reasons):
+                stopped = stopped ?? StoreSettle.StoppedDeath(person: death.person, reasons: reasons)
+                outcomes.append(CourtOutcome(person: death.person, settled: false, codes: reasons.map(\.code)))
+            }
+        }
+        let replayed = outcomes
+        let owners = try await database.read { tx in try Self.exportOwners(tx, family: family, outcomes: replayed) }
+        let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
+        return Opened(
+            database: database, directory: directory, version: version, storeHash: storeHash,
+            verdict: courtVerdict(family, outcomes: outcomes, owners: owners), snapshot: snapshot)
+    }
+
+    struct CourtOutcome: Equatable, Sendable {
+        let person: String
+        let settled: Bool
+        let codes: [String]
+    }
+
+    /// Each tract's owners at the end of each settled death's date range, in replay order, until
+    /// the first death that did not settle: what the export records as `expected`.
+    nonisolated private static func exportOwners(
+        _ tx: Relate.Transaction, family: CourtFamilies.File, outcomes: [CourtOutcome]
+    ) throws -> [String: [CourtFamilies.Row]] {
+        let diedTo = Dictionary(family.facts.people.map { ($0.id, $0.died_to) }) { first, _ in first }
+        var out: [String: [CourtFamilies.Row]] = [:]
+        for outcome in outcomes {
+            guard outcome.settled else { break }
+            guard let asOf = diedTo[outcome.person] ?? nil else { throw Failure.noDeathDate(outcome.person) }
+            out[asOf] = try family.facts.tracts.flatMap { tract in
+                try StoreHoldings.owners(of: tract.id, asOf: asOf, in: tx).map {
+                    CourtFamilies.Row(
+                        tract: tract.id, owner: $0.owner, num: try Rational.wireText($0.num),
+                        den: try Rational.wireText($0.den), paths: $0.paths, died_unsettled: $0.died_unsettled)
+                }
+            }
+        }
+        return out
+    }
+
+    nonisolated static func courtVerdict(
+        _ family: CourtFamilies.File, outcomes: [CourtOutcome], owners: [String: [CourtFamilies.Row]]
+    ) -> Verdict {
+        let want = family.deaths.map { CourtOutcome(person: $0.person, settled: $0.settled, codes: $0.codes) }
+        if outcomes != want { return .notVerified("a death did not settle as the court record's export says") }
+        if owners != family.expected { return .notVerified("the owners read back differ from the export's") }
+        return .verified
     }
 
     /// The entered family or the reason the form could not show it.

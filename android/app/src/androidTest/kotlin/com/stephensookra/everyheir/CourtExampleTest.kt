@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.engine.BundledStore
 import com.stephensookra.everyheir.engine.CourtExample
+import com.stephensookra.everyheir.engine.CourtFamilies
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.hex
 import java.security.MessageDigest
@@ -48,6 +49,16 @@ class CourtExampleTest {
         val manifest = app.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
         assertEquals("J. J. Reed", CourtExample.verified(bundled, manifest)?.holder)
         assertNull(CourtExample.verified(bundled + ' '.code.toByte(), manifest))
+    }
+
+    @Test
+    fun aNonReedExportMustMatchItsOwnPinBeforeItIsRead() {
+        val path = "data/export/bell-v-carter.json"
+        val bundled = app.open(path).use { it.readBytes() }
+        val manifest = app.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
+        assertArrayEquals(exported("bell-v-carter.json"), bundled)
+        assertEquals("Bell v. Carter (Ga. 1912)", CourtFamilies.verified(bundled, manifest, path)?.getString("title"))
+        assertNull(CourtFamilies.verified(bundled + ' '.code.toByte(), manifest, path))
     }
 
     @Test

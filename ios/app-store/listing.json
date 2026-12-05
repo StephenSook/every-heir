@@ -63,6 +63,16 @@
     ],
     [
       {
+        "text": "Eight more families from Georgia court cases are a tap away, and you can search the law by its own words.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Court families\")"},
+          {"file": "ios/EveryHeir/Engine/CourtFamilies.swift", "has": "\"jones-v-alexander\", \"payton-v-johnson\", \"reed-v-norman\", \"roach-v-roach\","},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Search the law\")"}
+        ]
+      }
+    ],
+    [
+      {
         "text": "Add a relative the record left out, and every death settles again under the law of its own date.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/AddRelativeSheet.swift", "has": "Every death settles again."},
@@ -552,10 +562,11 @@
         ]
       },
       {
-        "text": "Tap \"Back to court family\" to return to the court case.",
+        "text": "Tap \"Court families\", then \"Reed v. Norman (Ga. 1924)\", to return to the court case.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button { Task { await session.backToCourt() } } label: { ArrowLabel(\"Back to court family\") }"},
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "adopt(try await Self.open(replaying: [], workRoot: workRoot))"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Court families\")"},
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "if id == CourtFamilies.reed { return await backToCourt() }"},
+          {"file": "data/export/reed-v-norman.json", "has": "\"title\": \"Reed v. Norman (Ga. 1924)\""}
         ]
       }
     ],
@@ -597,7 +608,52 @@
     ],
     [
       {
-        "text": "8. Return to the first screen and tap \"About\".",
+        "text": "8. Tap \"Search the law\", enter widow in \"Words\" and tap \"Search\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Search the law\")"},
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "TextField(\"Words\", text: $words)"},
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Button(pending ? \"Searching\" : \"Search\")"}
+        ]
+      },
+      {
+        "text": "Two matches appear, each with the deaths its rule covers and a link to its source.",
+        "evidence": [
+          {"file": "ios/EveryHeirUITests/LawSearchUITests.swift", "has": "XCTAssertEqual(search(\"widow\"), \"2 matches for widow.\")"},
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Link(match.cite, destination: url)"}
+        ]
+      },
+      {
+        "text": "Tap \"Close\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": ".accessibilityIdentifier(\"close-law-search\")"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "9. Tap \"Court families\" and choose \"Bell v. Carter (Ga. 1912)\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/CourtFamiliesSheet.swift", "has": ".accessibilityIdentifier(\"court-family-\\(family.id)\")"},
+          {"file": "data/export/bell-v-carter.json", "has": "\"title\": \"Bell v. Carter (Ga. 1912)\""}
+        ]
+      },
+      {
+        "text": "The court record leaves its death unclear, so the first screen reads \"Shares are not worked out.\" and a card names survivorship_unclear.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(\"Shares are not worked out.\")"},
+          {"file": "ios/EveryHeirUITests/CourtFamiliesUITests.swift", "has": "XCTAssertTrue(element(\"stopped-death\").label.contains(\"survivorship_unclear\")"}
+        ]
+      },
+      {
+        "text": "Open \"Court families\" again and choose \"Reed v. Norman (Ga. 1924)\" to come back.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "if id == CourtFamilies.reed { return await backToCourt() }"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "10. Return to the first screen and tap \"About\".",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".toolbar(.visible, for: .navigationBar)"},
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Button(\"About\")"},
@@ -615,40 +671,55 @@
   "whats_new": [
     [
       {
-        "text": "New: when an heir dies from 1998 on with no surviving spouse or descendants, their share now goes to their nearest relatives in the family you entered: a surviving parent first, then brothers and sisters and their children.",
+        "text": "New: the nine Georgia court families from the web page.",
         "evidence": [
-          {"file": "docs/refusals.json", "has": "For a death from 1998 on"},
-          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling("},
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(4) parents."},
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(5) siblings, then nieces and nephews."}
+          {"file": "ios/EveryHeir/Engine/CourtFamilies.swift", "has": "\"bell-v-carter\", \"brittain-bros-v-davis\", \"frady-v-irvin\", \"gigger-v-white\", \"hughes-v-heard\","},
+          {"file": "ios/EveryHeirTests/CourtFamiliesTests.swift", "has": "XCTAssertEqual(CourtFamilies.ids, Self.order)"}
         ]
       },
       {
-        "text": "Half brothers and sisters take the same as whole ones.",
+        "text": "Tap \"Court families\" on the first screen to open any of them.",
         "evidence": [
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "with the half-blood counted as the whole-blood"}
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Court families\")"},
+          {"file": "ios/EveryHeir/Screens/CourtFamiliesSheet.swift", "has": "ForEach(FamilySession.courtFamilies, id: \\.id)"}
+        ]
+      },
+      {
+        "text": "When a court record leaves a death unclear, the app says the shares are not worked out and shows a card for each death that stopped.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(\"Shares are not worked out.\")"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "'s death is not worked out\")"}
         ]
       }
     ],
     [
       {
-        "text": "The worksheet now ends with questions to ask your lawyer.",
+        "text": "New: Search the law.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "static let questionsHeading = \"Questions for your lawyer\""}
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Text(\"Search the law\")"}
         ]
       },
       {
-        "text": "Tap an owner in the land screen's list, or their own section of the bar, to open the worksheet at that owner.",
+        "text": "Type a word such as widow to find the statute and court quotes that use it, each with the deaths its rule covers and a link to its source.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".accessibilityHint(\"Opens the worksheet at this owner\")"},
-          {"file": "ios/EveryHeir/Design/Components.swift", "has": "if let owner = plan.owner(at: Double(location.x), width: width) { open(owner) }"}
+          {"file": "ios/EveryHeirUITests/LawSearchUITests.swift", "has": "XCTAssertEqual(search(\"widow\"), \"2 matches for widow.\")"},
+          {"file": "ios/EveryHeir/Engine/LawSearch.swift", "has": "static func covers(from: CivilDate, to: CivilDate?, unused: String?) -> String"},
+          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Link(match.cite, destination: url)"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "New: the form for your own family opens with a notice to stop if the person who died signed a will.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "WillNotice()"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "Stop if the person who died signed a will."}
         ]
       },
       {
-        "text": "Very small shares are grouped together in the bar, so use the list for those.",
+        "text": "The shares follow Georgia's rules for a person who died without one.",
         "evidence": [
-          {"file": "ios/EveryHeir/Design/LandBarDrawing.swift", "has": "Nil for the folded block of small shares and for land no owner holds"},
-          {"file": "ios/EveryHeirTests/LandBarPlanTests.swift", "has": "// Owners under 3 points fold into one block, which opens none."}
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "These shares follow Georgia's rules for a person who died without one."}
         ]
       }
     ]

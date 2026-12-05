@@ -1,47 +1,20 @@
 import Foundation
 import XCTest
 
+@testable import EveryHeir
+
 /// One committed family's export, data/export/<id>.json, as the engine wrote it (its format is
 /// data/export/schema.json). The test bundle carries the folder as export/. Numbers are digit
 /// strings, as the engine writes them.
 struct Export: Decodable, Sendable {
-    struct Person: Decodable, Sendable {
-        let id: String
-        let name: String
-        let born_from: String?
-        let born_to: String?
-        let died_from: String?
-        let died_to: String?
-        let alive_on: String?
-        let sex: String?
-        let spouse_election: String?
-    }
-    struct Child: Decodable, Sendable {
-        let child: String
-        let parent: String
-    }
-    struct Pair: Decodable, Sendable {
-        let a: String
-        let b: String
-    }
-    struct Tract: Decodable, Sendable {
-        let id: String
-        let name: String
-    }
-    struct Held: Decodable, Sendable {
-        let person: String
-        let tract: String
-        let num: String
-        let den: String
-    }
-    struct Facts: Decodable, Sendable {
-        let people: [Person]
-        let child_of: [Child]
-        let married: [Pair]
-        let died_with: [Pair]
-        let tracts: [Tract]
-        let held: [Held]
-    }
+    // The facts are the app's own types, so the parity tests enter them with the app's code
+    // (CourtFamilies.enter), the path the nine court families take on the phone.
+    typealias Person = CourtFamilies.Person
+    typealias Child = CourtFamilies.Child
+    typealias Pair = CourtFamilies.Pair
+    typealias Tract = CourtFamilies.Tract
+    typealias Held = CourtFamilies.Held
+    typealias Facts = CourtFamilies.Facts
     struct Share: Decodable, Equatable, Sendable {
         let heir: String
         let num: String
@@ -69,6 +42,8 @@ struct Export: Decodable, Sendable {
     }
 
     let family_id: String
+    /// The case name and its court and year, "Reed v. Norman (Ga. 1924)".
+    let title: String
     /// `development`, `held-out`, or `test-vector` for the seeded families.
     let set: String
     let mode: String

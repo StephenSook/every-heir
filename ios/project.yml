@@ -11,8 +11,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.3"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "1.4"
+    CURRENT_PROJECT_VERSION: "13"
 packages:
   # The official Relate Swift package, resolved by URL at the exact release.
   Relate:
@@ -41,10 +41,26 @@ targets:
         buildPhase: resources
       - path: ../data/MANIFEST.sha256
         buildPhase: resources
-      # The court family's export, for "Try the 1899 court death": the own-family form is filled
-      # from the same facts the page uses, read only when its SHA-256 is the manifest's line for
-      # data/export/reed-v-norman.json.
+      # The nine court families' exports, bundled flat. Each is read only when its SHA-256 is the
+      # manifest's line for data/export/<id>.json. Reed's also fills "Try the 1899 court death";
+      # the others are shown from their facts on a copy of rules-only.rl (CourtFamilies.swift).
+      - path: ../data/export/bell-v-carter.json
+        buildPhase: resources
+      - path: ../data/export/brittain-bros-v-davis.json
+        buildPhase: resources
+      - path: ../data/export/frady-v-irvin.json
+        buildPhase: resources
+      - path: ../data/export/gigger-v-white.json
+        buildPhase: resources
+      - path: ../data/export/hughes-v-heard.json
+        buildPhase: resources
+      - path: ../data/export/jones-v-alexander.json
+        buildPhase: resources
+      - path: ../data/export/payton-v-johnson.json
+        buildPhase: resources
       - path: ../data/export/reed-v-norman.json
+        buildPhase: resources
+      - path: ../data/export/roach-v-roach.json
         buildPhase: resources
       # The refusal codes with their reason and fix, written by scripts/write_refusals.py.
       # The page and the phones show the same words for the same code.

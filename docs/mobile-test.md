@@ -1,16 +1,16 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.3 (12). `android/app/build.gradle.kts` sets the Android
-app to 1.0.0 (1). The run records below apply to the builds and commits named in each record.
+`ios/project.yml` sets the iPhone app to 1.4 (13). `android/app/build.gradle.kts` sets the Android
+app to 1.4.0 (2). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 136 |
-| `ios/EveryHeirUITests` | 16 |
-| `android/app/src/androidTest` | 142 |
-| `android/core/src/test` | 27 |
+| `ios/EveryHeirTests` | 149 |
+| `ios/EveryHeirUITests` | 19 |
+| `android/app/src/androidTest` | 150 |
+| `android/core/src/test` | 29 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
 Sum the file counts for each directory from these searches.
@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 16 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 19 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)

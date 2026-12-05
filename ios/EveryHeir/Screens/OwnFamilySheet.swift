@@ -40,6 +40,7 @@ struct OwnFamilySheet: View {
                             .font(Typeface.display(TypeSize.d2, relativeTo: .title1))
                             .foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
+                        WillNotice()
                         privacyNotice
                         if exampleLoads > 0 {
                             Text(Self.courtExampleLine)

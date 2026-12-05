@@ -66,7 +66,18 @@ class StoreParityTest {
     fun everyExportMatchesTheVerifiedStore() {
         val names = requireNotNull(fixtures.list("export")).sorted()
         assertEquals(9, names.size)
-        compareExports(names.map { fixture("export/$it") }, "committed")
+        val courts = CourtFamilies(app.assets)
+        compareExports(names.map { fixture("export/$it") }, "committed") { export, check ->
+            val dir = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "parity-").toFile()
+            try {
+                courts.open(export.text("family_id"), dir.resolve("working.rl")) { db, family, deaths ->
+                    assertEquals(export.text("title"), family.title)
+                    check(db, deaths)
+                }
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
     }
 
     @Test
@@ -99,28 +110,21 @@ class StoreParityTest {
         }
     }
 
-    private fun compareExports(exports: List<JSONObject>, label: String) {
+    private fun compareExports(
+        exports: List<JSONObject>,
+        label: String,
+        open: (JSONObject, (Database, List<StoreRunner.Death>) -> Unit) -> Unit = ::openTestExport,
+    ) {
         var settled = 0
         var dated = 0
         var owners = 0
         for (export in exports) {
             val id = export.text("family_id")
-            withStore { db ->
+            open(export) { db, replay ->
                 val facts = export.getJSONObject("facts")
                 val people = facts.objects("people")
-                val ids = people.map { it.text("id") }
-                db.connect().use { conn ->
-                    transact(conn, { true }) {
-                        val present = queries.run(conn, "count_people", mapOf("ids" to ids)).single().integer("n")
-                        if (present == ids.size.toLong()) queries.run(conn, "clear_derived")
-                        else {
-                            assertEquals("$id: only part of the family is in the store", 0L, present)
-                            enterExport(conn, facts)
-                        }
-                    }
-                }
                 val want = export.objects("deaths").map { it.expectedDeath() }
-                val got = runner.replay(db, want.map { it.id }).map { it.recorded() }
+                val got = replay.map { it.recorded() }
                 assertEquals("$id: deaths", want, got)
                 got.flatMap { it.codes }.forEach { assertDocumented(it) }
                 settled += got.count { it.settled }
@@ -159,29 +163,21 @@ class StoreParityTest {
         println("$label parity: ${exports.size} families, $settled settled deaths, $dated holding dates, $owners owner rows")
     }
 
-    private fun enterExport(conn: Database.Connection, facts: JSONObject) {
-        for (p in facts.objects("people")) {
-            val params = listOf(
-                "id", "name", "born_from", "born_to", "died_from", "died_to", "alive_on", "sex", "spouse_election",
-            ).associateWith { p.optionalText(it) }
-            queries.run(conn, "add_person", params)
-        }
-        for (link in facts.objects("child_of")) {
-            queries.run(conn, "add_child", mapOf("child" to link.text("child"), "parent" to link.text("parent")))
-        }
-        for ((key, statement) in listOf("married" to "add_marriage", "died_with" to "add_simultaneous_death")) {
-            for (pair in facts.objects(key)) queries.run(conn, statement, pairParams(pair.text("a"), pair.text("b")))
-        }
-
-        val names = facts.objects("tracts").associate { it.text("id") to it.text("name") }
-        for (held in facts.objects("held")) {
-            val tract = held.text("tract")
-            val num = Rational.wireInteger(held.text("num")).longValueExact()
-            val den = Rational.wireInteger(held.text("den")).longValueExact()
-            queries.run(conn, "add_holding", mapOf(
-                "person" to held.text("person"), "tract" to tract, "tract_name" to names.getValue(tract),
-                "num" to num, "den" to den,
-            ))
+    private fun openTestExport(export: JSONObject, check: (Database, List<StoreRunner.Death>) -> Unit) {
+        withStore { db ->
+            val facts = export.getJSONObject("facts")
+            val ids = facts.objects("people").map { it.text("id") }
+            db.connect().use { conn ->
+                transact(conn, { true }) {
+                    val present = queries.run(conn, "count_people", mapOf("ids" to ids)).single().integer("n")
+                    if (present == ids.size.toLong()) queries.run(conn, "clear_derived")
+                    else {
+                        assertEquals("${export.text("family_id")}: only part of the family is in the store", 0L, present)
+                        enterCourtFacts(queries, conn, facts)
+                    }
+                }
+            }
+            check(db, runner.replay(db, export.objects("deaths").map { it.text("person") }))
         }
     }
 

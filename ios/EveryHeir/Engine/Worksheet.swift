@@ -98,7 +98,8 @@ struct Worksheet: Equatable, Sendable {
         return formatter.monthSymbols
     }()
 
-    private static func dateText(_ date: CivilDate) -> String {
+    /// A date as the worksheet and the law search write it: "April 8, 1968".
+    static func dateText(_ date: CivilDate) -> String {
         "\(monthNames[date.month - 1]) \(date.day), \(date.year)"
     }
 
@@ -138,6 +139,10 @@ struct Worksheet: Equatable, Sendable {
     static let legal = "Georgia only. \(disclaimer)"
     /// The land screen's short line beside the shares.
     static let landLegal = "Georgia only. Not legal advice."
+    /// The notice over a family a person enters, the web's and Android's word for word
+    /// (tests/test_web_copy.py): the shares follow the rules for a death without a will.
+    static let willNotice =
+        "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who died without one. Ask a lawyer."
     static let limit = "Owners under the facts entered here. A lawyer confirms who must sign."
     /// The web's line for a family a person entered.
     static let deeds = "No sale or gift by an heir is recorded, and deeds are not read."
