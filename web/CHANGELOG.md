@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- A question picked in the Ask box before its opening question loads is the one that loads and runs.
 - Test: the two heavy-query Ask tests check that the answer is to the query they typed (the box still holds it, and a table has its one column), so a question loaded over it can't pass them.
 - Text typed in the Ask box before its opening question loads stays in the box and is what Run sends; the opening question no longer replaces it and runs instead.
 

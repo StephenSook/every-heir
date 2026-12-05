@@ -204,9 +204,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
 
   // The box opens with the first question run, or on a date the land refuses, the question that
   // finds the death whose date range covers it. This runs after the box is first drawn, so text
-  // typed in before it keeps the box: the opening question would replace it and run instead.
+  // typed or a question picked before it keeps the box: the opening question would replace it.
   useEffect(() => {
-    if (typed.current) return;
+    if (typed.current || chosen.current) return;
     const first = askPresets.find(({ file }) => !(unclearDate && skipsUnclearCheck.has(file)));
     if (first) void select(first.file, false);
   }, []);

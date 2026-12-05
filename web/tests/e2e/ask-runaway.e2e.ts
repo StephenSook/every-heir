@@ -119,3 +119,20 @@ test('a query typed before the opening question loads is the one that runs', asy
   await expect(box.results.getByRole('alert')).toContainText('Add an upper bound, like [*..6].', { timeout: 5_000 });
   await expect(box.query).toHaveValue(typed);
 });
+
+test('a question picked before the opening question loads is the one that loads and runs', async ({ page }) => {
+  // As above, for a preset button clicked the moment the box is drawn.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('.ask-presets button')]
+        .find(({ textContent }) => textContent === 'Which Relate version is the store running on?');
+      if (!button) return;
+      observer.disconnect();
+      button.click();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  const box = await openAsk(page);
+  await expect(box.status).toHaveText('1 row shown.', { timeout: 10_000 });
+  await expect(box.query).toHaveValue(/dbms\.components\(\)/);
+});
