@@ -616,6 +616,43 @@ Stdout
 PASS: data/ matches the commit
 ```
 
+## `scripts/facts_freeze.py`
+
+Record the fact values in `facts/FREEZE.json`, and check that they stay the same.
+
+```bash
+uv run --frozen python -I -B scripts/facts_freeze.py --record | --check [--root PATH] [--now ISO-8601]
+```
+
+With `--record`, writes `facts/FREEZE.json` from the committed `facts/FACTS.json`. With `--check`, reads both, and the `facts/FACTS.json` in Git at the commit `facts/FREEZE.json` names.
+
+- Exit `0` means the values were recorded or match `facts/FREEZE.json`, or it isn't written yet.
+- Exit `1` means a value changed, `facts/FREEZE.json` is wrong, or it's missing after the date.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: its answer depends on the date and on `facts/FREEZE.json`.
+
+Help from `uv run --frozen python -I -B scripts/facts_freeze.py --help`.
+
+```text
+usage: facts_freeze.py [-h] (--record | --check) [--root ROOT] [--now NOW]
+
+Record the fact values at a commit and check that they stay the same.
+
+    python3 -I scripts/facts_freeze.py --record
+    python3 -I scripts/facts_freeze.py --check
+
+Commit facts/FREEZE.json alone next, so it names the commit whose facts it holds.
+Checks compare each fact's value and allow changes to its provenance and description.
+
+options:
+  -h, --help   show this help message and exit
+  --record
+  --check
+  --root ROOT
+  --now NOW
+```
+
 ## `scripts/fetch_sources.py`
 
 Fetch source documents and check the extracts against them.
