@@ -463,7 +463,7 @@ The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.2 on December 5, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 
@@ -496,7 +496,6 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 - Deaths with the same date range settle by name, then id. Two people with the same name and the same death range fall back to their ids, which can differ between the page and the phones.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 - The own-family forms on the page and in both phone apps ask the widow's election only for the first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child line is refused as `election_unknown` and named, and the land still opens on the deaths before it.
-- iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only the first holder's spouse there. The phone code in this repository has the "Married to" picker.
 
 ### License
 

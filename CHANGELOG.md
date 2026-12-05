@@ -6272,7 +6272,7 @@ One entry per change: what changed, why, and how it was checked.
   - the same `cypher/` files run by the page, both phone apps and the CLI.
   It ends with what the graph isn't needed for: Python takes the rule era and applies the statute to each death. A cold read of a rival's README showed it answers "could recursive SQL do this?" honestly, and ours had no such section.
 - Checked: `tests/test_why_a_graph.py` pins every claim to the file that does it: the holdings pattern, product and grouping, the edge fields, both guards, the what-if's rollback and count check, the iPhone bundle path, Android's asset copy, the web build's folder, and the engine table's era row. Each test failed before the section existed. The claims ledger gains `why-a-graph-two-paths`.
-- Swept the README, every `docs/` page and AGENTS.md for TODO, FIXME, "draft" and agent-to-user phrasing. The one hit is the README calling `docs/UPL-NOTE.md` "a draft for a Georgia lawyer to review", which is an accurate label, so it stays.
+- Swept the README, every `docs/` page and AGENTS.md for TODO, FIXME, "draft" and agent-to-user phrasing. (Corrected later: the first sweep read nothing. One pattern used `\b`, which `git grep -E` doesn't support, and the other walked no `docs/` file. See "Correct the judge-facing sweep note" below.)
 
 ### See J. C. Reed's paths in Neo4j Browser
 
@@ -6291,3 +6291,17 @@ One entry per change: what changed, why, and how it was checked.
   - the count words in the notes and the README.
   `--live` also reads GitHub again and fails when the saved list has drifted. `tests/test_relate_notes.py` now takes its issue list from the saved file, and the map of fixing pull requests must cover exactly those issues.
 - Checked: the list was read on 2026-12-05 (8 issues: 5 closed as completed, 3 open). Relate's latest release is still v1.5.0, so "none is in a release yet" stands. New tests fail on a new issue, an issue merged but shown open, one closed as not planned, a stale count word and a drifted live list. They failed before the list was saved. FACTS holds no issue count, so it doesn't change.
+
+### Correct the judge-facing sweep note
+
+- What: the note under "Say what a table could do too" said a sweep found one "draft" hit. That sweep was empty, not clean: `\bdraft\b` matches nothing under `git grep -E`, and a `docs/**/*.md` pathspec walks no file without `:(glob)`. Run again with a file count (37 Markdown files) and a word every page has as a control, it finds:
+  - `docs/LEGAL_DESIGN.md` and `docs/UPL-NOTE.md` each open "Draft for review, 2026-12-04", and the README calls the UPL note "a draft for a Georgia lawyer to review". These are legal-status labels, added with the notes in d20ca96, and dropping "draft" would imply a lawyer had reviewed them, so they stay.
+  - `docs/mobile.md` lines 599 and 601 use "draft" for an App Store version state.
+  - The README and `docs/try-it.md` hold `XXXXXX`, a `mktemp` template.
+  None is a TODO, a FIXME or agent-to-user wording.
+
+### Say the App Store has version 1.2, from the record the fact sheet reads
+
+- What: the README's phone apps line said "Apple approved version 1.1 on December 4, 2026." Version 1.2 (build 11) has been on the App Store since December 5, 2026. App Store Connect's read-back in `docs/mobile.md` and the public listing's version history both say so: 1.2 on Sat Dec 05 2026 05:22:52 UTC, after 1.1 on Dec 04. The line now reads "Apple approved version 1.2 on December 5, 2026." The Limits bullet saying the store version marries every spouse to the first holder is gone, because 1.2's release notes add the "Married to" choice.
+- How it can't drift: `scripts/write_fact_sheet.py` now has one `app_store_release()`, which gives the version, build, ready-for-sale date and approval date from the newest App Store read-back in `docs/mobile.md`. The fact sheet's three App Store rows use it, with output unchanged. `tests/test_no_play_store_claims.py` builds the README sentence from it, so when the mobile lane records 1.3's read-back the README test fails until the line moves too. A planted later read-back becomes the release in the test. The claims row `phone-ios-approved` names build 11.
+- Not claimed: 1.3 being in App Review. That's an App Store Connect state with no public record.
