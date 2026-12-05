@@ -150,6 +150,44 @@ def test_a_readme_claim_with_no_ledger_row_fails(cg: Any, tmp_path: Path) -> Non
     ]
 
 
+TABLE_README = (
+    "# App\n\n<!-- CLAIMS:START -->\n| Primitive | Where | What it does |\n| --- | --- | --- |\n"
+    '| `read_only=True`, `[cli, "clone", str(folder)]` | app.py | Opens it read-only. |\n'
+    "| `begin_transaction` | app.py | Settles a death. |\n<!-- CLAIMS:END -->\n"
+)
+
+
+def test_a_claims_table_gives_each_literal_in_its_first_cell(cg: Any, tmp_path: Path) -> None:
+    """The README's block is its primitives table: every literal in a body row's first cell is a
+    claim, in order, and a comma inside a literal stays in it."""
+    readme = tmp_path / "README.md"
+    readme.write_text(TABLE_README, encoding="utf-8")
+    assert cg.read_claims(readme) == [
+        "read_only=True",
+        '[cli, "clone", str(folder)]',
+        "begin_transaction",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "reason"),
+    [
+        ("| --- | --- | --- |\n", "", "header row, a divider"),
+        ("| `begin_transaction` |", "| begin_transaction |", "code literal in the row's first"),
+        ("| `begin_transaction` |", "| `read_only=True` |", "no duplicates"),
+        ("| `begin_transaction` |", "| `REPLACE_ME` |", "one exact code literal"),
+    ],
+)
+def test_a_claims_table_that_isnt_one_is_refused(
+    cg: Any, tmp_path: Path, old: str, new: str, reason: str
+) -> None:
+    readme = tmp_path / "README.md"
+    assert TABLE_README.count(old) == 1
+    readme.write_text(TABLE_README.replace(old, new), encoding="utf-8")
+    with pytest.raises(ValueError, match=reason):
+        cg.read_claims(readme)
+
+
 def test_a_wired_claim_names_its_test_or_says_why_none_can(cg: Any, tmp_path: Path) -> None:
     ledger = LEDGER.replace('  untested: "a pin the package manager reads"\n', "")
     assert problems(cg, repo(tmp_path, **{"claims/claims.yml": ledger})) == [

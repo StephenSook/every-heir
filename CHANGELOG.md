@@ -6291,3 +6291,9 @@ One entry per change: what changed, why, and how it was checked.
   - the count words in the notes and the README.
   `--live` also reads GitHub again and fails when the saved list has drifted. `tests/test_relate_notes.py` now takes its issue list from the saved file, and the map of fixing pull requests must cover exactly those issues.
 - Checked: the list was read on 2026-12-05 (8 issues: 5 closed as completed, 3 open). Relate's latest release is still v1.5.0, so "none is in a release yet" stands. New tests fail on a new issue, an issue merged but shown open, one closed as not planned, a stale count word and a drifted live list. They failed before the list was saved. FACTS holds no issue count, so it doesn't change.
+
+### Check the primitives table itself, not a second list of the same literals
+
+- What: the README listed the 21 code literals twice, once in the Relate primitives table and once as a bullet list under it, which `scripts/claims_grep.py` read. The CLAIMS markers now wrap the table, and `read_claims` takes every backticked literal in a body row's first cell, in order. The bullet list is gone. A list block still reads as before, so the self-test and the ledger tests keep working.
+- Why: a judge reading the README met the same 21 lines twice in a row.
+- Checked: `python3 scripts/claims_grep.py` and `--selftest` pass and still find all 21 literals in application code. `tests/test_claims_ledger.py` gains a table read (a comma inside a literal stays in it) and four refused tables: no divider, a row with no literal, a duplicate and `REPLACE_ME`. `tests/test_readme.py` now checks that the block is the table and that no bullet list follows it.

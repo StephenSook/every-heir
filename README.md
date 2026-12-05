@@ -155,6 +155,7 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 
 ### Relate primitives
 
+<!-- CLAIMS:START -->
 | Primitive | Where | What it does |
 | --- | --- | --- |
 | `relate.Database`, `read_only=True` | [store.py](src/everyheir/store.py), [engine.py](src/everyheir/engine.py) | Opens a store in the Python process. The committed store opens read-only. |
@@ -168,32 +169,9 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 | `db.ontology.get`, `SHOW CONSTRAINTS` | [store_ontology.cypher](cypher/store_ontology.cypher), [store_constraints.cypher](cypher/store_constraints.cypher) | The store check reads what a store holds and compares it with a rebuild. |
 | `CALL dbms.components()` | [engine_version.cypher](cypher/engine_version.cypher) | Reads the Relate version from the engine itself. |
 | `[cli, "clone", str(folder), str(dest)]` | [store.py](src/everyheir/store.py) | Copies a built store into one `.rl` file with `relate clone`. |
-
-`python3 scripts/claims_grep.py` checks that every literal below is in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
-
-<!-- CLAIMS:START -->
-- `relate.Database`
-- `read_only=True`
-- `begin_transaction`
-- `commit_transaction`
-- `rollback_transaction`
-- `db.ontology.set`
-- `db.ontology.apply()`
-- `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }`
-- `CREATE FULLTEXT INDEX`
-- `db.index.fulltext.queryNodes`
-- `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }`
-- `(x)<-[:CHILD_OF]-{1,30}(d:Person)`
-- `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`
-- `OR EXISTS { (k)-[:DIED_WITH]-(x) })`
-- `(g)-[:PASSED_TO]->{0,30}(o:Person)`
-- `relationships(p)`
-- `date($as_of)`
-- `db.ontology.get`
-- `SHOW CONSTRAINTS`
-- `CALL dbms.components()`
-- `[cli, "clone", str(folder), str(dest)]`
 <!-- CLAIMS:END -->
+
+`python3 scripts/claims_grep.py` reads every literal in the Primitive column above and checks it's in the application code, not only in docs or tests. It also checks [claims/claims.yml](claims/claims.yml), which names the file behind each claim in this README and the test that checks it, or says why no test can.
 
 The rollback check and its output are in [docs/engine.md](docs/engine.md).
 

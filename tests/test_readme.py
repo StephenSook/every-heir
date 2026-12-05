@@ -148,15 +148,28 @@ def test_every_claim_is_in_application_code() -> None:
     assert len(run.stdout.splitlines()) == 3
 
 
-def test_the_primitives_table_names_exactly_the_claims() -> None:
+def test_the_primitives_table_is_the_claims_block() -> None:
+    """The CLAIMS block claims_grep.py checks is the primitives table itself, so no second list
+    repeats it and the two can't drift."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "claims_grep", REPO_ROOT / "scripts" / "claims_grep.py"
+    )
+    assert spec and spec.loader
+    claims_grep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(claims_grep)
     readme = text()
-    block = readme.split("<!-- CLAIMS:START -->", 1)[1].split("<!-- CLAIMS:END -->", 1)[0]
-    claims = re.findall(r"(?m)^- `([^`]+)`$", block)
-    table = readme.split("### Relate primitives", 1)[1].split("\n\n", 2)[1]
-    rows = [line for line in table.splitlines() if line.startswith("| `")]
+    section = readme.split("### Relate primitives\n\n", 1)[1]
+    assert section.startswith("<!-- CLAIMS:START -->\n| Primitive | Where | What it does |\n")
+    block = section.split("<!-- CLAIMS:START -->\n", 1)[1].split("<!-- CLAIMS:END -->", 1)[0]
+    assert all(line.startswith("| ") for line in block.splitlines())
+    rows = block.splitlines()[2:]
     named = [lit for row in rows for lit in re.findall(r"`([^`]+)`", row.split(" | ", 1)[0])]
     assert len(rows) >= 10
-    assert named == claims
+    assert named == claims_grep.read_claims(README)
+    rest = re.split(r"\n#{2,3} ", readme.split("### Relate primitives", 1)[1], maxsplit=1)[0]
+    assert not re.search(r"(?m)^- `", rest)
 
 
 PITCH = (
