@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 
 // Every route a judge opens, with one court family's owner open.
 const routes = ['./', './#/owner/jc-reed?asof=1920-12-31', './#/check', './#/judge', './#/worksheet'];
@@ -93,7 +93,8 @@ test('every select on the edit sheet, the what-if and the own-family form is at 
   // The sheet's Parent, Person and date selects, the what-if's, and the form's child link selects.
   expect(heights.length).toBeGreaterThanOrEqual(6);
   expect(heights.filter((height) => height < 24)).toEqual([]);
-  await expectAccessible(page, testInfo);
+  // The form is scrolled by now, and axe reads a control under the sticky header as too small.
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('with forced colors on, the forms keep the native select and its arrow', async ({ page, browserName }) => {

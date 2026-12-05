@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
 import { paperSources, STATE_RECORDS_FROM, type PaperSource } from '../../src/ui/papers';
+import { heirStatementSource } from '../../src/ui/heir-statements';
 import { papersFromExport } from '../fixtures/papers-from-export';
 import { expectAccessible, expectReady } from './privacy';
 
@@ -83,6 +84,9 @@ test('the printed worksheet keeps the papers and where to get them', async ({ pa
   for (const title of titles) expect(extracted).toContain(title);
   // Printed links carry their address, and the source quotes print with Sources closed.
   expect(extracted).toContain(paperSources.state.url);
-  await expect(page.locator('details.worksheet-sources')).not.toHaveAttribute('open', '');
+  await expect(page.locator('[data-worksheet-papers] details.worksheet-sources')).not.toHaveAttribute('open', '');
   for (const key of ['state', 'older', 'probate'] as const) expect(extracted).toContain(paperSources[key].quote);
+  // The no-other-heirs lines' Source prints closed too.
+  await expect(page.locator('[data-worksheet-heirs] details.worksheet-sources')).not.toHaveAttribute('open', '');
+  for (const quote of heirStatementSource.quotes) expect(extracted).toContain(quote);
 });
