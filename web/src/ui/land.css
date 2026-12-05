@@ -448,6 +448,8 @@ main p.land-stopped-band {
   .date-slider { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
   .date-track { grid-column: 1 / -1; }
   .land-details { grid-template-columns: 1fr; grid-template-areas: "owners" "family"; }
+  /* The desktop 24 px floor above outranks base.css's phone tap rule, so restate it here. */
+  .write-receipt-details > summary { min-block-size: var(--tap); }
   .path-view:modal {
     position: fixed;
     inset: 0 0 0 auto;
