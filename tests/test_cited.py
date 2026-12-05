@@ -58,6 +58,23 @@ def test_each_quote_is_in_the_readme_in_quotes_beside_its_link(cc: Any) -> None:
     assert any("link" in p for p in cc.problems(doc(), unlinked))
 
 
+GEORGIA_ID = "pippin-jones-johnson-gaither-2017"
+GEORGIA = (
+    "In Georgia, a 2017 USDA Forest Service report used the tax appraisal records of five Black"
+    " Belt counties (Calhoun, Taliaferro, Clay, Dougherty and Telfair):"
+)
+
+
+def test_the_georgia_figure_names_its_five_counties(cc: Any) -> None:
+    """The Georgia figure covers five counties, not the state, so the README names them before
+    the quote, and the quote says "potential" as the report does."""
+    (entry,) = [e for e in doc()["cited"] if e["id"] == GEORGIA_ID]
+    quote = "On average, 19 percent of all parcels were identified as potential heirs property."
+    assert entry["quote"] == quote
+    cite = f"([Pippin, Jones and Johnson Gaither, 2017]({entry['url']}))"
+    assert f'{GEORGIA} "{quote}" {cite}' in cc.flat(readme())
+
+
 def test_a_record_missing_a_field_or_a_hash_is_named(cc: Any) -> None:
     entry = doc()["cited"][0]
     short = {**doc(), "cited": [{k: v for k, v in entry.items() if k != "pdf_url"}]}

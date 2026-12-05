@@ -674,6 +674,14 @@
   in: ["scripts/check_cited.py"]
   test: "tests/test_cited.py::test_the_pdf_check_needs_the_bytes_the_hash_and_the_quote"
   status: WIRED
+- id: heirs-property-georgia
+  surface: "README.md"
+  says: "In Georgia, a 2017 USDA Forest Service report used the tax appraisal records of five Black Belt counties (Calhoun, Taliaferro, Clay, Dougherty and Telfair): \"On average, 19 percent of all parcels were identified as potential heirs property.\" ([Pippin, Jones and Johnson Gaither, 2017](https://research.fs.usda.gov/treesearch/55263))"
+  technology: "cited source"
+  proof: "On average, 19 percent of all parcels were identified as potential heirs property."
+  in: ["docs/cited.json"]
+  test: "tests/test_cited.py::test_the_georgia_figure_names_its_five_counties"
+  status: WIRED
 - id: relate-cli-read-only-refusal
   surface: "docs/try-it.md"
   says: "a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`)"

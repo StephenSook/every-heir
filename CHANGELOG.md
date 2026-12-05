@@ -6400,3 +6400,10 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: the README Limits and docs/family-format.md said the rule letting a child born outside a marriage inherit from the mother "isn't encoded yet". Its 2022 text (HB 327) is quoted in `rules/georgia.json`, and `rules/coverage.json` marks it `not_applied`. Both now say: "That rule is quoted for deaths from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths isn't encoded."
 - Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` failed on the old wording, then passed. A new test ties the sentence to the rules file (only the era from 2022-07-01 quotes the clause) and to its `not_applied` row.
+
+### Add a Georgia heirs' property figure beside the national one
+
+- What: the README's only size figure was the national count of 444,172 heirs' parcels. It now adds a Georgia figure from a primary source. A 2017 USDA Forest Service report (Pippin, Jones and Johnson Gaither, e-General Technical Report SRS-225, Treesearch 55263) used the tax appraisal records of five Black Belt counties, Calhoun, Taliaferro, Clay, Dougherty and Telfair: "On average, 19 percent of all parcels were identified as potential heirs property." (page 2). The README names the five counties, so the figure doesn't read as a statewide one.
+- Not used: the 2023 national paper's Georgia row (22,779 heirs' parcels, 0.48 percent). The same paper says its "heirs of" label "is rarely used in Georgia", and it found only three heirs' parcels in Taliaferro County.
+- Recorded: `docs/cited.json` gets the report's URL, PDF URL, SHA-256 and size. `claims/claims.yml` gets a row. `check_cited.py --fetch` downloaded both PDFs and found each quote in its text.
+- Checked: `test_the_georgia_figure_names_its_five_counties` failed before the change and passes after it.
