@@ -31,7 +31,9 @@ async function privateState(page: Page, context: BrowserContext) {
 
 test('reviews the Reed GEDCOM and fills the form only when added', async ({ page, context }, testInfo) => {
   const requests: string[] = [];
-  context.on('request', (request) => requests.push(request.url()));
+  // axe's own checks can load a font face the page never draws, so what it fetches is not the page's.
+  let checking = false;
+  context.on('request', (request) => { if (!checking) requests.push(request.url()); });
   const form = await startFamily(page);
   const stored = await privateState(page, context);
   const ready = requests.length;
@@ -43,7 +45,10 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
   await expect(review.getByText('J. J. Reed and Rachel Norman Reed', { exact: true })).toBeVisible();
   await expect(review.getByText('J. C. Reed is a child of J. J. Reed', { exact: true })).toBeVisible();
+  checking = true;
   await expectAccessible(page, testInfo);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  checking = false;
 
   await review.getByLabel('Who first held the land?').selectOption('@JJ@');
   await review.getByLabel('What is the name of the land?').fill(tract.name);
