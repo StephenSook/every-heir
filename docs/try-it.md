@@ -230,6 +230,8 @@ J. C. Reed got 1/2 from J. J. Reed in the target, as in the store
 loopback copy: PASS
 ```
 
+I haven't run pull or push against a hosted Neo4j or Aura database. The same commands take a remote address and its credentials (`relate pull --from`, `relate push --to`), but that path isn't tested here, so the round trip above is the one shown.
+
 It pushes the pulled copy, not the store. In Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`, because the ontology's relationship endpoint constraints carry no properties. Pull skips them, so its copy pushes. `tests/test_loopback_copy.py` pins that failure, so the test fails once a Relate release fixes it.
 
 ### Relate's plan for the holdings query
@@ -266,7 +268,8 @@ Times change from run to run.
 csv=data/csv/reed-v-norman
 dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" &&
 DO_NOT_TRACK=1 relate import --database "$dir/reed.rl" --nodes Person=$csv/people.csv --nodes Tract=$csv/tracts.csv --relationships HELD=$csv/held.csv --relationships PASSED_TO=$csv/passed_to.csv --relationships CHILD_OF=$csv/child_of.csv --relationships MARRIED=$csv/married.csv > /dev/null &&
-DO_NOT_TRACK=1 relate --database "$dir/reed.rl" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+DO_NOT_TRACK=1 relate --database "$dir/reed.rl" --read-only --mode jsonl --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)" &&
+rm -rf "$dir"
 ```
 
 They print:
@@ -284,7 +287,7 @@ They print:
 
 - Shares import as whole-number numerators and denominators, and death dates as dates, so the fractions stay exact.
 - `tests/test_csv_import.py` imports every court family this way and checks its owners against the engine's on the day before each death, the last day each death could have happened, and each date the export records. It also checks every stored value and type against the engine's own store.
-- Each line runs only if the one before it worked, so a failed temp folder or import stops the block.
+- Each line runs only if the one before it worked, so a failed temp folder or import stops the block. The last line deletes the folder once the store has answered.
 - `python3 scripts/write_csv.py` writes the files from `data/export`, and `--check` fails if they've drifted.
 
 ### Check it yourself with the relate CLI

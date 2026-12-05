@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SURFACES = {
@@ -80,8 +83,10 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     assert re.search(r"\bAndroid app\b.*\bThe Android APK is not published yet\.", phone_apps), (
         "The phone apps paragraph must say where the Android APK stands."
     )
-    # Only what has a record: the 1.1 approval and the live listing, read back in docs/mobile.md.
-    assert "Apple approved version 1.1 on December 4, 2026." in phone_apps
+    # Only what has a record: the newest release docs/mobile.md reads back from App Store Connect,
+    # the same record the fact sheet's App Store rows print, and the live listing.
+    version, _, _, approved = fact_sheet().app_store_release()
+    assert f"Apple approved version {version} on {approved}." in phone_apps
     assert "It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." in phone_apps
     assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
 
@@ -106,3 +111,35 @@ def test_scan_reports_planted_claims(tmp_path: Path) -> None:
         "web/public/download.txt:6: get IT on Play",
     ]
     assert scanned == {"web/public/download.txt"}
+
+
+def fact_sheet() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "write_fact_sheet", Path(__file__).resolve().parents[1] / "scripts" / "write_fact_sheet.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
+    """docs/mobile.md's newest read-back names 1.2 with build 11, which Apple approved on
+    December 5, 2026. A planted later read-back becomes the release, so the README line has to
+    follow it."""
+    sheet = fact_sheet()
+    assert sheet.app_store_release() == ("1.2", "11", "December 5, 2026", "December 5, 2026")
+    (tmp_path / "docs").mkdir()
+    planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
+        "\nApple approved build 12 on December 7, 2026.\n"
+        "App Store Connect read back on December 7, 2026 at 09:00 EST: App Store version 1.3,"
+        " with build 12 attached.\n"
+    )
+    (tmp_path / "docs" / "mobile.md").write_text(planted, encoding="utf-8")
+    assert sheet.app_store_release(tmp_path) == (
+        "1.3",
+        "12",
+        "December 7, 2026",
+        "December 7, 2026",
+    )
