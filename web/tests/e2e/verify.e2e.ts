@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
 import { expectedHoldings, parseExport } from '../../src/engine/verify';
-import { expectAccessible } from './privacy';
+import { expectAccessible, READY_TIMEOUT } from './privacy';
 
 const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
 const reed = parseExport(source);
@@ -32,7 +32,7 @@ test('engine_cell_reads_verified', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
-  await expect(page.locator('#engine-status').getByRole('status')).toContainText(`Relate ${reed.relate_version} · Verified in this tab`);
+  await expect(page.locator('#engine-status').getByRole('status')).toContainText(`Relate ${reed.relate_version} · Verified in this tab`, { timeout: READY_TIMEOUT });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline);
   expect(errors).toEqual([]);
   await expectAccessible(page, testInfo);

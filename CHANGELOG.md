@@ -6197,3 +6197,21 @@ One entry per change: what changed, why, and how it was checked.
   - The phone rows in "What leaves this device" now say why nothing leaves. Relate runs inside each app, from the official Relate Swift package 1.5.0 (`ios/project.yml`) or the official relate-android library (`android/app/build.gradle.kts`). A test reads both build files.
   - Trimmed for skimming. The footprint paragraph becomes one sentence and a link. Its list of the 8 unused families and why moves, unchanged, under the table in `docs/relate-notes.md`. The `ci_local` paragraph moves below the keyless quick start.
 - Checked: the touched tests and the claims ledger first, then the full gate. Each new test failed before its change.
+
+### Run the browser suite in four shards
+
+- What: `public.yml`'s browser suite runs as `e2e-shard`, a matrix of four jobs (`fail-fast: false`), each running `npm --prefix web run e2e -- --shard=N/4` with its own install, build and servers. Each keeps its failed tests' traces under its own artifact name. A job still named `e2e` needs the shards, runs even when one failed or was cancelled, and passes only when their combined result is `success`. The project list, workers (2) and retries (none) are unchanged.
+- Why: the suite ran all eight Playwright projects in one job, 45.7 min of a ~47 min run (run 47488121040). The merge gates read the `e2e` check by name, so it stays one check.
+- Checked: `tests/test_public_workflows.py` pins the four shards, the shard run command, the per-shard artifact, and the `e2e` check's `needs`, `if` and success test. With the old workflow, 4 of its tests fail. The PR's own CI run gives each shard's counts and times, and a throwaway branch with one test forced to fail shows `e2e` going red.
+
+### Check each shard from the run's job list in the e2e check
+
+- What: `public.yml`'s `e2e` check reads the run's own job list (`gh api .../jobs?filter=latest`, with `actions: read`) and runs `scripts/e2e_shards_check.py`. Each of the four shard jobs must be listed once, have passed, and have passed its "Browser suite" step. The shards' combined `needs` result is still checked as well.
+- Why: Codex's review of the sharding change raised two gaps. GitHub has been reported to cancel a matrix leg that never got a runner while a job that needs it still passed. And the workflow test still passed if a shard was dropped from the matrix or its suite step was skipped. Either way a quarter of the suite could go untested while `e2e` read green. The job list shows each shard on its own.
+- Checked: `tests/test_e2e_shards_check.py` covers four green shards (pass), and fails for a cancelled, failed, skipped or missing shard, one listed twice, a shard whose suite step was skipped or is missing, another shard count, and a truncated job list. `tests/test_public_workflows.py` ties the checker's shard count to the matrix and to `--shard=N/4`. With the previous workflow it fails, and with a three-leg matrix it fails too. The full suite passes (2004), and `docs/commands.md` gains the script's section.
+
+### Retry the shard check's job list, and require it to be whole
+
+- What: the `e2e` check fetches the run's job list up to three times, 10 s apart, before failing. `scripts/e2e_shards_check.py` fails a job list with no `total_count`. The workflow test requires the checker step to have no `if:` of its own and the combined-result step to keep `if: always()`. The offline reload in `web/tests/e2e/offline.e2e.ts` keeps the 5 s default wait.
+- Why: Codex's second review found no false green, and three low items. One failed API request turned a passing suite red. A job list without `total_count` skipped the completeness check. The workflow test still passed with `if: false` on the checker step. And the 20 s wait also covered a reload in a browser already running, where the cold-start reason doesn't apply.
+- Checked: with `if: false` on the checker step the workflow test fails, and with the previous checker the new `total_count` test fails. Full pytest; offline e2e.
