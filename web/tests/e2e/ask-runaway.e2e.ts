@@ -4,12 +4,13 @@ import { expectReady } from './privacy';
 // Two read-only queries that can run for a long time on the land graph: an unbounded
 // variable-length path count, and a four-way cartesian count over every node. The Ask box must
 // either answer or say plainly that it stopped within 10 s, and a simple query must work after.
+// Each with the one alert it may end on instead of an answer: the guard's refusal, or the time limit.
 const heavy = [
-  'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths',
-  'MATCH (a), (b), (c), (d) RETURN count(*) AS rows',
+  { statement: 'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths', alert: 'Add an upper bound, like [*..6].' },
+  { statement: 'MATCH (a), (b), (c), (d) RETURN count(*) AS rows', alert: 'That query took longer than 8 seconds, so I stopped it.' },
 ];
 
-for (const statement of heavy) {
+for (const { statement, alert } of heavy) {
   test(`a heavy query answers or stops within 10 s, then a simple one runs: ${statement}`, async ({ page }) => {
     await page.goto('./#/judge');
     await expectReady(page);
@@ -30,6 +31,8 @@ for (const statement of heavy) {
     await expect(query).toHaveValue(statement);
     if (await answered.isVisible()) {
       await expect(results.getByRole('columnheader')).toHaveText([statement.match(/ AS (\w+)$/)![1]]);
+    } else {
+      await expect(results.getByRole('alert')).toContainText(alert);
     }
     const said = (await results.innerText()).replace(/\s+/g, ' ').slice(0, 200);
     // The time and what the page said, for the record.
