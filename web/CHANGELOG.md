@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- A tab left open on today's worksheet moves to the new date at local midnight and reads the shares for that date. Before, the read was kept for the family's facts alone, so a page that rendered again after midnight showed the new date over the previous day's shares and papers.
 - Test: e2e checks that compare one element's edge with another's allow 1 px, since layout rounds edges to subpixels (a Firefox run put the share diamond 0.25 px over J. C. Reed's first line). A real overlap is many pixels.
 - The worksheet lists the papers to gather after the shares table: a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners whose paths use it and which Georgia office to ask, with the official page's own words under Sources (printed even when closed). A death before 1919 points to the county and the Georgia Archives. It starts "Start with these. Not legal advice.", says the offices are Georgia's, for events in Georgia, and names the county where the land is for someone who lived outside Georgia. A marriage record is asked for only if a license was issued. Edited marriages count.
 - Test: waiting for the engine on a page's first load allows 20 s (READY_TIMEOUT), not the 5 s default, since a newly launched browser on a CI runner can take longer to compile the engine and check the store. The offline reload, in a browser already running, keeps the default.
