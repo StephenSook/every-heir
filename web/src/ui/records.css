@@ -474,22 +474,33 @@ body:has(.worksheet) > footer {
   }
 }
 
-.worksheet-papers {
+.worksheet-papers,
+.worksheet-heirs,
+.worksheet-help {
   padding-block: var(--s-5);
   border-block-end: var(--edge);
   overflow-wrap: anywhere;
 }
 
-.worksheet-papers ul {
+.worksheet-papers ul,
+.worksheet-help ul {
   padding-inline-start: var(--s-5);
 }
 
-.worksheet-papers li {
+.worksheet-heirs > ul {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.worksheet-papers li,
+.worksheet-heirs li,
+.worksheet-help li {
   margin-block-end: var(--s-3);
   break-inside: avoid;
 }
 
-.worksheet-papers li p {
+.worksheet-papers li p,
+.worksheet-help li p {
   margin-block-end: var(--s-1);
 }
 

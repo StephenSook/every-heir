@@ -104,3 +104,45 @@ test('worksheet_names_each_familys_verified_export_digest', async ({ page }) => 
     await expect(label).not.toContainText('Source store');
   }
 });
+
+test('the worksheet lists the no-other-heirs lines to confirm and where to get free legal help', async ({ page }, testInfo) => {
+  await page.goto('./#/worksheet');
+  await expectReady(page);
+  const main = page.getByRole('main');
+  await expect(main.getByText(/^As of /)).toHaveText('As of December 31, 1920');
+  // One line per decedent on the owner paths, from the court record's child links, for the family
+  // to confirm in the petition form's words.
+  const heirs = main.locator('[data-worksheet-heirs]');
+  await expect(heirs.getByRole('heading', { level: 2 })).toHaveText('No other heirs');
+  await expect(heirs.locator('[data-heir-statement]')).toHaveText([
+    '☐ J. J. Reed had no children born, adopted, living, or deceased, other than J. C. Reed.',
+    '☐ Rachel Norman Reed had no children born, adopted, living, or deceased, other than a son of Rachel Norman Reed by her first marriage, Elizabeth Norman Reed, J. B. Norman and J. C. Reed.',
+  ]);
+  const source = heirs.locator('details');
+  await expect(source).not.toHaveAttribute('open');
+  await source.locator('summary').click();
+  await expect(source.getByRole('link', { name: /GPCSF 3/ })).toHaveAttribute('href',
+    'https://gaprobate.gov/wp-content/uploads/2024/04/GPCSF-3-Petition-for-Letters-of-Administration.pdf');
+  await expect(source.locator('[data-heir-source-quote]')).toHaveText([
+    '"Decedent was or was not married at the time of his death and had no children born, adopted, living, or deceased, other than listed herein"',
+    '"Decedent had no other siblings half or whole other than those listed herein"',
+  ]);
+
+  // Free legal help: each link on its own line, with what it covers.
+  const help = main.locator('[data-worksheet-help]');
+  await expect(help.getByRole('heading', { level: 2 })).toHaveText('Free legal help');
+  const links = help.locator('[data-legal-help] a');
+  await expect(links).toHaveText(['Georgia Heirs Property Law Center', 'Georgia Legal Services Program', 'Atlanta Legal Aid Society']);
+  expect(await links.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')))).toEqual([
+    'https://www.gaheirsproperty.org/apply-for-assistance',
+    'https://www.glsp.org/who-we-are/',
+    'https://atlantalegalaid.org/home/',
+  ]);
+  await expect(help.locator('[data-legal-help] p:not(:has(a))')).toHaveText([
+    'Heirs property. Free, but it cannot take every case.',
+    'Outside metro Atlanta, for low incomes.',
+    'Metro Atlanta, for people who cannot afford a lawyer.',
+  ]);
+  await expect(help.locator('[data-legal-help-source]')).toHaveCount(3);
+  await expectAccessible(page, testInfo);
+});

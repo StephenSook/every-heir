@@ -11,10 +11,12 @@ import { papersToGather } from './papers';
 import { PapersToGather } from './PapersToGather';
 import { lawyerQuestions } from './lawyer-questions';
 import { noSpouseLines } from './marriages';
+import { heirStatements } from './heir-statements';
 import { formatPathLine, fraction, pathDeathText } from './path-text';
 import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
+import { LegalHelp, NoOtherHeirs } from './WorksheetHelp';
 
 function decimal({ num, den }: Share) {
   const whole = num / den;
@@ -28,10 +30,12 @@ function decimal({ num, den }: Share) {
   return `${remainder ? '~' : ''}${whole}${digits ? `.${digits}` : ''}`;
 }
 
-export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore, exportSha256, married = family.facts.married }: {
+export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore, exportSha256,
+  married = family.facts.married, childLinks = family.facts.child_of }: {
   family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
-  // The marriages on screen, edits included; the family's own when not given.
+  // The marriages and child links on screen, edits included; the family's own when not given.
   married?: readonly { a: string; b: string }[];
+  childLinks?: FamilyExport['facts']['child_of'];
   deaths?: Death[];
   people: ReadonlyMap<string, Person>;
   asof?: string;
@@ -48,6 +52,9 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   const pathsShown = (snapshot?.paths ?? []).filter(({ owner, tract }) => rows.some((row) => row.owner === owner && row.tract === tract));
   // The papers these paths call for, owners named in the order of the shares table.
   const papers = papersToGather(rows.flatMap((row) => pathsShown.filter(({ owner, tract }) => owner === row.owner && tract === row.tract)), married);
+  // The "no other heirs" lines, one set per decedent whose death record is on the papers list.
+  const statements = heirStatements(papers.flatMap((paper) => paper.kind === 'death' ? [paper.person] : []),
+    pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps)), childLinks, [...people.values()]);
   const deathsShown = new Set(pathsShown.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
   // An own family's heir who died with no marriage entered settles as if no spouse survived.
   const noSpouse = ownStore ? noSpouseLines(deaths, family.facts) : new Map<string, string>();
@@ -95,6 +102,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
         <p class="record-limit">{signatureLimit}</p>
         {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
         <PapersToGather papers={papers} names={names} />
+        <NoOtherHeirs statements={statements} />
         {assumed.length > 0 && <section class="worksheet-assumptions" data-worksheet-assumptions>
           <h2>What these shares assume</h2>
           {assumed.map(({ person, assumptions }) => <div key={person} data-assumptions-for={person}>
@@ -135,5 +143,6 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
           <ul>{questions.map((question) => <li key={question}>{question}</li>)}</ul>
         </section>}
       </>}
+    <LegalHelp />
   </article>;
 }
