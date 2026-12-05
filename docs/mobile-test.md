@@ -1,13 +1,13 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.2 (11). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.3 (12). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 135 |
+| `ios/EveryHeirTests` | 136 |
 | `ios/EveryHeirUITests` | 16 |
 | `android/app/src/androidTest` | 142 |
 | `android/core/src/test` | 27 |
@@ -329,6 +329,55 @@ test packages were removed.
 emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 instrumented tests,
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
+
+## Build 12 (1.3): pre-submission audit
+
+Apple approved 1.2 (11) and it was released on December 5, 2026, so build 12 is 1.3 (12). It was
+archived from `82acbf03` (main `c140c43d`, with #108's total order in `remote_kin.cypher`, plus the
+1.3 (12) bump) on 2026-12-05 with Xcode 27.2 (27B52) and the iOS 27.2 SDK. Archive and IPA
+executable UUID `51BFE7D2`, IPA SHA-256
+`8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. Uploaded at 01:46:44 EST, then
+read back from App Store Connect as `processingState` VALID at 01:49:02 EST. The source items were
+checked on 2026-12-05 after build 12 merged (#102), and again after #108.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.3, build 12, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `scan-binary.sh`: no crypto, TLS or hash library, no network import, one Mach-O. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. App Store Connect: VALID |
+| The new features on a real iPhone | PASS | On Stephen's iPhone 17 Pro, iOS 27.2.1, built from the archived source (development-signed): `testEveryRemoteHeirsVectorMatches` replayed all 35 remote-heirs families, `LawyerQuestionsTests` passed 5 of 5, and `testABarSegmentOrOwnerRowOpensTheWorksheetAtThatOwner` opened the worksheet at the tapped owner |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE Simulator, iOS 26.5: 15 of 15 passed, the bar tap test among them |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, the element-tap XCUITest ran the court example to "2 owners", and the bar tap opened the worksheet at Norman Reed's lines |
+| Slow or no network | PASS | No network code (`guard-network` in `ci-local-ios.sh`). Build 12 adds none |
+| Review notes | PASS | `review-notes.txt` is unchanged and every step still matches the app (`check_listing.py`: 89 sentences, 0 problems) |
+| Privacy declaration matches the running app | PASS | Unchanged: "Data Not Collected", and `PrivacyInfo.xcprivacy` declares no tracking and no collected data. Build 12 adds no SDK and no read of personal data |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy", unchanged |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, unchanged. The binary scan is part of the pending archive item |
+| Permission strings | N/A | The app asks for no permission |
+| Listing matches the build | PASS | `make_screenshots.sh` on main after #102: the stop card moved a few points, and the worksheet now shows the "What these shares assume" heading. The other two screens are byte for byte the same |
+| What's New | PASS | Five sentences for 1.3, each with its evidence (`check_listing.py`). They claim only what the phone form can enter: an heir who dies from 1998 on with no spouse or descendants passes the share to a surviving parent, then brothers and sisters and their children (`testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling`), half-blood as whole, the lawyer questions, and the bar tap with small shares grouped. The after-born rule is left out: the phone form has no birth-date field |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
+| Nothing hidden behind a remote flag | PASS | No network code |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md` |
+| App Store Connect | PASS | 1.2 is READY_FOR_DISTRIBUTION, so 1.3 is a new version. `prepare 12 --path A --replace-screenshots --plan-submit --dry-run` completes with no writes: it creates 1.3, sets the listing and What's New, replaces the four screenshots and attaches build 12. Price, categories and availability already match |
+
+## Build 12 source on the Android phones (2026-12-05)
+
+On a Pixel 10 (Android 17) and a Galaxy A16 (SM-A166U, Android 16), both on USB. The source was
+`c9dcdaa9` (main `6e2af017` with #106). Every tap was made by instrumentation (`adb shell input
+tap`), not by a person.
+
+| Check | Pixel 10 | Galaxy A16 | How |
+|---|---|---|---|
+| `StoreParityTest`, instrumented (debug build) | PASS, 13 of 13 | PASS, 13 of 13 | `connectedDebugAndroidTest` with that phone's serial. It replays the 9 exports, the 500 seeded families and all 35 remote-heirs families on the phone's own copy of the shipped store |
+| Release APK installs and opens | PASS | PASS | `release-android.sh` built `every-heir-1.0.0.apk` (1.0.0, versionCode 1), signed with the release key from the Keychain, every release check exit 0, SHA-256 `d451434003631a3f0b4f09e61dd0c46f236146895bf315524a06a3cad5b7a80d`. The engine cell read "RELATE 1.5.1 / VERIFIED ON THIS PHONE" |
+| Land bar tap | PASS | PASS | A tap a fifth of the way along the bar opened Share paths for J. C. Reed: "one half plus one eighth equals five eighths" |
+
+Each phone started with the release app 1.0.0 (1) installed. The release app came off for the
+debug test run, the test packages removed themselves, and the current release APK went back on,
+the same version. Each phone ended on its home screen with the release app and nothing else of
+ours, and its demo-mode setting unchanged.
 
 ## Build 11 (1.2): pre-submission audit
 

@@ -225,6 +225,19 @@ COMMANDS = (
         example="bash scripts/data_unchanged.sh",
     ),
     python_script(
+        "scripts/e2e_shards_check.py",
+        "JOBS_JSON SHARD_COUNT",
+        "Check that every browser-suite shard in a CI run ran its tests and passed.",
+        "Reads a GitHub Actions run's job list (`gh api .../jobs?filter=latest`). Each shard job "
+        "must appear once, pass, and pass its browser suite step. public.yml's e2e check runs it.",
+        (
+            (0, "Every shard ran its browser suite and passed."),
+            (1, "A shard is missing, listed twice, did not pass, or skipped its suite."),
+            BAD_ARGS,
+        ),
+        skip="it reads a CI run's job list from a file.",
+    ),
+    python_script(
         "scripts/facts_freeze.py",
         "--record | --check [--root PATH] [--now ISO-8601]",
         "Record the fact values in `facts/FREEZE.json`, and check that they stay the same.",

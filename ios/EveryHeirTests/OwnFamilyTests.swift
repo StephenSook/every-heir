@@ -307,6 +307,37 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(card.reason, "The record does not show whether someone outlived the person who died.")
     }
 
+    /// An heir who dies from 1998 on with no spouse and no child entered: the form can't enter the
+    /// first holder's own parents, but an heir's brother or sister is another child of the holder,
+    /// so the nearest-degree rule gives the share to the surviving sibling.
+    func testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling() async throws {
+        let eras = try await FamilySession.electionEras()
+        var e = OwnFamilyEntry()
+        e.rename(OwnFamilyEntry.holderID, to: "Parent")
+        e.tract = "Home tract"
+        e.share = "1/1"
+        e.death = "2010-05-01"
+        addHeir(&e, "Child 1", .died, "2012-06-01")
+        addHeir(&e, "Child 2", .alive, "2015-01-01")
+        for child in ["Child 1", "Child 2"] {
+            e.addChildLink()
+            e.relink(e.children.last!.id, child: id(e, child), parent: OwnFamilyEntry.holderID)
+            e.answer(e.children.last!.id, eligible: true)
+        }
+        XCTAssertTrue(e.submittable)
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let result = await session.startOwn(e, eras: eras)
+        XCTAssertEqual(result, .shown)
+
+        let first = try await shares(session, asOf: "2010-05-01")
+        XCTAssertEqual(first, ["Child 1": "1/2", "Child 2": "1/2"])
+        let later = try await shares(session, asOf: "2012-06-01")
+        XCTAssertEqual(later, ["Child 2": "1/1"])
+        let plan = try XCTUnwrap(session.snapshot?.plans.first { $0.decedent == id(e, "Child 1") })
+        XCTAssertEqual(plan.shares.map(\.quote), [Settle.siblingsQuote])
+    }
+
     /// The web's "refuses the same spouse in two marriages before working out shares" (cbe14c6).
     func testTheSameSpouseInTwoMarriagesIsRefusedBeforeWorkingOutShares() async throws {
         let eras = try await FamilySession.electionEras()
