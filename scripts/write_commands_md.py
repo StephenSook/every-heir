@@ -480,6 +480,20 @@ COMMANDS = (
         example="bash scripts/relate_forward.sh 5/8",
     ),
     python_script(
+        "scripts/relate_issues.py",
+        "[--check | --live | --write]",
+        "Check the issues I filed on Relate in the docs against the list GitHub printed.",
+        "Reads `docs/relate-issues.json`, `docs/relate-notes.md` and the README. `--live` and"
+        " `--write` also run `gh issue list`, and `--write` saves `docs/relate-issues.json`.",
+        (
+            (0, "The docs match the saved list, or the list was saved."),
+            (1, "The docs, the saved list or GitHub disagree."),
+            BAD_ARGS,
+        ),
+        example="",
+        has_help=True,
+    ),
+    python_script(
         "scripts/relate_version_assert.py",
         "[--cli PATH] [--selftest]",
         "Check the installed Python package and optional CLI against the Relate pin.",

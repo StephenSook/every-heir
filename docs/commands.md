@@ -1416,6 +1416,47 @@ Not legal advice.
 J. C. Reed holds 5/8
 ```
 
+## `scripts/relate_issues.py`
+
+Check the issues I filed on Relate in the docs against the list GitHub printed.
+
+```bash
+uv run --frozen python -I -B scripts/relate_issues.py [--check | --live | --write]
+```
+
+Reads `docs/relate-issues.json`, `docs/relate-notes.md` and the README. `--live` and `--write` also run `gh issue list`, and `--write` saves `docs/relate-issues.json`.
+
+- Exit `0` means the docs match the saved list, or the list was saved.
+- Exit `1` means the docs, the saved list or GitHub disagree.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/relate_issues.py --help`.
+
+```text
+usage: relate_issues.py [-h] [--check | --live | --write]
+
+The issues I filed on Relate, as GitHub lists them, and the docs that count
+them.
+
+options:
+  -h, --help  show this help message and exit
+  --check     check the docs (the default)
+  --live      also compare the saved list to GitHub
+  --write     read GitHub and save the list
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/relate_issues.py
+```
+
+Stdout
+
+```text
+relate issues: the docs match the 8 issues read on 2026-12-05
+```
+
 ## `scripts/relate_version_assert.py`
 
 Check the installed Python package and optional CLI against the Relate pin.

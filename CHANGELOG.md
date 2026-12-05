@@ -6281,6 +6281,17 @@ One entry per change: what changed, why, and how it was checked.
 - Checked: every command was run on a fresh clone of main (21c4471): the Bolt command as written, the npm pack and server line as written, then the steps and the Cypher block in Playwright's Chromium. The screenshot is that run. `npm pack` verified the tarball's sha512 against the registry. `tests/test_browser_door.py` runs the section's query read-only on the committed store and checks its paths match `cypher/owner_paths.cypher` for J. C. Reed, each from the Reed premises over HELD then PASSED_TO. It also pins the Browser line, the steps, the image and the README link. It fails with the query's date set to 1899-12-31 and with a wrong image path.
 - Review (Codex, one round, 2 mediums, both fixed): `cd "$(mktemp -d)"` carried on in the current folder when mktemp failed, so npm pack and tar could write into the checkout. The line is now `d="$(mktemp -d)" && cd "$d"`, which stops; a stubbed failing mktemp proved both forms in bash and zsh. The test pinned only the line's start and end, so a wrong tarball name passed. It now pins the whole line and fails on `tar -xzf wrong.tgz`. The fixed line was run again on the fresh clone and served Browser on 127.0.0.1:8095.
 
+### Add relatedb/relate#1329 and check the issue count against GitHub's list
+
+- What: Stephen filed relatedb/relate#1329: the hosted Neo4j Browser can't reach `relate serve` over Bolt, because serve has no TLS but its help lists browser.neo4j.io as a default origin. It joins the table in `docs/relate-notes.md` as open. The counts now read "Five of the eight are merged upstream" in the notes and "the eight issues I filed on Relate" in the README. Before, the count was typed by hand in both places and in the test's issue tuple.
+- How: `scripts/relate_issues.py --write` saves what `gh issue list -R relatedb/relate --author StephenSook --state all` prints in `docs/relate-issues.json`. With no argument, the script checks offline:
+  - one notes row per listed issue;
+  - each row "Open" exactly when GitHub says open, and "Merged upstream" exactly when GitHub closed it as completed;
+  - an issue closed for any other reason fails;
+  - the count words in the notes and the README.
+  `--live` also reads GitHub again and fails when the saved list has drifted. `tests/test_relate_notes.py` now takes its issue list from the saved file, and the map of fixing pull requests must cover exactly those issues.
+- Checked: the list was read on 2026-12-05 (8 issues: 5 closed as completed, 3 open). Relate's latest release is still v1.5.0, so "none is in a release yet" stands. New tests fail on a new issue, an issue merged but shown open, one closed as not planned, a stale count word and a drifted live list. They failed before the list was saved. FACTS holds no issue count, so it doesn't change.
+
 ### Show every possible death order with everyheir worlds
 
 - What: `everyheir worlds --family ID [--tract ID]` lists every death order the recorded date ranges allow, settles each order in its own in-memory graph through the engine's own settle path, and prints each world's owners with their exact shares and statute lines, then which shares are the same in every world and which differ. One world when the order is known; O.C.G.A. 53-10-2 is respected where the engine already applies it; more than six deaths with an unclear order refuse as `too_many_worlds` (new catalog row).
