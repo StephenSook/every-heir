@@ -123,7 +123,7 @@ export function WhatIf({ facts, deaths, names, send }: {
         <option value="move">Died on another date</option>
         {laws.length > 0 && <option value="era">Under another law</option>}
       </select></label>
-      {change === 'era' && laws.length > 0 && <label>Law <select name="era">
+      {change === 'era' && laws.length > 0 && <label>Law for deaths <select name="era">
         {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
       </select></label>}
       {change === 'move' && <div class="what-if-dates">
@@ -145,7 +145,7 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
   const { asked } = outcome;
   const name = names.get(asked.person) ?? asked.person;
   const [from, to] = asked.died ?? [];
-  const heading = asked.era ? `If ${name} died under the ${asked.era.years} law`
+  const heading = asked.era ? `If the law for deaths ${asked.era.years.replace(/^Before/, 'before')} applied to ${name}`
     : !asked.died ? `If ${name} had no recorded death`
     : from === to ? `If ${name} died on ${longDate(from!)}` : `If ${name} died between ${longDate(from!)} and ${longDate(to!)}`;
   if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;

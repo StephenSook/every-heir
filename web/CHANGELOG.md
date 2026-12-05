@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The era what-if names a law by the deaths it covers: "Law for deaths" 1968 to 1969, and the heading "If the law for deaths 1968 to 1969 applied to ...", since the 1968 gap is a period whose rule is disputed, not a law of its own.
 - Engine: search.ts ports search.py's terms() (runs of letters and digits two or more long; "half-blood" sends half blood, "widow's" sends widow, "+ -", "a" and nothing send nothing) and runs cypher/search_quotes.cypher on the rules-only store after cypher/quote_text_index.cypher makes the full-text index there. It matches all 11 texts in vectors/search-terms.json, words and quotes in order.
 - The what-if panel's Change list has "Under another law": pick a law by the years it was in force (every era but the one the record used) and the death is worked out under it on a copy, with whose share changes and each share's statute line and source under Details. A law that does not cover the case is refused with its reason (Gigger v. White under the 1982 law: her husband is not covered).
 - Engine: the worker answers what_if_era (one worked-out death worked out again under a rule era named by id, on a copy, every later death from it) and rule_eras (the rule book's eras with their dates). On Gigger v. White the 1998 law gives the husband 1/3 and each child 2/9, where the record's 1985 law gave 1/4 each; the 1982 law refuses spouse_not_covered.

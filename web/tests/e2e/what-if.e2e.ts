@@ -139,7 +139,7 @@ test('a what-if under another law shows whose share changes, with the statute fo
   await panel.locator('summary').click();
   await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
   // Every era but the 1985 law the record used, by the years each was in force.
-  const law = panel.getByRole('combobox', { name: 'Law' });
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
   await expect(law.locator('option')).toHaveText(['Before 1863', '1863 to 1968', '1968 to 1969', '1969 to 1982',
     '1982 to 1985', '1998 to 2022', '2022 to today']);
   await law.selectOption({ label: '1998 to 2022' });
@@ -147,7 +147,7 @@ test('a what-if under another law shows whose share changes, with the statute fo
 
   const result = panel.getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('heading', { level: 3 }))
-    .toHaveText('If the decedent (mother of the appellants) died under the 1998 to 2022 law');
+    .toHaveText('If the law for deaths 1998 to 2022 applied to the decedent (mother of the appellants)');
   await expect(result.getByRole('status'))
     .toHaveText('4 owners change on December 31, 1994. 1 estate is not worked out in the what-if.');
   await expect(result.locator('[data-what-if-owner="gigger-husband"] td'))
@@ -176,10 +176,10 @@ test('a law that does not cover the surviving spouse is refused, with its reason
   const panel = whatIf(page);
   await panel.locator('summary').click();
   await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
-  await panel.getByRole('combobox', { name: 'Law' }).selectOption({ label: '1982 to 1985' });
+  await panel.getByRole('combobox', { name: 'Law for deaths' }).selectOption({ label: '1982 to 1985' });
   await panel.getByRole('button', { name: 'Try it' }).click();
   await expect(panel.getByRole('heading', { level: 3 }))
-    .toHaveText('If the decedent (mother of the appellants) died under the 1982 to 1985 law');
+    .toHaveText('If the law for deaths 1982 to 1985 applied to the decedent (mother of the appellants)');
   const refusal = panel.getByRole('alert');
   await expect(refusal.locator('strong')).toContainText('What if stopped');
   await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
