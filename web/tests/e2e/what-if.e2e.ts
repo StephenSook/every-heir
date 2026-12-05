@@ -186,3 +186,36 @@ test('a law that does not cover the surviving spouse is refused, with its reason
   await expect(refusal.getByText('About her husband (stepfather of her children)').first()).toBeVisible();
   await expect(panel.getByRole('region', { name: 'What-if result' })).toHaveCount(0);
 });
+
+// Jones v. Alexander: the record refuses the 1950 estate because the law then covered a widow only,
+// and her husband survived her. Only another law can change that death. A hypothetical.
+test('a death the record refused for its law can be tried under another law only', async ({ page }) => {
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  const person = panel.getByRole('combobox', { name: 'Person' });
+  await expect(person.locator('option')).toHaveText(['Mollie Nunnally (1924)',
+    'a daughter of Mollie Nunnally (the wife who died in 1950) (1950)']);
+  await person.selectOption({ label: 'a daughter of Mollie Nunnally (the wife who died in 1950) (1950)' });
+  const change = panel.getByRole('combobox', { name: 'Change' });
+  await expect(change.locator('option')).toHaveText(['Under another law']);
+  // The record used no era for this death, so every era is offered.
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
+  await expect(law.locator('option')).toHaveCount(8);
+  await law.selectOption({ label: '2022 to today' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 2022 to today applied to a daughter of Mollie Nunnally (the wife who died in 1950)');
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', 'None']);
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter-husband"] td')).toHaveText(['None', '1/9']);
+  await expect(result.locator('[data-what-if-owner="dillard-child-appellee"] td')).toHaveText(['None', '1/18']);
+  // Mollie Nunnally's own estate is the same in both readings.
+  await expect(result.locator('[data-what-if-owner="nunnally-child-2"] td')).toHaveText(['1/3', '1/3']);
+
+  // Back on Mollie Nunnally, the date changes return.
+  await person.selectOption({ label: 'Mollie Nunnally (1924)' });
+  await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
+});

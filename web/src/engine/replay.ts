@@ -57,7 +57,9 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
   const after = query<{ id: string }>(db, 'deaths');
   const deaths = after.map(({ id }) => {
     const previous = before.get(id);
-    if (!previous?.settled) return previous ?? {
+    // A death the record refused is worked out only when a what-if names a rule era for it, since
+    // that era may answer the refusal (a husband the old law didn't cover).
+    if (!previous?.settled && assumed?.person !== id) return previous ?? {
       person: id, settled: false, era: null, person_checked: false, codes: [], shares: [],
     };
     const death = settle(db, id, assumed?.person === id ? assumed.era : undefined);
@@ -148,12 +150,14 @@ export class Replay {
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
   }
 
-  // A what-if that changes no fact: one worked-out death is worked out again under the rule era
-  // the question names (engine.py what_if(death=, era=)), and every death after it from that.
+  // A what-if that changes no fact: one death, worked out or refused in the record, is worked out
+  // under the rule era the question names (engine.py what_if(death=, era=)), and every worked-out
+  // death after it again from that. Someone not entered, or with no death date, is refused as
+  // engine.py refuses them.
   whatIfEra(person: string, era: string) {
-    if (!this.deaths.some((death) => death.person === person && death.settled)) {
-      throw new Error(`${person} has no worked-out death.`);
-    }
+    const entered = this.family.facts.people.find(({ id }) => id === person);
+    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
+    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
       { person, era });
   }

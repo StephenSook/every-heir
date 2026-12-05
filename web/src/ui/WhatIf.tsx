@@ -13,6 +13,11 @@ type Deaths = FamilyExport['deaths'];
 // era: the rule era the death is worked out under instead of its own, with its years for the heading.
 type Asked = { person: string; died: [string, string] | null; era?: { id: string; years: string }; asof: string; deaths: Deaths };
 type Change = 'remove' | 'move' | 'era';
+
+// Reasons a record can refuse a death only because of the rule era its dates fall in. Another era
+// may answer them: a husband the old law didn't cover, an election it required.
+const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
+  'unverified_era', 'not_person_checked', 'rule_date_disputed']);
 type Outcome =
   | { asked: Asked; before: Snapshot; after: Snapshot; graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
@@ -53,12 +58,15 @@ export function WhatIf({ facts, deaths, names, send }: {
   names: ReadonlyMap<string, string>;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
 }) {
-  const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
-  const choices = facts.people.filter(({ id, died_to }) => settled.has(id) && died_to)
-    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const [change, setChange] = useState<Change>('remove');
   const [chosen, setChosen] = useState<string>();
   const [eras, setEras] = useState<RuleEraChoice[]>();
+  const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  // A death refused only for its law's reasons can be tried under another law, once the laws are read.
+  const lawRefused = new Set(eras ? deaths.filter(({ settled, codes }) => !settled && codes.length > 0
+    && codes.every((code) => lawCodes.has(code))).map(({ person }) => person) : []);
+  const choices = facts.people.filter(({ id, died_to }) => died_to && (settled.has(id) || lawRefused.has(id)))
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
   const person = choices.find(({ id }) => id === chosen) ?? choices[0];
@@ -67,18 +75,21 @@ export function WhatIf({ facts, deaths, names, send }: {
   const recordedEra = deaths.find((death) => death.person === person?.id)?.era;
   const laws = (eras ?? []).map((era, index) => ({ ...era, years: eraYears(era, index, today) }))
     .filter(({ id }) => id !== recordedEra);
+  // A refused death has no worked-out estate to move or take away: only another law can change it.
+  const asking: Change = person && !settled.has(person.id) ? 'era' : change;
   // A result belongs to the family it was read for; an edit to the family clears it.
   const shown = outcome?.asked.deaths === deaths ? outcome : undefined;
 
-  // The rule book's eras, read from the worker the first time the panel opens. If the worker is
-  // busy, the next opening asks again; until then the panel offers only the date changes.
-  async function loadEras() {
+  // The rule book's eras, read from the worker the first time the panel opens. The worker takes one
+  // request at a time, so a busy worker is asked again a few times; until then the panel offers only
+  // the date changes.
+  async function loadEras(attempt = 0) {
     if (eras) return;
     try {
       const reply = await send({ kind: 'rule_eras' });
       if (reply.kind === 'rule_eras') setEras(reply.eras);
     } catch {
-      // The worker was answering another request.
+      if (attempt < 3) setTimeout(() => void loadEras(attempt + 1), 300);
     }
   }
 
@@ -87,9 +98,9 @@ export function WhatIf({ facts, deaths, names, send }: {
     if (pending || !person) return;
     const form = new FormData(event.currentTarget);
     const from = String(form.get('date') ?? '');
-    const died: [string, string] | null = change === 'move' ? [from, String(form.get('end') ?? '') || from] : null;
-    const law = change === 'era' ? laws.find(({ id }) => id === String(form.get('era'))) : undefined;
-    if (change === 'era' && !law) return;
+    const died: [string, string] | null = asking === 'move' ? [from, String(form.get('end') ?? '') || from] : null;
+    const law = asking === 'era' ? laws.find(({ id }) => id === String(form.get('era'))) : undefined;
+    if (asking === 'era' && !law) return;
     const asked: Asked = { person: person.id, died, asof: compareDate(facts, died), deaths,
       ...(law ? { era: { id: law.id, years: law.years } } : {}) };
     const alive = died || law ? undefined : aliveWithoutDeath(person);
@@ -118,15 +129,17 @@ export function WhatIf({ facts, deaths, names, send }: {
       <label>Person <select name="person" value={person.id} onChange={(event) => setChosen(event.currentTarget.value)}>
         {choices.map(({ id, name, died_to }) => <option key={id} value={id}>{name} ({died_to!.slice(0, 4)})</option>)}
       </select></label>
-      <label>Change <select value={change} onChange={(event) => setChange(event.currentTarget.value as Change)}>
-        <option value="remove">No recorded death</option>
-        <option value="move">Died on another date</option>
+      <label>Change <select value={asking} onChange={(event) => setChange(event.currentTarget.value as Change)}>
+        {settled.has(person.id) && <>
+          <option value="remove">No recorded death</option>
+          <option value="move">Died on another date</option>
+        </>}
         {laws.length > 0 && <option value="era">Under another law</option>}
       </select></label>
-      {change === 'era' && laws.length > 0 && <label>Law for deaths <select name="era">
+      {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era">
         {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
       </select></label>}
-      {change === 'move' && <div class="what-if-dates">
+      {asking === 'move' && <div class="what-if-dates">
         <label>Date of death <input type="date" name="date" required max="9999-12-31" /></label>
         <label>End of range (optional) <input type="date" name="end" max="9999-12-31" /></label>
       </div>}

@@ -113,11 +113,42 @@ test('a what-if under another law works one death out under the era it names, on
       .toMatchObject({ kind: 'refused', code: 'unverified_era' });
     expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'no-such-era', asof }))
       .toMatchObject({ kind: 'refused', code: 'no_era' });
-    // Someone with no worked-out death has no estate to work out again.
-    expect(await send({ kind: 'what_if_era', person: 'gigger-husband', era: 'ga-ocga-53-2-1', asof }))
-      .toMatchObject({ kind: 'fatal', message: 'gigger-husband has no worked-out death.' });
+    // Someone not entered, and someone with no death date, are refused as engine.py refuses them.
+    expect(await send({ kind: 'what_if_era', person: 'nobody', era: 'ga-ocga-53-2-1', asof }))
+      .toMatchObject({ kind: 'refused', code: 'unknown_person' });
+    expect(await send({ kind: 'what_if_era', person: 'gigger-son', era: 'ga-ocga-53-2-1', asof }))
+      .toMatchObject({ kind: 'refused', code: 'no_death_date' });
 
     // The family's own graph still reads the export's owners.
     expect(await send({ kind: 'holdings', asof })).toMatchObject({ kind: 'holdings', rows: expectedHoldings(gigger, asof) });
+  });
+}, 20000);
+
+// Jones v. Alexander: the record refuses the 1950 estate of Mollie Nunnally's daughter, because the
+// law then gave a child's part to a widow only and her husband survived her. Under the 2022 law he
+// takes a third. A hypothetical, not what happened.
+test('a what-if under another law can work out a death the record refused for its law', async () => {
+  const jonesSource = readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8');
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    await send({ kind: 'init' });
+    await send({ kind: 'load_family', export: jonesSource });
+    const replayed = await send({ kind: 'replay' });
+    expect(replayed).toMatchObject({ kind: 'replayed', deaths: [{ person: 'mollie-nunnally', settled: true },
+      { person: 'nunnally-daughter', settled: false, codes: ['spouse_not_covered', 'election_unknown'] }] });
+    const asof = '1950-12-31';
+    const reply = await send({ kind: 'what_if_era', person: 'nunnally-daughter', era: 'ga-ocga-53-2-1-2022', asof });
+    if (reply.kind !== 'what_if') throw new Error(JSON.stringify(reply));
+    expect(reply.death).toMatchObject({ person: 'nunnally-daughter', settled: true, era: 'ga-ocga-53-2-1-2022' });
+    expect(reply.death!.shares.map(({ heir, num, den }) => `${heir} ${num}/${den}`).sort()).toEqual([
+      'dillard-child-2 1/6', 'dillard-child-3 1/6', 'dillard-child-4 1/6', 'dillard-child-appellee 1/6',
+      'nunnally-daughter-husband 1/3']);
+    // In the record her third stays with her, its estate not worked out; in the what-if it passes on.
+    const before = reply.before.rows.find(({ owner }) => owner === 'nunnally-daughter');
+    expect(before).toMatchObject({ num: 1n, den: 3n, died_unsettled: true });
+    expect(reply.after.rows.some(({ owner }) => owner === 'nunnally-daughter')).toBe(false);
+    expect(reply.graph.after).toEqual(reply.graph.before);
+    // The law in the record still refuses it, for its own reasons.
+    expect(await send({ kind: 'what_if_era', person: 'nunnally-daughter', era: 'ga-1863-widow-elects', asof }))
+      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered' });
   });
 }, 20000);
