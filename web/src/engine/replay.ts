@@ -59,7 +59,39 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
   // refusal and marks each later death earlier_death_refused; once nothing before such a death is
   // still refused, it is worked out like any other.
   let stopped = false;
-  const deaths = after.map(({ id }): Death => {
+  // Who holds a share so far: each first holder, then each heir a death in this replay passed one
+  // to (court_check.py settle_listed). A stopped death of someone who holds nothing waits, and is
+  // worked out as soon as a death gives them a share; if none does, it is left out.
+  const holders = new Set(family.facts.held.map(({ person }) => person));
+  const held: string[] = [];
+  const outcomes = new Map<string, Death>();
+  const leftOut = (id: string): Death => ({ person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] });
+  function written(death: Death) {
+    writeDeath(db, death);
+    for (const { heir } of death.shares) holders.add(heir);
+    outcomes.set(death.person, death);
+    // A death that waited is worked out once it holds a share, in the replay's order.
+    for (let ready = held.find((id) => holders.has(id)); ready !== undefined && !stopped;
+      ready = held.find((id) => holders.has(id))) {
+      held.splice(held.indexOf(ready), 1);
+      workOut(ready);
+    }
+  }
+  function workOut(id: string) {
+    let death: Death;
+    try {
+      death = settle(db, id);
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      stopped = true;
+      outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] });
+      return;
+    }
+    // A refusal found once the shares are written stops the whole replay, as for any death worked
+    // out again: the graph has no transaction to take the written shares back.
+    written(death);
+  }
+  for (const { id } of after) {
     const previous = before.get(id);
     const waiting = previous !== undefined && !previous.settled && previous.codes.length === 1
       && previous.codes[0] === 'earlier_death_refused';
@@ -68,23 +100,19 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
     if (!previous?.settled && assumed?.person !== id && (!waiting || stopped)) {
       // A death the record never listed (someone who held nothing when they died) refused nothing.
       if (previous) stopped = true;
-      return previous ?? { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
-    }
-    if (waiting && assumed?.person !== id) {
-      try {
-        const death = settle(db, id);
-        writeDeath(db, death);
-        return death;
-      } catch (error) {
-        if (!(error instanceof ReplayRefusal)) throw error;
-        stopped = true;
-        return { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] };
+      outcomes.set(id, previous ?? leftOut(id));
+    } else if (waiting && assumed?.person !== id) {
+      if (holders.has(id)) {
+        workOut(id);
+      } else {
+        held.push(id);
+        outcomes.set(id, leftOut(id));
       }
+    } else {
+      written(settle(db, id, assumed?.person === id ? assumed.era : undefined));
     }
-    const death = settle(db, id, assumed?.person === id ? assumed.era : undefined);
-    writeDeath(db, death);
-    return death;
-  });
+  }
+  const deaths = after.map(({ id }) => outcomes.get(id)!);
   const dated = new Set(after.map(({ id }) => id));
   const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
   if (removed.length) throw new ReplayRefusal(removed.map(({ person }) => person).sort()[0], ['no_death_date']);

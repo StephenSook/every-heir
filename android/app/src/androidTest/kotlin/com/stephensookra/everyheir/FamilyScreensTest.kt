@@ -8,6 +8,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -283,6 +287,16 @@ class FamilyScreensTest {
         click("owner-jc-reed")
         assertReedDeathOn("share-paths")
         assertQuoteOn("share-paths")
+    }
+
+    /** A tap on an owner's segment of the land bar opens that owner's paths, as the web's clickable bar (web #82). */
+    @Test
+    fun barSegmentOpensThatOwnersSharePaths() {
+        // J. C. Reed's 5/8 is the bar's first segment: a tap a fifth of the way in lands on it.
+        reveal(ui.onNodeWithTag("land-bar")).performTouchInput { click(percentOffset(0.2f, 0.5f)) }
+        val paths = hasAnyAncestor(hasTestTag("share-paths"))
+        ui.waitUntil(timeoutMillis = 5_000) { ui.onAllNodes(paths and hasTestTag("path-sum")).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(paths and hasTestTag("path-sum")).assertContentDescriptionEquals("one half plus one eighth equals five eighths")
     }
 
     @Test

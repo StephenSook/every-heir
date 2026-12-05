@@ -35,11 +35,52 @@ class CoreVectorTest {
                 assertFalse(label, fixture.hasNonNull("spouses"))
                 era
             }
-            is Outcome.Ok -> Settle.plan(
-                ctx, era.value, fixture.fieldsOf("spouses").map { it.kin() },
-                fixture.fieldsOf("descendants").map { it.kin() },
-                fixture.fieldsOf("survivorship").map { it.survivorship() }, development,
-            )
+            is Outcome.Ok -> {
+                // The later reads come from the engine's recorded rows; each records that it ran, so
+                // the core reads only where the engine read.
+                var askedKinBound = false
+                var askedRemote = false
+                val datesAsked = mutableListOf<String>()
+                val calls = fixture.fieldsOf("person_dates")
+                val reads = Settle.Reads(
+                    survivorship = { fixture.fieldsOf("survivorship").map { it.survivorship() } },
+                    personDates = { id ->
+                        datesAsked += id
+                        val call = calls.getOrNull(datesAsked.size - 1)
+                        check(call != null && call.text("id") == id) { "$label: person_dates asked for $id out of turn" }
+                        val dates = call.required("row")
+                        PersonDates(dates.day("born_to"), dates.day("died_from"), dates.day("alive_on"))
+                    },
+                    kinOverBound = {
+                        askedKinBound = true
+                        check(fixture.hasNonNull("kin_over_bound")) { "$label: the core asked kin_over_bound, the engine did not" }
+                        fixture.flag("kin_over_bound")
+                    },
+                    remoteKin = {
+                        askedRemote = true
+                        check(fixture.hasNonNull("remote_kin")) { "$label: the core read remote_kin, the engine did not" }
+                        fixture.fieldsOf("remote_kin").map {
+                            RemoteKin(
+                                it.text("id"), it.text("name"), it.text("status"), it.strings("up_path"),
+                                it.strings("down_path"), it.flag("birth_unrecorded"),
+                            )
+                        }
+                    },
+                    quote = { id ->
+                        val row = fixture.fieldsOf("quotes").firstOrNull { it.text("era") == era.value.id && it.text("id") == id }
+                        checkNotNull(row) { "$label: no quotes_cited row for $id" }
+                        QuoteText(row.text("cite"), row.text("text"), row.text("url"))
+                    },
+                )
+                val outcome = Settle.plan(
+                    ctx, era.value, fixture.fieldsOf("spouses").map { it.kin() },
+                    fixture.fieldsOf("descendants").map { it.kin() }, development, reads,
+                )
+                assertEquals("$label kin_over_bound", fixture.hasNonNull("kin_over_bound"), askedKinBound)
+                assertEquals("$label remote_kin", fixture.hasNonNull("remote_kin"), askedRemote)
+                assertEquals("$label person_dates", calls.map { it.text("id") }, datesAsked)
+                outcome
+            }
         }
     }
 

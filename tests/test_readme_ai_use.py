@@ -59,11 +59,14 @@ def section(readme: str, heading: str) -> str:
     return re.split(r"(?m)^#{1,6} ", parts[1], maxsplit=1)[0].strip("\n")
 
 
-def test_ai_use_has_the_approved_text_before_limits(readme: str) -> None:
-    assert section(readme, "### How I used AI") == APPROVED
+def test_ai_use_opens_with_the_approved_text_before_the_phone_apps(readme: str) -> None:
+    """The approved paragraph opens the template's "AI use and earlier work" section, word for
+    word. The earlier-work paragraph after it is checked against git in test_contest_window.py."""
+    assert section(readme, "### AI use and earlier work").split("\n\n", 1)[0] == APPROVED
     headings = re.findall(r"(?m)^#{1,6} .+$", readme)
-    start = headings.index("### How I used AI")
-    assert headings[start : start + 3] == ["### How I used AI", "### The model test", "### Limits"]
+    start = headings.index("### AI use and earlier work")
+    assert headings[start + 1] == "### Phone apps"
+    assert headings.index("### The model test") < headings.index("### Questions the graph answers")
 
 
 def test_readme_names_only_the_registered_model(readme: str) -> None:

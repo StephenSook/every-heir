@@ -119,6 +119,39 @@
    "text": "telephone",
    "sent": "telephone",
    "found": []
+  },
+  {
+   "text": "half_blood",
+   "sent": "half blood",
+   "found": [
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "née",
+   "sent": "née",
+   "found": []
+  },
+  {
+   "text": "naïve widow",
+   "sent": "naïve widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
   }
  ]
 }

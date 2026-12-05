@@ -6078,3 +6078,43 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Catch a search port whose word rule is ASCII
+
+- What: `vectors/search-terms.json` gains three inputs, with the words `src/everyheir/search.py` sends for each and the quotes they find:
+  - "half_blood" sends `half blood`;
+  - "née" sends `née`;
+  - "naïve widow" sends `naïve widow` and finds the Seymour quote.
+- Why: the word rule is Unicode letters and digits two or more long, with no underscore (`[^\W_]{2,}`). A port written as ASCII `\w{2,}` passed all 11 earlier inputs, but keeps "half_blood" whole and drops or splits accented letters ("née" sends nothing, "année" sends `ann`).
+- Checked: `tests/test_search_quotes.py` requires the three inputs, with the words and quotes above, and that an ASCII `\w{2,}` rule sends other words for each of them. The vector file is a fresh build.
+
+### Put the model test with the graph story, add earlier work and porting to the README
+
+- What:
+  - **Limits:** the first screen points at them.
+  - **Model test:** "The model test" moves up beside J. C. Reed's two paths.
+  - **Repetition:** two bullets under "Where Relate runs" that repeated "Why this mode" are cut.
+  - **AI use and earlier work:** "How I used AI" becomes the organizers' template heading and moves before the phone apps, as the template orders it. The approved paragraph is unchanged. A second paragraph gives the contest window from the Official Rules, says the repository starts with commit `81dc777` on December 2, 2026 with no history before it, and points at what I didn't write: the packages, the sources and the idea.
+  - **Porting:** a short "Port it to another state" section names the rules file, the quote ids the engine keys on, the scripts that fetch sources and record checks, and the court check.
+- Why: the rules ask entries to disclose earlier work, and the template has a heading for it. The template's order also keeps Limits near the end, so the first screen links to them.
+- Checked:
+  - `tests/test_contest_window.py` checks the window against the Official Rules' dates, and that the history has one first commit, the one the README names, dated as it says, with no commit before the window.
+  - `tests/test_readme_porting.py` checks every file, function, quote id and script the porting steps name against the code.
+  - `tests/test_readme.py` and `tests/test_readme_ai_use.py` follow the renamed section.
+  - The full suite, `claims_grep.py` and `verify.py` pass.
+
+### Name the remote heirs limits in the README
+
+- What: three Limits lines, and one widened.
+  - A day seen alive doesn't place a birth: a relative whose birth range overlaps the death is refused as `birth_unclear` even when seen alive before it, and a death before the decedent's does place them.
+  - A relative born after the death, other than the decedent's own child, is refused as `born_after`.
+  - Dates carry no time zone, and the after-born rule counts seven days for 120 hours.
+  - The every-path line now covers the relative reads too.
+- Why: the Codex reviews of remote heirs left these as limits (each a refusal, never a wrong share), and the README didn't say so.
+- Checked: `tests/test_readme.py` checks each line against the code. `descendants.cypher` and `remote_kin.cypher` test a death before the decedent's and no sighting for `birth_unclear`, `_blocked` refuses `born_after`, and `AFTER_BIRTH_DAYS` is 7.
+
+### Say in the UPL note that the phone worksheets ask the same questions
+
+- What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
+- Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
+- Checked: `tests/test_legal_docs.py` passes, with every path the note names present.

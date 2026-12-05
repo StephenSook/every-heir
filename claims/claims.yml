@@ -554,13 +554,21 @@
   in: ["android/scripts/release-android.sh"]
   untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
-- id: phone-worksheet-no-questions
+- id: phone-worksheet-questions
   surface: "README.md"
-  says: "The web worksheet ends with questions for a lawyer, and the phone worksheets don't."
+  says: "The web worksheet and the phone worksheets end with the same questions for a lawyer."
   technology: "lawyer questions"
-  proof: "Ask your lawyer: "
-  in: ["web/src/ui/lawyer-questions.ts"]
-  test: "tests/test_web_copy.py::test_only_the_web_worksheet_lists_questions_for_a_lawyer"
+  proof: "Ask your lawyer: who must sign for each owner listed here?"
+  in: ["web/src/ui/lawyer-questions.ts", "ios/EveryHeir/Engine/Worksheet.swift", "android/app/src/main/kotlin/com/stephensookra/everyheir/WorksheetExport.kt"]
+  test: "tests/test_web_copy.py::test_the_phone_worksheets_ask_the_web_worksheets_questions"
+  status: WIRED
+- id: phone-worksheet-questions-predate
+  surface: "README.md"
+  says: "The App Store builds up to 1.2 (11) predate them."
+  technology: "App Store release"
+  proof: "Source `a17ccb1`"
+  in: ["docs/mobile.md"]
+  untested: "An App Store state. docs/mobile.md's builds table names each App Store build's source: 1.1 (10) and 1.2 (11) were archived before the questions reached the phone worksheets. No offline test can read which build a phone installs."
   status: WIRED
 - id: phone-ios-device
   surface: "README.md"

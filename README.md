@@ -6,7 +6,7 @@ Families who inherited land with no will add each relative and watch the land sp
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
 
-Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review.
+Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review. What it can't do yet is in [Limits](#limits).
 
 <!-- RESULTS:START -->
 ### Answers the recorded facts support
@@ -113,8 +113,6 @@ Without the graph, the model test above shows what breaks. On the 20 held-out an
 | iPhone | Checks the bundled `every-heir.rl` against `data/MANIFEST.sha256` with `verifiedURL`. Opens it read-only as the reference, copies it with `copyItem(at: url, to: copy)`, settles every death again in the copy, and compares the owners with the reference. | The match is the "verified on this phone" line. Edits commit to the copy, so the shipped file stays as it was checked. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift), [FamilySession.swift](ios/EveryHeir/Engine/FamilySession.swift) |
 | Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
 
-- Why one file and not a folder: Relate builds a store as a folder, and `relate clone` copies it into one `.rl` file. One file has one SHA-256 for `data/MANIFEST.sha256` to pin, so `store_opens.py` and both phones check they have the committed store before they read it.
-- Why not only in memory: the committed file is the result a judge checks, so it opens with one read-only command and no build. The page and `everyheir holdings` still work a family out in memory, from its export or its family file.
 - A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
 - What Relate 1.5.0 does that shaped the code (no gcd function, 64-bit integers, random segment names, read-only opens, safe mode) is in [docs/relate-notes.md](docs/relate-notes.md), each point measured again by a test. It also lists the seven issues I filed on Relate while building this. Five are merged upstream: [#1131](https://github.com/relatedb/relate/issues/1131) by [PR #1147](https://github.com/relatedb/relate/pull/1147), [#1132](https://github.com/relatedb/relate/issues/1132) by [PR #1149](https://github.com/relatedb/relate/pull/1149), [#1194](https://github.com/relatedb/relate/issues/1194) by [PR #1225](https://github.com/relatedb/relate/pull/1225), [#1195](https://github.com/relatedb/relate/issues/1195) by [PR #1231](https://github.com/relatedb/relate/pull/1231) and [#1196](https://github.com/relatedb/relate/issues/1196) by [PR #1224](https://github.com/relatedb/relate/pull/1224). They merged after Relate 1.5.0, so none is in a release yet. Two are open: [#1133](https://github.com/relatedb/relate/issues/1133) and [#1134](https://github.com/relatedb/relate/issues/1134).
 
@@ -133,6 +131,18 @@ flowchart LR
   J -- "PASSED_TO 1/2" --> C
   R -- "PASSED_TO 1/4" --> C
 ```
+
+### The model test
+
+The model test calls Anthropic's API with the model `claude-opus-5-5`.
+
+To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
+
+A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
+
+The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run of the registered cases stops before any model call until the case list is registered again. A `--smoke` run uses its own fixture cases and can still call the model, up to its dollar cap. To re-run the registered test, check out its registration commit, `d897c19`, first.
+
+`uv run everyheir model-test --check` re-scores every published record set without a key.
 
 ### Questions the graph answers
 
@@ -717,9 +727,25 @@ A `.rl` file isn't byte-for-byte reproducible. Relate 1.5.0 names a store's node
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
 
+### Port it to another state
+
+Every Heir knows only Georgia, and Georgia's law lives in one file, `rules/georgia.json`, which `load_rules` in `src/everyheir/rules.py` reads. Each rule era has its dates, the values the engine settles with (whether a spouse takes, the spouse's floor, whether a widow elects), and the statute lines behind them, each quoted word for word from a file under `sources/` with its SHA-256 in `sources/manifest.json`. A port would go like this:
+
+1. Fetch the other state's statute text into `sources/` with `scripts/fetch_sources.py`, so each file is pinned by its hash.
+2. Write that state's eras in a rules file shaped like `rules/georgia.json`, and point `load_rules` at it. An era whose quotes don't match their source file isn't verified, and the engine refuses every death in it.
+3. Keep the quote ids the engine keys on, like `spouse-and-descendants`, `children-first-degree` and `nearest-degree`. A rule Georgia's eras never had, such as community property, needs new engine code.
+4. Have a person read each era's quotes and record it with `scripts/record_person_check.py`. Without a recorded check, an era is refused on the release path.
+5. Encode a few of that state's court cases as families and run `uv run everyheir check-opinions` against the court's own figures.
+
+### AI use and earlier work
+
+I built it with AI coding tools, and I'm responsible for the result. Claude Code was my main tool for the engine, the page and the phone apps. Codex built parts of the web page, the Android app and several scripts. A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It put the court's figures in a separate answer file, `families/held-out-answers.json`, and that file was added only after the engine's predictions were committed in `2da54fc`. Codex, Gemini and Grok reviewed the code and the claims, and each finding was checked against the source before anything changed. No model runs on the core path. The shares come from the engine, and the only model call is the optional model test.
+
+The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December 11, 2026. This repository starts with commit `81dc777` on December 2, 2026, and has no history before it. What I didn't write is credited where it's used: Relate 1.5.0 and the other packages in [License](#license), the Georgia statutes and court opinions in [Where the data lives](#where-the-data-lives), and the idea it builds on in [Where this comes from](#where-this-comes-from).
+
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet ends with questions for a lawyer, and the phone worksheets don't.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.1 on December 4, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 
@@ -732,22 +758,6 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 - [Heirmap](https://github.com/lobojoel2003/Heirmap) is an open-source tool that applies the intestacy statute in force on each date of death and shows each heir's share. It models five states, Georgia included.
 - Neo4j's blog described working out heirs and their shares on a graph for Kale Yazılım's citizen records, in [2016](https://neo4j.com/blog/cypher-and-gql/graph-database-specialized-etl/) and [2017](https://neo4j.com/blog/government/graph-specialized-etl-citizens-graph/).
 
-### How I used AI
-
-I built it with AI coding tools, and I'm responsible for the result. Claude Code was my main tool for the engine, the page and the phone apps. Codex built parts of the web page, the Android app and several scripts. A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It put the court's figures in a separate answer file, `families/held-out-answers.json`, and that file was added only after the engine's predictions were committed in `2da54fc`. Codex, Gemini and Grok reviewed the code and the claims, and each finding was checked against the source before anything changed. No model runs on the core path. The shares come from the engine, and the only model call is the optional model test.
-
-### The model test
-
-The model test calls Anthropic's API with the model `claude-opus-5-5`.
-
-To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shell, and run a command from [eval/RUN-COMMANDS.md](eval/RUN-COMMANDS.md), such as `uv run --extra model-test everyheir model-test --runs 1 --max-usd 10`. The `model-test` extra installs `anthropic`.
-
-A keyed run needs a clean Git tree, the pinned model and a dollar cap above zero and at most $75.
-
-The 1982 and 1985 eras were read after the test was registered, so today's case list gives gigger-v-white a different left-out reason from `eval/scoring.json`, and a keyed run of the registered cases stops before any model call until the case list is registered again. A `--smoke` run uses its own fixture cases and can still call the model, up to its dollar cap. To re-run the registered test, check out its registration commit, `d897c19`, first.
-
-`uv run everyheir model-test --check` re-scores every published record set without a key.
-
 ### Limits
 
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests in `results/held-out-sealed.json` catch edits.
@@ -757,10 +767,13 @@ The 1982 and 1985 eras were read after the test was registered, so today's case 
 - At the exact count where a spouse's floor might apply (five child lines for deaths from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, four child lines for deaths from July 1, 1985 through December 31, 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.
 - A year's support isn't modeled. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs. Deeds aren't read either, so a sale or gift by an heir after a death doesn't change who the engine says owns the land.
 - A fact carries the date something was true: a birth or death range, or a day someone was alive. No fact carries the date a court, a record or a relative reported it, so the engine answers who held a share on a date, not what anyone knew on that date.
-- The descendant and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
+- The descendant, relative and holdings reads follow every path through the family, one row per path. A real family stays small (a test settles all 121 deaths of a six-generation family in under 5 seconds), but a made-up graph full of repeated cousin marriages can grow exponentially.
 - The page keeps an owner whose own death was refused, as an unsettled estate, and names the refusal. `everyheir holdings` refuses that date instead.
 - A share that passes to a grandchild through a child who died first cites the descendants clause. The representation clause isn't quoted on its own yet.
 - Death order is checked against each death's earliest date, not a day someone was known to be alive, so the engine can refuse an order the record proves.
+- A day someone was seen alive doesn't place their birth. A relative whose birth range overlaps the death is refused as `birth_unclear` even when they were seen alive before it, because a sighting can contradict the family. A death before the decedent's does place them.
+- A relative born after the death, other than the decedent's own child, is refused as `born_after`. No quote covers that case, and one conceived before the death may count.
+- Dates carry no time zone, so every date is read on one clock. A child born after the death counts as living 120 hours when a day they were alive is seven or more days after the birth.
 - A what-if settles every recorded death before its date first, so the earlier death of someone who never held the land can stop it.
 - Deaths with the same date range settle by name, then id. Two people with the same name and the same death range fall back to their ids, which can differ between the page and the phones.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.

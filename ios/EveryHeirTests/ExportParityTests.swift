@@ -99,11 +99,11 @@ final class ExportParityTests: XCTestCase {
                     Export.Share(
                         heir: $0.heir, num: $0.share.numText, den: $0.share.denText,
                         quote_id: $0.quote)
-                })
+                }, assumptions: plan.assumptions)
         case .refused(let reasons):
             return Export.Death(
                 person: death.person, settled: false, era: nil, person_checked: false, codes: reasons.map(\.code),
-                shares: [])
+                shares: [], assumptions: nil)
         }
     }
 
@@ -193,6 +193,43 @@ final class ExportParityTests: XCTestCase {
         XCTAssertGreaterThan(refusals.count, 1, "the vectors reach more than one refusal code")
     }
 
+    // MARK: - The remote-heirs vectors
+
+    /// The nearest-degree and after-born families: shares, codes, assumption lines and owners.
+    func testEveryRemoteHeirsVectorMatches() async throws {
+        let remote = try Export.remoteHeirs()
+        XCTAssertEqual(remote.vectors.count, remote.count)
+        XCTAssertEqual(remote.count, 34)
+        var failed: [String] = []
+        var settled = 0
+        var refusals: [String: Int] = [:]
+        var quotes: Set<String> = []
+        for vector in remote.vectors {
+            XCTAssertEqual(vector.set, "test-vector", vector.family_id)
+            let got = try await run(vector)
+            failed += Self.differences(got, vector)
+            settled += got.deaths.filter(\.settled).count
+            for death in got.deaths {
+                for code in death.codes { refusals[code, default: 0] += 1 }
+                quotes.formUnion(death.shares.map(\.quote_id))
+            }
+        }
+        XCTAssertEqual(failed.count, 0, "\(failed.count) differences; first: \(failed.prefix(5))")
+        var want: [String: Int] = [:]
+        for death in remote.vectors.flatMap(\.deaths) { for code in death.codes { want[code, default: 0] += 1 } }
+        XCTAssertEqual(settled, remote.vectors.flatMap(\.deaths).filter(\.settled).count)
+        XCTAssertGreaterThan(settled, 0)
+        XCTAssertEqual(refusals, want)
+        XCTAssertGreaterThan(refusals.count, 1, "the vectors reach more than one refusal code")
+        // Every class of the nearest-degree rule settles at least one family.
+        for quote in [
+            Settle.parentsQuote, Settle.siblingsQuote, Settle.niecesAndNephewsQuote, Settle.grandparentsQuote,
+            Settle.unclesAndAuntsQuote, Settle.firstCousinsQuote, Settle.remoteDegreesQuote,
+        ] {
+            XCTAssertTrue(quotes.contains(quote), "no family settled under \(quote)")
+        }
+    }
+
     // MARK: - The comparison can fail
 
     /// A planted change to each kind of figure is reported, so an empty difference list means
@@ -214,13 +251,20 @@ final class ExportParityTests: XCTestCase {
         var deaths = export.deaths
         deaths[at] = Export.Death(
             person: first.person, settled: true, era: first.era, person_checked: first.person_checked,
-            codes: first.codes, shares: share)
+            codes: first.codes, shares: share, assumptions: first.assumptions)
         XCTAssertEqual(Self.differences(got, with(deaths: deaths)).count, 1, "a changed share")
 
         deaths = export.deaths
         deaths[at] = Export.Death(
-            person: first.person, settled: false, era: nil, person_checked: false, codes: ["no_era"], shares: [])
+            person: first.person, settled: false, era: nil, person_checked: false, codes: ["no_era"], shares: [],
+            assumptions: nil)
         XCTAssertEqual(Self.differences(got, with(deaths: deaths)).count, 1, "a settled death shown as refused")
+
+        deaths = export.deaths
+        deaths[at] = Export.Death(
+            person: first.person, settled: true, era: first.era, person_checked: first.person_checked,
+            codes: first.codes, shares: first.shares, assumptions: (first.assumptions ?? []) + ["a planted line"])
+        XCTAssertEqual(Self.differences(got, with(deaths: deaths)).count, 1, "a changed assumption")
 
         let key = try XCTUnwrap(export.expected.keys.sorted().first)
         var rows = try XCTUnwrap(export.expected[key])

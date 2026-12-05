@@ -342,7 +342,7 @@
       {
         "text": "Return to the first screen.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".navigationDestination(isPresented: $reading) { WorksheetView() }"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".navigationDestination(isPresented: $reading) { WorksheetView(focus: focusOwner) }"},
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".toolbar(.visible, for: .navigationBar)"}
         ]
       }

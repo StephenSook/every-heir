@@ -71,6 +71,10 @@ test('a what-if that moves a death within the same law changes no share, and sho
   await expect(step).toContainText('a son of Rachel Norman Reed by her first marriage 1/4.');
   await expect(step.getByRole('link', { name: 'Source' })).toHaveAttribute('href', /^https:\/\//);
   await expect(result.locator('[data-what-if-step]')).toHaveCount(8);
+
+  // Typing another date takes the June 1 answer away until it is tried.
+  await whatIf(page).getByLabel('Date of death').fill('1921-07-01');
+  await expect(result).toHaveCount(0);
 });
 
 test('a what-if that leaves land with someone whose estate the record does not work out says so', async ({ page }) => {
@@ -244,4 +248,8 @@ test('a family with no worked-out death can try its refused death under another 
   for (const child of ['davis-daughter-1', 'davis-daughter-2', 'davis-daughter-3', 'davis-daughter-4', 'jc-davis', 'wt-davis-petitioner']) {
     await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['None', '1/9']);
   }
+
+  // Picking another law takes the 2022 answer away until it is tried.
+  await law.selectOption({ label: '1998 to 2022' });
+  await expect(result).toHaveCount(0);
 });
