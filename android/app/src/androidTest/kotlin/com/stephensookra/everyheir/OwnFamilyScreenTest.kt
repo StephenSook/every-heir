@@ -172,9 +172,9 @@ class OwnFamilyScreenTest {
         reveal(tag("deeds-line")).assertTextEquals("No sale or gift by an heir is recorded, and deeds are not read.")
         tag("add-relative").assertDoesNotExist()
         // The views these open are elsewhere: each carries the arrow, which TalkBack does not read.
-        assertTrue(hasArrow("start-own-family") && hasArrow("back-to-court"))
+        assertTrue(hasArrow("start-own-family") && hasArrow("court-families"))
         tag("start-own-family").assertTextEquals("Start another family")
-        tag("back-to-court").assertTextEquals("Back to court family")
+        tag("court-families").assertTextEquals("Court families")
         capture("own-land")
 
         click("open-worksheet")
@@ -191,7 +191,8 @@ class OwnFamilyScreenTest {
         capture("own-worksheet")
         ui.onNodeWithText("Back").performClick()
 
-        click("back-to-court")
+        click("court-families")
+        ui.onNodeWithText("Reed v. Norman (Ga. 1924)").performScrollTo().performClick()
         ui.waitUntil(timeoutMillis = 30_000) {
             ui.onAllNodesWithText("RELATE $version / VERIFIED ON THIS PHONE").fetchSemanticsNodes().isNotEmpty()
         }

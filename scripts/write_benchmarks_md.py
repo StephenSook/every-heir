@@ -27,9 +27,11 @@ type Modes = dict[str, dict[str, Any]]
 type Records = dict[Path, Modes]
 
 
-def first_seconds(facts: Facts, machine: str, mode: str) -> int:
+def first_seconds(facts: Facts, machine: str, mode: str) -> str:
+    """The median seconds to the first answer, to one decimal: whole seconds hid the warm and
+    cold gap (1.5 s and 2.1 s both read "about 2 s")."""
     value = facts[f"quickstart.{machine}.{mode}.first_answer_seconds"]["value"]
-    return max(1, int(Decimal(value).to_integral_value(rounding=ROUND_HALF_UP)))
+    return str(Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 def is_busy(entry: dict[str, Any]) -> bool | None:

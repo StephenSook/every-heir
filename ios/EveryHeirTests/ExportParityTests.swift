@@ -40,52 +40,11 @@ final class ExportParityTests: XCTestCase {
         } else {
             XCTAssertEqual(present, 0, "\(export.family_id): some of its people are already in the store")
             let facts = export.facts
-            try await db.write { tx in try Self.enter(facts, tx) }
+            try await db.write { tx in try CourtFamilies.enter(facts, tx) }
         }
 
         let deaths = try await StoreSettle.replay(export.deaths.map(\.person), on: db).map(Self.death)
         return Run(deaths: deaths, expected: try await expected(export, deaths, db))
-    }
-
-    /// The family's facts, entered as `build_graph` enters them, with the bundled statements.
-    private static func enter(_ facts: Export.Facts, _ tx: Relate.Transaction) throws {
-        func text(_ value: String?) -> CypherValue { value.map { .string($0) } ?? .null }
-        for p in facts.people {
-            try tx.run(
-                BundledCypher.statement(
-                    named: "add_person",
-                    [
-                        "id": .string(p.id), "name": .string(p.name), "born_from": text(p.born_from),
-                        "born_to": text(p.born_to), "died_from": text(p.died_from), "died_to": text(p.died_to),
-                        "alive_on": text(p.alive_on), "sex": text(p.sex),
-                        "spouse_election": text(p.spouse_election),
-                    ]))
-        }
-        for link in facts.child_of {
-            try tx.run(
-                BundledCypher.statement(
-                    named: "add_child", ["child": .string(link.child), "parent": .string(link.parent)]))
-        }
-        for pair in facts.married {
-            try tx.run(BundledCypher.statement(named: "add_marriage", ["a": .string(pair.a), "b": .string(pair.b)]))
-        }
-        for pair in facts.died_with {
-            try tx.run(
-                BundledCypher.statement(named: "add_simultaneous_death", ["a": .string(pair.a), "b": .string(pair.b)]))
-        }
-        let names = Dictionary(uniqueKeysWithValues: facts.tracts.map { ($0.id, $0.name) })
-        for held in facts.held {
-            guard let name = names[held.tract], let num = Int64(held.num), let den = Int64(held.den) else {
-                throw CocoaError(.coderInvalidValue)
-            }
-            try tx.run(
-                BundledCypher.statement(
-                    named: "add_holding",
-                    [
-                        "person": .string(held.person), "tract": .string(held.tract), "tract_name": .string(name),
-                        "num": .int(num), "den": .int(den),
-                    ]))
-        }
     }
 
     /// A replayed death as the export writes it.
@@ -243,7 +202,8 @@ final class ExportParityTests: XCTestCase {
 
         func with(deaths: [Export.Death]? = nil, expected: [String: [Export.Row]]? = nil) -> Export {
             Export(
-                family_id: export.family_id, set: export.set, mode: export.mode, facts: export.facts,
+                family_id: export.family_id, title: export.title, set: export.set, mode: export.mode,
+                facts: export.facts,
                 deaths: deaths ?? export.deaths, expected: expected ?? export.expected)
         }
         let first = try XCTUnwrap(export.deaths.first { $0.settled && !$0.shares.isEmpty })

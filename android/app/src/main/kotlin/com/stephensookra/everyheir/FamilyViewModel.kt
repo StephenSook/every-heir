@@ -9,11 +9,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.stephensookra.everyheir.engine.ChildEligibility
+import com.stephensookra.everyheir.engine.CourtFamily
 import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.Holding
 import com.stephensookra.everyheir.engine.Land
+import com.stephensookra.everyheir.engine.LawSearchResult
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -65,10 +67,22 @@ internal class FamilyViewModel(
     var electionErasFailed by mutableStateOf(false)
         private set
     private var readingEras = false
+    var courts by mutableStateOf<List<CourtFamily>?>(null)
+        private set
+    var courtError by mutableStateOf(false)
+        private set
+    var courtPickerOpen by mutableStateOf(false)
+        private set
+    var lawResult by mutableStateOf(LawSearchResult(null))
+        private set
+    var searchingLaw by mutableStateOf(false)
+        private set
+    var lawSearchFailed by mutableStateOf(false)
+        private set
 
     val verified: Boolean get() = snapshot?.let { it.verificationFailure == null } == true && failure == null
     val own: Boolean get() = snapshot?.own == true
-    val canEdit: Boolean get() = verified && !busy && !own && snapshot?.days?.isNotEmpty() == true
+    val canEdit: Boolean get() = verified && !busy && snapshot?.let { it.editable && it.days.isNotEmpty() } == true
     val canOpenWorksheet: Boolean
         get() = !busy && !worksheetPending && failure == null &&
             snapshot?.days?.getOrNull(selected)?.let { it.readFailure == null } == true
@@ -143,6 +157,45 @@ internal class FamilyViewModel(
     /** Shows the court family again. */
     fun backToCourt() {
         if (own) run(store::backToCourt, ::show)
+    }
+
+    fun showCourts() {
+        courtPickerOpen = true
+        courtError = false
+        if (courts != null) return
+        onWorker(store::courtFamilies) { result ->
+            result.fold({ courts = it }, onFailure = { courtError = true })
+        }
+    }
+
+    fun closeCourtPicker() {
+        if (!busy) courtPickerOpen = false
+    }
+
+    fun openCourt(id: String) {
+        if (busy) return
+        courtError = false
+        busy = true
+        editGeneration++
+        worksheet = null
+        worksheetError = false
+        onWorker({ store.openCourt(id) }) { result ->
+            busy = false
+            result.fold({
+                show(it)
+                closeCourtPicker()
+            }, onFailure = { courtError = true })
+        }
+    }
+
+    fun searchLaw(text: String) {
+        if (searchingLaw) return
+        searchingLaw = true
+        onWorker({ store.searchLaw(text) }) { result ->
+            searchingLaw = false
+            lawSearchFailed = result.isFailure
+            lawResult = result.getOrElse { LawSearchResult(null) }
+        }
     }
 
     fun requestWorksheet() {

@@ -53,9 +53,15 @@ final class OwnFamilyUITests: XCTestCase {
         let cell = app.staticTexts["engine-cell"]
         XCTAssertTrue(cell.waitForExistence(timeout: 30))
         wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+        let willNotice =
+            "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who"
+            + " died without one. Ask a lawyer."
+        // A court family's land has no will notice: the case decided that.
+        XCTAssertFalse(element("will-notice").exists)
 
         app.buttons["start-own-family"].tap()
         XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["will-notice"].label, willNotice)
         XCTAssertFalse(app.buttons["work-out-shares"].isEnabled, "an empty form can be sent")
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -107,6 +113,7 @@ final class OwnFamilyUITests: XCTestCase {
         wait(for: cell, "label CONTAINS[c] %@", "rules verified on this phone")
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertFalse(app.buttons["add-relative"].exists, "an entered family offers edits")
+        XCTAssertEqual(app.staticTexts["will-notice"].label, willNotice)
         snap("own-land")
 
         app.buttons["open-worksheet"].tap()
@@ -122,10 +129,14 @@ final class OwnFamilyUITests: XCTestCase {
         snap("own-worksheet")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.buttons["back-to-court"].tap()
+        tapClearOfTheBar(app.buttons["court-families"])
+        let reed = app.buttons["court-family-reed-v-norman"]
+        XCTAssertTrue(reed.waitForExistence(timeout: 10))
+        reed.tap()
         wait(for: headline, "label == %@", "\(court.count) owners")
         wait(for: cell, "NOT (label CONTAINS[c] %@)", "rules verified")
         XCTAssertFalse(element("deeds-line").exists)
+        XCTAssertFalse(element("will-notice").exists)
         XCTAssertTrue(app.buttons["add-relative"].exists)
     }
 
@@ -372,9 +383,8 @@ final class OwnFamilyUITests: XCTestCase {
         XCTAssertTrue(child.label.contains("Living on record"), child.label)
         XCTAssertFalse(child.label.contains(unknown), child.label)
         let next = app.buttons["next-death"]
-        if !next.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(next.isEnabled)
-        next.tap()
+        tapClearOfTheBar(next)
         wait(for: asOf, "label CONTAINS %@", heirTo)
         wait(for: widow, "label CONTAINS %@", "Estate unsettled")
         let estate = "Confirm the estate record and heirs."
@@ -426,6 +436,20 @@ final class OwnFamilyUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Taps a land screen button once it sits above the bottom action bar. XCUITest calls a button
+    /// under the bar hittable, and its tap then lands on the bar's Worksheet button instead.
+    private func tapClearOfTheBar(_ button: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
+        let bar = app.buttons["open-worksheet"]
+        var swipes = 0
+        while bar.exists, button.frame.maxY > bar.frame.minY - 12, swipes < 6 {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        XCTAssertLessThanOrEqual(button.frame.maxY, bar.frame.minY - 12, "the button stays under the bar")
+        button.tap()
     }
 
     /// Whether all of the element is inside the window, within a few seconds (the scroll animates).

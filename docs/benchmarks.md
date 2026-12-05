@@ -21,31 +21,29 @@ Apple M5 Pro, 15 CPUs, 48 GB, macOS 27.0. [Timing record](../benchmarks/time-to-
 
 ### Warm uv cache
 
-Timed on 2026-12-03 at commit `4c0df86` with 3 runs.
+Timed on 2026-12-05 at commit `dd9867f` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
-The one-minute load at the start ranged from 10.4 to 10.4.
-The machine was busy at the start of every run.
+The one-minute load at the start ranged from 4.3 to 5.0.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 1.5 | 1.5 | 1.5 | 10.4 |
-| 2 | 1.0 | 1.0 | 1.1 | 10.4 |
-| 3 | 1.0 | 1.0 | 1.0 | 10.4 |
-| Median | 1.0 | 1.0 | 1.1 | - |
+| 1 | 1.6 | 1.6 | 1.6 | 4.3 |
+| 2 | 1.5 | 1.5 | 1.6 | 5.0 |
+| 3 | 1.1 | 1.1 | 1.2 | 5.0 |
+| Median | 1.5 | 1.5 | 1.6 | - |
 
 ### Cold uv cache
 
-Timed on 2026-12-03 at commit `4c0df86` with 3 runs.
+Timed on 2026-12-05 at commit `dd9867f` with 3 runs.
 Used `uv 0.11.17 (a33a629d6 2026-05-28 aarch64-apple-darwin)` and Python `3.13.13`.
-The one-minute load at the start ranged from 11.0 to 11.0.
-The machine was busy at the start of every run.
+The one-minute load at the start ranged from 5.7 to 6.1.
 
 | Run | First answer (s) | Sealed line (s) | Total (s) | Load at start |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 2.4 | 2.4 | 2.5 | 11.0 |
-| 2 | 2.3 | 2.3 | 2.3 | 11.0 |
-| 3 | 2.4 | 2.4 | 2.5 | 11.0 |
-| Median | 2.4 | 2.4 | 2.5 | - |
+| 1 | 2.1 | 2.1 | 2.1 | 5.7 |
+| 2 | 2.4 | 2.4 | 2.4 | 5.7 |
+| 3 | 2.1 | 2.1 | 2.2 | 6.1 |
+| Median | 2.1 | 2.1 | 2.2 | - |
 
 ## github-ubuntu-24.04
 

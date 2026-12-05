@@ -88,7 +88,7 @@ internal fun worksheetText(snapshot: FamilySnapshot, land: Land, made: String = 
         appendLine()
     }
     appendLine(worksheetTitle)
-    appendLine(snapshot.tract)
+    appendLine(snapshot.worksheetTitle)
     appendLine("As of ${land.day}")
     appendLine()
     val refusal = land.asOfRefusal

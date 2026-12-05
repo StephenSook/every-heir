@@ -1,5 +1,29 @@
 # Android changelog
 
+## 2026-12-05
+
+### Android 1.4.0 (2)
+
+- The nine court families. All nine pinned exports are bundled, each read only when its SHA-256
+  is the manifest's. "Court families" replaces "Back to court family" and lists them in the web's
+  order. Reed opens from the shipped court store as at launch. Any other family's facts are
+  entered into a fresh copy of rules-only.rl and its deaths replayed, and it shows as verified
+  only when every death settles or stops with the export's codes and the owners match the export.
+  A family that settles no death reads "Shares are not worked out." with one stop card per stopped
+  death. Edits stay with Reed, whose shipped store Undo rebuilds from. The worksheet names the
+  case. StoreParityTest enters the exports with the app's own code.
+- Search the law. The shipped rules-only store's full-text index through the shared
+  search_quotes statement, with the web's words, status line and covers wording. Each match shows
+  its rule's dates, why the engine doesn't settle under it if it doesn't, and its section linked
+  to the source. LawSearchTest replays all 18 vectors of vectors/search-terms.json in order. Words are
+  lowercased, so an uppercase AND, OR or NOT stays a plain word (#126).
+- The will notice on the own-family form and an entered family's land screen.
+- versionName 1.4.0, versionCode 2.
+- Codex built the first version from the mobile lane's brief. Its sandbox could not start Gradle,
+  so the build, the emulator run and three fixes came after: a court family's verified state is
+  now computed, edits are Reed's only, and a scroll in the will notice test. 150 instrumented
+  tests pass on the emulator.
+
 ## 2026-12-02
 
 ### Sign the release and run it on two phones

@@ -115,7 +115,12 @@ internal data class FamilySnapshot(
     val own: Boolean = false,
     private val assumptionsByDeath: Map<String, List<String>> = emptyMap(),
     private val noSpouseByDeath: Map<String, String> = emptyMap(),
+    val courtTitle: String? = null,
+    val courtStops: List<DeathMoment> = emptyList(),
 ) {
+    val worksheetTitle: String get() = courtTitle ?: tract
+    /** Edits are for Reed, the court family the app opens on: Undo rebuilds from its shipped store. */
+    val editable: Boolean get() = !own && courtTitle == CourtFamilies.reedTitle && courtStops.isEmpty()
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
     val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
 
@@ -149,6 +154,9 @@ internal interface FamilySession : AutoCloseable {
 
     /** Shows the court family again, checked from the shipped store as at launch. */
     fun backToCourt(): FamilySnapshot
+    fun courtFamilies(): List<CourtFamily>
+    fun openCourt(id: String): FamilySnapshot
+    fun searchLaw(text: String): LawSearchResult
 
     /** The rule eras whose spouse share waits on a widow's election, read from the rules-only store. */
     fun electionEras(): List<OwnFamilyEntry.ElectionEra>
@@ -166,6 +174,8 @@ internal class FamilyStore(
 ) : FamilySession {
     private val runner = StoreRunner(assets)
     private val queries = StoreQueries(assets)
+    private val courts = CourtFamilies(assets)
+    private val lawSearch = LawSearch(assets, cache)
     private val catalog by lazy { RefusalCopy.load(assets) }
     private val courtAssumptions by lazy {
         runCatching { CourtExample.read(assets)?.assumptions }.getOrNull().orEmpty()
@@ -198,6 +208,7 @@ internal class FamilyStore(
     private data class Reference(val version: String, val deaths: List<DeathMoment>, val owners: OwnerReads)
     private data class Opened(
         val directory: File, val snapshot: FamilySnapshot, val working: File = directory.resolve("working.rl"),
+        val courtId: String? = null,
     )
 
     override fun open(): FamilySnapshot {
@@ -247,7 +258,9 @@ internal class FamilyStore(
 
     override fun undo(): FamilySnapshot {
         check(edits.isNotEmpty())
-        val next = rebuild(edits.dropLast(1), requireVerified = true)
+        val history = edits.dropLast(1)
+        val courtId = checkNotNull(opened).courtId
+        val next = if (courtId == null) rebuild(history, requireVerified = true) else rebuildCourt(courtId, history)
         close()
         opened = next
         edits.removeAt(edits.lastIndex)
@@ -333,7 +346,18 @@ internal class FamilyStore(
     }
 
     override fun backToCourt(): FamilySnapshot {
-        val next = rebuild(emptyList())
+        return replaceCourt(rebuild(emptyList()))
+    }
+
+    override fun courtFamilies(): List<CourtFamily> = courts.list()
+
+    /** Reed opens from the shipped court store as at launch; any other family from its pinned export. */
+    override fun openCourt(id: String): FamilySnapshot =
+        if (id == CourtFamilies.reedId) backToCourt() else replaceCourt(rebuildCourt(id, emptyList()))
+
+    override fun searchLaw(text: String): LawSearchResult = lawSearch.search(text)
+
+    private fun replaceCourt(next: Opened): FamilySnapshot {
         close()
         opened = next
         edits.clear()
@@ -354,7 +378,7 @@ internal class FamilyStore(
     private fun apply(changes: List<Edit.Change>): Attempt {
         val current = checkNotNull(opened)
         val previous = current.snapshot
-        check(previous.verificationFailure == null)
+        check(previous.verificationFailure == null && previous.courtStops.isEmpty())
         val result = Database.open(current.working.path).use { db ->
             val outcome = try {
                 runner.edit(db, changes) { conn, _ ->
@@ -381,7 +405,7 @@ internal class FamilyStore(
                 read(
                     conn, previous.version, previous.storeHash, canUndo = true,
                     assumptionsByDeath = outcome.settled.assumptionsByDeath(),
-                )
+                ).copy(courtTitle = previous.courtTitle)
             }
         }
         opened = current.copy(snapshot = result)
@@ -400,6 +424,40 @@ internal class FamilyStore(
         val copy = catalog[reason.code]
         val text = copy?.reason ?: if (own) reason.code else reason.message
         return Stop(reason.code, text, copy?.fix.orEmpty(), reason.message)
+    }
+
+    private fun rebuildCourt(id: String, history: List<List<Edit.Change>>): Opened {
+        val dir = Files.createTempDirectory(cache.toPath(), "every-heir-court-").toFile()
+        val target = dir.resolve("working.rl")
+        try {
+            val manifest = assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
+            val digest = BundledStore.pinnedDigest(manifest, BundledStore.Store.RulesOnly)
+            val snapshot = courts.open(id, target) { db, family, replay ->
+                val verdict = courts.verdict(courts.exportOf(id), db, replay)
+                val refused = replay.mapNotNull { death ->
+                    val outcome = death.outcome as? Outcome.Refused ?: return@mapNotNull null
+                    death.person to outcome.reasons.map { stop(it) }
+                }.toMap()
+                var plans = replay.settledPlans()
+                for (batch in history) {
+                    val outcome = runner.edit(db, batch)
+                    check(outcome.result.committed) { outcome.result.message }
+                    plans = outcome.settled
+                }
+                db.connect().use { conn ->
+                    val moments = deathMoments(conn, refused)
+                    read(
+                        conn, EngineVersion.read(conn, assets), digest, canUndo = history.isNotEmpty(),
+                        verificationFailure = verdict, deaths = moments.filter { it.settled },
+                        assumptionsByDeath = plans.assumptionsByDeath(),
+                    ).copy(courtTitle = family.title, courtStops = moments.filterNot { it.settled })
+                }
+            }
+            return Opened(dir, snapshot, target, id)
+        } catch (error: Exception) {
+            discardWorkingStore(dir)
+            throw error
+        }
     }
 
     private fun rebuild(history: List<List<Edit.Change>>, requireVerified: Boolean = false): Opened {
@@ -441,7 +499,7 @@ internal class FamilyStore(
                     read(
                         conn, reference.version, digest, history.isNotEmpty(), verdict, reference.deaths,
                         assumptionsByDeath = if (history.isEmpty()) assumptions + courtAssumptions else assumptions,
-                    )
+                    ).copy(courtTitle = CourtFamilies.reedTitle)
                 }
             }
             return Opened(dir, snapshot)

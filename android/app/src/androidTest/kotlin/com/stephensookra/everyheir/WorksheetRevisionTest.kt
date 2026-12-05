@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stephensookra.everyheir.engine.ChildEligibility
+import com.stephensookra.everyheir.engine.CourtFamilies
 import com.stephensookra.everyheir.engine.DeathMoment
 import com.stephensookra.everyheir.engine.FamilySession
 import com.stephensookra.everyheir.engine.FamilySnapshot
@@ -98,6 +99,8 @@ class WorksheetRevisionTest {
             "Original tract", "test", "hash",
             listOf(Land(DeathMoment("parent", "Parent", null, LocalDate.of(1920, 1, 1)))),
             emptyList(), null, false,
+            // Reed: the one court family that takes edits.
+            courtTitle = CourtFamilies.reedTitle,
         )
         val edited = initial.copy(tract = "Edited tract", canUndo = true)
         var committed = initial
@@ -122,6 +125,12 @@ class WorksheetRevisionTest {
             throw UnsupportedOperationException("not used by this test")
 
         override fun backToCourt() = throw UnsupportedOperationException("not used by this test")
+
+        override fun courtFamilies() = throw UnsupportedOperationException("not used by this test")
+
+        override fun openCourt(id: String) = throw UnsupportedOperationException("not used by this test")
+
+        override fun searchLaw(text: String) = throw UnsupportedOperationException("not used by this test")
 
         override fun electionEras() = throw UnsupportedOperationException("not used by this test")
 

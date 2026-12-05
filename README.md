@@ -206,8 +206,8 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
 ```
 <!-- JUDGE-EXPECTED:END -->
 <!-- TIMING:START -->
-On a fresh clone the first answer prints in about 1 s with a warm uv cache and about 2 s with an empty one, measured on a busy Apple M5 Pro on 2026-12-03: [docs/benchmarks.md](docs/benchmarks.md).
-On a GitHub Actions ubuntu-24.04 runner it took about 2 s cold and about 1 s warm.
+On a fresh clone the first answer prints in about 1.5 s with a warm uv cache and about 2.1 s with an empty one, measured on an Apple M5 Pro on 2026-12-05: [docs/benchmarks.md](docs/benchmarks.md).
+On a GitHub Actions ubuntu-24.04 runner it took about 2.2 s cold and about 1.0 s warm.
 <!-- TIMING:END -->
 
 The last lines it prints:
@@ -376,7 +376,7 @@ The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.2 on December 5, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.2 on December 5, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them. Both apps also open all nine court families, as the page does. Both search the law by its own words through Relate's full-text index. Both show the will notice on the own-family form. The App Store builds up to 1.3 (12) predate those.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 
