@@ -6079,6 +6079,15 @@ One entry per change: what changed, why, and how it was checked.
 - What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
 
+### Catch a search port whose word rule is ASCII
+
+- What: `vectors/search-terms.json` gains three inputs, with the words `src/everyheir/search.py` sends for each and the quotes they find:
+  - "half_blood" sends `half blood`;
+  - "née" sends `née`;
+  - "naïve widow" sends `naïve widow` and finds the Seymour quote.
+- Why: the word rule is Unicode letters and digits two or more long, with no underscore (`[^\W_]{2,}`). A port written as ASCII `\w{2,}` passed all 11 earlier inputs, but keeps "half_blood" whole and drops or splits accented letters ("née" sends nothing, "année" sends `ann`).
+- Checked: `tests/test_search_quotes.py` requires the three inputs, with the words and quotes above, and that an ASCII `\w{2,}` rule sends other words for each of them. The vector file is a fresh build.
+
 ### Put the model test with the graph story, add earlier work and porting to the README
 
 - What:
