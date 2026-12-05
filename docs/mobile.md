@@ -636,6 +636,11 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 
 ## Known limits
 
+- The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
+  (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
+  the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
+  difference never applies.
+
 - A failed read shows a message and no retry button. The iPhone's land screen shows "The owners
   could not be read" with the error, the own-family form shows "The family could not be worked
   out. Your entered facts are still here." when the rule eras can't be read, and the worksheet
