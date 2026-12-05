@@ -6207,3 +6207,18 @@ One entry per change: what changed, why, and how it was checked.
   - counts a job with no `name:` under its id. Before, it was skipped, which lowered the floor;
   - stops the verdict on a matrix built with include, exclude or an expression, on a push filtered by path, and on a branch pattern it can't match, rather than guessing a floor.
 - Checked: new tests for a green CI and Public, a red Public, a missing Public run, a cancelled shard, a shard with no check-run, matrix counting and naming, unnamed jobs, push branch filters, and the real workflows. The end-to-end test fails once Public's run is red. Live and read-only: f0e12b4 read NOT GREEN while its Public e2e was still running, which the old script read as green. e39d04e read GREEN on all five jobs.
+
+### Close the false greens a review found in main_green.py
+
+- What, from a Codex adversarial review of #115 (round 1). I reproduced all six against the code first.
+  1. The hand-written workflow parser missed valid YAML: a block event list with `push`, a branches list at its key's own indent, and `- main # comment`. Each made a required workflow silently not required, and with none left the verdict read GREEN on nothing. Workflow files are now parsed with `yaml.safe_load`. The `on` key is read as `"on"` or as YAML 1.1's `true`, and a file with neither, or both, stops the verdict. A trigger, push key, filter or branch pattern it can't read stops the verdict too, and so does an empty set of required workflows.
+  2. Runs were matched by display name, so two files sharing a name shared one run. Each required file now finds its runs by its workflow path, the exact SHA, the push event and the branch.
+  3. Any check-run with a matching name counted toward the floor, even one from another workflow. Now:
+     - each expected job in a green push run is joined to its own check-run by id, read from the job's `check_run_url`, and each id counts once;
+     - slots are distinct push runs (a dispatch run fills none), read from each run's latest attempt;
+     - jobs that share a name need that many jobs.
+  4. `timing: # comment` dropped an unnamed job, and a quoted second matrix axis shrank the legs. Jobs and legs now come from the parsed YAML. A matrix with include, exclude, an expression, a list or map value, a float, no values, or a name using a key it doesn't list stops the verdict, and so does a job that calls a reusable workflow.
+  5. All three API reads stopped at 100 records. Each list is now read page by page. A page without its list or total, a total the pages don't reach, or a page that adds nothing stops the verdict. That last one also ends a read that would otherwise loop.
+  6. `--runs 0` or a negative value passed an empty record. The CLI refuses values below 1 (exit 2), and so does the verdict.
+- Dependency: PyYAML 6.0.3 joins the dev group only, pinned with hashes in `uv.lock`, and the script uses only `yaml.safe_load`. All 39 locked files come from files.pythonhosted.org, and their sha256 hashes match PyPI's published digests for 6.0.3. `requirements.txt`, the judge's pip path, is unchanged, and `uv export --no-dev` still matches it. A mypy override covers PyYAML's missing type hints.
+- Checked: the rewritten tests (68) cover each finding, a red job on a second page, a green 101-job run, and the real workflows. Run against the old script, 51 of them fail. Live and read-only: e39d04e reads GREEN, 5c3eee2 reads NOT GREEN while Public runs, and `--runs 2` on e39d04e finds one push run per workflow, since GitHub's merge commit had no lane push.
