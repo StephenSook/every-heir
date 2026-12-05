@@ -197,6 +197,14 @@ def families() -> list[tuple[str, str, Family]]:
         f.parent_of(parent, *grand)
     f.alive("u", "gp1", "gq1")
     add("half-uncle-both-parents", "an uncle half-blood through both parents, (b)(2)", f)
+    # The q links are entered first, so only the sorted path lists pick the chain through p.
+    f = Family()
+    for pid in ("q", "p", "q1", "p1", "g"):
+        f.dead(pid)
+    f.parent_of("a", "q", "p").parent_of("q", "q1").parent_of("p", "p1")
+    f.parent_of("q1", "g").parent_of("p1", "g")
+    f.alive("u", "g")
+    add("equal-chains", "two equally short chains to one relative, (c)(8)", f)
     f = Family()
     f.person("s", alive_on=ALIVE_ON, sex="F")
     f.marriages.append({"a": "a", "b": "s"})
