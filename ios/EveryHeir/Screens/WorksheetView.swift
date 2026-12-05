@@ -68,6 +68,19 @@ struct WorksheetView: View {
                     .foregroundStyle(Palette.quiet)
                     .accessibilityIdentifier("deeds-line")
             }
+            if !sheet.questions.isEmpty {
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    MicroLabel(text: Worksheet.questionsHeading)
+                    ForEach(sheet.questions, id: \.self) { question in
+                        Text(question)
+                            .font(Typeface.body())
+                            .foregroundStyle(Palette.ink)
+                            .accessibilityIdentifier("lawyer-question")
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("lawyer-questions")
+            }
             VStack(alignment: .leading, spacing: Space.s1) {
                 Text("Made \(sheet.made) on Relate \(sheet.version)")
                 Text("Store SHA-256 \(sheet.storeHash)").textSelection(.enabled)
@@ -177,6 +190,10 @@ struct WorksheetView: View {
                 }
                 .tint(Palette.ink)
                 .accessibilityIdentifier("exact-words")
+            }
+            if step.noSpouse != nil || !step.assumptions.isEmpty {
+                MicroLabel(text: Worksheet.assumptionsHeading)
+                    .accessibilityIdentifier("assumptions-heading")
             }
             if let line = step.noSpouse {
                 Text(line)

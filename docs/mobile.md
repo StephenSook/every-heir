@@ -265,8 +265,12 @@ checks it again, and replays every committed edit but the last.
 
 **Worksheet** shows each owner's share and how each line of descent adds to it. It shows the
 arithmetic for each transfer and the date or date range, rule title, quote and source for each
-death. It also shows missing facts, the limit line, the date made, the Relate version and the
-store's SHA-256. The last line reads "A worksheet to bring to a lawyer. Not legal advice."
+death. Under each death it lists what the shares assume, headed "What these shares assume" as
+on the web. It also shows missing facts, the limit line, then "Questions for your lawyer": the
+web's two or three questions word for word, chosen the same way (the owners with facts still
+missing, whether the shares rest on assumptions, then sales and who must sign, at most three).
+Then the date made, the Relate version and the store's SHA-256. The last line reads "A worksheet
+to bring to a lawyer. Not legal advice."
 The lines follow settled deaths from the first holder, as `holdings` follows `PASSED_TO`.
 A test compares their count with `paths` for every court owner and date. Removing the plans
 makes that check fail.
