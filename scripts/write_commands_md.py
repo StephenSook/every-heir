@@ -487,6 +487,30 @@ COMMANDS = (
         ((0, "The version check or self-test passed."), (1, "The version check failed."), BAD_ARGS),
         example="--cli relate",
     ),
+    python_script(
+        "scripts/release_assets.py",
+        "--version VERSION --out DIR [--apk APK]",
+        "Pack the offline page, pinned Relate stores and Reed v. Norman worksheet for release.",
+        "Run `npm --prefix web ci`, `npm --prefix web run build` and"
+        " `npm --prefix web exec -- playwright install chromium` first."
+        " For v1.4.0, pass `--version v1.4.0 --out /tmp/every-heir-v1.4.0`."
+        " The output folder must be new or empty and outside the repo. The script rejects a"
+        " missing `web/dist/index.html` or one older than any file under `web/src`."
+        " It serves the archived page on loopback, opens `#/worksheet?family=reed-v-norman`,"
+        " waits for the verified shares, and prints to PDF with Playwright Chromium and the"
+        " page's print styles. The script needs a host where Chromium can launch."
+        " The output has the `.rl` files and their original `data/` lines in `MANIFEST.sha256`."
+        " Use `shasum -a 256 -c SHA256SUMS` from the output folder to check the flat release files."
+        " A `.sha256` sidecar also checks each file listed there, and one checks `SHA256SUMS`."
+        " `--apk` includes an existing APK under its filename."
+        " Each output line gives the filename, byte count and SHA-256.",
+        (
+            (0, "The assets and checksums were written."),
+            (1, "An input or build check failed, or the worksheet or package could not be made."),
+            BAD_ARGS,
+        ),
+        has_help=True,
+    ),
     Command(
         "scripts/research_leak_guard.sh",
         "bash scripts/research_leak_guard.sh [--selftest]",
@@ -543,6 +567,22 @@ COMMANDS = (
         "Opens the store read-only and prints the owners on the export's last date.",
         ((0, "The store checks passed."), (1, "A store check failed."), BAD_ARGS),
         example="data/every-heir.rl",
+    ),
+    python_script(
+        "scripts/verify_served.py",
+        "URL --want STRING [--want STRING ...] --not STRING [--not STRING ...]",
+        "Check that a deployment serves the expected text and has removed the old text.",
+        "Use literal strings from the built HTML, JS or CSS for the main commit you expect."
+        " The script fetches the HTML and each same-origin script and stylesheet it references,"
+        " including JS and CSS preload links. It prints the URL for each match."
+        " It requires HTTP 200, at least 500 bytes of page HTML and at least one nonempty JS asset."
+        " Use the final URL because redirects fail the check. The script writes nothing.",
+        (
+            (0, "Every wanted string was found and every forbidden string was absent."),
+            (1, "A fetch, asset count or string check failed."),
+            BAD_ARGS,
+        ),
+        has_help=True,
     ),
     python_script(
         "scripts/write_fact_sheet.py",
