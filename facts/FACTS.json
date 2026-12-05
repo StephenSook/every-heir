@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "f744330fe404cb4234516b4d6f205772ae68cff4",
+  "built_at_commit": "8ecf07c6f6a1e64a3071c55140eabfe9b0d48119",
   "built_on": "2026-12-05",
   "facts": {
     "court.development.figures": {
@@ -856,25 +856,25 @@
       "source": "benchmarks/time-to-first-answer-github-ubuntu-24.04.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.commit": {
-      "value": "4c0df86",
+      "value": "dd9867f",
       "tag": "MEASURED",
       "what": "timed commit, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.first_answer_seconds": {
-      "value": "2.4",
+      "value": "2.1",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.load_1m": {
-      "value": "11.0 to 11.0",
+      "value": "5.7 to 6.1",
       "tag": "MEASURED",
       "what": "lowest to highest one-minute load at the start, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.measured_on": {
-      "value": "2026-12-03",
+      "value": "2026-12-05",
       "tag": "MEASURED",
       "what": "date, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
@@ -886,13 +886,13 @@
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.sealed_line_seconds": {
-      "value": "2.4",
+      "value": "2.1",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Held-out test\" line, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.cold.total_seconds": {
-      "value": "2.5",
+      "value": "2.2",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache cold",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
@@ -904,25 +904,25 @@
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.commit": {
-      "value": "4c0df86",
+      "value": "dd9867f",
       "tag": "MEASURED",
       "what": "timed commit, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.first_answer_seconds": {
-      "value": "1.0",
+      "value": "1.5",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its first figure row, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.load_1m": {
-      "value": "10.4 to 10.4",
+      "value": "4.3 to 5.0",
       "tag": "MEASURED",
       "what": "lowest to highest one-minute load at the start, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.measured_on": {
-      "value": "2026-12-03",
+      "value": "2026-12-05",
       "tag": "MEASURED",
       "what": "date, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
@@ -934,13 +934,13 @@
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.sealed_line_seconds": {
-      "value": "1.0",
+      "value": "1.5",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to its \"Held-out test\" line, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
     },
     "quickstart.mac.warm.total_seconds": {
-      "value": "1.1",
+      "value": "1.6",
       "tag": "MEASURED",
       "what": "median seconds from launching bash scripts/judge-demo.sh in a fresh clone to the end of the run, uv cache warm",
       "source": "benchmarks/time-to-first-answer.json, written by scripts/time_first_answer.py. --check reads the record without running the timer again."
