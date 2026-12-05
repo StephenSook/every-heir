@@ -337,7 +337,8 @@ def _footprint(root: Path) -> list[Fact]:
         Fact(
             "relate.capability_families_in_code",
             len(module.in_code(found)),
-            "of those, the ones code on the judged path uses; the rest are only in README commands",
+            "of those, the ones code on the judged path uses; the rest are only in command lines in"
+            " the README or docs/try-it.md",
             "uv run python scripts/relate_footprint.py",
         ),
     ]

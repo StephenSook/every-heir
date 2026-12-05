@@ -535,15 +535,24 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     code = footprint.in_code(found)
     commands = [f.name for f in footprint.FAMILIES if found.get(f.number) and f.number not in code]
     total = len(footprint.FAMILIES)
+    # The list is the script's own grouping, so the README says whose it is.
+    source = (REPO_ROOT / "scripts" / "relate_footprint.py").read_text(encoding="utf-8")
+    assert "# The 24 families a judge can notice" in source
     (sentence,) = [
-        p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` finds ")
+        p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` checks ")
     ]
     assert " ".join(sentence.split()) == (
-        f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
-        f" on the judged path, {len(code)} in the code and {len(commands)} only in commands a test"
-        " runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all"
-        f" {total} and says why the other {len(unused)} aren't needed."
+        f"`scripts/relate_footprint.py` checks a list of {total} Relate capability families that"
+        " I put together for this project. It's my own grouping of what Relate can do, not an"
+        f" official Neo4j list. It finds {len(used)} on the judged path: {len(code)} in the code,"
+        f" and {len(commands)} only in command lines in the README or docs/try-it.md that a test"
+        f" runs ({listed(commands)}). [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-"
+        f"uses) lists all {total} and says why the other {len(unused)} aren't needed."
     )
+    # Each command-only family is found only in those two pages.
+    for number, hits in found.items():
+        if number not in code:
+            assert {hit.split(":", 1)[0] for hit in hits} <= set(footprint.COMMAND_DOCS)
     notes = (REPO_ROOT / "docs" / "relate-notes.md").read_text(encoding="utf-8")
     (paragraph,) = [p for p in notes.split("\n\n") if p.startswith(f"The {len(unused)} it ")]
     flat = " ".join(paragraph.split())

@@ -183,7 +183,7 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 
 The rollback check and its output are in [docs/engine.md](docs/engine.md).
 
-`scripts/relate_footprint.py` finds 16 of Relate's 24 capability families on the judged path, 13 in the code and 3 only in commands a test runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all 24 and says why the other 8 aren't needed.
+`scripts/relate_footprint.py` checks a list of 24 Relate capability families that I put together for this project. It's my own grouping of what Relate can do, not an official Neo4j list. It finds 16 on the judged path: 13 in the code, and 3 only in command lines in the README or docs/try-it.md that a test runs (agent skill, Bolt or HTTP, and pull and push). [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all 24 and says why the other 8 aren't needed.
 
 ## Setup and run
 
