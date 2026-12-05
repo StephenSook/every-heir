@@ -317,9 +317,48 @@ See [the test function counts](mobile-test.md#test-functions-in-the-source). `Fa
 checks that the preset commits, the shares sum to 1 and Undo restores the owners. It checks that
 `birth_unclear` leaves the store unchanged.
 
+## Court families and Search the law
+
+**Court families** on Land lists the nine families of the court check, in the web page's order,
+by each export's title ("Bell v. Carter (Ga. 1912)" to "Roach v. Roach (Ga. 2009)"). Both apps
+bundle all nine `data/export/<id>.json` files and read each only when its SHA-256 is the
+manifest's line for that path. Reed v. Norman opens from the shipped court store, as at launch.
+Any other family is entered into a fresh copy of `rules-only.rl` with the shared `add_person`,
+`add_child`, `add_marriage`, `add_simultaneous_death` and `add_holding` statements, and its
+deaths are replayed in the export's order. The engine cell reads `VERIFIED ON THIS PHONE` only
+when every death settles or stops with the export's codes and the owners at each settled death's
+date are the export's (`FamilySession.openCourtFamily`, `CourtFamilies.verdict`). The export
+parity suites enter the families with the same app code (`CourtFamilies.enter`,
+`enterCourtFacts`), so they test the shipped path.
+
+Four families settle no death: Bell, Brittain, Hughes and Payton. Their land reads "Shares are not
+worked out." with no owners. Jones v. Alexander settles its first death and stops on the second.
+Each stopped death gets one card, as the web's StoppedDeath: "<name>'s death is not worked out",
+then each refusal code once with its reason and fix from `docs/refusals.json`. **Add a relative**
+is for Reed only, because Undo rebuilds from Reed's shipped store. The worksheet is off while no
+death is worked out.
+
+**Search the law** finds the statute and court quotes in the rule book by their own words, as
+the web page does. The text is cut to its runs of two or more letters or digits, read code point
+by code point (`LawWords.terms`, `terms()`). The shared `search_quotes` statement runs on the
+shipped `rules-only.rl`, opened read-only, through the store's full-text index `quote_text`. Each
+match shows the deaths its rule covers ("For deaths on or after April 8, 1968 and before July 1,
+1969"), the reason the engine does not settle under it when it doesn't (the gap code, then
+`unverified_era` or `unverified_survivorship_rule`, then `not_person_checked`, as the web's
+`ruleQuote`), its section as a link to the source, and its words. The rules and quotes come from
+the same store, through `store_nodes` and `store_relationships`. A row whose cite or source page
+differs from the stored quote fails the search. The status line is the web's: "Type a word of two
+or more letters.", "No match for <words>.", "<n> matches for <words>." or "The search did not
+run." Both phones replay all 14 vectors of `vectors/search-terms.json` (written by
+`src/everyheir/search.py`), words and quotes in order, with a control that a wrong order is
+caught. No new Cypher: each statement is a bundled `cypher/` file.
+
 ## Start your own family
 
-**Start your own family** on Land opens the family entry form. Its top line reads "Your facts
+**Start your own family** on Land opens the family entry form. It opens with the will notice,
+in the stop color: "Stop if the person who died signed a will. These shares follow Georgia's
+rules for a person who died without one. Ask a lawyer." The same words head an entered family's
+land screen, on both phones and the web (`tests/test_web_copy.py`). Its next line reads "Your facts
 stay on this phone unless you print, save or share the worksheet." **Try the 1899 court death**
 fills the form from the bundled Reed v. Norman export and leaves the widow's election to answer.
 Both apps check that export against `data/MANIFEST.sha256`.
@@ -357,7 +396,8 @@ refused death and explains the stop. The family opens at its latest settled date
 share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
 
 On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
-child-link sentence on its share path. **Back to court family** checks the shipped store again.
+child-link sentence on its share path. **Court families**, then Reed v. Norman, checks the shipped
+store again. The form's own **Back to court family** does the same.
 
 The widow's election appears when a rule era that needs it spans the first holder's death and
 both the first holder's wife and a child line survive. It counts only the first holder's own
@@ -655,6 +695,11 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   goes to a surviving parent entered as theirs, then brothers and sisters and their children. The
   form also has no birth-date field, so the after-born rule never applies to a family entered on a
   phone. Both rules run in full in the parity tests on the engine's vectors.
+- Only Reed v. Norman takes edits. The other eight court families can be opened, read, searched
+  and put on a worksheet, but **Add a relative** shows for Reed only: Undo rebuilds from the
+  shipped court store, which holds Reed.
+- The iPhone worksheet names the tract, as before. The Android worksheet and the web's name the
+  case ("Reed v. Norman (Ga. 1924)"). The iPhone shows the case on the land screen.
 - The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
   (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
   the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
