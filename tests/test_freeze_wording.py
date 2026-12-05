@@ -1,6 +1,7 @@
 """Two rules hashes are on record: rules/frozen.json keeps the one the held-out seal used, and
 rules/current.json keeps today's. Every sentence a reader sees about a freeze names which one it
-means, so nobody reads frozen.json as today's rules."""
+means, so nobody reads frozen.json as today's rules. The facts freeze (scripts/facts_freeze.py)
+is a third thing, and a sentence about it names facts/FREEZE.json or the script."""
 
 from __future__ import annotations
 
@@ -39,7 +40,12 @@ def test_every_freeze_sentence_names_which_rules_hash_it_means() -> None:
     vague = [
         (name, s)
         for name, s in sentences
-        if not (("rules/frozen.json" in s and "held-out" in s) or "rules/current.json" in s)
+        if not (
+            ("rules/frozen.json" in s and "held-out" in s)
+            or "rules/current.json" in s
+            or "facts/FREEZE.json" in s
+            or "facts_freeze.py" in s
+        )
     ]
     assert vague == []
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import copy from '../../../docs/refusals.json' with { type: 'json' };
 import { landRows } from './edit-fixture';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectAccessibleFromTop, expectReady } from './privacy';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -29,6 +29,63 @@ test('each_preset_refuses_with_the_catalog_wording', async ({ page }, testInfo) 
   }
   await expect(sheet.getByRole('alert')).toHaveCount(3);
   await expectAccessible(page, testInfo);
+});
+
+test('a loop refusal prints the loop Relate found and frames its cards', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Try to break it' }).click();
+  const framed = page.locator('.family button[data-loop]');
+  await expect(framed).toHaveCount(0);
+
+  await sheet.getByRole('button', { name: 'Own grandfather', exact: true }).click();
+  let toast = sheet.getByRole('alert').first();
+  await expect(toast.locator('code').first()).toHaveText('cycle');
+  // One added line: J. C. Reed is J. J. Reed's child, and the new link would make J. J. Reed his.
+  await expect(toast.locator('[data-refusal-loop]'))
+    .toHaveText('Loop Relate found, new link dashed: (J. C. Reed)-[:CHILD_OF]->(J. J. Reed) new link -[:CHILD_OF]->(J. C. Reed)');
+  await expect(toast.locator('.refusal-new-link')).toHaveText(' new link -[:CHILD_OF]->');
+  await expect(framed.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-person')).sort()))
+    .resolves.toEqual(['jc-reed', 'jj-reed']);
+  await expect(framed.first().getByText('Loop', { exact: true })).toBeVisible();
+  // The frame is drawn inside the card, not with the outline, which stays the focus ring.
+  expect(await framed.first().evaluate((card) => {
+    const frame = getComputedStyle(card, '::before');
+    return [getComputedStyle(card).outlineStyle, frame.content !== 'none', frame.borderTopStyle, frame.borderTopWidth];
+  })).toEqual(['none', true, 'dashed', '3px']);
+
+  await sheet.getByRole('button', { name: 'Marry a parent', exact: true }).click();
+  toast = sheet.getByRole('alert').first();
+  await expect(toast.locator('code').first()).toHaveText('married_in_line');
+  await expect(toast.locator('[data-refusal-loop]'))
+    .toHaveText('Loop Relate found, new link dashed: (J. C. Reed)-[:CHILD_OF]->(J. J. Reed) new link -[:MARRIED]-(J. C. Reed)');
+  await expectAccessibleFromTop(page, testInfo);
+
+  // A refusal with no loop adds no line.
+  await sheet.getByRole('button', { name: 'Same person twice', exact: true }).click();
+  await expect(sheet.getByRole('alert').first().locator('code').first()).toHaveText('duplicate_person');
+  await expect(sheet.getByRole('alert').first().locator('[data-refusal-loop]')).toHaveCount(0);
+
+  // With the sheet closed the frames stay on the cards until the refusals are dismissed.
+  await sheet.getByRole('button', { name: 'Close edit' }).click();
+  await expect(framed).toHaveCount(2);
+  // Reached from the keyboard, a framed card shows its focus ring and its frame together. Only
+  // Chromium counts this focus as :focus-visible; on every engine the frame leaves the outline free.
+  const card = framed.first();
+  if (testInfo.project.name.startsWith('chromium')) {
+    await card.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(card).toBeFocused();
+    expect(await card.evaluate((element) => [element.matches(':focus-visible'), getComputedStyle(element).outlineStyle,
+      getComputedStyle(element, '::before').borderTopStyle])).toEqual([true, 'solid', 'dashed']);
+  }
+  await expectAccessibleFromTop(page, testInfo);
+  for (let left = 3; left > 0; left--) {
+    await page.getByRole('alert').first().getByRole('button', { name: 'Dismiss' }).click();
+    await expect(page.getByRole('alert')).toHaveCount(left - 1);
+  }
+  await expect(framed).toHaveCount(0);
 });
 
 test('last_good_result_stays', async ({ page }) => {

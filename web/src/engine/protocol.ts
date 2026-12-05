@@ -1,7 +1,8 @@
 import type { FamilyExport } from './export-types';
 import type { EditChange } from './edit-facts';
-import type { HoldingPaths } from './paths';
+import type { HoldingPaths, Statute } from './paths';
 import type { Holding } from './verify';
+import type { Loop } from './loop';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 
 export const originalHoldingsDate = '0001-01-01';
@@ -35,9 +36,19 @@ export type WorkerRequest =
   // away (alive_on keeps the day the record still shows them alive), a range moves it. The
   // family's own graph stays as it is.
   | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string }
+  // The same death worked out under another rule era, named by id, on a copy of the graph.
+  | { kind: 'what_if_era'; person: string; era: string; asof: string }
+  // The rule book's eras, for the what-if's choice of law.
+  | { kind: 'rule_eras' }
+  // Search the law by its own words, in the rules store's quote_text index.
+  | { kind: 'search_law'; text: string }
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
+export type RuleEraChoice = { id: string; title: string; from: string; to: string };
+// A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
+// before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
+export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
@@ -64,7 +75,8 @@ export type Refusal = {
   fix: string;
   // about names the person a reason is about, where one person is.
   reasons: { code: string; reason: string; fix: string; about?: string }[];
-  detail: { message: string; death: string | null; codes: string[] };
+  // loop: the loop a refused child link or marriage would close, as Relate found it.
+  detail: { message: string; death: string | null; codes: string[]; loop?: Loop };
 };
 
 export type WorkerResponse =
@@ -81,6 +93,8 @@ export type WorkerResponse =
   | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
+  | { kind: 'rule_eras'; eras: RuleEraChoice[] }
+  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

@@ -3,6 +3,7 @@ import { loadCypher } from './queries';
 import { parseExactJson } from './rational';
 import { bind, type Param } from './parameters';
 import { DataError } from './trap';
+import type { Loop } from './loop';
 
 export type Death = import('./export-types').FamilyExport['deaths'][number];
 
@@ -18,8 +19,10 @@ export function queryStatement<Row>(db: RelateDb, statement: string, params: Rec
 }
 
 export class ReplayRefusal extends DataError {
-  // about[i] names the person codes[i] is about, where one person is (null where none is).
-  constructor(readonly death: string | null, readonly codes: string[], readonly about: readonly (string | null)[] = []) {
+  // about[i] names the person codes[i] is about, where one person is (null where none is). loop is
+  // the loop a refused link would close, read in the trial graph before it is thrown away.
+  constructor(readonly death: string | null, readonly codes: string[], readonly about: readonly (string | null)[] = [],
+    readonly loop?: Loop) {
     super(`Replay refused${death ? ` ${death}` : ''}: ${codes.join(', ')}`);
   }
 }

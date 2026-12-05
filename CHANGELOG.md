@@ -6078,3 +6078,79 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Catch a search port whose word rule is ASCII
+
+- What: `vectors/search-terms.json` gains three inputs, with the words `src/everyheir/search.py` sends for each and the quotes they find:
+  - "half_blood" sends `half blood`;
+  - "née" sends `née`;
+  - "naïve widow" sends `naïve widow` and finds the Seymour quote.
+- Why: the word rule is Unicode letters and digits two or more long, with no underscore (`[^\W_]{2,}`). A port written as ASCII `\w{2,}` passed all 11 earlier inputs, but keeps "half_blood" whole and drops or splits accented letters ("née" sends nothing, "année" sends `ann`).
+- Checked: `tests/test_search_quotes.py` requires the three inputs, with the words and quotes above, and that an ASCII `\w{2,}` rule sends other words for each of them. The vector file is a fresh build.
+
+### Put the model test with the graph story, add earlier work and porting to the README
+
+- What:
+  - **Limits:** the first screen points at them.
+  - **Model test:** "The model test" moves up beside J. C. Reed's two paths.
+  - **Repetition:** two bullets under "Where Relate runs" that repeated "Why this mode" are cut.
+  - **AI use and earlier work:** "How I used AI" becomes the organizers' template heading and moves before the phone apps, as the template orders it. The approved paragraph is unchanged. A second paragraph gives the contest window from the Official Rules, says the repository starts with commit `81dc777` on December 2, 2026 with no history before it, and points at what I didn't write: the packages, the sources and the idea.
+  - **Porting:** a short "Port it to another state" section names the rules file, the quote ids the engine keys on, the scripts that fetch sources and record checks, and the court check.
+- Why: the rules ask entries to disclose earlier work, and the template has a heading for it. The template's order also keeps Limits near the end, so the first screen links to them.
+- Checked:
+  - `tests/test_contest_window.py` checks the window against the Official Rules' dates, and that the history has one first commit, the one the README names, dated as it says, with no commit before the window.
+  - `tests/test_readme_porting.py` checks every file, function, quote id and script the porting steps name against the code.
+  - `tests/test_readme.py` and `tests/test_readme_ai_use.py` follow the renamed section.
+  - The full suite, `claims_grep.py` and `verify.py` pass.
+
+### Name the remote heirs limits in the README
+
+- What: three Limits lines, and one widened.
+  - A day seen alive doesn't place a birth: a relative whose birth range overlaps the death is refused as `birth_unclear` even when seen alive before it, and a death before the decedent's does place them.
+  - A relative born after the death, other than the decedent's own child, is refused as `born_after`.
+  - Dates carry no time zone, and the after-born rule counts seven days for 120 hours.
+  - The every-path line now covers the relative reads too.
+- Why: the Codex reviews of remote heirs left these as limits (each a refusal, never a wrong share), and the README didn't say so.
+- Checked: `tests/test_readme.py` checks each line against the code. `descendants.cypher` and `remote_kin.cypher` test a death before the decedent's and no sighting for `birth_unclear`, `_blocked` refuses `born_after`, and `AFTER_BIRTH_DAYS` is 7.
+
+### Say in the UPL note that the phone worksheets ask the same questions
+
+- What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
+- Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
+- Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
+
+### Guard the facts freeze
+
+- What: `scripts/facts_freeze.py`.
+  - `--record` writes `facts/FREEZE.json` from the committed `facts/FACTS.json`: the commit it froze, the key count, every fact's value, and a SHA-256 over those values. It refuses when the working copy differs from HEAD.
+  - `--check` fails, naming each key, on a removed, added or changed value. It also fails on fewer keys than recorded or none at all, on a freeze file whose hash or count doesn't match its values, and when the named commit's own `facts/FACTS.json` holds other values or can't be read.
+  - Provenance (`built_at_commit`, `built_on`, `note`) and each fact's tag, wording and source never count, so a rebuild that moves only those passes.
+  - Before 2026-12-08T15:00Z (10:00 AM ET) a missing freeze file prints "not frozen yet" and passes. From then on it fails.
+  - The record step becomes its own "Freeze facts" commit at T7, so the file names its parent.
+- Why: after the T7 freeze, any number the README, the film or the Devpost page quotes can't drift without a deliberate re-record that shows up in review.
+- How: Codex CLI built it to a written spec, on its own branch, and I reviewed the diff. On top of its 18 tests I added a record and check on a copy of the real 165-value fact sheet, switched bad arguments to exit 2 like the other scripts, and listed the script in `docs/commands.md`. `tests/test_freeze_wording.py` now accepts a freeze sentence that names `facts/FREEZE.json` or the script, since that's the facts freeze and not a rules hash.
+- Checked: `tests/test_facts_freeze.py` (19 tests) covers each failure above, the deadline to the second, the record's refusals, and the real repository (not frozen yet before T7).
+
+### Cite the same chain in any entry order
+
+- What: `cypher/remote_kin.cypher` now orders by `up, down, id, ancestor, up_path, down_path`. The old order stopped at the ancestor, so two equally short chains to the same relative through the same ancestor came back in the order the links were entered. Python and the page enter them in different orders, so the "birth child" assumption lines could cite different chains, both real. The shares never differed.
+  - `vectors/remote-heirs.json` gains `remote-equal-chains`, whose q links are entered before its p links, so only the sorted path lists pick the chain through p.
+  - The remote-degrees spec page says the rule.
+- Why: the web lane's port review reproduced it on both engines (links X to Q, X to P, P to A, Q to B, A to G, B to G, U to G).
+- Checked: `tests/test_remote_heirs.py` settles that family with its links entered in both orders, and both cite the chain through p. It failed before the fix, citing the chain through q.
+
+### Rebuild the outputs for the chain-order engine digest
+
+- What: the engine digest moved to `7cba63f6`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed. `core-vectors.json` gains the `remote-equal-chains` family, and lists `remote_kin` rows in the new order for `remote-two-lines` and `remote-cousins-two-lines-below`: the same rows, sorted. Every other file moved only in its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 31cc4dc3
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on 31cc4dc3.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Count the equal-chains family in docs/mobile.md
+
+- What: `docs/mobile.md` says 35 remote heirs families (36 deaths, 24 settled, owners at 24 dates), and the core vectors 96 deaths in 89 families, 53 settled, with 265 settled shares.
+- Checked: `tests/test_mobile_doc_counts.py` recounts each from the files and passes.

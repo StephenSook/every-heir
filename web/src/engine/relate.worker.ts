@@ -14,7 +14,8 @@ import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
-import { checkRuleBook } from './rule-book';
+import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
+import { openLawStore, searchQuotes } from './search';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -48,7 +49,8 @@ function reportFailure(error: unknown): WorkerResponse {
   });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
-    return { kind: 'refused', ...reasons[0], reasons, detail: { message, death, codes } };
+    const loop = error instanceof ReplayRefusal ? error.loop : undefined;
+    return { kind: 'refused', ...reasons[0], reasons, detail: { message, death, codes, ...(loop ? { loop } : {}) } };
   }
   return { kind: 'fatal', message };
 }
@@ -60,6 +62,8 @@ let undo: Replay | undefined;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
 let courtConstraints: number | undefined;
+// The rules store with its full-text index, opened at the first law search and kept.
+let lawStore: RelateDb | undefined;
 let fatal = false;
 
 function readCourtConstraints(): number {
@@ -216,6 +220,17 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current = next;
     return { kind: 'replayed', deaths: next.deaths };
   }
+  if (data.kind === 'rule_eras') return { kind: 'rule_eras', eras: ruleEraChoices() };
+  if (data.kind === 'search_law') {
+    lawStore ??= openLawStore();
+    const { sent, found } = searchQuotes(lawStore, data.text);
+    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }) => {
+      // The page shows the rule book's copy of the quote the store matched, so they must agree.
+      const match = ruleQuote(era, quote);
+      if (match?.statute.cite !== cite || match.statute.url !== source) throw new Error(`The rule book has no quote ${era}/${quote} as stored.`);
+      return match;
+    }) };
+  }
   if (data.kind === 'ask_preset') {
     // An unknown name is a query error, never a fatal one: the engine keeps working.
     const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];
@@ -249,12 +264,13 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
-  if (data.kind === 'what_if') {
+  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
     // A copy of the graph takes the change and is freed after it is read; current stays live.
     const before = graphSize(current);
     const was = snapshot(current, data.asof);
-    const next = current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-      ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    const next = data.kind === 'what_if_era' ? current.whatIfEra(data.person, data.era)
+      : current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
     try {
       return {
         kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),

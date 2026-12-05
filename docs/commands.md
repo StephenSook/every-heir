@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine 3339f051ec32  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -189,7 +189,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules 71a5502524f1  engine 3339f051ec32  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -616,6 +616,43 @@ Stdout
 PASS: data/ matches the commit
 ```
 
+## `scripts/facts_freeze.py`
+
+Record the fact values in `facts/FREEZE.json`, and check that they stay the same.
+
+```bash
+uv run --frozen python -I -B scripts/facts_freeze.py --record | --check [--root PATH] [--now ISO-8601]
+```
+
+With `--record`, writes `facts/FREEZE.json` from the committed `facts/FACTS.json`. With `--check`, reads both, and the `facts/FACTS.json` in Git at the commit `facts/FREEZE.json` names.
+
+- Exit `0` means the values were recorded or match `facts/FREEZE.json`, or it isn't written yet.
+- Exit `1` means a value changed, `facts/FREEZE.json` is wrong, or it's missing after the date.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: its answer depends on the date and on `facts/FREEZE.json`.
+
+Help from `uv run --frozen python -I -B scripts/facts_freeze.py --help`.
+
+```text
+usage: facts_freeze.py [-h] (--record | --check) [--root ROOT] [--now NOW]
+
+Record the fact values at a commit and check that they stay the same.
+
+    python3 -I scripts/facts_freeze.py --record
+    python3 -I scripts/facts_freeze.py --check
+
+Commit facts/FREEZE.json alone next, so it names the commit whose facts it holds.
+Checks compare each fact's value and allow changes to its provenance and description.
+
+options:
+  -h, --help   show this help message and exit
+  --record
+  --check
+  --root ROOT
+  --now NOW
+```
+
 ## `scripts/fetch_sources.py`
 
 Fetch source documents and check the extracts against them.
@@ -702,7 +739,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine 3339f051ec32  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:

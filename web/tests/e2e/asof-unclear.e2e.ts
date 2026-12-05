@@ -76,9 +76,13 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   }
 
   // The worksheet for the unclear date shows the same card and prints no shares.
-  // The address still reads this date, so leave it first; coming back applies the date again.
-  await page.evaluate(() => { location.hash = '#/'; });
+  // The address still reads this date, so leave it first; coming back applies the date again. The
+  // test waits for the other page before coming back, so the page sees each address change on its
+  // own rather than two set in one step.
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(page.getByText('Compare court figures', { exact: true })).toBeVisible();
   await page.evaluate((date) => { location.hash = `#/?asof=${date}`; }, asof);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Shares are not known on this date.');
   await expect(card.locator('p').first()).toHaveText(lines[0]);
   // No count while shares are not known: "(0)" would read as nobody needing to sign.
   await page.locator('.signature-opener, .signatures > summary', { hasText: /^Whose signature$/ }).click();
