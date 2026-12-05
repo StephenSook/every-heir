@@ -220,3 +220,28 @@ test('a death the record refused for its law can be tried under another law only
   await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
   await expect(result).toHaveCount(0);
 });
+
+// Brittain Bros. Co. v. Davis: the record refuses J. W. Davis's 1920 estate, because his widow's
+// election is not known, so no death in the family is worked out. Under the 2022 law no election is
+// needed: the widow takes 1/3 and each of six children 1/9, as the Python engine answers. A
+// hypothetical, not what happened.
+test('a family with no worked-out death can try its refused death under another law', async ({ page }) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('combobox', { name: 'Person' }).locator('option')).toHaveText(['J. W. Davis (1920)']);
+  await expect(panel.getByRole('combobox', { name: 'Change' }).locator('option')).toHaveText(['Under another law']);
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
+  await expect(law.locator('option')).toHaveCount(8);
+  await law.selectOption({ label: '2022 to today' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 })).toHaveText('If the law for deaths 2022 to today applied to J. W. Davis');
+  await expect(result.locator('[data-what-if-owner="jw-davis"] td')).toHaveText(['1/1 Estate not worked out', 'None']);
+  await expect(result.locator('[data-what-if-owner="mary-h-davis-widow"] td')).toHaveText(['None', '1/3']);
+  for (const child of ['davis-daughter-1', 'davis-daughter-2', 'davis-daughter-3', 'davis-daughter-4', 'jc-davis', 'wt-davis-petitioner']) {
+    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['None', '1/9']);
+  }
+});

@@ -506,7 +506,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
-    {canSwitch && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
+    {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
+    {!privateFamily && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

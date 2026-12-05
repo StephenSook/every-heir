@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- A court family with no worked-out death gets the what-if too, when its refused death is one another law can answer: Brittain Bros. Co. v. Davis, refused because the widow's election is unknown, gives her 1/3 and each of six children 1/9 under the 2022 law.
 - The what-if panel drops its result when another person or change is picked, and ignores a late reply to a question the form has moved on from.
 - The law search states each rule's deaths to the day ("For deaths on or after July 1, 1969 and before November 1, 1982"), since a death early in 1969 falls in the disputed 1968 gap, and a long search word now wraps instead of widening the page.
 - Engine: when a what-if works out a death the record refused, each later death the replay had stopped at (earlier_death_refused) is worked out in turn, as Python's replay would; one that refuses for its own reason keeps that reason and stops the deaths after it.

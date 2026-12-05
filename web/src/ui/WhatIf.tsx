@@ -57,9 +57,9 @@ export function WhatIf({ facts, deaths, names, send }: {
   const [chosen, setChosen] = useState<string>();
   const [eras, setEras] = useState<RuleEraChoice[]>();
   const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
-  // A death refused only for its law's reasons can be tried under another law, once the laws are read.
-  const lawRefused = new Set(eras ? deaths.filter(({ settled, codes }) => !settled && codes.length > 0
-    && codes.every((code) => lawCodes.has(code))).map(({ person }) => person) : []);
+  // A death refused only for its law's reasons can be tried under another law.
+  const lawRefused = new Set(deaths.filter(({ settled, codes }) => !settled && codes.length > 0
+    && codes.every((code) => lawCodes.has(code))).map(({ person }) => person));
   const choices = facts.people.filter(({ id, died_to }) => died_to && (settled.has(id) || lawRefused.has(id)))
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const [pending, setPending] = useState(false);
@@ -143,7 +143,7 @@ export function WhatIf({ facts, deaths, names, send }: {
           <option value="remove">No recorded death</option>
           <option value="move">Died on another date</option>
         </>}
-        {laws.length > 0 && <option value="era">Under another law</option>}
+        {(laws.length > 0 || !settled.has(person.id)) && <option value="era">Under another law</option>}
       </select></label>
       {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era">
         {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
