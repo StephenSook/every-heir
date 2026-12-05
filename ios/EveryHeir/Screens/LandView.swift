@@ -12,6 +12,7 @@ struct LandView: View {
     @State private var about = false
     @State private var owning = false
     @State private var searching = false
+    @State private var choosing = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,12 @@ struct LandView: View {
                             .accessibilityIdentifier("open-about")
                     }
                     status
+                    if let title = session.familyTitle {
+                        Text(title)
+                            .font(Typeface.mono(TypeSize.label))
+                            .foregroundStyle(Palette.ink)
+                            .accessibilityIdentifier("family-title")
+                    }
                     let snapshot = session.snapshot
                     let moment = session.moment
                     if let snapshot, let moment {
@@ -47,14 +54,23 @@ struct LandView: View {
                             .accessibilityIdentifier("cleanup-notice")
                     }
                     if let snapshot, let moment {
-                        let notes = snapshot.moments.flatMap {
-                            $0.refusalNotes(refusals: session.refusals, typedIn: session.isOwn)
-                        }
-                        ForEach(notes, id: \.self) { note in
-                            Text(note).font(Typeface.body()).foregroundStyle(Palette.stop)
+                        if session.isOwn {
+                            let notes = snapshot.moments.flatMap {
+                                $0.refusalNotes(refusals: session.refusals, typedIn: true)
+                            }
+                            ForEach(notes, id: \.self) { note in
+                                Text(note).font(Typeface.body()).foregroundStyle(Palette.stop)
+                            }
                         }
                         let refusal = AsOfRefusal(ranges: moment.unclearRanges, refusals: session.refusals)
-                        if let refusal {
+                        if !moment.settled {
+                            // A court family whose deaths the engine did not work out, as the web
+                            // shows it: no shares, and each stopped death's card below.
+                            Text("Shares are not worked out.")
+                                .font(Typeface.display(TypeSize.d1))
+                                .foregroundStyle(Palette.ink)
+                                .accessibilityIdentifier("headline")
+                        } else if let refusal {
                             AsOfRefusalView(refusal: refusal)
                         } else {
                             OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description) { owner in
@@ -62,8 +78,13 @@ struct LandView: View {
                                 reading = true
                             }
                         }
+                        if !session.isOwn {
+                            ForEach(snapshot.moments.filter { !$0.settled }) { stopped in
+                                StoppedDeathView(moment: stopped, refusals: session.refusals)
+                            }
+                        }
                         stepper(count: snapshot.moments.count)
-                        if refusal == nil {
+                        if refusal == nil && moment.settled {
                             Text(Worksheet.limit)
                                 .font(Typeface.body(14, relativeTo: .footnote))
                                 .foregroundStyle(Palette.quiet)
@@ -88,6 +109,7 @@ struct LandView: View {
             .sheet(isPresented: $about) { AboutSheet() }
             .sheet(isPresented: $owning) { OwnFamilySheet() }
             .sheet(isPresented: $searching) { LawSearchSheet() }
+            .sheet(isPresented: $choosing) { CourtFamiliesSheet() }
         }
     }
 
@@ -123,20 +145,18 @@ struct LandView: View {
         }
     }
 
-    /// The web's family actions: start your own family from the court family, or from an
-    /// entered family start another one or go back to the court family.
+    /// The web's family actions: start your own family, or from an entered family start another
+    /// one; choose any of the nine court families; search the law.
     private var familyActions: some View {
         VStack(spacing: Space.s3) {
             Button { owning = true } label: { ArrowLabel(session.isOwn ? "Start another family" : "Start your own family") }
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.busy)
                 .accessibilityIdentifier("start-own-family")
-            if session.isOwn {
-                Button { Task { await session.backToCourt() } } label: { ArrowLabel("Back to court family") }
-                    .buttonStyle(EdgeButtonStyle())
-                    .disabled(session.busy)
-                    .accessibilityIdentifier("back-to-court")
-            }
+            Button { choosing = true } label: { ArrowLabel("Court families") }
+                .buttonStyle(EdgeButtonStyle())
+                .disabled(session.busy)
+                .accessibilityIdentifier("court-families")
             Button { searching = true } label: { ArrowLabel("Search the law") }
                 .buttonStyle(EdgeButtonStyle())
                 .accessibilityIdentifier("search-the-law")
@@ -145,7 +165,8 @@ struct LandView: View {
 
     private var actions: some View {
         HStack(spacing: Space.s3) {
-            if !session.isOwn {
+            // Edits are for Reed, the family the app opens on: Undo rebuilds from its shipped store.
+            if session.courtID == CourtFamilies.reed {
                 Button("Add a relative") { adding = true }
                     .buttonStyle(EdgeButtonStyle())
                     .disabled(!session.canEdit)
@@ -156,7 +177,7 @@ struct LandView: View {
                 reading = true
             } label: { ArrowLabel("Worksheet") }
                 .buttonStyle(EdgeButtonStyle())
-                .disabled(session.snapshot == nil || session.busy)
+                .disabled(session.snapshot == nil || session.busy || session.moment?.settled == false)
                 .accessibilityIdentifier("open-worksheet")
         }
         .padding(.horizontal, Space.gutter)

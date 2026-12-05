@@ -87,6 +87,39 @@ struct StopMark: View {
     }
 }
 
+/// A court family's death the engine did not work out, as the web's StoppedDeath shows it: one card
+/// per death, each refusal code once with its reason and fix from the bundled catalogue.
+struct StoppedDeathView: View {
+    let moment: Moment
+    let refusals: Refusals?
+
+    var body: some View {
+        var seen: Set<String> = []
+        let codes = (moment.refusalCodes ?? []).filter { seen.insert($0).inserted }
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("\(moment.name)'s death is not worked out")
+                .font(Typeface.body()).bold().foregroundStyle(Palette.stop)
+            ForEach(codes, id: \.self) { code in
+                let card = StopCard(catalogued: code, refusals: refusals)
+                HStack(spacing: Space.s2) {
+                    StopMark()
+                    Text(code).font(Typeface.mono(TypeSize.label)).foregroundStyle(Palette.stop)
+                }
+                Text(card.reason.isEmpty ? code : card.reason).font(Typeface.body()).foregroundStyle(Palette.ink)
+                if !card.fix.isEmpty {
+                    Text(card.fix).font(Typeface.body()).foregroundStyle(Palette.ink)
+                }
+            }
+        }
+        .padding(Space.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.paper)
+        .overlay(Rectangle().stroke(Palette.stop, lineWidth: 2))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stopped-death")
+    }
+}
+
 /// A refusal: the code, the reason, the fix. Nothing was written.
 struct StopCardView: View {
     let card: StopCard

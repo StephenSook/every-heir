@@ -122,7 +122,10 @@ final class OwnFamilyUITests: XCTestCase {
         snap("own-worksheet")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.buttons["back-to-court"].tap()
+        app.buttons["court-families"].tap()
+        let reed = app.buttons["court-family-reed-v-norman"]
+        XCTAssertTrue(reed.waitForExistence(timeout: 10))
+        reed.tap()
         wait(for: headline, "label == %@", "\(court.count) owners")
         wait(for: cell, "NOT (label CONTAINS[c] %@)", "rules verified")
         XCTAssertFalse(element("deeds-line").exists)
