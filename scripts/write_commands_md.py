@@ -536,6 +536,14 @@ COMMANDS = (
         example="",
     ),
     python_script(
+        "scripts/rules_coverage.py",
+        "[--write]",
+        "Check that each Georgia quote has an engine reference or a written reason.",
+        "Reads the rules and engine source. Use `--write` to refresh applied entries in"
+        " `rules/coverage.json` and keep written reasons.",
+        ((0, "All quotes are accounted for."), (1, "The coverage check failed."), BAD_ARGS),
+    ),
+    python_script(
         "scripts/serve_preview.py",
         "[--directory DIR] [--bind ADDRESS] [--port PORT]",
         "Serve the built page with the headers vercel.json sets, as the Docker preview does.",

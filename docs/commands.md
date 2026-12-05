@@ -1470,6 +1470,20 @@ after rollback_transaction: 94 nodes, 97 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
+## `scripts/rules_coverage.py`
+
+Check that each Georgia quote has an engine reference or a written reason.
+
+```bash
+uv run --frozen python -I -B scripts/rules_coverage.py [--write]
+```
+
+Reads the rules and engine source. Use `--write` to refresh applied entries in `rules/coverage.json` and keep written reasons.
+
+- Exit `0` means all quotes are accounted for.
+- Exit `1` means the coverage check failed.
+- Exit `2` means the arguments are invalid.
+
 ## `scripts/serve_preview.py`
 
 Serve the built page with the headers vercel.json sets, as the Docker preview does.
