@@ -63,9 +63,10 @@ struct LandView: View {
                             }
                         }
                         let refusal = AsOfRefusal(ranges: moment.unclearRanges, refusals: session.refusals)
-                        if !moment.settled {
+                        if !moment.settled && !session.isOwn {
                             // A court family whose deaths the engine did not work out, as the web
-                            // shows it: no shares, and each stopped death's card below.
+                            // shows it: no shares, and each stopped death's card below. An entered
+                            // family's stopped death keeps its owners, with the estate unsettled.
                             Text("Shares are not worked out.")
                                 .font(Typeface.display(TypeSize.d1))
                                 .foregroundStyle(Palette.ink)
@@ -84,7 +85,7 @@ struct LandView: View {
                             }
                         }
                         stepper(count: snapshot.moments.count)
-                        if refusal == nil && moment.settled {
+                        if refusal == nil && (moment.settled || session.isOwn) {
                             Text(Worksheet.limit)
                                 .font(Typeface.body(14, relativeTo: .footnote))
                                 .foregroundStyle(Palette.quiet)
@@ -177,7 +178,7 @@ struct LandView: View {
                 reading = true
             } label: { ArrowLabel("Worksheet") }
                 .buttonStyle(EdgeButtonStyle())
-                .disabled(session.snapshot == nil || session.busy || session.moment?.settled == false)
+                .disabled(session.snapshot == nil || session.busy || (!session.isOwn && session.moment?.settled == false))
                 .accessibilityIdentifier("open-worksheet")
         }
         .padding(.horizontal, Space.gutter)
