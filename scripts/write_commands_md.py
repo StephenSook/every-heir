@@ -569,6 +569,22 @@ COMMANDS = (
         example="data/every-heir.rl",
     ),
     python_script(
+        "scripts/verify_served.py",
+        "URL --want STRING [--want STRING ...] --not STRING [--not STRING ...]",
+        "Check that a deployment serves the expected text and has removed the old text.",
+        "Use literal strings from the built HTML, JS or CSS for the main commit you expect."
+        " The script fetches the HTML and each same-origin script and stylesheet it references,"
+        " including JS and CSS preload links. It prints the URL for each match."
+        " It requires HTTP 200, at least 500 bytes of page HTML and at least one nonempty JS asset."
+        " Use the final URL because redirects fail the check. The script writes nothing.",
+        (
+            (0, "Every wanted string was found and every forbidden string was absent."),
+            (1, "A fetch, asset count or string check failed."),
+            BAD_ARGS,
+        ),
+        has_help=True,
+    ),
+    python_script(
         "scripts/write_fact_sheet.py",
         "[--check]",
         "Write docs/fact-sheet.md: every number, count and named Relate primitive, with its proof.",

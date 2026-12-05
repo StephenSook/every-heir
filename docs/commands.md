@@ -1576,6 +1576,36 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
 Not legal advice.
 ```
 
+## `scripts/verify_served.py`
+
+Check that a deployment serves the expected text and has removed the old text.
+
+```bash
+uv run --frozen python -I -B scripts/verify_served.py URL --want STRING [--want STRING ...] --not STRING [--not STRING ...]
+```
+
+Use literal strings from the built HTML, JS or CSS for the main commit you expect. The script fetches the HTML and each same-origin script and stylesheet it references, including JS and CSS preload links. It prints the URL for each match. It requires HTTP 200, at least 500 bytes of page HTML and at least one nonempty JS asset. Use the final URL because redirects fail the check. The script writes nothing.
+
+- Exit `0` means every wanted string was found and every forbidden string was absent.
+- Exit `1` means a fetch, asset count or string check failed.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/verify_served.py --help`.
+
+```text
+usage: verify_served.py [-h] --want WANT --not FORBIDDEN url
+
+Check literal strings in a served page and its same-origin JS and CSS.
+
+positional arguments:
+  url              page URL to fetch
+
+options:
+  -h, --help       show this help message and exit
+  --want WANT      required literal string
+  --not FORBIDDEN  forbidden literal string
+```
+
 ## `scripts/write_fact_sheet.py`
 
 Write docs/fact-sheet.md: every number, count and named Relate primitive, with its proof.
