@@ -107,14 +107,17 @@ WILL_NOTICE_FILES = (
 
 def will_notice() -> str:
     """The will notice as WillNotice.tsx writes it."""
-    found = re.findall(r'export const WILL_NOTICE = "([^"]+)";', (UI / "WillNotice.tsx").read_text(encoding="utf-8"))
+    source = (UI / "WillNotice.tsx").read_text(encoding="utf-8")
+    found: list[str] = re.findall(r'export const WILL_NOTICE = "([^"]+)";', source)
     assert len(found) == 1, found
     return found[0]
 
 
 def will_notice_counts(sentence: str) -> dict[str, int]:
     """How many times each source holds the sentence, word for word."""
-    return {path.name: path.read_text(encoding="utf-8").count(sentence) for path in WILL_NOTICE_FILES}
+    return {
+        path.name: path.read_text(encoding="utf-8").count(sentence) for path in WILL_NOTICE_FILES
+    }
 
 
 def test_the_web_and_both_phones_show_the_same_will_notice() -> None:
