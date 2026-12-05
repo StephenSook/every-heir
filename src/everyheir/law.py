@@ -74,7 +74,13 @@ def does(era: RuleEra) -> str:
         return f"Refuses every death in these dates (`{era.gap_code}`)."
     if not era.verified or era.spouse is None:
         return "Refuses every death in these dates (`unverified_era`)."
-    return spouse_words(era.spouse)
+    if NEAREST_DEGREE not in {q.id for q in era.quotes}:
+        return spouse_words(era.spouse)
+    return (
+        f"{spouse_words(era.spouse)} With no spouse and no line of descent, the nearest relatives"
+        " take by degree: the parents, then the siblings and their lines, then the grandparents,"
+        " then the uncles and aunts and their children, then the fewest steps up and down."
+    )
 
 
 def status(era: RuleEra) -> str:
@@ -87,6 +93,7 @@ def status(era: RuleEra) -> str:
     return "Verified, with a recorded check."
 
 
+NEAREST_DEGREE = "nearest-degree"
 UNCHECKED = "Verified, but no check is recorded yet, so it's refused on the release path."
 DELEGATED_BY = "a Claude session Stephen delegated the check to"
 
@@ -109,7 +116,8 @@ def counted_checks(raw: dict[str, Any], root: Path = REPO_ROOT) -> list[dict[str
     return [
         c
         for c in raw.get("person_checks") or []
-        if all(c.get(f) for f in PERSON_CHECK_FIELDS)
+        if not c.get("superseded")
+        and all(c.get(f) for f in PERSON_CHECK_FIELDS)
         and (c.get("words") or c.get("delegation_words"))
         and set(c["quotes"]) <= known
         and quotes_digest(quotes, c["quotes"]) == c["quotes_sha256"]
@@ -142,7 +150,28 @@ def checked_words(raw: dict[str, Any], root: Path = REPO_ROOT) -> str:
     if not said:
         return UNCHECKED
     first = said[0]
-    return " ".join([f"Verified, and {first}", *said[1:]])
+    return " ".join([f"Verified, and {first}", *said[1:], *earlier_words(raw)])
+
+
+def earlier_words(raw: dict[str, Any]) -> list[str]:
+    """Who read or cross-checked this era's quotes before its quotes changed: the checks marked
+    superseded, which no longer count."""
+    quotes: list[dict[str, Any]] = raw.get("quotes") or []
+    earlier = [c for c in raw.get("person_checks") or [] if c.get("superseded")]
+    out = []
+    for when in sorted({c["superseded"] for c in earlier}):
+        parts = []
+        for check in (c for c in earlier if c["superseded"] == when):
+            named = list(dict.fromkeys(q["cite"] for q in quotes if q["id"] in check["quotes"]))
+            which = "the " + ", ".join(named) + " quotes"
+            if check.get("delegation_words"):
+                parts.append(
+                    f"{which} were cross-checked by {DELEGATED_BY}, on {check['checked_at']}"
+                )
+            else:
+                parts.append(f"{check['checked_by']} read {which}, on {check['checked_at']}")
+        out.append(f"Before the era's quotes changed on {when}, " + ", and ".join(parts) + ".")
+    return out
 
 
 def _status_line(era: RuleEra) -> str:
@@ -204,6 +233,7 @@ def _survivorship_section(rule: SurvivorshipRule) -> list[str]:
 def render(book: RuleBook) -> str:
     if _raw_rules()[0] != book.sha256:
         raise ValueError("rules/georgia.json is not the file this rule book was read from")
+    degree = ", ".join(f"`{e.id}`" for e in book.eras if NEAREST_DEGREE in {q.id for q in e.quotes})
     lines = [
         HEADER,
         "",
@@ -223,10 +253,13 @@ def render(book: RuleBook) -> str:
         "- What's left after the spouse's share splits equally among the child lines. A child"
         " who died first but left descendants is still a line, and that line's share passes"
         " down to them the same way.",
-        "- When every child died first and no spouse survived, the death is refused. It's"
-        " `all_children_predeceased` when a child's descendants survive, because the statute's"
-        " nearest-degree rule for that case isn't modeled, and `no_heirs_in_scope` when no"
-        " descendant survives, because other relatives aren't covered.",
+        "- When every child died first and no spouse survived: if a child's descendants survive,"
+        " the death is refused (`all_children_predeceased`), because the statute's rule for that"
+        " case isn't modeled. If no descendant survives, an era that quotes the nearest-degree"
+        f" rule ({degree}) settles it on the nearest relatives by degree ([one page per"
+        " rule](remote-heirs/README.md)), and an earlier era that settles deaths refuses it"
+        " (`no_heirs_in_scope`),"
+        " because it covers only a spouse and descendants.",
         "- The shares of each death must add up to exactly 1, or the death rolls back.",
         "",
         "Every refusal code, with a plain reason and a fix, is on [refusals.md](refusals.md)"

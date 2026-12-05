@@ -5792,3 +5792,289 @@ One entry per change: what changed, why, and how it was checked.
 - What: `public.yml`'s e2e job installs `poppler-utils` before the browser suite, checks `pdftotext` is on PATH and prints its version. `web/tests/e2e/worksheet.e2e.ts` reads the worksheet PDF's text with it.
 - Why: main's first public push run (47434058218) failed the e2e job with 2 failures, both `Error: spawnSync pdftotext ENOENT`. The runner image has no poppler-utils, and the job never ran while the repo was private. The test keeps failing, not skipping, when the tool is missing.
 - Checked: `tests/test_public_workflows.py` and `tests/test_ci_config.py` pass. This PR's own public run shows the e2e job.
+
+### Quote the nearest-degree rule in the 1998 and 2022 eras
+
+- What: nine quotes from O.C.G.A. 53-2-1 go into `ga-ocga-53-2-1` (from Code release 85) and `ga-ocga-53-2-1-2022` (from release 86): half-blood (b)(2), nearest-degree (c)(2), parents-second-degree (c)(4), siblings-third-degree and nieces-and-nephews (c)(5), grandparents-fourth-degree (c)(6), uncles-and-aunts-fifth-degree and first-cousins (c)(7), and remote-degrees (c)(8). Each text appears exactly once in its file, and every old quote object is unchanged. `rules/current.json` records the new rules hash.
+- Both eras' recorded checks bind the era's digest, so they no longer count until the new checks are recorded in the next commits. Release mode refuses these eras' deaths in between, on this branch only.
+- Why: remote heirs need the statute text each share rests on.
+- Checked: both eras still verify against their sources. The orchestrator's delegated cross-check of all nine texts passed (exact and once in r85, r86 and an independent r70 copy, with cites confirmed against a numbered copy).
+
+### Record the checks of the nearest-degree quotes
+
+- What: both eras that now quote the nearest-degree rule carry new recorded checks, bound to their new rule digests.
+  - Stephen's own check of the nine new quotes, his word relayed verbatim by the orchestrator: "checked".
+  - The orchestrator's delegated check of every quote in each era (14 in `ga-ocga-53-2-1`, 19 in `ga-ocga-53-2-1-2022`), under Stephen's delegation words of 2026-12-02.
+  - The earlier checks named the old digests, so they no longer counted and are replaced. Git history and `rules/current.json` keep them.
+- Why: an era settles in release mode only when a recorded check covers every quote, and adding quotes changed both digests.
+- Checked: `load_rules()` reads both eras as verified and checked with no problems. Replayed in release mode, Roach v. Roach, Gigger v. White and Frady v. Irvin settle exactly as their committed exports do.
+
+### Keep the earlier checks as superseded records
+
+- What:
+  - The checks the nearest-degree quotes made stale go back into `person_checks`, unchanged except for `"superseded": "2026-12-04"`: the 1998 era's delegated check and Stephen's own read of the 53-2-1(c)(1), (c)(3) and (b)(1) quotes, both of 2026-12-02, and the 2022 era's delegated check of 2026-12-03.
+  - `rules.check_people` skips a superseded check, so it neither counts nor blocks, and the rule digest doesn't bind `person_checks`, so the new checks still hold.
+  - `docs/law.md`'s status line adds a sentence saying who read or cross-checked which quotes before the quotes changed. The page stays true about Stephen's own reads: four 53-2-1 quotes on 2026-12-02, and the nine nearest-degree quotes on 2026-12-04.
+  - Stephen's new check gives the time from the orchestrator's log stamp, about 16:15 EST, with the relay at 16:20 and the record at 16:21.
+- Why: the previous commit dropped those checks, and the law page builds its line from checks, so it would have lost his first read.
+- Checked: `tests/test_rules.py` shows that a superseded check neither counts nor blocks (dropping them changes nothing, and alone they cover nothing). It also checks that the law page names the earlier reads with their dates. Both eras still read as verified and checked.
+
+### Settle remote heirs by degree, and a child born after the death under the after-born rule
+
+- What: the engine (`src/everyheir/engine.py`, `cypher/remote_kin.cypher`) settles a death that left no surviving spouse and no line of descent, in an era that quotes the nearest-degree rule (the 1998 and 2022 eras), by O.C.G.A. 53-2-1(c). The classes go in order, and each share names its quote:
+  - the parents equally (`parents-second-degree`);
+  - else the siblings equally, with a dead sibling's descendants taking its share per stirpes (`siblings-third-degree`), or, when no sibling survives, the nieces and nephews in equal shares, with a dead niece's or nephew's descendants per stirpes (`nieces-and-nephews`);
+  - else the grandparents equally (`grandparents-fourth-degree`);
+  - else the uncles and aunts equally, with only a dead uncle's or aunt's children taking his or her share (`uncles-and-aunts-fifth-degree`), or, when none survives, the first cousins equally (`first-cousins`);
+  - else the surviving relatives with the fewest steps up to a common ancestor and down (`remote-degrees`).
+  - The half-blood count as the whole-blood, and the line says so and quotes (b)(2). A relative the record can't place, or one reached by two lines, refuses with the existing codes. A relative who died with the decedent follows the simultaneous-death rule.
+  - Every CHILD_OF link a share uses, and each parent's not having abandoned the decedent as a minor, is printed as an assumption.
+- With no relative at all, the refusal stays `no_heirs_in_scope`, worded "no spouse, descendant or other relative in the record survived" in those two eras. Older eras keep "other relatives are not covered".
+- A child born after the death, in an era that quotes `after-born-children`, settles as a child in being at the death when the record shows the birth within ten months of the earliest possible death day and the child alive at least six days after its latest possible birth day (so 120 hours or more, whatever the hours). Conception before the death is taken as entered, and said so. Outside those terms it stays `posthumous_child`, with a message saying what the record doesn't show. Older eras keep "not modeled".
+- The settle path's checks and write now sit in one `_finish` that both paths use, unchanged.
+- Why: queue item 10, before submit.
+- Checked: `tests/test_remote_heirs.py` (19 tests) covers each class, the per stirpes and per capita splits, half-blood, the remote degree, survivorship, two lines, an older era, a spouse still taking alone, and the shares written and read back as holdings. `tests/test_engine.py` covers the after-born terms and the two no-heirs wordings, and the existing engine tests pass unchanged.
+
+### Add the remote heirs vectors and one spec page per rule
+
+- What:
+  - `vectors/remote-heirs.json`, written by `python -m everyheir.remote_vectors` (with `--check`), holds 20 made-up families built by hand in the export format, with the Python engine's outcomes in release mode. The page's worker and both phones replay them to prove they settle these deaths the same way. They cover:
+    - both parents, one parent, a parent the record can't place;
+    - siblings per stirpes, nieces and nephews per capita, a dead niece's descendants, a half-blood sibling;
+    - grandparents, uncles and aunts (only a dead one's children take), first cousins;
+    - the fewest steps up and down, and a tie at a remote degree;
+    - two lines, a parent who died with the decedent, no relative at all;
+    - an older era that doesn't quote the rule, the 2022 era;
+    - a later death that passes the inherited share by descent;
+    - a child born within ten months and alive after, and one born eleven months after.
+  - `docs/remote-heirs/` has one page per rule (nearest-degree, parents, siblings, nieces and nephews, half-blood, grandparents, uncles and aunts, first cousins, remote degrees, after-born children). Each holds the quote word for word, exactly what the engine does with it for a port to match, the refusals, and the families that exercise it, plus an index page.
+- Why: the web builder ports this to `settle.ts` and the mobile lane to `Settle.kt` and `Settle.swift` for build 12, and each proves parity on these families.
+- Checked: `tests/test_remote_vectors.py` checks that the file is a fresh build, every share rule is exercised and so are the refusals, the half-blood, after-born and simultaneous-death lines appear, each page quotes its rule word for word from `rules/georgia.json`, every family a page names exists, every family is named by a page whose rule it settles by, and every vector is marked test data.
+
+### Reword the refusals the nearest-degree rule changed, and keep the model test's prompts as sent
+
+- What:
+  - The refusal catalog (`src/everyheir/refusals.py`, written to `docs/refusals.json` and `docs/refusals.md`) now says what four codes mean after this change:
+    - `no_heirs_in_scope`: no spouse, descendant or other relative in the record survived, and before 1998 only a spouse and descendants are covered. The fix is to add a surviving relative from 1998 on.
+    - `posthumous_child`: from 1998 a child born after the death counts within the quoted terms, and before 1998 it isn't built. The fix is to check the birth date and add a day the child was alive.
+    - `born_after` now names other relatives too, and `two_lines_of_descent` names the relatives who would inherit.
+  - Still 53 codes.
+  - The model test was registered with the old words, so `REGISTERED_WORDING` keeps them for those four codes, as it does for `not_person_checked`.
+  - `modeltest/facts.py` leaves the nine new quotes out of the prompts (`LATER_QUOTES`), as `LATER_CODES` does for a later code, so every registered prompt stays byte for byte as sent.
+- Why: the catalog said other relatives and posthumous children weren't covered, which is no longer true for the 1998 and 2022 eras.
+- Checked: `tests/test_refusals.py`, `tests/test_refusals_page.py`, `tests/test_mcp_server.py` (every recorded arm B run replays unchanged), `tests/test_modeltest_offline.py` (the committed prompts are the ones the code sends) and `tests/test_check_wording.py` pass.
+
+### Fix the remote heirs findings from the first Codex review
+
+- What:
+  - **Uncles and aunts:** a dead uncle's or aunt's child whose survival the record can't show now stops the answer (`survivorship_unclear`). Before, the aunt took everything.
+  - **Two lines:** they count only through people who all died first, and a sibling, uncle or aunt who is also a dead one's child counts as two lines. So a half-sibling who is also a dead sibling's child is refused instead of taking twice, and two lines below siblings who take don't stop the split. The uncle tree stops at the first cousins, since only they can take there.
+  - **After-born children:**
+    - A child must live seven days past the latest possible birth day, not six. Six can be 119 hours across a spring clock change.
+    - A birth on the ten-month anniversary day refuses, since whether that day is within ten months isn't settled. The edge-case catalog already recorded that.
+    - Conception before the death is now an assumption the result names ("a family has no field to record"), not "as entered".
+  - **Parents:** the abandonment line is now worded as an assumption too.
+  - **Half-blood:** the line says the parent in common is "in the record" and that the share is the same either way.
+  - **30-generation bound:** a death whose record reaches past the relative reads refuses as `descent_too_deep` (`cypher/kin_over_bound.cypher`), so no relative at an equal degree is cut off. The catalog reason now says above or below; the model test keeps the registered words.
+  - **Store quotes:** a store whose era quotes other text than `rules/georgia.json` is refused (`unverified_era`), for the era a death falls in and for a what-if era (`cypher/what_if_era.cypher` now returns the quotes).
+  - **Superseded checks:** each must still name who, when, which known quotes and in whose words, or the era isn't person-checked.
+  - **Law page:** it now says which eras settle a death on the nearest relatives, and per era what the engine does.
+  - **Vectors:** `vectors/remote-heirs.json` gains 8 families, one per fixed case, and the spec pages name them.
+- Why: Codex (gpt-6.2-astra, max effort) found 4 high and 8 medium issues in the remote heirs engine, each reproduced against the code.
+  - Two were narrowed. The after-born child keeps settling, on an assumption the result names: refusing it would make the rule unreachable, since a family has no conception field.
+  - A collateral relative born after the death still refuses (`born_after`). No quote covers that relative, and one conceived before the death may count.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py` (the clock change), `tests/test_rules.py`, `tests/test_law.py` and `tests/test_descent_bound.py`. Each failed before the fix.
+  - `tests/test_edge_cases.py` was updated: the twin alive later now counts, and the twin who died within four days still refuses.
+  - `tests/test_death_context.py` now scans `survivorship_lines` as well.
+
+### Rebuild everything the remote heirs engine digest moves
+
+- What:
+  - The engine digest moved from `3f1d0210` to `db240a5b`, and the rules hash to `71a55025`, so everything that records them is rebuilt: the three stores and the manifest, the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files, the own-family vectors, the web store evidence and rule checks, the MCP session page, and the README's rollback and what-if output.
+  - The stores each gain the 18 new quote nodes (nine quotes in each of two eras) and their QUOTES links: 94 nodes and 97 relationships in `data/every-heir.rl`.
+  - `sources/pages.json` gains a readable page row for each new quote.
+  - `docs/CHANGES-AFTER-SEAL.md` names 85783bf, 7933ff7, d5e63c6 and 2c008be with the digest each leaves.
+- Results:
+  - No court family's deaths changed: each export differs only in its two digests.
+  - The core vector `1998-posthumous-child` now settles, half to each child, under the after-born rule.
+  - In `vectors/from-empty.json`, c4's death refuses `survivorship_unclear`, since the record doesn't show the sibling c3 outlived c4.
+  - The README's dies-tomorrow example for J. C. Reed (2022 era) now refuses `survivorship_unclear`: the record gives seven of the relatives who'd take no date after his death. `docs/mobile.md` says 29 settle and 31 refuse across 22 codes, with 221 settled shares.
+- Checked:
+  - The full suite, except the FACTS checks, which the next commit rebuilds.
+  - `scripts/build_store.py --check` passes.
+
+### Rebuild FACTS and the command guide for the remote heirs engine
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 9106b8a: the store now holds 94 nodes and 97 relationships. `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Fix the remote heirs findings from the second Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a person known to have died before the decedent, or seen alive on a day before the death, is placed by that fact, not held up as `birth_unclear` by a birth range that overlaps the death. Every client reads these statuses from the same files.
+  - **Depth guard** (`cypher/kin_over_bound.cypher`): asks by the shortest route. An ancestor 31 steps up by its shortest route, or a descendant 31 steps below an ancestor in reach. A long route to someone a short one reaches no longer refuses, and a family with many routes to one person stays fast (15 ms at 32 generations of shared parents).
+  - **Store quotes:** compared by text too, since a quote's SHA-256 is its source file's. `cypher/what_if_era.cypher` returns the text.
+  - **Two lines:** refuse only when a share could reach the relative.
+  - **Assumptions:** a share's assumptions name the links of the line it passes down, not the first path the query returned.
+  - **After-born:**
+    - The ten months count from a day the decedent was known alive when the record has one.
+    - The refusal and the assumption line now state the actual test: before the ten-month anniversary, and alive at least seven days after the birth, read on one clock. The decedent's dates are read only when an after-born child exists.
+    - A date past the last a date can hold refuses instead of raising.
+  - **Superseded checks:** one whose `superseded` isn't a YYYY-MM-DD date, or any check whose `quotes` isn't a list of ids, is a problem, not a crash.
+  - **Law page:** says "an earlier era that settles deaths".
+- Why:
+  - Codex round 2 (gpt-6.2-astra, max effort) reported 13 findings. Ten are fixed here.
+  - Its first high finding, the starter store refusing, was the stores at 2c008be before 9106b8a rebuilt them.
+  - Its web mismatch is the pending web port.
+  - Its time-zone case (born in American Samoa, died in Samoa) is outside the engine's one-clock reading of dates, which the after-born page now states.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py`, `tests/test_rules.py` and `tests/test_law.py`, each from a Codex reproduction. Each failed before its fix.
+  - The depth guard was timed on 12, 20, 31 and 32 generations of shared parents.
+
+### Rebuild the outputs for the second round's engine digest
+
+- What: the engine digest moved to `c84545bc`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The three stores are unchanged.
+- Results: no court family's deaths changed. `core-vectors.json` changes only the after-born assumption line's wording, and every other file only its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 40dcdd9
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 40dcdd9, and `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Search the law by its own words with a Relate full-text index
+
+- What:
+  - **The index:** every store holds the full-text index `quote_text` over each Quote node's text, from the statutes and the court opinions the rules quote. Relate's English analyzer stems words, so "widow" finds Seymour v. Presley's "widows". `Graph.new` creates it (`cypher/quote_text_index.cypher`).
+  - **The query:** `cypher/search_quotes.cypher` takes `$q` and returns `quote`, `era`, `cite` and `source` for each era or survivorship rule that quotes a match, best match first.
+  - **Input rule:** `src/everyheir/search.py` cuts a person's text to runs of letters and digits two or more long before it's sent, since Relate's parser refuses an empty query, parentheses and an escaped hyphen, and a lone "s" matches nearly every quote.
+  - **Stale check:** `store.indexes` (`cypher/store_indexes.cypher`) makes `scripts/build_store.py --check` find a store without the index stale.
+  - **README:** a "Search the law" section with a relate CLI line and its output, a Relate primitives row, and the footprint line at 16 of 24 families (13 in the code).
+  - **Claims:** three rows in `claims/claims.yml`.
+- Why: full-text search was a Relate primitive this project listed as unused, and the law is the one place a person looks things up by words, not by family links. The web page can add a search box on this query.
+- Checked: `tests/test_search_quotes.py`. It failed before the index existed.
+  - The index is in every committed store, with the English analyzer.
+  - "half-blood" finds O.C.G.A. 53-2-1(b)(2) in the 1998 and 2022 eras, and "widow" finds the Seymour quote in the 1968 and 1969 eras.
+  - A word no quote holds finds nothing, and text with parentheses and apostrophes still searches cleanly.
+  - A store copy with the index dropped is stale.
+  - The README line prints what the README shows.
+
+### Rebuild the outputs for the search engine digest
+
+- What:
+  - The three stores now hold the `quote_text` index, and the manifest pins them as built.
+  - The engine digest moved to `e8c86e5a`, so the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files and the web store evidence are rebuilt.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on b72f96e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on b72f96e. `relate.capability_families` is now 16 (13 in code).
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Read a named-era what-if from one death-context query, and pin it in a vector
+
+- What:
+  - `cypher/what_if_death_context.cypher` is `death_context.cypher` with the era chosen by id: the era `everyheir what-if --death X --era E` names. It returns the same fields, so a client settles a named-era question with the same code as a real death. An unknown id gives no era, refused `no_era`.
+  - `Graph.what_if` reads the named era from it (`_settle_using` takes the context query to read), in place of `cypher/what_if_era.cypher`, which is removed.
+  - `vectors/what-if-era.json`, written by `python -m everyheir.what_if_vectors` (with `--check`), pins the query's row and the Python engine's answer for J. J. Reed's death in Reed v. Norman under three eras:
+    - `ga-1969-widow-takes`: Rachel Norman Reed and J. C. Reed take 1/2 each;
+    - `ga-1968-gap`: `rule_date_disputed`;
+    - `no-such-era`: `no_era`.
+- Why: the web page can port a named-era settle mode against one query and one vector.
+- Checked:
+  - `tests/test_what_if_context.py`: the named era comes back whatever the death date, with the same fields as `death_context`; an unknown id gives none; `what_if` answers from it; the vector file is a fresh build covering a settle, a refusal and an unknown era.
+  - `tests/test_what_if.py` and the README what-if blocks pass unchanged.
+
+### Fix the remote heirs findings from the third Codex review
+
+- What:
+  - **Depth guard:** `cypher/kin_over_bound.cypher` refuses on any route of 31 steps again. The round-two shortest-route guard let a 31-link line of people who died first go unread when a short route through a living sibling reached the same heir, and gave that sibling everything. Its exact count makes a long route to someone a short one reaches refuse, the safe side.
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day alive that comes before the earliest possible birth contradicts the birth range and no longer shows the birth came before the death.
+  - **Death together:** when the shares come out the same whichever died first, no simultaneous-death rule is needed and none is cited.
+  - **Uncle tree:** only a head's own child counts as a second line, since an uncle's grandchild can't take under (c)(7).
+  - **Vectors:** `vectors/remote-heirs.json` gains 5 families, one per fix, and the spec page says each rule.
+- Why: Codex round 3 (gpt-6.2-astra, max effort), the last round, found 2 high and 5 medium issues, each reproduced.
+  - The two highs were wrong shares and are fixed, with two of the mediums.
+  - Three mediums are left as limits, each a refusal, never a wrong share: the path count `remote_kin.cypher` reads grows fast on a family where many generations share the same parents, and a sighting of the decedent or of an after-born child doesn't yet narrow the other's dates.
+- Checked: new tests in `tests/test_remote_heirs.py` from the Codex reproductions, each failing before its fix. The round-two depth test now expects the refusal.
+
+### Pin the search word rule in a vector the page can import
+
+- What: `vectors/search-terms.json`, written by `python -m everyheir.search` (with `--check`), lists 11 inputs a person might type, with the words `src/everyheir/search.py` sends and the quotes each finds on `data/every-heir.rl`.
+  - "half-blood" sends `half blood` and finds (b)(2) in both eras.
+  - "widow's" and "(widow's)" send `widow`.
+  - "blood:x" sends `blood`, where raw it reads as a field query that finds nothing.
+  - "+ -", "a" and an empty box send nothing.
+- Why: the web builder's probe found Relate's parser (Python and WASM alike) refuses an escaped hyphen, quoted phrases, parentheses and the `+` and `-` modifiers, and reads `word:x` as a field. The rule keeps runs of letters and digits two or more long. An apostrophe ends a word, because "widow's" sent whole matches the "s" in nearly every quote.
+- Checked: `tests/test_search_quotes.py` checks the vector file is a fresh build, and that "half-blood", "blood:x" and "+ -" search as described.
+
+### Rebuild the outputs for the what-if and third-round engine digest
+
+- What: the engine digest moved to `86ca4f64`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The stores are unchanged.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f5fe85e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f5fe85e.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Try the newest relate-db daily, without gating anything
+
+- What: `.github/workflows/relate-next.yml` runs daily (08:23 UTC) and by hand.
+  - It installs the newest relate-db from PyPI over the lock, prints its version, and opens every committed store: `scripts/store_opens.py` on `data/every-heir.rl`, and a read-only node count on each `data/*.rl`.
+  - It runs the suite through `.venv/bin/python`, so uv doesn't sync it back to the lock.
+  - The job has `continue-on-error`, so it never fails a run. It keeps the pinned relate CLI 1.5.0 (`relate-forward.yml` already tries the newest CLI), and it retires after 2026-12-17 by checking the date itself.
+  - The judge path and `scripts/relate_version_assert.py` stay pinned to 1.5.0.
+- Why: the organizers said judges use the stable version at judging time unless the README pins one. The README pins 1.5.0, and this shows early whether a newer release, such as one with our upstream fixes, still opens the stores and passes the suite.
+- Checked:
+  - `tests/test_relate_next_workflow.py` checks the triggers, the offset minute, the retire check on every later step, `continue-on-error`, the install order, the pinned CLI, the suite command, and the store opening.
+  - The store-opening step, run as bash receives it, opened all three stores locally (156, 94 and 82 nodes).
+
+### Fix the remote heirs findings from the fourth Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day seen alive no longer proves a birth came before the death. It still could contradict the family: a child "seen" in 1965, five years before the parent who died was born, took half the estate. A death before the decedent's still places a person, since a birth comes before its own death. A relative whose birth range overlaps the death and who was only seen alive before it is refused (`birth_unclear`) again.
+  - **Depth guard:** `cypher/kin_over_bound.cypher` walks down in its own MATCH, as `remote_kin.cypher` does, so a 31-link route that comes back down links the walk up used counts toward the bound.
+  - **Vectors:** `vectors/remote-heirs.json`'s death-together family gives the sibling an exact birth, so it still exercises the same-either-way rule.
+- Why: Codex round 4, scoped to round three's two high fixes, found one high (a wrong share from a contradictory sighting) and one medium. This is the last review round: the fixes only refuse more.
+- Checked: new tests in `tests/test_remote_heirs.py` for the sighting before a parent's birth and the route back down the line, each failing before the fix. The round-two cousin test now expects the refusal for the sighting case.
+
+### Rebuild the outputs for the fourth round's engine digest
+
+- What: the engine digest moved to `a8dcf003`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 18a64139
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on 18a64139.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Keep the page's from-empty test on its own rule until it ports remote heirs
+
+- What: `web/src/engine/own-family.test.ts` replays `vectors/from-empty.json` through the page's worker. On the one step the engine now settles by degree (step 24, `settle_all`, which refuses c4), it expects the page's old code, `no_heirs_in_scope`, instead of the engine's `survivorship_unclear`. Every other step is still expected exactly as the vector has it.
+  - The test also checks that the vector itself says `survivorship_unclear` there.
+  - A named check, "the page now settles remote heirs: remove PRE_REMOTE_HEIRS", fails once the web port lands, so the pin is removed then.
+  - The page itself doesn't change.
+- Why: #100's web job (run 47444966778) failed on that step. The page's port of remote heirs is the web lane's next batch, and #100 stays engine-only until then.
+- Checked: the vector on main differs from this one only at that step, and only by the refusal code. Node can't run in this workspace, so the web job in CI is the check.
+
+### Name the same parent in a half-blood line whatever the hash seed
+
+- What: when an uncle or aunt shares one parent with each of the decedent's parents, `plan_by_degree` walked those parents as a Python set, so the half-blood line named one parent or the other depending on `PYTHONHASHSEED`. It now walks them in sorted order and names the last, which is how the phones take it. The shares never differed. `vectors/remote-heirs.json` gains the family `remote-half-uncle-both-parents`, and the half-blood spec page says the rule.
+- Why: the phone lane's Codex pass reproduced the line naming one parent with seed 1 and the other with seed 0, so the vectors and the phones could disagree on the text.
+- Checked: `tests/test_remote_heirs.py` runs the family in three processes with hash seeds 0, 1 and 2 and requires one line naming q. It failed before the fix with two different lines.
+
+### Rebuild the outputs for the half-blood fix's engine digest
+
+- What: the engine digest moved to `3339f051`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f542be90
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.

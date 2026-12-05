@@ -136,7 +136,7 @@ def rule_text(raw: dict[str, Any], book: RuleBook) -> str:
         lines += ["", f"Rule {era.id}: {era.title}. In force from {era.start} to {end}."]
         if era.gap_code:
             lines.append(f"No rule text: {era.gap_reason}")
-        lines += [f'[{q.id}] "{q.text}"' for q in era.quotes]
+        lines += [f'[{q.id}] "{q.text}"' for q in era.quotes if q.id not in LATER_QUOTES]
     for rule in survivorship:
         end = rule.end.isoformat() if rule.end else "no end date"
         lines += ["", f"Rule {rule.id}: {rule.title}. In force from {rule.start} to {end}."]
@@ -252,6 +252,22 @@ def shared_text(case: Case, book: RuleBook) -> str:
 # stay as they were sent. No held-out case can need one: spouse_born_after needs a spouse's birth
 # date, and no court family records one.
 LATER_CODES = frozenset({"spouse_born_after"})
+# Quotes the 1998 and 2022 eras gained after registration, for the nearest-degree rule
+# (2026-12-04). The registered prompts quote each era as it stood, so these are left out and the
+# prompts stay as they were sent.
+LATER_QUOTES = frozenset(
+    {
+        "half-blood",
+        "nearest-degree",
+        "parents-second-degree",
+        "siblings-third-degree",
+        "nieces-and-nephews",
+        "grandparents-fourth-degree",
+        "uncles-and-aunts-fifth-degree",
+        "first-cousins",
+        "remote-degrees",
+    }
+)
 
 
 def refusal_codes(book: RuleBook) -> list[tuple[str, str]]:

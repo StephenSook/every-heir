@@ -412,6 +412,17 @@ def quotes_digest(quotes: list[dict[str, Any]], ids: list[str]) -> str:
     return digest.hexdigest()
 
 
+def _iso_day(value: object) -> bool:
+    """Is this a YYYY-MM-DD date string?"""
+    if not isinstance(value, str) or len(value) != 10:
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, list[str]]:
     """Does a recorded check cover every quote of this era, against the era it carries now?
 
@@ -419,6 +430,10 @@ def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, lis
     the digest of the whole executable era (rule_digest) at the time. A check whose digests no
     longer match does not count, so editing a quote or a rule value after it was checked takes
     the era off the release path until it is checked again.
+
+    A check marked "superseded" (the date its era changed under it) is kept as a record of who
+    read what before, and neither counts nor blocks, as long as it still says who read which of
+    the era's quotes, when, and in whose words: the law page names them.
     """
     quotes: list[dict[str, Any]] = raw.get("quotes") or []
     if not quotes:
@@ -429,6 +444,25 @@ def check_people(raw: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, lis
     covered: set[str] = set()
     for number, check in enumerate(raw.get("person_checks") or [], start=1):
         who = check.get("checked_by", f"check {number}")
+        named = check.get("quotes")
+        if named is not None and not (
+            isinstance(named, list) and all(isinstance(q, str) for q in named)
+        ):
+            kind = "superseded check" if check.get("superseded") else "check"
+            problems.append(f"the {kind} by {who} names its quotes as something other than a list")
+            continue
+        if "superseded" in check and not _iso_day(check["superseded"]):
+            problems.append(f"the superseded check by {who} gives no date it was superseded")
+            continue
+        if check.get("superseded"):
+            lacking = [f for f in ("checked_by", "checked_at", "quotes") if not check.get(f)]
+            if not (check.get("words") or check.get("delegation_words")):
+                lacking.append("words")
+            if lacking:
+                problems.append(f"the superseded check by {who} lacks {', '.join(lacking)}")
+            elif not set(check["quotes"]) <= known:
+                problems.append(f"the superseded check by {who} names quotes the era lacks")
+            continue
         missing = [f for f in PERSON_CHECK_FIELDS if not check.get(f)]
         if not (check.get("words") or check.get("delegation_words")):
             missing.append("words")

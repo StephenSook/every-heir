@@ -194,8 +194,11 @@ def test_the_store_returns_the_survivorship_rules_the_rule_book_covers() -> None
 def test_the_engine_reads_no_survivorship_field_the_store_does_not_return() -> None:
     source = inspect.getsource(engine)
     reads = set(re.findall(r"\bsurvivorship\.(\w+)", source)) - {"quote"}
+    lines = inspect.getsource(engine.survivorship_lines)
     reads |= set(re.findall(r"\brule\.(\w+)", inspect.getsource(engine.Graph._survivorship_for)))
+    reads |= set(re.findall(r"\brule\.(\w+)", lines)) - {"quote"}
     quote_reads = set(re.findall(r"\bsurvivorship\.quote\.(\w+)", source))
+    quote_reads |= set(re.findall(r"\brule\.quote\.(\w+)", lines))
     assert {"cite", "person_checked", "verified"} <= reads
     assert {"text", "url"} <= quote_reads
     assert reads <= SURVIVORSHIP_FIELDS.keys()
