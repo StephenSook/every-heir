@@ -54,7 +54,10 @@ final class LawSearchUITests: XCTestCase {
             covers.contains(
                 "For deaths on or after April 8, 1968 and before July 1, 1969. Not used to settle: rule_date_disputed"),
             "\(covers)")
-        XCTAssertTrue(app.links.matching(identifier: "law-cite").firstMatch.exists)
+        // Any element type: iOS 26 exposes a SwiftUI Link differently from iOS 27.
+        let cite = app.descendants(matching: .any).matching(identifier: "law-cite").firstMatch
+        XCTAssertTrue(cite.exists)
+        XCTAssertFalse(cite.label.isEmpty)
         XCTAssertEqual(app.staticTexts["law-legal-line"].label, "Georgia only. Not legal advice.")
 
         XCTAssertEqual(search("telephone"), "No match for telephone.")
