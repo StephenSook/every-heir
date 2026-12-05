@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Engine: every Rule node the page loads carries the problem sentences engine.py writes beside its flags (the 1968 gap: "no recorded check covers quotes [...]"; the era before 1863: "no quote from a primary source"), so an Ask query on Rule nodes answers as the engine's store does. web/scripts/generate-rule-checks.py now writes problems and person_problems into rule-checks.json.
 - Engine: the worker answers search_law with each matching quote as the rule book holds it (statute line, source, plain reading, scanned text), the deaths its rule covers, and the refusal the engine would give before settling under that rule, if any (Seymour v. Presley in the 1968 gap: rule_date_disputed). It runs before any family is open, and stops if the rule book's cite or source differs from the store's.
 - The era what-if can try a death the record refused only for its law's reasons (spouse_not_covered, election_unknown and the other era codes). Jones v. Alexander: the 1950 daughter's estate, refused because that law covered a widow only, gives her husband 1/3 and each of four children 1/6 under the 2022 law. Such a death is offered only "Under another law". Someone not entered, or with no death date, is refused as engine.py refuses them.
 - The era what-if names a law by the deaths it covers: "Law for deaths" 1968 to 1969, and the heading "If the law for deaths 1968 to 1969 applied to ...", since the 1968 gap is a period whose rule is disputed, not a law of its own.

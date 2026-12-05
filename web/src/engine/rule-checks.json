@@ -3,39 +3,63 @@
   "checks": {
     "ga-before-1863": {
       "verified": false,
-      "person_checked": false
+      "person_checked": false,
+      "problems": [
+        "no quote from a primary source"
+      ],
+      "person_problems": [
+        "no quotes to check"
+      ]
     },
     "ga-1863-widow-elects": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1968-gap": {
       "verified": true,
-      "person_checked": false
+      "person_checked": false,
+      "problems": [],
+      "person_problems": [
+        "no recorded check covers quotes ['act-approved', 'seymour-date']"
+      ]
     },
     "ga-1969-widow-takes": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1982-ocga-53-4-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1985-ocga-53-4-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-2-1": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-2-1-2022": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-10-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     }
   },
   "reading_text": {

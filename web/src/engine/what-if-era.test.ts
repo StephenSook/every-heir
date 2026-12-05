@@ -52,20 +52,13 @@ test('the vectors cover a settled era, a gap era and an unknown id, on the court
   expect(rules_sha256).toBe(family.rules_sha256);
 });
 
-// The page loads each era with the release checks' verified and person_checked flags, not the
-// problem sentences engine.py writes beside them (the gap era's "no recorded check covers ..."), so
-// problems and person_problems are left out. No settlement reads them.
-function withoutProblems(row: Record<string, unknown>) {
-  const eras = row.eras as Record<string, unknown>[];
-  const left = ['problems', 'person_problems'];
-  return { ...row, eras: eras.map((era) => Object.fromEntries(Object.entries(era).filter(([key]) => !left.includes(key)))) };
-}
-
+// Every field, the problem sentences engine.py writes beside each era's flags included (the gap
+// era's "no recorded check covers ..."): a query on the page's rules reads what the engine's store holds.
 test.each(vectors)('what_if_death_context reads the same row as the Python engine, era $era', ({ death, era, context }) => {
   const db = enteredFamily();
   try {
     const rows = query<Record<string, unknown>>(db, 'what_if_death_context', { x: death, era });
-    expect(rows.map(withoutProblems)).toEqual([withoutProblems(context)]);
+    expect(rows).toEqual([context]);
   } finally {
     db.free();
   }
