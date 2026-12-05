@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import copy from '../../../docs/refusals.json' with { type: 'json' };
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
 function whatIf(page: Page) {
@@ -54,6 +55,48 @@ test('a what-if with no recorded death for Rachel Norman Reed keeps her half wit
   await expect(result).toHaveCount(0);
 });
 
+// The first try with the panel's own choices answers: the latest death, taken away. Taking away
+// J. J. Reed's 1899 death instead would stop on whether he outlived Rachel Norman Reed.
+test("the what-if's first try with its own choices answers, and a changed share moves in", async ({ page }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('combobox', { name: 'Person' }).locator('option:checked')).toHaveText('Rachel Norman Reed (1920)');
+  await expect(panel.getByRole('combobox', { name: 'Change' }).locator('option:checked')).toHaveText('No recorded death');
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
+  const arriving = result.locator('[data-what-if-owner="jc-reed"] td').last();
+  await expect.poll(() => arriving.evaluate((cell) => getComputedStyle(cell).animationName)).toBe('what-if-arrive');
+  // The what-if value wipes in from nothing to its whole cell, inside the cell.
+  const wipe = await arriving.evaluate((cell) => cell.getAnimations()
+    .map((animation) => (animation.effect as KeyframeEffect).getKeyframes().map(({ clipPath }) => String(clipPath))));
+  expect(wipe).toHaveLength(1);
+  expect(wipe[0][0]).toMatch(/^inset\(0(px)? 100% 0(px)? 0(px)?\)$/);
+  expect(wipe[0].at(-1)).toMatch(/^inset\(0(px)?\)$/);
+  await expect(result.locator('[data-what-if-owner="jc-reed"] td').first()).toHaveCSS('color', 'rgb(79, 87, 84)');
+
+  // The newest law answers for her too, with the same shares, and says so.
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  await expect(panel.getByRole('combobox', { name: 'Law for deaths' }).locator('option:checked')).toHaveText('2022 to today');
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  await expect(result.getByRole('status')).toHaveText('Same shares under this law on December 31, 1920.');
+  await expect(result.locator('tr[data-changed]')).toHaveCount(0);
+});
+
+test('a changed share does not move for a reader who asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.locator('tr[data-changed]')).toHaveCount(9);
+  await expect(result.locator('[data-what-if-owner="jc-reed"] td').last()).toHaveCSS('animation-name', 'none');
+});
+
 test('a what-if that moves a death within the same law changes no share, and shows the statute for each', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
@@ -93,6 +136,29 @@ test('a what-if that leaves land with someone whose estate the record does not w
   await expect(elizabeth.locator('td').nth(0)).toHaveText('None');
   await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8 Estate not worked out');
   await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
+  // Her death is not in the court record, so there is no code to give: it says so.
+  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem'))
+    .toHaveText(["The court record does not work out Elizabeth Norman Reed's estate."]);
+});
+
+test("a what-if says why a later death it could not work out was refused, in the refusal catalogue's words", async ({ page }, testInfo) => {
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  await whatIf(page).locator('summary').click();
+  // Mollie Nunnally's death moved within its own 1924 range: her daughter's 1950 death is still
+  // refused, for the record's own two reasons.
+  await tryIt(page, 'Mollie Nunnally (1924)', ['1924-01-01', '1924-12-31']);
+  const result = whatIf(page).getByRole('region', { name: 'What-if result' });
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', '1/3 Estate not worked out']);
+  const reason = (code: string) => copy.refusals.find((refusal) => refusal.code === code)!.reason;
+  const daughter = 'a daughter of Mollie Nunnally (the wife who died in 1950)';
+  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem')).toHaveText([
+    `${daughter}'s death is not worked out: ${reason('spouse_not_covered')}`,
+    `${daughter}'s death is not worked out: ${reason('election_unknown')}`,
+  ]);
+  // The codes themselves stay off the main result.
+  await expect(result.locator('ul.what-if-open code')).toHaveCount(0);
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('an estate already open before the what-if is marked in the Before share', async ({ page }) => {
@@ -142,10 +208,12 @@ test('a what-if under another law shows whose share changes, with the statute fo
   const panel = whatIf(page);
   await panel.locator('summary').click();
   await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
-  // Every era but the 1985 law the record used, by the years each was in force.
+  // Every era but the 1985 law the record used, newest first, by the years each was in force. The
+  // two the engine would refuse to settle under go last, each with why.
   const law = panel.getByRole('combobox', { name: 'Law for deaths' });
-  await expect(law.locator('option')).toHaveText(['Before 1863', '1863 to 1968', '1968 to 1969', '1969 to 1982',
-    '1982 to 1985', '1998 to 2022', '2022 to today']);
+  await expect(law.locator('option')).toHaveText(['2022 to today', '1998 to 2022', '1982 to 1985', '1969 to 1982',
+    '1863 to 1968', '1968 to 1969 (start date disputed)', 'Before 1863 (not verified)']);
+  await expect(law.locator('option:checked')).toHaveText('2022 to today');
   await law.selectOption({ label: '1998 to 2022' });
   await panel.getByRole('button', { name: 'Try it' }).click();
 
@@ -223,6 +291,46 @@ test('a death the record refused for its law can be tried under another law only
   await person.selectOption({ label: 'Mollie Nunnally (1924)' });
   await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
   await expect(result).toHaveCount(0);
+});
+
+// The Jones panel opens on the 1950 death only another law can change. Until the worker sends the
+// laws, Try it can't answer: it says the laws are loading and sends nothing when pressed. A worker
+// that hasn't answered in 5 seconds gets "did not load", and laws that arrive after that are taken.
+test('a death only another law can change waits for the laws, and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const page = window as unknown as { posted: string[]; releaseLaws?: () => void };
+    page.posted = [];
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+      const kind = String((message as { kind?: string })?.kind);
+      page.posted.push(kind);
+      if (kind !== 'rule_eras') return post.call(this, message, ...rest);
+      page.releaseLaws = () => post.call(this, message, ...rest);
+    } as Worker['postMessage'];
+  });
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  const tryIt = panel.getByRole('button', { name: 'Try it' });
+  const status = panel.locator('.what-if-form').getByRole('status');
+  await expect(status).toHaveText('Loading the laws.');
+  await expect(tryIt).toHaveAttribute('aria-disabled', 'true');
+  // Pressed anyway, it sends no what-if to the worker.
+  await tryIt.click({ force: true });
+  const whatIfs = () => page.evaluate(() => (window as unknown as { posted: string[] }).posted.filter((kind) => kind.startsWith('what_if')));
+  expect(await whatIfs()).toEqual([]);
+  await expect(status).toHaveText('The laws did not load. Close this panel and open it again.', { timeout: 8_000 });
+  await expect(tryIt).toHaveAttribute('aria-disabled', 'true');
+
+  await page.evaluate(() => (window as unknown as { releaseLaws: () => void }).releaseLaws());
+  await expect(panel.getByRole('combobox', { name: 'Law for deaths' }).locator('option:checked')).toHaveText('2022 to today');
+  await expect(status).toHaveText('');
+  await expect(tryIt).toHaveAttribute('aria-disabled', 'false');
+  expect(await whatIfs()).toEqual([]);
+  await tryIt.click();
+  await expect(panel.getByRole('region', { name: 'What-if result' }).getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 2022 to today applied to a daughter of Mollie Nunnally (the wife who died in 1950)');
 });
 
 // Brittain Bros. Co. v. Davis: the record refuses J. W. Davis's 1920 estate, because his widow's

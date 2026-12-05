@@ -88,3 +88,22 @@ test("every label carries its owners' full names and shares, also where the bar 
   const desktop = planLandLabels(layoutLandBar(rows, 1392), names, 1392, measureLabel);
   expect(desktop.some(({ text, full, folded }) => !folded && /^\d+\/\d+$/.test(text) && full.endsWith(` ${text}`) && full !== text)).toBe(true);
 });
+
+test('a new heir too narrow for a name says New before the share, and a neighbour of the same share does not', () => {
+  const rows = [holding('first', 8n, 10n), holding('late-heir', 1n, 10n), holding('neighbour', 1n, 10n)];
+  const width = 900;
+  const names = new Map([['first', 'First owner'], ['late-heir', 'Late heir (example)'], ['neighbour', 'A neighbouring owner']]);
+  const labels = planLandLabels(layoutLandBar(rows, width), names, width, measureLabel, 'late-heir');
+  expect(labels.map(({ owners, text }) => [owners[0], text])).toEqual([
+    ['first', 'First owner 8/10'], ['late-heir', 'New 1/10'], ['neighbour', '1/10'],
+  ]);
+  // Where "New 1/10" does not fit but the share does, the new heir's piece says "New".
+  const narrow = 420;
+  const tight = planLandLabels(layoutLandBar(rows, narrow), names, narrow, measureLabel, 'late-heir');
+  const piece = tight.find(({ owners }) => owners[0] === 'late-heir');
+  expect(piece).toMatchObject({ text: 'New', folded: false });
+  expect(tight.find(({ owners }) => owners[0] === 'neighbour')?.text).toBe('1/10');
+  // Without a new heir, both read as the share alone.
+  expect(planLandLabels(layoutLandBar(rows, width), names, width, measureLabel).map(({ text }) => text))
+    .toEqual(['First owner 8/10', '1/10', '1/10']);
+});

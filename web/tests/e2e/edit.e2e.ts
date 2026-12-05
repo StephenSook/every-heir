@@ -162,12 +162,22 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('9 owners. Smallest share 1/50.');
   const change = page.getByRole('region', { name: 'Shares after replay' });
   await expect(change.getByText('8 owners got smaller')).toBeVisible();
+  // The replay leaves out Elizabeth Norman Reed's 1902 death (she holds nothing), with no reason:
+  // no empty stop card under the headline.
+  await expect(page.locator('[data-stopped-death]')).toHaveCount(0);
   await expect(change.locator('.replay-outline').getByText('Before', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('before-after.png'), animations: 'disabled' });
   await change.getByText('Share changes', { exact: true }).click();
   await expect(change.getByRole('row', { name: /J. C. Reed.*5\/8.*3\/5/ })).toBeVisible();
   await expect(change.getByRole('row', { name: /Late heir.*1\/10/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Family' }).getByRole('button', { name: /Late heir/ })).toBeVisible();
+  // On a desktop, the late heir's piece of the bar never reads as the bare 1/10 its neighbour
+  // shows. (A phone's bar folds both into one small-shares label.)
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    const heirId = await page.getByRole('region', { name: 'Family' }).locator('button[data-new-heir="true"]').getAttribute('data-person');
+    await expect(page.locator(`.land-label[data-label-owners='${JSON.stringify([heirId])}']`))
+      .toHaveText(/^(Late heir \(example\) 1\/10|New 1\/10)$/);
+  }
   await expectAccessible(page, testInfo);
 });
 

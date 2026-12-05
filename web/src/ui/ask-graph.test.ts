@@ -58,6 +58,9 @@ test("a link opens the land on the query's date, or on the land's last date when
   expect(linkDate('1919-12-31', years)).toBe('1919-12-31');
   expect(linkDate('2026-12-31', years)).toBe('1921-12-31');
   expect(linkDate('1850-01-01', years)).toBeUndefined();
+  // The slider's first stop opens, though it falls before the first year.
+  expect(linkDate('1897-12-31', { ...years, start: '1897-12-31' })).toBe('1897-12-31');
+  expect(linkDate('1897-12-30', { ...years, start: '1897-12-31' })).toBeUndefined();
   // A family with no recorded death has one land and no dates to open on.
   expect(linkDate('1909-06-01', null)).toBeUndefined();
   // Not a real calendar date, so the land would ignore it.

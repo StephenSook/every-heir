@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
-import type { Holding } from '../engine/verify';
+import { reedFamilyId, type Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
 import { dateText } from './answer';
@@ -15,7 +15,7 @@ import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
-import { FamilyCards } from './FamilyCards';
+import { FamilyCards, type PassedStep } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
@@ -32,6 +32,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { WhatIf } from './WhatIf';
+import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
@@ -72,6 +73,21 @@ function replayStart(firstYear: number, facts: Facts) {
   before.setUTCDate(before.getUTCDate() - 1);
   const dayBefore = before.toISOString().slice(0, 10);
   return dayBefore < yearEnd ? dayBefore : yearEnd;
+}
+
+// The owner's PASSED_TO steps on every line and tract, each once, at its earliest place on a line.
+function passedSteps(paths: Snapshot['paths'], owner?: string) {
+  const steps = new Map<string, PassedStep>();
+  for (const { owner: holder, lines } of paths) {
+    if (holder !== owner) continue;
+    for (const line of lines) {
+      line.steps.forEach(({ from, to }, order) => {
+        const key = `${from}>${to}`;
+        if ((steps.get(key)?.order ?? Infinity) > order) steps.set(key, { from, to, order });
+      });
+    }
+  }
+  return [...steps.values()];
 }
 
 function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
@@ -342,7 +358,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
-    if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    // The slider's first stop is the day before the earliest death. When that falls in the year
+    // before firstYear (Reed's 1897-12-31), a link carrying it opens the start; in range, it is
+    // read as the dated link it is.
+    if (firstYear !== undefined && date !== null && date === startDate && routeYear < firstYear) void choose(firstYear);
+    else if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
       && new Date(date).toJSON()?.slice(0, 10) === date
       && routeYear >= firstYear && routeYear <= lastTick.year + 1) {
       void choose(routeYear, date);
@@ -416,12 +436,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
-  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'}
+    revealAsk={params.get('section') === 'ask'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
       // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
       unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.
-      years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
+      years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1, start: startDate } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
@@ -471,7 +492,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
-    {deaths.filter(({ settled }) => !settled).map((death) => {
+    {privateFamily && <WillNotice />}
+    {/* A replay leaves out the death of someone who holds nothing, with no reason to show: no card. */}
+    {deaths.filter(({ settled, codes }) => !settled && codes.length > 0).map((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
@@ -504,7 +527,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
     {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
-      rows={canCompare ? oneHopShown?.rows : undefined} busy={oneHopPending}
+      rows={canCompare ? oneHopShown?.rows : undefined} every={oneHopShown?.snapshot.rows} busy={oneHopPending}
       date={oneHopShown && !oneHopShown.start ? dateText(oneHopShown.snapshot.asof) : undefined}
       owners={oneHopShown?.snapshot.rows.length ?? 0} names={names}
       failed={canCompare && !!oneHopShown && !oneHopPending && !oneHopShown.rows} />}
@@ -516,11 +539,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
+        passed={selected ? passedSteps(snapshot.paths, selected) : undefined}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
+        // The family is named even for Reed, so Back to this link after switching family reads Reed.
+        askHref={privateFamily ? undefined
+          : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);

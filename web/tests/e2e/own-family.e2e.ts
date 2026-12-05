@@ -11,6 +11,51 @@ import { expectAccessible, expectReady } from './privacy';
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 
+test("the header's Land link leaves the form for the court family's land", async ({ page, viewport }) => {
+  // A phone hides the header links; its menu's Land already does this.
+  test.skip(!viewport || viewport.width < 900, 'Header links show on a desktop only');
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Start your own family' })).toBeVisible();
+  const land = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Land', exact: true });
+  await land.focus();
+  await page.keyboard.press('Enter');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('8 owners. Smallest share 1/40.');
+  // The land's heading takes focus, as it does on any other view change.
+  await expect(heading).toBeFocused();
+  await expect(page.locator('.own-family')).toBeHidden();
+  await expect(land).toHaveAttribute('aria-current', 'page');
+});
+
+test("while the form works out shares, the header's Land link waits", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Header links show on a desktop only');
+  // Hold the worker's settle_all, so the form stays busy until the test lets it go.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const page = window as unknown as { releaseSettle?: () => void };
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+      const request = message as { kind?: string; step?: { call?: string } };
+      if (request?.kind !== 'own_call' || request.step?.call !== 'settle_all') return post.call(this, message, ...rest);
+      page.releaseSettle = () => post.call(this, message, ...rest);
+    } as Worker['postMessage'];
+  });
+  // From the Roach family's form, the header's Land (#/) would load the Reed family under it.
+  await page.goto('./#/?family=roach-v-roach&start=own');
+  await expectReady(page);
+  const form = page.locator('#land .own-family');
+  await form.getByRole('button', { name: /^Try the \d{4} court death$/ }).click();
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(form).toHaveAttribute('data-busy', 'true');
+  await page.waitForFunction(() => typeof (window as unknown as { releaseSettle?: unknown }).releaseSettle === 'function');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Land', exact: true }).click();
+  await expect(page).toHaveURL(/#\/\?family=roach-v-roach$/);
+  await expect(form).toBeVisible();
+  await page.evaluate(() => (window as unknown as { releaseSettle: () => void }).releaseSettle());
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Start your own family');
+});
+
 test('the 1899 example keeps the record range of a death within a year', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
@@ -171,6 +216,34 @@ test('loads and works out the Roach court example without requests', async ({ co
     await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
   }
   expect(requests.slice(beforeExample)).toEqual([]);
+});
+
+test("a typed-in family carries the will notice on its form and its land, and a court family doesn't", async ({ page }, testInfo) => {
+  const words = "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who died without one. Ask a lawyer.";
+  const notice = page.locator('[data-will-notice]');
+  // One line on a desktop: the box is one line of text tall, plus its padding.
+  const oneLine = () => notice.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const padding = parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd);
+    return element.getBoundingClientRect().height - padding <= parseFloat(style.lineHeight) * 1.5;
+  });
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+  await page.goto('./');
+  await expectReady(page);
+  await expect(notice).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page.getByRole('note')).toHaveText(`! ${words}`);
+  if (desktop) expect(await oneLine()).toBe(true);
+  await page.getByRole('button', { name: `Try the ${roach.facts.people.find(({ id }) => id === roach.facts.held[0].person)!.died_from!.slice(0, 4)} court death`, exact: true }).click();
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(page.getByRole('list', { name: /^Owners of the tract on / })).toBeVisible();
+  await expect(page.getByRole('note')).toHaveText(`! ${words}`);
+  if (desktop) expect(await oneLine()).toBe(true);
+  await expectAccessible(page, testInfo);
+  await page.getByRole('button', { name: 'Back to court family' }).click();
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8 owners. Smallest share 1/40.');
+  await expect(notice).toHaveCount(0);
 });
 
 test('shows the engine refusal card when owner shares overflow', async ({ page }) => {

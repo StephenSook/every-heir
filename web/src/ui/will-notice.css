@@ -1,0 +1,12 @@
+/* One line on a desktop: the full width, not the 48ch paragraph measure. */
+.will-notice {
+  margin-block: var(--s-3) 0;
+  padding: var(--s-2) var(--s-3);
+  border-inline-start: 4px solid var(--stop);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.will-notice strong { font-weight: 700; }
+
+.will-notice > span { color: var(--stop); }

@@ -47,9 +47,15 @@ export function ruleQuote(ruleId: string, quoteId: string) {
   return { statute: { ...quoteParameters(ruleId, quote), rule: ruleId }, from: rule.from, to: rule.to ?? null, unused };
 }
 
-// Each era's id, title and dates, in the rule book's order.
+// Each era's id, title and dates, in the rule book's order, with the refusal the engine gives
+// before settling a death under it (its gap, or a release check it has not passed), or null. A
+// what-if under another law reads this to say which laws can't answer before anyone asks.
 export function ruleEraChoices() {
-  return book.eras.map(({ id, title, from, to }) => ({ id, title, from, to }));
+  return book.eras.map((era) => {
+    const check = releaseChecks[era.id];
+    const unused = era.gap?.code ?? (!check?.verified ? 'unverified_era' : !check.person_checked ? 'not_person_checked' : null);
+    return { id: era.id, title: era.title, from: era.from, to: era.to, unused };
+  });
 }
 
 export function ruleParameters(id: string, check: RuleCheck) {

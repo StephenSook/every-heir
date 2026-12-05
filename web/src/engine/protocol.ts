@@ -45,7 +45,8 @@ export type WorkerRequest =
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
-export type RuleEraChoice = { id: string; title: string; from: string; to: string };
+// unused: the refusal the engine gives before settling a death under this era, or null.
+export type RuleEraChoice = { id: string; title: string; from: string; to: string; unused: string | null };
 // A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
 // before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
 export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };
@@ -95,6 +96,8 @@ export type WorkerResponse =
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
   | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
+  // stopped: each death the what-if did not work out, with the codes it stopped on. A death the
+  // court record never listed (replay.ts leftOut) has none.
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
-      graph: Record<'before' | 'during' | 'after', GraphSize> }
+      stopped: Array<{ person: string; codes: string[] }>; graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

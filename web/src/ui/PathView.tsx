@@ -34,7 +34,7 @@ function HoldingsCommand({ command }: { command: string }) {
   </>;
 }
 
-export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId }: {
+export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId, askHref }: {
   owner: string;
   snapshot: Snapshot;
   tracts: FamilyExport['facts']['tracts'];
@@ -43,6 +43,9 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
   courtFamilyId?: string;
+  // Ask the graph on the judge page, where the same query runs for the same date. None for a family
+  // typed in, which Ask doesn't read.
+  askHref?: string;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
   const version = liveRelateVersion.value;
@@ -127,12 +130,15 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
         name people who are alive. */}
     {sentences.length > 0 && <div class="path-opinion" data-path-opinion>
       <h3>From the opinion</h3>
+      {/* Verbatim from the scan, so its errors stay ("J. 0. Reed"), as the statute quotes keep theirs. */}
+      <p class="record-label" data-opinion-scan>Quoted as scanned, with the scan's own errors.</p>
       {sentences.map((sentence) => <blockquote key={sentence}>{sentence}</blockquote>)}
       {person?.cite && <p class="record-label"><cite>{person.cite}</cite></p>}
     </div>}
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
       <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
+      {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
       {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
       {courtFamilyId === reedFamilyId && <>
         <p>Run the same query yourself</p>

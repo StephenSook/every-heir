@@ -143,6 +143,83 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });
 
+// The owners come before the family in the reading order, so they sit on the left on a desktop and
+// Tab moves from the last owner to the family's first card.
+test('on a desktop the owners sit left of the family, in the order Tab takes them', async ({ page, viewport, browserName }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop layout only');
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners');
+  const family = page.getByRole('region', { name: 'Family' });
+  const [left, right] = await Promise.all([owners.boundingBox(), family.boundingBox()]);
+  expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
+  expect(await owners.evaluate((list) => !!(list.compareDocumentPosition(document.querySelector('.family')!)
+    & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // WebKit's Tab skips buttons unless the system setting says otherwise; the order above holds there too.
+  if (browserName === 'webkit') return;
+  await owners.getByRole('button').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(family.getByRole('button').first()).toBeFocused();
+});
+
+// J. B. Norman's 1/8 came down one line: J. J. Reed's 1899 death to his widow, then her 1920 death
+// to her son by her first marriage, along the dashed line the record names only her for.
+test("the family chart sweeps the owner's PASSED_TO steps in the order the deaths happened", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The family chart draws its lines on a desktop only');
+  await page.goto('./');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: /J\. B\. Norman/ }).click();
+  const passed = family.locator('.family-edges > .family-passed > polyline');
+  await expect(passed).toHaveCount(2);
+  expect(await passed.evaluateAll((lines) => lines.map((line) => line.getAttribute('data-passed'))))
+    .toEqual(['jj-reed>rachel-norman-reed', 'rachel-norman-reed>jb-norman']);
+  // The sweep sits under the chart's own lines, so the dashed line stays dashed on top of it.
+  expect(await family.locator('.family-edges > *').first().getAttribute('class')).toBe('family-passed');
+  await expect(passed.first()).toHaveCSS('animation-name', 'family-pass');
+  await expect(passed.last()).toHaveCSS('animation-delay', '0.5s');
+  // Once drawn, each step reaches its heir.
+  await expect.poll(() => passed.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).strokeDashoffset)))
+    .toEqual(['0px', '0px']);
+
+  // His widow's step runs along the marriage line, from his card to hers.
+  const ends = (key: string) => family.locator(`[data-passed="${key}"]`).evaluate((line) => {
+    const points = line.getAttribute('points')!.split(' ').map((pair) => pair.split(',').map(Number));
+    return { first: points[0], last: points.at(-1)! };
+  });
+  const toWidow = await ends('jj-reed>rachel-norman-reed');
+  expect(toWidow.first[0]).toBeLessThan(toWidow.last[0]);
+  expect(toWidow.first[1]).toBe(toWidow.last[1]);
+
+  // Chosen straight after, J. C. Reed gets a sweep of his own, drawn again from the start, and each
+  // parent's step to him starts at that parent's own card, not between them.
+  await passed.first().evaluate((line) => line.setAttribute('data-earlier-sweep', ''));
+  await family.getByRole('button', { name: /J\. C\. Reed/ }).click();
+  await expect(passed).toHaveCount(3);
+  await expect(family.locator('[data-earlier-sweep]')).toHaveCount(0);
+  const fromFather = await ends('jj-reed>jc-reed');
+  const fromMother = await ends('rachel-norman-reed>jc-reed');
+  expect(fromFather.first).toEqual(toWidow.first);
+  expect(fromMother.first).toEqual(toWidow.last);
+  expect(fromFather.last).toEqual(fromMother.last);
+
+  await page.getByRole('button', { name: 'Close path' }).click();
+  await expect(passed).toHaveCount(0);
+});
+
+test('the PASSED_TO sweep is drawn still for a reader who asks for less motion', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The family chart draws its lines on a desktop only');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: /J\. B\. Norman/ }).click();
+  const passed = family.locator('.family-passed > polyline');
+  await expect(passed).toHaveCount(2);
+  await expect(passed.first()).toHaveCSS('animation-name', 'none');
+  await expect(passed.last()).toHaveCSS('stroke-dashoffset', '0px');
+});
+
 test('desktop path brings the arithmetic into view under the land bar', async ({ page, viewport }) => {
   test.skip(!viewport || viewport.width < 900, 'Desktop path only');
   const transfers = ["× 1/2 of J. J. Reed's 1/1", "× 1/4 of Rachel Norman Reed's 1/2"];
@@ -549,6 +626,72 @@ test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
   await page.getByRole('dialog').getByText('How the graph worked this out', { exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Owner in the result:', { exact: false })).toBeVisible();
   await expect(page.locator('[data-holdings-command]')).toHaveCount(0);
+});
+
+// From a path, the query that worked it out runs again in Ask the graph, for the same date, with
+// the owner in its result.
+test('a path opens its query in Ask the graph, run for the same date', async ({ page }, testInfo) => {
+  await page.goto('./#/owner/jc-reed?asof=1919-12-31');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
+  await expect(page).toHaveURL(/#\/judge\?family=reed-v-norman&asof=1919-12-31&section=ask$/);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const heading = ask.getByRole('heading', { name: 'Ask the graph', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
+  await expectAccessibleFromTop(page, testInfo);
+});
+
+// The link carries the date and, from another court family, the family, so it runs the same query
+// when opened in a new tab.
+test('a path\'s Ask the graph link runs the same query in a new tab, for its own family', async ({ page }) => {
+  await page.goto('./#/judge?asof=1919-12-31&section=ask');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
+
+  // The slider's first stop, the day before the earliest death, opens too.
+  await page.goto('./#/judge?family=reed-v-norman&asof=1897-12-31&section=ask');
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1897-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. J. Reed' })).toHaveCount(1);
+  // Its person links keep that date, so J. J. Reed opens holding his share.
+  await expect(ask.getByRole('link', { name: 'jj-reed', exact: true })).toHaveAttribute('href', '#/owner/jj-reed?asof=1897-12-31');
+
+  await page.goto('./#/owner/gigger-son?family=gigger-v-white&asof=1989-06-01');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  const link = panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true });
+  await expect(link).toHaveAttribute('href', '#/judge?family=gigger-v-white&asof=1989-06-01&section=ask');
+  const fresh = await page.context().newPage();
+  await fresh.goto(`./${await link.getAttribute('href')}`);
+  await expectReady(fresh);
+  const freshAsk = fresh.getByRole('region', { name: 'Ask the graph', exact: true });
+  await expect(freshAsk.getByLabel('$as_of', { exact: true })).toHaveValue('1989-06-01');
+  const rows = freshAsk.getByRole('region', { name: 'Results', exact: true }).getByRole('row');
+  await expect(rows.filter({ hasText: 'a son of the decedent (appellant)' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).toHaveCount(0);
+  await fresh.close();
+
+  // Back to Reed's link after switching to Gigger reads Reed again: the link names its family.
+  await page.goto('./#/owner/jc-reed?asof=1919-12-31');
+  await expectReady(page);
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
+  await page.evaluate(() => { location.hash = '#/?family=gigger-v-white'; });
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('8 owners. Smallest share 1/40.');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/judge\?family=reed-v-norman&asof=1919-12-31&section=ask$/);
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
 });
 
 test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ page }, testInfo) => {

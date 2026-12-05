@@ -193,7 +193,8 @@ async function start(load: FamilyLoad) {
 
 function syncFamily() {
   const { params, view } = readRoute(location.hash);
-  const id = view === '/' || view === '/worksheet'
+  // A judge link names its family only when it opens Ask the graph from another court family's path.
+  const id = view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
     ? params.get('family') ?? reedFamilyId
     : active?.engine ? active.id : reedFamilyId;
   if (id === active?.id) return;

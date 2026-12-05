@@ -5,7 +5,8 @@ import { expectAccessible, expectReady } from './privacy';
 const holdings = readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8');
 const every = '-[:PASSED_TO]->{0,30}';
 const reed = JSON.parse(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8')) as {
-  expected: Record<string, unknown[]>;
+  expected: Record<string, { owner: string }[]>;
+  facts: { people: { id: string; name: string }[] };
 };
 // The one-level reading the page must show, from facts/FACTS.json (keyed by dotted names) and the
 // Reed export's own owners after the 1920 death, so the page and FACTS cannot drift apart.
@@ -44,6 +45,13 @@ test('one hop only shows what holdings.cypher finds at {0,1} above the real bar'
   await expect(count(page)).toHaveText(oneLevel('December 31, 1920'));
   await expect(section.locator('[data-one-hop-owner]')).toHaveText([`${owner} ${share}`]);
   await expect(section.locator('[data-one-hop-missing]')).toHaveText(`Not found ${missing}`);
+  // Every owner one hop misses is named beside the count, as a ghost: the export's own owners after
+  // the 1920 death, less the one one hop finds.
+  const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
+  const ghosts = section.getByRole('list', { name: 'Owners one hop misses' }).getByRole('listitem');
+  await expect(ghosts).toHaveCount(owners - found);
+  expect((await ghosts.allTextContents()).sort()).toEqual(reed.expected['1920-12-31']
+    .map(({ owner: id }) => names.get(id)!).filter((name) => name !== owner).sort());
   // The two patterns differ by the quantifier only, and the every-hop one is holdings.cypher's.
   await expect(section.locator('code')).toHaveText(['-[:PASSED_TO]->{0,1}', every]);
   await expect(section.locator('mark')).toHaveText(['{0,1}', '{0,30}']);

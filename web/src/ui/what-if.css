@@ -31,12 +31,27 @@
 }
 /* A changed owner is marked in words under its name; the bar at its start repeats it by shape. */
 .what-if-result tr[data-changed] th { box-shadow: inset 4px 0 var(--ink); }
+/* A changed share moves: its before value steps back and its what-if value wipes in from the
+   left, row after row. The wipe stays inside its own cell, so it never covers the before value,
+   and what shows of the text keeps its contrast at every frame. */
+.what-if-result tr[data-changed] td:first-of-type { color: var(--quiet); }
+@media (prefers-reduced-motion: no-preference) {
+  .what-if-result tr[data-changed] td:last-child {
+    animation: what-if-arrive 520ms ease-out both;
+    animation-delay: calc(var(--row, 0) * 45ms);
+  }
+}
+@keyframes what-if-arrive {
+  from { clip-path: inset(0 100% 0 0); background-color: var(--soft); }
+  to { clip-path: inset(0); background-color: transparent; }
+}
 .what-if-tag {
   display: block;
   font: 500 var(--fs-micro) / 1.4 var(--mono);
   text-transform: uppercase;
 }
 .what-if-note { margin: 0; color: var(--quiet); font-size: var(--fs-micro); }
+.what-if-open { display: grid; gap: var(--s-1); margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-body); }
 .what-if-details summary { cursor: pointer; padding-block: var(--s-2); }
 .what-if-details ul { margin: 0; padding-inline-start: var(--s-4); }
 .what-if-details p { margin-block: var(--s-1); }

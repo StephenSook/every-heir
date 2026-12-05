@@ -12,10 +12,12 @@ function patternParts(pattern: string) {
 
 // The switch beside the land bar and, when it is on, what holdings.cypher finds at one hop: a
 // ghost bar whose unfound part is left empty, above the real bar, which follows every death.
-export function OneHopCompare({ on, toggle, rows, busy, date, owners, names, failed }: {
+export function OneHopCompare({ on, toggle, rows, every, busy, date, owners, names, failed }: {
   on: boolean;
   toggle: () => void;
   rows?: Holding[];
+  // Every owner on the snapshot the rows were read for, so the owners one hop misses can be named.
+  every?: Holding[];
   // The rows are the last read, for an earlier snapshot, while the one on screen is read.
   busy: boolean;
   // The date the rows were read for, as text, so a reading that is still the last one says whose
@@ -34,6 +36,8 @@ export function OneHopCompare({ on, toggle, rows, busy, date, owners, names, fai
     const k = gcd(missing.weight, layout.denominator);
     return `${missing.weight / k}/${layout.denominator / k}`;
   })() : undefined;
+  const found = new Set(rows?.map(({ owner }) => owner));
+  const missed = every && orderLandRows(every).filter(({ owner }) => !found.has(owner));
   const [onePrefix, oneToken] = patternParts(oneHop);
   const [everyPrefix, everyToken] = patternParts(everyHop);
 
@@ -64,6 +68,13 @@ export function OneHopCompare({ on, toggle, rows, busy, date, owners, names, fai
           <span class="land-swatch" data-pattern="unrecorded" aria-hidden="true" />Not found <strong>{missingText}</strong>
         </li>}
       </ul>
+      {/* The owners every hop finds and one hop misses, as ghosts beside the count. */}
+      {missed && missed.length > 0 && <div class="one-hop-ghosts">
+        <span aria-hidden="true">Missed</span>
+        <ul role="list" aria-label="Owners one hop misses">
+          {missed.map(({ owner }) => <li key={owner} data-one-hop-ghost={owner}>{names.get(owner) ?? owner}</li>)}
+        </ul>
+      </div>}
       <dl class="one-hop-patterns">
         <dt><code>{onePrefix}<mark>{oneToken}</mark></code></dt><dd>One hop, above</dd>
         <dt><code>{everyPrefix}<mark>{everyToken}</mark></code></dt><dd>Every hop, the bar below</dd>

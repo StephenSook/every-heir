@@ -45,6 +45,7 @@ test('shows the opinion sentences only for the Reed court record', async ({ page
       await expect(panel.getByRole('heading', { name, exact: true })).toBeVisible();
       const opinion = panel.locator('[data-path-opinion]');
       await expect(opinion.getByRole('heading', opinionName)).toBeVisible();
+      await expect(opinion.locator('[data-opinion-scan]')).toHaveText("Quoted as scanned, with the scan's own errors.");
       const quotes = opinion.locator('blockquote');
       await expect(quotes).toHaveCount(expected.length);
       expect(await quotes.allTextContents()).toEqual(expected);
