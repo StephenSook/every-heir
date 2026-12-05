@@ -71,7 +71,7 @@ struct DeathContextRow: Decodable, Sendable {
                 id: id, title: title, start: start.civil, endBefore: end_before?.civil,
                 verified: verified, problems: problems, personChecked: person_checked,
                 personProblems: person_problems, gapCode: gap_code, gapReason: gap_reason ?? "",
-                descendants: descendants, spouse: spouse)
+                descendants: descendants, spouse: spouse, quoteIDs: quotes.map(\.id))
         }
     }
 
@@ -161,7 +161,21 @@ struct SurvivorshipRow: Decodable, Sendable {
     }
 }
 
-/// The one-column `over` row of `descent_over_bound` and `chain_over_bound`.
+/// A `remote_kin` row: a relative reached by one path up to a common ancestor and one down.
+struct RemoteKinRow: Decodable, Sendable {
+    let id: String
+    let name: String
+    let status: String
+    let up_path: [String]
+    let down_path: [String]
+    let birth_unrecorded: Bool
+
+    var kin: RemoteKin {
+        RemoteKin(id: id, name: name, status: status, up: up_path, down: down_path, birthUnrecorded: birth_unrecorded)
+    }
+}
+
+/// The one-column `over` row of `descent_over_bound`, `kin_over_bound` and `chain_over_bound`.
 struct OverRow: Decodable, Sendable {
     let over: Bool
 }
@@ -237,6 +251,11 @@ struct PersonDatesRow: Decodable, Sendable {
         Edit.PersonDates(
             name: name, bornFrom: born_from?.civil, bornTo: born_to?.civil, diedFrom: died_from?.civil,
             diedTo: died_to?.civil, aliveOn: alive_on?.civil)
+    }
+
+    /// The dates the after-born rule reads.
+    var settleDates: PersonDates {
+        PersonDates(bornTo: born_to?.civil, diedFrom: died_from?.civil, aliveOn: alive_on?.civil)
     }
 }
 

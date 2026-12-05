@@ -55,6 +55,8 @@ struct Export: Decodable, Sendable {
         let person_checked: Bool
         let codes: [String]
         let shares: [Share]
+        /// What the engine assumed to reach a settled death's shares; absent for a refusal.
+        let assumptions: [String]?
     }
     /// One owner of one tract at one date.
     struct Row: Decodable, Equatable, Sendable {
@@ -104,6 +106,21 @@ struct Export: Decodable, Sendable {
             "the test bundle has no vectors folder"
         ).appendingPathComponent("random.json")
         return try JSONDecoder().decode(Seeded.self, from: Data(contentsOf: url))
+    }
+
+    /// vectors/remote-heirs.json: made-up families for the nearest-degree and after-born rules,
+    /// each a whole export, with the engine's own outcomes. Test data, not evidence.
+    struct RemoteHeirs: Decodable, Sendable {
+        let count: Int
+        let vectors: [Export]
+    }
+
+    static func remoteHeirs() throws -> RemoteHeirs {
+        let url = try XCTUnwrap(
+            Bundle(for: Marker.self).url(forResource: "vectors", withExtension: nil),
+            "the test bundle has no vectors folder"
+        ).appendingPathComponent("remote-heirs.json")
+        return try JSONDecoder().decode(RemoteHeirs.self, from: Data(contentsOf: url))
     }
 
     /// Every family's export, by family id order. rules-only.json is the rules-only store's

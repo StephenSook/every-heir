@@ -177,3 +177,19 @@ def test_a_field_looking_term_and_operators_alone_search_safely() -> None:
     assert rows["half-blood"]["found"] == [
         {"quote": q["quote"], "era": q["era"]} for q in quoted("half-blood")
     ]
+
+
+def test_the_vectors_catch_a_port_with_an_ascii_word_rule() -> None:
+    """A rule written as ASCII \\w{2,} passes the plain-word vectors but keeps "half_blood" whole
+    and drops or splits accented letters. The file holds inputs where that rule sends other
+    words, so a port that differs from search.py fails on them."""
+    ascii_words = re.compile(r"\w{2,}", re.ASCII)
+    doc = json.loads(search_law.OUT.read_text(encoding="utf-8"))
+    rows = {v["text"]: v for v in doc["vectors"]}
+    assert rows["half_blood"]["sent"] == "half blood"
+    assert rows["née"]["sent"] == "née"
+    assert rows["naïve widow"]["sent"] == "naïve widow"
+    assert {f["quote"] for f in rows["naïve widow"]["found"]} == {"seymour-date"}
+    for text in ("half_blood", "née", "naïve widow"):
+        ascii_sent = " ".join(ascii_words.findall(text)) or None
+        assert ascii_sent != rows[text]["sent"], text

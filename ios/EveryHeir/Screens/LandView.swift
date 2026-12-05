@@ -7,6 +7,8 @@ struct LandView: View {
     @EnvironmentObject private var session: FamilySession
     @State private var adding = false
     @State private var reading = false
+    /// The owner the worksheet opens at, from a tap on the bar or the owner list.
+    @State private var focusOwner: String?
     @State private var about = false
     @State private var owning = false
 
@@ -54,7 +56,10 @@ struct LandView: View {
                         if let refusal {
                             AsOfRefusalView(refusal: refusal)
                         } else {
-                            OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description)
+                            OwnersPanel(tract: snapshot.tract, asOf: moment.asOf.description) { owner in
+                                focusOwner = owner
+                                reading = true
+                            }
                         }
                         stepper(count: snapshot.moments.count)
                         if refusal == nil {
@@ -77,7 +82,7 @@ struct LandView: View {
             .background(Palette.paper.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { actions }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $reading) { WorksheetView() }
+            .navigationDestination(isPresented: $reading) { WorksheetView(focus: focusOwner) }
             .sheet(isPresented: $adding) { AddRelativeSheet() }
             .sheet(isPresented: $about) { AboutSheet() }
             .sheet(isPresented: $owning) { OwnFamilySheet() }
@@ -141,7 +146,10 @@ struct LandView: View {
                     .disabled(!session.canEdit)
                     .accessibilityIdentifier("add-relative")
             }
-            Button { reading = true } label: { ArrowLabel("Worksheet") }
+            Button {
+                focusOwner = nil
+                reading = true
+            } label: { ArrowLabel("Worksheet") }
                 .buttonStyle(EdgeButtonStyle())
                 .disabled(session.snapshot == nil || session.busy)
                 .accessibilityIdentifier("open-worksheet")
@@ -172,13 +180,16 @@ struct OwnersPanel: View {
     @LiveQuery private var owners: [OwnerRow]
     @EnvironmentObject private var session: FamilySession
     private let asOf: CivilDate?
+    /// Opens an owner's lines: the worksheet at that owner.
+    private let open: (String) -> Void
     /// The land bar's width, which decides which owners fold into its tail.
     @State private var barWidth = 0.0
     /// Read so a Dynamic Type change re-measures the bar's labels.
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(tract: String, asOf: String) {
+    init(tract: String, asOf: String, open: @escaping (String) -> Void = { _ in }) {
         self.asOf = CivilDate(iso: asOf)
+        self.open = open
         _owners = LiveQuery(
             try BundledCypher.statement(named: "holdings", ["tract": .string(tract), "as_of": .string(asOf)]))
     }
@@ -223,7 +234,7 @@ struct OwnersPanel: View {
             case .rows:
                 let plan = LandBarPlan(owners: owners, width: barWidth)
                 headline
-                LandBar(plan: plan, owners: owners.count, width: $barWidth)
+                LandBar(plan: plan, owners: owners.count, width: $barWidth, open: open)
                 Text(Worksheet.landLegal)
                     .font(Typeface.body())
                     .bold()
@@ -288,7 +299,11 @@ struct OwnersPanel: View {
                 .padding(.vertical, Space.s3)
                 .frame(minHeight: Space.target)
                 .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 0.5) }
+                .contentShape(Rectangle())
+                .onTapGesture { open(owner.owner) }
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens the worksheet at this owner")
                 .accessibilityIdentifier("owner-\(owner.owner)")
             }
         }

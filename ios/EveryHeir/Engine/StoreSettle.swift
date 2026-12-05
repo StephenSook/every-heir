@@ -10,7 +10,8 @@ enum StoreSettle {
     enum Failure: Error, Equatable {
         /// `death_context` found no person with this id (the engine raises KeyError).
         case unknownPerson(String)
-        /// A bound read (`descent_over_bound`, `chain_over_bound`) returned no row.
+        /// A one-row read (`descent_over_bound`, `kin_over_bound`, `chain_over_bound`,
+        /// `person_dates`, `quotes_cited`) returned no row.
         case noRow(String)
     }
 
@@ -116,20 +117,36 @@ enum StoreSettle {
 
         let spouses = try tx.run(statement("spouses", who)).decode(SpouseRow.self).map(\.kin)
         let descendants = try tx.run(statement("descendants", who)).decode(DescendantRow.self).map(\.kin)
-        var survivorship: [SurvivorshipRule] = []
-        if let diedFrom = ctx.diedFrom, let diedTo = ctx.diedTo,
-            (spouses + descendants).contains(where: { $0.status == "simultaneous" })
-        {
-            let span: [String: CypherValue] = [
-                "died_from": .string(diedFrom.description), "died_to": .string(diedTo.description),
-            ]
-            survivorship = try tx.run(statement("survivorship_rule", span)).decode(SurvivorshipRow.self).map(\.rule)
-        }
+        // The later reads, each run only where the core asks for it, in this transaction.
+        let reads = Settle.Reads(
+            survivorship: {
+                guard let diedFrom = ctx.diedFrom, let diedTo = ctx.diedTo else { return [] }
+                let span: [String: CypherValue] = [
+                    "died_from": .string(diedFrom.description), "died_to": .string(diedTo.description),
+                ]
+                return try tx.run(statement("survivorship_rule", span)).decode(SurvivorshipRow.self).map(\.rule)
+            },
+            personDates: { id in
+                guard
+                    let row = try tx.run(statement("person_dates", ["id": .string(id)])).decode(PersonDatesRow.self)
+                        .first
+                else { throw Failure.noRow("person_dates") }
+                return row.settleDates
+            },
+            kinOverBound: { try over(tx, "kin_over_bound", who) },
+            remoteKin: { try tx.run(statement("remote_kin", who)).decode(RemoteKinRow.self).map(\.kin) },
+            quote: { id in
+                let cited: CypherValue = .list([.map(["era": .string(era.id), "quote": .string(id)])])
+                guard
+                    let row = try tx.run(statement("quotes_cited", ["cited": cited])).decode(CitedQuoteRow.self).first
+                else { throw Failure.noRow("quotes_cited") }
+                return QuoteText(cite: row.cite, text: row.text, url: row.url)
+            })
 
         let plan: Plan
         switch try Settle.plan(
-            context: ctx, era: era, spouses: spouses, descendants: descendants,
-            survivorship: survivorship, development: development)
+            context: ctx, era: era, spouses: spouses, descendants: descendants, development: development,
+            reads: reads)
         {
         case .refused(let reasons): return .refused(reasons)
         case .ok(let found): plan = found
