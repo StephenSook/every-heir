@@ -6093,3 +6093,13 @@ One entry per change: what changed, why, and how it was checked.
   - `tests/test_readme_porting.py` checks every file, function, quote id and script the porting steps name against the code.
   - `tests/test_readme.py` and `tests/test_readme_ai_use.py` follow the renamed section.
   - The full suite, `claims_grep.py` and `verify.py` pass.
+
+### Name the remote heirs limits in the README
+
+- What: three Limits lines, and one widened.
+  - A day seen alive doesn't place a birth: a relative whose birth range overlaps the death is refused as `birth_unclear` even when seen alive before it, and a death before the decedent's does place them.
+  - A relative born after the death, other than the decedent's own child, is refused as `born_after`.
+  - Dates carry no time zone, and the after-born rule counts seven days for 120 hours.
+  - The every-path line now covers the relative reads too.
+- Why: the Codex reviews of remote heirs left these as limits (each a refusal, never a wrong share), and the README didn't say so.
+- Checked: `tests/test_readme.py` checks each line against the code. `descendants.cypher` and `remote_kin.cypher` test a death before the decedent's and no sighting for `birth_unclear`, `_blocked` refuses `born_after`, and `AFTER_BIRTH_DAYS` is 7.

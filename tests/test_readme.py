@@ -600,6 +600,38 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
         assert line in limits, line
 
 
+REMOTE_HEIRS_LIMITS = (
+    "A day someone was seen alive doesn't place their birth. A relative whose birth range overlaps"
+    " the death is refused as `birth_unclear` even when they were seen alive before it, because a"
+    " sighting can contradict the family. A death before the decedent's does place them.",
+    "A relative born after the death, other than the decedent's own child, is refused as"
+    " `born_after`. No quote covers that case, and one conceived before the death may count.",
+    "Dates carry no time zone, so every date is read on one clock. A child born after the death"
+    " counts as living 120 hours when a day they were alive is seven or more days after the"
+    " birth.",
+)
+
+
+def test_the_remote_heirs_limits_rest_on_the_code() -> None:
+    """The status queries test a death before a birth range, and no sighting, for birth_unclear;
+    a relative's born_after refuses; the after-born rule counts seven days."""
+    import inspect
+
+    from everyheir import engine
+
+    for name in ("descendants.cypher", "remote_kin.cypher"):
+        lines = (REPO_ROOT / "cypher" / name).read_text(encoding="utf-8").splitlines()
+        (unclear,) = [line for line in lines if "THEN 'birth_unclear'" in line]
+        assert "alive_on" not in unclear, name
+        assert any("THEN 'predeceased'" in line for line in lines), name
+    assert '"born_after"' in inspect.getsource(engine._blocked)
+    assert engine.AFTER_BIRTH_DAYS == 7
+    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    for line in REMOTE_HEIRS_LIMITS:
+        assert line in limits, line
+    assert "The descendant, relative and holdings reads follow every path" in limits
+
+
 TRACT_IDS = (
     "DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl"
     " 'MATCH (t:Tract) RETURN t.id AS tract'"
