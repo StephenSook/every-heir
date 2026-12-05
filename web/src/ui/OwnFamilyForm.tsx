@@ -22,6 +22,7 @@ import { openingAsOf, runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, useRoute } from './router';
+import { WillNotice } from './WillNotice';
 import './own-family.css';
 
 const tractId = 'tract';
@@ -427,6 +428,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   return <article class="own-family">
     {menu}
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    <WillNotice />
     <PrivacyNotice />
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'

@@ -32,6 +32,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { WhatIf } from './WhatIf';
+import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
@@ -471,6 +472,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
+    {privateFamily && <WillNotice />}
     {/* A replay leaves out the death of someone who holds nothing, with no reason to show: no card. */}
     {deaths.filter(({ settled, codes }) => !settled && codes.length > 0).map((death) => {
       const { person, codes } = death;

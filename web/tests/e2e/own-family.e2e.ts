@@ -173,6 +173,34 @@ test('loads and works out the Roach court example without requests', async ({ co
   expect(requests.slice(beforeExample)).toEqual([]);
 });
 
+test("a typed-in family carries the will notice on its form and its land, and a court family doesn't", async ({ page }, testInfo) => {
+  const words = "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who died without one. Ask a lawyer.";
+  const notice = page.locator('[data-will-notice]');
+  // One line on a desktop: the box is one line of text tall, plus its padding.
+  const oneLine = () => notice.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const padding = parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd);
+    return element.getBoundingClientRect().height - padding <= parseFloat(style.lineHeight) * 1.5;
+  });
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+  await page.goto('./');
+  await expectReady(page);
+  await expect(notice).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page.getByRole('note')).toHaveText(`! ${words}`);
+  if (desktop) expect(await oneLine()).toBe(true);
+  await page.getByRole('button', { name: `Try the ${roach.facts.people.find(({ id }) => id === roach.facts.held[0].person)!.died_from!.slice(0, 4)} court death`, exact: true }).click();
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(page.getByRole('list', { name: /^Owners of the tract on / })).toBeVisible();
+  await expect(page.getByRole('note')).toHaveText(`! ${words}`);
+  if (desktop) expect(await oneLine()).toBe(true);
+  await expectAccessible(page, testInfo);
+  await page.getByRole('button', { name: 'Back to court family' }).click();
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8 owners. Smallest share 1/40.');
+  await expect(notice).toHaveCount(0);
+});
+
 test('shows the engine refusal card when owner shares overflow', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
