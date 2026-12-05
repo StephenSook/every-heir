@@ -1,6 +1,6 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import { query } from './graph';
-import { DataError } from './trap';
+import { isWasmTrap } from './trap';
 
 // The loop a refused link would close, read with the shared cypher/loop_path.cypher and
 // cypher/married_link_path.cypher inside the trial graph, as engine.py and the phones read it.
@@ -11,15 +11,22 @@ export type Loop = { ids: string[]; links: LoopLink[] };
 
 const childOf = (proposed = false): LoopLink => ({ rel: 'CHILD_OF', proposed });
 
-// The guard has already refused the edit; the loop is extra evidence. A query error or an empty
-// answer gives no loop, and the refusal goes out as it would without one. A trap still throws.
+// The guard has already refused the edit; the loop is extra evidence. A query error, an answer
+// that cannot be read, or no answer gives no loop, and the refusal goes out as it would without
+// one. A WebAssembly trap still throws, so the worker replaces the engine.
 function read(build: () => Loop | undefined): Loop | undefined {
   try {
     return build();
   } catch (error) {
-    if (error instanceof DataError) return undefined;
-    throw error;
+    if (isWasmTrap(error)) throw error;
+    return undefined;
   }
+}
+
+// The ids of the first row, when they are a list of at least two ids.
+function firstIds(rows: { ids: unknown }[]): string[] | undefined {
+  const ids = rows[0]?.ids;
+  return Array.isArray(ids) && ids.length >= 2 && ids.every((id) => typeof id === 'string') ? ids : undefined;
 }
 
 // A child linked to their own descendant: the recorded line from the parent down to the child,
@@ -27,9 +34,9 @@ function read(build: () => Loop | undefined): Loop | undefined {
 export function cycleLoop(db: RelateDb, child: string, parent: string): Loop | undefined {
   if (child === parent) return { ids: [child, child], links: [childOf(true)] };
   return read(() => {
-    const [row] = query<{ ids: string[] }>(db, 'loop_path', { pairs: [[parent, child]] });
-    if (!row || row.ids.length < 2) return undefined;
-    return { ids: [...row.ids, parent], links: [...row.ids.slice(1).map(() => childOf()), childOf(true)] };
+    const ids = firstIds(query<{ ids: unknown }>(db, 'loop_path', { pairs: [[parent, child]] }));
+    if (!ids) return undefined;
+    return { ids: [...ids, parent], links: [...ids.slice(1).map(() => childOf()), childOf(true)] };
   });
 }
 
@@ -37,20 +44,20 @@ export function cycleLoop(db: RelateDb, child: string, parent: string): Loop | u
 // proposed link, the upper part, closed by the recorded marriage.
 export function childMarriedLoop(db: RelateDb, child: string, parent: string): Loop | undefined {
   return read(() => {
-    const [row] = query<{ ids: string[] }>(db, 'married_link_path', { child, parent });
-    const at = row ? row.ids.findIndex((id, index) => id === child && row.ids[index + 1] === parent) : -1;
-    if (at < 0) return undefined;
-    const links = row.ids.slice(1).map((_, index) => childOf(index === at));
-    return { ids: [...row.ids, row.ids[0]], links: [...links, { rel: 'MARRIED', proposed: false }] };
+    const ids = firstIds(query<{ ids: unknown }>(db, 'married_link_path', { child, parent }));
+    const at = ids ? ids.findIndex((id, index) => id === child && ids[index + 1] === parent) : -1;
+    if (!ids || at < 0) return undefined;
+    const links = ids.slice(1).map((_, index) => childOf(index === at));
+    return { ids: [...ids, ids[0]], links: [...links, { rel: 'MARRIED', proposed: false }] };
   });
 }
 
 // A marriage between two people already in one line: that line, closed by the proposed marriage.
 export function marriageLoop(db: RelateDb, a: string, b: string): Loop | undefined {
   return read(() => {
-    const [row] = query<{ ids: string[] }>(db, 'loop_path', { pairs: [[a, b], [b, a]] });
-    if (!row || row.ids.length < 2) return undefined;
-    return { ids: [...row.ids, row.ids[0]], links: [...row.ids.slice(1).map(() => childOf()), { rel: 'MARRIED', proposed: true }] };
+    const ids = firstIds(query<{ ids: unknown }>(db, 'loop_path', { pairs: [[a, b], [b, a]] }));
+    if (!ids) return undefined;
+    return { ids: [...ids, ids[0]], links: [...ids.slice(1).map(() => childOf()), { rel: 'MARRIED', proposed: true }] };
   });
 }
 

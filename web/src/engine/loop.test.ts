@@ -26,3 +26,24 @@ test('a loop the cypher cannot find gives no loop, not an error', async () => {
     db.free();
   }
 });
+
+// The same three reads against a store that answers badly: an error envelope, text that is not
+// JSON, and ids that are not a list each give no loop; a trap still throws.
+test('a bad loop answer gives no loop, and a trap still throws', () => {
+  const store = (execute: () => string) => ({ execute }) as unknown as RelateDb;
+  const answers = [
+    () => JSON.stringify({ rows: [], error: 'boom' }),
+    () => 'not json',
+    () => JSON.stringify({ rows: [{ ids: null }], error: null }),
+    () => JSON.stringify({ rows: [{ ids: ['a', 2] }], error: null }),
+  ];
+  for (const answer of answers) {
+    const db = store(answer);
+    expect(cycleLoop(db, 'a', 'b')).toBeUndefined();
+    expect(childMarriedLoop(db, 'a', 'b')).toBeUndefined();
+    expect(marriageLoop(db, 'a', 'b')).toBeUndefined();
+  }
+  const trapped = store(() => { throw new WebAssembly.RuntimeError('unreachable'); });
+  expect(() => cycleLoop(trapped, 'a', 'b')).toThrow('unreachable');
+  expect(() => marriageLoop(trapped, 'a', 'b')).toThrow('unreachable');
+});
