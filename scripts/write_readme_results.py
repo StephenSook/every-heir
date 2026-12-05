@@ -1,8 +1,9 @@
-"""Write the README's two results blocks. Between its RESULTS markers, at the top: the sealed
-blind court check, an equal split on the same figures, the development case, and a plain gloss
-of the refusals. Between its MODEL-RESULTS markers, in "The model test": the model test's
-held-out answers alone and with the graph. Every number comes from facts/FACTS.json, and each
-held-out share carries its 95% Wilson interval. The sentence on the figures Claude stated alone
+"""Write the README's two results blocks. Between its RESULTS markers, at the top: one plain
+sentence on the held-out court test, then the table (the held-out test, an equal split on the
+same figures, the development case), why it refused, what was sealed, and the intervals. Between
+its MODEL-RESULTS markers, in "The model test": the model test's held-out answers alone and with
+the graph. Every number comes from facts/FACTS.json, and each held-out share carries its 95%
+Wilson interval. The sentence on the figures Claude stated alone
 is checked against the committed model-test records and eval/scoring.json: it is written only
 while those records show it. With --check, exit 1 if a block is not what a fresh run gives.
 
@@ -14,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +51,12 @@ def wilson(k: int, n: int) -> tuple[float, float]:
 def interval(k: int, n: int) -> str:
     low, high = wilson(int(k), int(n))
     return f"{low:.0%} to {high:.0%}"
+
+
+def day(iso: str) -> str:
+    """An ISO date as the README writes one: "December 2, 2026"."""
+    when = date.fromisoformat(iso)
+    return f"{when:%B} {when.day}, {when.year}"
 
 
 def records_dir(facts: dict[str, Any]) -> Path:
@@ -101,19 +109,45 @@ def cases_clause(facts: dict[str, Any]) -> str:
     if fact("model_test.held_out.targets") != figures:
         raise ValueError("the model test's targets aren't the figures the court decided")
     return (
-        f"In plain words: {none} of the {families} cases have no figure the court decided, so the"
-        f" {figures} figures come from the other {used}, and those {used} are the families the"
-        " model test uses."
+        f"{none} of the {families} cases have no figure the court decided, so the {figures}"
+        f" figures come from the other {used}. Those {used} are the families the model test uses."
     )
 
 
-def refused_gloss(facts: dict[str, Any]) -> str:
-    """The blind test's refusals in plain words: how many it answered, how many were wrong, and
-    why it refused each of the rest. A figure can carry two reasons, so the reasons can add up
-    to more than the refused figures, and the gloss says how many carry two."""
+def lead(facts: dict[str, Any]) -> str:
+    """The held-out result in one plain sentence a judge can repeat, then the refusals and the
+    wrong answers, each said only while the facts show it."""
     fact = _fact_reader(facts)
-    figures, matched = fact("court.sealed.figures"), fact("court.sealed.matched")
-    mismatched, refused = fact("court.sealed.mismatched"), fact("court.sealed.refused")
+    families, figures = fact("court.sealed.families"), fact("court.sealed.figures")
+    matched, mismatched = fact("court.sealed.matched"), fact("court.sealed.mismatched")
+    refused = fact("court.sealed.refused")
+    if matched + mismatched + refused != figures:
+        raise ValueError("the held-out figures don't add up to matched, mismatched and refused")
+    answered = matched + mismatched
+    if mismatched:
+        got = f" and got {matched} right and {mismatched} wrong"
+    elif matched:
+        got = " and got it right" if matched == 1 else f" and got all {matched} right"
+    else:
+        got = ""
+    said = [
+        f"Checked on {families} Georgia court cases: the engine answered"
+        f" {answered or 'none'} of the {figures} court figures{got}."
+    ]
+    if refused:
+        which = "the other" if answered else "all"
+        said.append(f"It refused {which} {refused} and named the missing fact.")
+    if mismatched == 0:
+        said.append("It gave no wrong answer.")
+    return " ".join(said)
+
+
+def refused_gloss(facts: dict[str, Any]) -> str:
+    """Why the held-out test refused each figure it refused, in plain words. A figure can carry
+    two reasons, so the reasons can add up to more than the refused figures, and the gloss says
+    how many carry two."""
+    fact = _fact_reader(facts)
+    refused = fact("court.sealed.refused")
     prefix = "court.sealed.refused."
     reasons = sorted(
         ((k.removeprefix(prefix), v["value"]) for k, v in facts.items() if k.startswith(prefix)),
@@ -125,12 +159,6 @@ def refused_gloss(facts: dict[str, Any]) -> str:
     excess = sum(n for _, n in reasons) - refused
     if excess < 0:
         raise ValueError("the refusal reasons count fewer figures than were refused")
-    answered = matched + mismatched
-    wrong = (
-        "none of its answers was wrong"
-        if mismatched == 0
-        else f"{mismatched} of its answers {'was' if mismatched == 1 else 'were'} wrong"
-    )
     named = [f"{PLAIN[code]} ({n})" for code, n in reasons]
     named[0] = named[0][:-1] + (" figures)" if reasons[0][1] != 1 else " figure)")
     listed = (
@@ -141,43 +169,60 @@ def refused_gloss(facts: dict[str, Any]) -> str:
     two = {0: "", 1: " One figure has two of these reasons."}.get(
         excess, f" {str(WORDS.get(excess, excess)).capitalize()} figures have two of these reasons."
     )
-    return (
-        f"On those {figures} the engine answered {answered}, and {wrong}. It refused the other"
-        f" {refused} and named why: {listed}.{two} Refusing is the right answer when the record"
-        " doesn't decide a share."
-    )
+    return f"The engine refused {refused} because {listed}.{two}"
+
+
+SEALED_HASHES = ("engine_sha256", "rules_sha256", "answers_sha256")
+
+
+def sealed_hashes(root: Path = ROOT) -> None:
+    """The sentence on what was sealed names three hashes: stop unless the sealed record holds
+    each one."""
+    sealed = json.loads((root / "results" / "held-out-sealed.json").read_text(encoding="utf-8"))
+    missing = [key for key in SEALED_HASHES if not str(sealed.get(key) or "").strip()]
+    if missing:
+        raise ValueError(f"results/held-out-sealed.json has no {missing[0]}")
 
 
 def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dict[str, Any]) -> str:
-    """The court results at the top of the README, with the plain gloss."""
+    """The court results at the top of the README: one plain sentence first, then the table, why
+    it refused, what was sealed and when, and the intervals last."""
     fact = _fact_reader(facts)
     figures = fact("court.sealed.figures")
     if fact("court.rerun.figures") != figures:
         raise ValueError("the equal split's figures are not the sealed check's figures")
+    sealed_hashes()
+    matched, mismatched = fact("court.sealed.matched"), fact("court.sealed.mismatched")
+    split = fact("court.rerun.equal_split_matched")
     lines = [
         START,
         HEADING,
         "",
+        lead(facts),
+        "",
         "| Court check | Result |",
         "| --- | --- |",
-        f"| Sealed blind test: {fact('court.sealed.families')} held-out Georgia court cases, the"
-        f" engine's predictions committed in `{fact('court.sealed.commit')}` before the court's"
-        f" answer file was added | {fact('court.sealed.matched')} of {figures}"
-        f" court-decided figures matched, {fact('court.sealed.mismatched')} mismatched,"
-        f" {fact('court.sealed.refused')} refused. 95% intervals: matched"
-        f" {interval(fact('court.sealed.matched'), figures)}, mismatched"
-        f" {interval(fact('court.sealed.mismatched'), figures)} |",
-        f"| An equal split among the descendants, on the same {figures} figures"
-        f" | {fact('court.rerun.equal_split_matched')} of {figures} matched"
-        f" ({interval(fact('court.rerun.equal_split_matched'), figures)}) |",
+        f"| Held-out test: {fact('court.sealed.families')} Georgia court cases | {matched} of"
+        f" {figures} court figures matched, {mismatched} wrong, {fact('court.sealed.refused')}"
+        " refused |",
+        f"| An equal split among the descendants, on the same {figures} figures | {split} of"
+        f" {figures} matched |",
         f"| Reed v. Norman, the development case | {fact('court.development.matched')} of"
-        f" {fact('court.development.figures')} court-decided figures matched |",
+        f" {fact('court.development.figures')} court figures matched |",
         "",
         f"{cases_clause(facts)} {refused_gloss(facts)}",
         "",
-        "Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from"
-        " one family aren't, so the true ranges are wider. The development case has none, since"
-        " the engine was built against it.",
+        "What was sealed: the engine's predictions were committed in"
+        f" `{fact('court.sealed.commit')}` on {day(fact('court.sealed.committed_on'))}, with"
+        " SHA-256 hashes of the engine, the rules and the court's answer file, before that answer"
+        " file was added to the repo. The opinions, which state the court's figures, were already"
+        " in `sources/`. So the predictions came before the answer file, not before anyone could"
+        " read the cases.",
+        "",
+        f"95% Wilson intervals: matched {interval(matched, figures)}, wrong"
+        f" {interval(mismatched, figures)}, and the equal split {interval(split, figures)}. They"
+        " treat every figure as independent. Figures from one family aren't, so the true ranges"
+        " are wider. The development case has none, since the engine was built against it.",
         "",
         f"How Claude does on {fact('model_test.held_out.families')} of these held-out cases, alone"
         " and entering the facts into the graph, is in [The model test](#the-model-test)."

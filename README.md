@@ -17,15 +17,19 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 <!-- RESULTS:START -->
 ### Answers the recorded facts support
 
+Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures and got all 3 right. It refused the other 4 and named the missing fact. It gave no wrong answer.
+
 | Court check | Result |
 | --- | --- |
-| Sealed blind test: 8 held-out Georgia court cases, the engine's predictions committed in `2da54fc` before the court's answer file was added | 3 of 7 court-decided figures matched, 0 mismatched, 4 refused. 95% intervals: matched 16% to 75%, mismatched 0% to 35% |
-| An equal split among the descendants, on the same 7 figures | 1 of 7 matched (3% to 51%) |
-| Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
+| Held-out test: 8 Georgia court cases | 3 of 7 court figures matched, 0 wrong, 4 refused |
+| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
+| Reed v. Norman, the development case | 9 of 9 court figures matched |
 
-In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5, and those 5 are the families the model test uses. On those 7 the engine answered 3, and none of its answers was wrong. It refused the other 4 and named why: the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons. Refusing is the right answer when the record doesn't decide a share.
+3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5. Those 5 are the families the model test uses. The engine refused 4 because the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons.
 
-Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
+What was sealed: the engine's predictions were committed in `2da54fc` on December 2, 2026, with SHA-256 hashes of the engine, the rules and the court's answer file, before that answer file was added to the repo. The opinions, which state the court's figures, were already in `sources/`. So the predictions came before the answer file, not before anyone could read the cases.
+
+95% Wilson intervals: matched 16% to 75%, wrong 0% to 35%, and the equal split 3% to 51%. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
 
 How Claude does on 5 of these held-out cases, alone and entering the facts into the graph, is in [The model test](#the-model-test). Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift.
 <!-- RESULTS:END -->

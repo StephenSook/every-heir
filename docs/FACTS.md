@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `7754dd0e5bfb`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `310fdb072aa6`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ Last built on top of commit `7754dd0e5bfb`, on 2026-12-05. MEASURED means the re
 | `court.rerun.equal_split_matched` | 1 | MEASURED | court-decided held-out figures an equal split among descendants matches (rerun, not blind) | uv run everyheir check-opinions (the rerun with the current engine, labelled not blind) |
 | `court.rerun.figures` | 7 | MEASURED | court-decided held-out figures | uv run everyheir check-opinions (the rerun with the current engine, labelled not blind) |
 | `court.sealed.commit` | 2da54fc | MEASURED | the commit that sealed the held-out replay, before the court's answer file was added | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
+| `court.sealed.committed_on` | 2026-12-02 | MEASURED | the day that commit was made, by its author date | git show -s --format=%as 2da54fc |
 | `court.sealed.families` | 8 | MEASURED | held-out Georgia court families | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.families_matched` | 2 | MEASURED | families matched | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.families_no_decided_figure` | 3 | MEASURED | families whose opinion decided no figure | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |

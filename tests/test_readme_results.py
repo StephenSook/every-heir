@@ -113,10 +113,13 @@ def test_each_number_follows_its_fact(writer: Any, inputs: Any) -> None:
     facts, runs, scoring = inputs
     changed = copy.deepcopy(facts)
     changed["court.sealed.matched"]["value"] = 2
+    changed["court.sealed.mismatched"]["value"] = 1
+    changed["court.sealed.committed_on"]["value"] = "2026-12-01"
     changed["model_test.full.held_out.A.cost_usd"]["value"] = "0.99"
     changed["model_test.full.held_out.B.p50_seconds"]["value"] = "30.0"
     block = "\n".join(writer.render_blocks(changed, runs, scoring))
-    assert "| 2 of 7 court-decided figures matched," in block
+    assert "| 2 of 7 court figures matched, 1 wrong, 4 refused |" in block
+    assert "committed in `2da54fc` on December 1, 2026, with" in block
     assert "| Cost of the held-out runs | $0.99 | $1.82 |" in block
     assert "| Median seconds per run | 4.2 | 30.0 |" in block
 
@@ -212,30 +215,98 @@ def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, in
     block = "\n".join(writer.render_blocks(*inputs))
     assert "| 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |" in block
     assert "| 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |" in block
-    assert "| 1 of 7 matched (3% to 51%) |" in block
-    assert "95% intervals: matched 16% to 75%, mismatched 0% to 35% |" in block
+    assert (
+        "| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |" in block
+    )
+    assert (
+        "95% Wilson intervals: matched 16% to 75%, wrong 0% to 35%, and the equal split 3% to"
+        " 51%. They treat every figure as independent." in block
+    )
     # The engine was built against the development case, so it gets no interval.
-    assert "| 9 of 9 court-decided figures matched |" in block
-    assert "Ranges are 95% Wilson intervals." in block and "so the true ranges are wider" in block
+    assert "| Reed v. Norman, the development case | 9 of 9 court figures matched |" in block
+    assert "so the true ranges are wider" in block
 
 
-def test_the_gloss_says_the_blind_test_in_plain_words(writer: Any, inputs: Any) -> None:
+def test_the_block_leads_with_one_plain_sentence(writer: Any, inputs: Any) -> None:
+    """A skimming judge reads the result first, in words they can repeat. The table, the hashes
+    and the intervals come after it, and the test isn't called blind."""
+    sentence = (
+        "Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures and got"
+        " all 3 right. It refused the other 4 and named the missing fact. It gave no wrong answer."
+    )
+    assert writer.lead(inputs[0]) == sentence
+    block = readme().split("<!-- RESULTS:START -->\n", 1)[1].split("<!-- RESULTS:END -->", 1)[0]
+    assert block.startswith(f"### Answers the recorded facts support\n\n{sentence}\n\n| Court")
+    assert "blind" not in block.lower()
+    assert block.index("| Court check |") < block.index("`2da54fc`")
+    assert block.index("`2da54fc`") < block.index("95% Wilson intervals")
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        (
+            {"court.sealed.matched": 2, "court.sealed.mismatched": 1},
+            "answered 3 of the 7 court figures and got 2 right and 1 wrong. It refused the other"
+            " 4 and named the missing fact.",
+        ),
+        (
+            {"court.sealed.matched": 1, "court.sealed.refused": 6},
+            "answered 1 of the 7 court figures and got it right. It refused the other 6 and named"
+            " the missing fact. It gave no wrong answer.",
+        ),
+        (
+            {"court.sealed.matched": 0, "court.sealed.refused": 7},
+            "answered none of the 7 court figures. It refused all 7 and named the missing fact."
+            " It gave no wrong answer.",
+        ),
+    ],
+)
+def test_the_lead_follows_the_facts(
+    writer: Any, inputs: Any, changes: dict[str, int], expected: str
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    for key, value in changes.items():
+        facts[key]["value"] = value
+    assert writer.lead(facts).endswith(expected)
+
+
+def test_the_lead_stops_when_the_figures_dont_add_up(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["court.sealed.matched"]["value"] = 2
+    with pytest.raises(ValueError, match="don't add up"):
+        writer.lead(facts)
+
+
+def test_the_sealed_sentence_names_only_hashes_the_record_holds(
+    writer: Any, tmp_path: Path
+) -> None:
+    (tmp_path / "results").mkdir()
+    record = json.loads((ROOT / "results" / "held-out-sealed.json").read_text(encoding="utf-8"))
+    writer.sealed_hashes(ROOT)
+    for key in writer.SEALED_HASHES:
+        (tmp_path / "results" / "held-out-sealed.json").write_text(
+            json.dumps({k: v for k, v in record.items() if k != key}), encoding="utf-8"
+        )
+        with pytest.raises(ValueError, match=f"has no {key}"):
+            writer.sealed_hashes(tmp_path)
+
+
+def test_the_gloss_says_why_it_refused_in_plain_words(writer: Any, inputs: Any) -> None:
     gloss = writer.refused_gloss(inputs[0])
     assert gloss == (
-        "On those 7 the engine answered 3, and none of its answers was wrong. It refused the"
-        " other 4 and named why: the record doesn't show whether an heir outlived the person who"
-        " died (3 figures), it doesn't say whether the widow took dower or a child's part (1),"
+        "The engine refused 4 because the record doesn't show whether an heir outlived the person"
+        " who died (3 figures), it doesn't say whether the widow took dower or a child's part (1),"
         " and that era's rule covers only widows and the spouse isn't recorded as one (1). One"
-        " figure has two of these reasons. Refusing is the right answer when the record doesn't"
-        " decide a share."
+        " figure has two of these reasons."
     )
     assert gloss in readme()
 
 
 def test_the_court_block_says_why_eight_cases_give_seven_figures(writer: Any, inputs: Any) -> None:
     clause = (
-        "In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come"
-        " from the other 5, and those 5 are the families the model test uses."
+        "3 of the 8 cases have no figure the court decided, so the 7 figures come from the other"
+        " 5. Those 5 are the families the model test uses."
     )
     assert writer.cases_clause(inputs[0]) == clause
     assert f"{clause} {writer.refused_gloss(inputs[0])}" in readme()
@@ -282,7 +353,7 @@ def test_the_gloss_follows_the_facts(writer: Any, inputs: Any) -> None:
     facts["court.sealed.mismatched"]["value"] = 1
     facts["court.sealed.refused"]["value"] = 3
     gloss = writer.refused_gloss(facts)
-    assert gloss.startswith("On those 7 the engine answered 4, and 1 of its answers was wrong.")
+    assert gloss.startswith("The engine refused 3 because ")
     assert "Two figures have two of these reasons." in gloss
 
 

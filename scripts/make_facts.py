@@ -119,6 +119,12 @@ def _sealed(root: Path) -> list[Fact]:
             "the commit that sealed the held-out replay, before the court's answer file was added",
             src,
         ),
+        Fact(
+            "court.sealed.committed_on",
+            _commit_day(root, sealed.PIN.commit),
+            "the day that commit was made, by its author date",
+            f"git show -s --format=%as {sealed.PIN.commit}",
+        ),
         Fact("court.sealed.families", s.families, "held-out Georgia court families", src),
         Fact("court.sealed.figures", s.decided_total, "figures a court decided in them", src),
         Fact("court.sealed.matched", s.decided_matched, "of those, the graph matched", src),
@@ -679,6 +685,15 @@ def render_md(doc: dict[str, Any]) -> str:
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def _commit_day(root: Path, commit: str) -> str:
+    """The author date of `commit`, as YYYY-MM-DD. A commit git can't show stops the build."""
+    shown = _git(root, "show", "-s", "--format=%as", commit)
+    day = shown.stdout.strip()
+    if shown.returncode != 0 or not day:
+        raise FactsError(f"git can't show commit {commit}: {shown.stderr.strip()}")
+    return date.fromisoformat(day).isoformat()
 
 
 def commit_problems(root: Path, commit: str) -> list[str]:
