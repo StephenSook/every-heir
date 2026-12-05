@@ -62,6 +62,14 @@ test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter too
   const at = family(page).locator('[data-took-nothing-at="mollie-nunnally"]');
   await expect(at.locator('li')).toHaveText(cli['jones-v-alexander']['mollie-nunnally'].map(shown));
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(4);
+  // Two children share one recorded name, so each write carries the child's id and stays distinct.
+  const writes = family(page).locator('[data-write-receipt="mollie-nunnally"]');
+  const lines = (await writes.evaluate((element) => element.textContent ?? '')).split('\n');
+  const child = 'another child of Mollie Nunnally (not named)';
+  expect(lines.filter((line) => line.includes(child))).toEqual([
+    `(Mollie Nunnally)-[:PASSED_TO 1/3]->(${child} [nunnally-child-2])`,
+    `(Mollie Nunnally)-[:PASSED_TO 1/3]->(${child} [nunnally-child-3])`,
+  ]);
 });
 
 test('a heir added by an edit, born after the death, is not listed as taking nothing at it', async ({ page }) => {
