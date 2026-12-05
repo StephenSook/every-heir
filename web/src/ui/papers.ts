@@ -7,6 +7,11 @@ export const STATE_RECORDS_FROM = '1919-01-01';
 // Where each paper can come from, quoted from the official page that says so (read 2026-12-05).
 // The worksheet links each office to its page and lists these quotes under Sources.
 export const paperSources = {
+  georgia: {
+    publisher: 'Georgia Department of Public Health',
+    quote: 'We only provide records of vital events that occurred in Georgia.',
+    url: 'https://dph.georgia.gov/VitalRecords/about-vital-records',
+  },
   state: {
     publisher: 'Georgia Department of Public Health',
     quote: 'death records are available from January 1919 to the present',
@@ -40,6 +45,11 @@ export const paperSources = {
   probate: {
     publisher: 'Athens-Clarke County Probate Court',
     quote: "filed in the Probate Court of the county of the deceased person's residence",
+    url: 'https://accgov.com/1102/When-a-Loved-One-Dies',
+  },
+  probateElsewhere: {
+    publisher: 'Athens-Clarke County Probate Court',
+    quote: 'in the county where property of a non-resident is located',
     url: 'https://accgov.com/1102/When-a-Loved-One-Dies',
   },
 } as const;
@@ -84,7 +94,7 @@ export function papersToGather(paths: readonly HoldingPaths[], married: readonly
 
 /** The sources the given papers rest on, each listed once. */
 export function sourcesFor(papers: readonly Paper[]): PaperSource[] {
-  const used = new Set<PaperSource>();
+  const used = new Set<PaperSource>(papers.length ? ['georgia', 'probate', 'probateElsewhere'] : []);
   for (const paper of papers) {
     if (paper.kind === 'marriage') {
       used.add('marriageCounty').add('marriageState');
@@ -93,6 +103,5 @@ export function sourcesFor(papers: readonly Paper[]): PaperSource[] {
     if (paper.state) used.add('state').add('county');
     if (paper.older) used.add('older').add('statewide');
   }
-  if (papers.length) used.add('probate');
   return (Object.keys(paperSources) as PaperSource[]).filter((key) => used.has(key));
 }

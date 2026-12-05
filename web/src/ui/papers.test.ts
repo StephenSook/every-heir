@@ -35,6 +35,10 @@ test("Reed's papers are one death record per decedent and one marriage record pe
     const marriagePapers = papers.filter((paper): paper is Extract<Paper, { kind: 'marriage' }> => paper.kind === 'marriage');
     expect(deathPapers.length, `death records on ${asof}`).toBe(deaths.size);
     expect(marriagePapers.length, `marriage records on ${asof}`).toBe(marriages.size);
+    // The same decedents and the same pairs, so a paper listed twice can't stand in for a missing one.
+    expect(new Set(deathPapers.map(({ person }) => person)), `decedents on ${asof}`).toEqual(new Set(deaths.keys()));
+    expect(new Set(marriagePapers.map(({ spouses }) => [...spouses].sort().join('+'))), `pairs on ${asof}`)
+      .toEqual(new Set(marriages.keys()));
     expect(deaths.size, `${asof} has a death on its paths`).toBeGreaterThan(0);
     expect(marriages.size, `${asof} has a spouse share on its paths`).toBeGreaterThan(0);
     for (const paper of deathPapers) {

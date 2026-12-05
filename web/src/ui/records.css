@@ -477,6 +477,7 @@ body:has(.worksheet) > footer {
 .worksheet-papers {
   padding-block: var(--s-5);
   border-block-end: var(--edge);
+  overflow-wrap: anywhere;
 }
 
 .worksheet-papers ul {
