@@ -12,7 +12,13 @@ export default defineConfig({
   outputDir: './test-results/e2e',
   forbidOnly: Boolean(process.env.CI),
   workers: 2,
-  use: { baseURL: origin(0) },
+  // On CI, each test records a trace (DOM snapshots, no screencast) and keeps it, with a screenshot,
+  // only when the test fails, so a one-off failure can be read from the run's artifact.
+  use: {
+    baseURL: origin(0),
+    trace: process.env.CI ? { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: false } : 'off',
+    screenshot: process.env.CI ? 'only-on-failure' : 'off',
+  },
   projects: [
     ...(['chromium', 'webkit', 'firefox'] as const).flatMap((browserName) =>
       Object.entries(sizes).map(([size, viewport]) => ({
