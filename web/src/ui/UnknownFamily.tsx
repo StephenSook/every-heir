@@ -16,7 +16,7 @@ export function UnknownFamily({ id }: { id: string }) {
       { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
     ]} />, document.querySelector('#command-menu')!)}
     <h1 tabIndex={-1} ref={heading}>No court family named {id}.</h1>
-    <p><a href="#/">Back to Reed</a></p>
+    <p><a class="text-target" href="#/">Back to Reed</a></p>
     <h2>Court families</h2>
     <ul class="unknown-families" role="list">
       {courtFamilies.map(({ title, href, verdict, familyId }) => <li key={familyId}>

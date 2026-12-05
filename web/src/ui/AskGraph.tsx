@@ -263,7 +263,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
               {result.columns.map((column, cell) => {
                 const value = Object.hasOwn(row, column) ? row[column] : null;
                 return <td key={cell}>{typeof value === 'string' && persons.has(value)
-                  ? <a href={personLink(value, read?.asof, family, years)}>{value}</a> : cellText(value)}</td>;
+                  ? <a class="text-target" href={personLink(value, read?.asof, family, years)}>{value}</a> : cellText(value)}</td>;
               })}
             </tr>)}</tbody>
           </table>

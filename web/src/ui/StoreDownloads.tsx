@@ -13,10 +13,10 @@ export function StoreDownloads() {
     <p>Download the store and the holdings query, put them in data/ and cypher/, and run the README's relate line with the relate CLI 1.5.0.</p>
     <ul class="store-files">
       <li>
-        <a href={storeFile.to} download="every-heir.rl">{storeFile.from}</a>
+        <a class="text-target" href={storeFile.to} download="every-heir.rl">{storeFile.from}</a>
         <span class="store-sha">SHA-256 <code data-store-sha>{store.sha256}</code></span>
       </li>
-      <li><a href={queryFile.to} download="holdings.cypher">{queryFile.from}</a></li>
+      <li><a class="text-target" href={queryFile.to} download="holdings.cypher">{queryFile.from}</a></li>
     </ul>
     <div class="store-command" tabIndex={0} role="group" aria-label="The README's relate line">
       <pre><code>{holdingsCommand}</code></pre>
