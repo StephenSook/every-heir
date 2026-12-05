@@ -55,6 +55,7 @@ struct LandView: View {
                     }
                     if let snapshot, let moment {
                         if session.isOwn {
+                            WillNotice()
                             let notes = snapshot.moments.flatMap {
                                 $0.refusalNotes(refusals: session.refusals, typedIn: true)
                             }

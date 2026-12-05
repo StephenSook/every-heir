@@ -87,6 +87,17 @@ struct StopMark: View {
     }
 }
 
+/// The notice over a family a person enters: these shares are for a death without a will.
+struct WillNotice: View {
+    var body: some View {
+        Text(Worksheet.willNotice)
+            .font(Typeface.body())
+            .bold()
+            .foregroundStyle(Palette.stop)
+            .accessibilityIdentifier("will-notice")
+    }
+}
+
 /// A court family's death the engine did not work out, as the web's StoppedDeath shows it: one card
 /// per death, each refusal code once with its reason and fix from the bundled catalogue.
 struct StoppedDeathView: View {

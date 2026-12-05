@@ -53,9 +53,15 @@ final class OwnFamilyUITests: XCTestCase {
         let cell = app.staticTexts["engine-cell"]
         XCTAssertTrue(cell.waitForExistence(timeout: 30))
         wait(for: cell, "label CONTAINS[c] %@", "verified on this phone")
+        let willNotice =
+            "Stop if the person who died signed a will. These shares follow Georgia's rules for a person who"
+            + " died without one. Ask a lawyer."
+        // A court family's land has no will notice: the case decided that.
+        XCTAssertFalse(element("will-notice").exists)
 
         app.buttons["start-own-family"].tap()
         XCTAssertTrue(app.staticTexts["Start your own family"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["will-notice"].label, willNotice)
         XCTAssertFalse(app.buttons["work-out-shares"].isEnabled, "an empty form can be sent")
         type("own-holder", "a first holder")
         type("own-tract", "the home place")
@@ -107,6 +113,7 @@ final class OwnFamilyUITests: XCTestCase {
         wait(for: cell, "label CONTAINS[c] %@", "rules verified on this phone")
         XCTAssertTrue(element("deeds-line").exists)
         XCTAssertFalse(app.buttons["add-relative"].exists, "an entered family offers edits")
+        XCTAssertEqual(app.staticTexts["will-notice"].label, willNotice)
         snap("own-land")
 
         app.buttons["open-worksheet"].tap()
@@ -129,6 +136,7 @@ final class OwnFamilyUITests: XCTestCase {
         wait(for: headline, "label == %@", "\(court.count) owners")
         wait(for: cell, "NOT (label CONTAINS[c] %@)", "rules verified")
         XCTAssertFalse(element("deeds-line").exists)
+        XCTAssertFalse(element("will-notice").exists)
         XCTAssertTrue(app.buttons["add-relative"].exists)
     }
 
