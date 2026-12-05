@@ -78,7 +78,7 @@ export function EditSheet({ people, busy, apply, close, cancel, feedback, hasFee
     onKeyDown={(event) => {
       if (event.key !== 'Tab') return;
       const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled])',
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), summary',
       )].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
       const first = controls[0];
       const last = controls.at(-1);

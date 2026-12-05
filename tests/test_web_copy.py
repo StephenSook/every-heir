@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from everyheir.rules import REPO_ROOT
 
 UI = REPO_ROOT / "web" / "src" / "ui"
+MODEL_TEST = REPO_ROOT / "web" / "src" / "evidence" / "model-test.json"
 
 
 def test_the_judge_page_names_the_court_example_button_by_its_label() -> None:
@@ -29,6 +31,25 @@ def test_the_model_test_card_claims_answers_not_reasons() -> None:
     )
     assert said in page and said in readme
     assert "assum" not in page.lower()
+    # The records count answers, several to a run, as the README says.
+    assert "{alone.open_total} answers where the recorded facts don't decide" in page
+    assert " runs where " not in page
+
+
+def test_the_model_test_card_says_what_the_engine_did_in_the_readmes_words() -> None:
+    """The page and the README say what the engine did with the graph in one sentence, and "all"
+    holds: in the run, the engine refused every held-out answer the recorded facts don't decide."""
+    page = " ".join((UI / "ModelTestTable.tsx").read_text(encoding="utf-8").split())
+    readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    graph = json.loads(MODEL_TEST.read_text(encoding="utf-8"))["sets"]["full"]["held_out"]["B"]
+    assert graph["open_refused"] == graph["open_total"] > 0, graph
+    sentence = (
+        "When Claude entered the same facts into the Relate graph, the engine refused all {} times"
+        " and named the missing fact."
+    )
+    assert sentence.format(graph["open_total"]) in readme
+    assert sentence.format("{graph.open_total}") in page
+    assert "graph stopped" not in page
 
 
 PHONE_WORKSHEETS = (

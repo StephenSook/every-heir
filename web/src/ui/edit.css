@@ -129,6 +129,9 @@ button[aria-disabled="true"] {
 .refusal-toast :focus-visible { outline-color: var(--lime); }
 .refusal-toast p { margin-block: var(--s-2); }
 .refusal-toast code { color: var(--lime); }
+.refusal-codes { margin-block-start: var(--s-2); }
+.refusal-codes summary { cursor: pointer; min-block-size: 24px; }
+.refusal-codes p { margin-block: var(--s-1) 0; }
 /* The printed loop on its own line; each link and the person it reaches wrap as one unit. The link
    the edit tried to add is marked by shape. */
 .refusal-loop-path { display: block; margin-block-start: var(--s-1); }

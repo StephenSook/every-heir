@@ -22,13 +22,41 @@ test('each_preset_refuses_with_the_catalog_wording', async ({ page }, testInfo) 
     await sheet.getByRole('button', { name: label, exact: true }).click();
     const toast = sheet.getByRole('alert').first();
     const { reason, fix } = copy.refusals.find((entry) => entry.code === code)!;
-    await expect(toast.getByText(code, { exact: true })).toBeVisible();
     await expect(toast.getByText(reason, { exact: true })).toBeVisible();
     await expect(toast.getByText(fix, { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: label, exact: true })).toBeFocused();
+    // The code sits under one closed Details, below the reason and fix.
+    const codes = toast.locator('[data-refusal-codes]');
+    await expect(codes).not.toHaveAttribute('open');
+    await expect(codes.locator('code')).toBeHidden();
+    await codes.getByText('Details', { exact: true }).click();
+    await expect(codes.locator('code')).toHaveText(code);
+    await expect(codes.locator('code')).toBeVisible();
   }
   await expect(sheet.getByRole('alert')).toHaveCount(3);
   await expectAccessible(page, testInfo);
+});
+
+test('a refusal card\'s Details opens from the keyboard inside the Edit sheet', async ({ page, browserName }) => {
+  // WebKit's Tab skips buttons and summaries by default, so only the other engines walk it.
+  test.skip(browserName === 'webkit', 'WebKit Tab skips buttons and summaries by default');
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Try to break it' }).click();
+  await sheet.getByRole('button', { name: 'Same person twice', exact: true }).click();
+  const codes = sheet.getByRole('alert').first().locator('[data-refusal-codes]');
+  const close = sheet.getByRole('button', { name: 'Close edit' });
+  await expect(codes.locator('summary')).toBeVisible();
+  // With no Fix button, the card's Details is the sheet's last control: the focus loop reaches it
+  // backward from Close, and forward from it lands on Close.
+  await close.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(codes.locator('summary')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(codes).toHaveAttribute('open', '');
+  await expect(codes.locator('code')).toHaveText('duplicate_person');
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
 });
 
 test('a loop refusal prints the loop Relate found and frames its cards', async ({ page }, testInfo) => {
@@ -40,7 +68,7 @@ test('a loop refusal prints the loop Relate found and frames its cards', async (
 
   await sheet.getByRole('button', { name: 'Own grandfather', exact: true }).click();
   let toast = sheet.getByRole('alert').first();
-  await expect(toast.locator('code').first()).toHaveText('cycle');
+  await expect(toast.locator('[data-refusal-codes] code').first()).toHaveText('cycle');
   // One added line: J. C. Reed is J. J. Reed's child, and the new link would make J. J. Reed his.
   await expect(toast.locator('[data-refusal-loop]'))
     .toHaveText('Loop Relate found, new link dashed: (J. C. Reed)-[:CHILD_OF]->(J. J. Reed) new link -[:CHILD_OF]->(J. C. Reed)');
@@ -56,14 +84,14 @@ test('a loop refusal prints the loop Relate found and frames its cards', async (
 
   await sheet.getByRole('button', { name: 'Marry a parent', exact: true }).click();
   toast = sheet.getByRole('alert').first();
-  await expect(toast.locator('code').first()).toHaveText('married_in_line');
+  await expect(toast.locator('[data-refusal-codes] code').first()).toHaveText('married_in_line');
   await expect(toast.locator('[data-refusal-loop]'))
     .toHaveText('Loop Relate found, new link dashed: (J. C. Reed)-[:CHILD_OF]->(J. J. Reed) new link -[:MARRIED]-(J. C. Reed)');
   await expectAccessibleFromTop(page, testInfo);
 
   // A refusal with no loop adds no line.
   await sheet.getByRole('button', { name: 'Same person twice', exact: true }).click();
-  await expect(sheet.getByRole('alert').first().locator('code').first()).toHaveText('duplicate_person');
+  await expect(sheet.getByRole('alert').first().locator('[data-refusal-codes] code').first()).toHaveText('duplicate_person');
   await expect(sheet.getByRole('alert').first().locator('[data-refusal-loop]')).toHaveCount(0);
 
   // With the sheet closed the frames stay on the cards until the refusals are dismissed.

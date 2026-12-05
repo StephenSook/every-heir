@@ -8,5 +8,5 @@ test("the court chip says the sealed check's own counts", () => {
   };
   const { decided_total: total, decided_matched: matched, decided_mismatched: wrong, decided_refused: refused } = evidence.sealed;
   expect(matched + wrong + refused).toBe(total);
-  expect(courtChip).toBe(`Sealed court check: ${matched} of ${total} court figures matched, ${wrong} wrong, ${refused} refused`);
+  expect(courtChip).toBe(`Court check: ${matched} of ${total} matched, ${wrong} wrong`);
 });

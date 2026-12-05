@@ -6,7 +6,7 @@ import { expectAccessibleFromTop, expectReady } from './privacy';
 // (Frady v. Irvin: he died on 1971-04-28) must stop his death with spouse_born_after, since she
 // can't have been married to him then. Reed can't show this: both spouses are recorded parents of
 // J. C. Reed (born 1883), so child_born_before_parent refuses the move first.
-test('a_spouse_born_after_the_death_stops_the_replay_with_its_reason', async ({ page }, testInfo) => {
+test('a_spouse_born_after_the_death_stops_the_replay_with_its_reason', async ({ page, browserName }, testInfo) => {
   const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
     refusals: { code: string; reason: string; fix: string }[];
   };
@@ -23,11 +23,13 @@ test('a_spouse_born_after_the_death_stops_the_replay_with_its_reason', async ({ 
   const stop = page.getByRole('alert').filter({ hasText: 'spouse_born_after' });
   await expect(stop).toContainText(refusal.reason);
   await expect(stop).toContainText(refusal.fix);
-  // The stop stays on Land once the sheet closes, and axe checks the page there. With the sheet
-  // still open after Save and replay, axe's select-name rule on the sheet's selects crashes
-  // Firefox's content process (SIGSEGV, every run, CI and local), while the same full-page check
-  // passes on the sheet before any edit. A browser crash, not a page fault, so the check runs on
-  // the state a person reads next, the same way on every browser.
+  // axe checks the open sheet after Save and replay everywhere but Firefox. There, axe's
+  // select-name rule on the sheet's two selects crashes the tab's content process (SIGSEGV, every
+  // run, CI run 47544941294 and local). Bisected: select-name alone crashes it; the same full-page
+  // check passes on the sheet before any edit and with those two selects excluded; Playwright's own
+  // name lookup on the select can set it off too. docs/web-a11y.md records it.
+  if (browserName !== 'firefox') await expectAccessibleFromTop(page, testInfo);
+  // The stop stays on Land once the sheet closes, and axe checks the page there on every browser.
   await page.getByRole('dialog', { name: 'Edit family' }).getByRole('button', { name: 'Close edit' }).click();
   await expect(page.getByRole('dialog', { name: 'Edit family' })).toBeHidden();
   await expect(stop).toContainText(refusal.reason);

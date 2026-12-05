@@ -1,5 +1,6 @@
 import { loopParts } from '../engine/loop';
 import type { Refusal } from '../engine/protocol';
+import { RefusalCodes } from './RefusalCodes';
 
 export function RefusalToast({ refusal, name, names, dismiss, heading = 'Edit stopped', onFix }: {
   refusal: Refusal; name?: string; names?: ReadonlyMap<string, string>; dismiss: () => void; heading?: string;
@@ -13,8 +14,7 @@ export function RefusalToast({ refusal, name, names, dismiss, heading = 'Edit st
       <button type="button" onClick={dismiss}>Dismiss</button>
     </div>
     {name && <p>Death of {name}</p>}
-    {refusal.reasons.map(({ code, reason, fix, about }, index) => <div key={index}>
-      <code>{code}</code>
+    {refusal.reasons.map(({ reason, fix, about }, index) => <div key={index}>
       {about && <p class="refusal-about">About {about}</p>}
       <p>{reason}</p>
       <p>{fix}</p>
@@ -24,6 +24,7 @@ export function RefusalToast({ refusal, name, names, dismiss, heading = 'Edit st
       <code class="refusal-loop-path"><span>({parts[0].from})</span>{parts.map(({ rel, proposed, to }, index) => <span key={index}>
         {proposed ? <span class="refusal-new-link"><span class="visually-hidden"> new link </span>{rel}</span> : rel}({to})
       </span>)}</code></p>}
+    <RefusalCodes codes={refusal.reasons.map(({ code }) => code)} />
     {onFix && <button type="button" class="refusal-fix" onClick={onFix}>Fix this</button>}
   </article>;
 }

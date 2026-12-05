@@ -7,6 +7,7 @@ import { parseExport } from '../../src/engine/verify';
 import { unclearAnswer } from '../../src/ui/answer';
 import { fillOwnFamily } from './own-family-fixture';
 import { expectAccessible, expectReady } from './privacy';
+import { expectFoldedCode } from './refusal-codes';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
@@ -416,7 +417,7 @@ test('fix this goes only where a fix exists', async ({ page }) => {
 
     await page.getByRole('combobox', { name: "Widow's election" }).selectOption({ label: "Child's part" });
     await submit.click();
-    await expect(card.getByText('shares_count_unsettled', { exact: true })).toBeVisible();
+    await expectFoldedCode(card, 'shares_count_unsettled');
     await expect.soft(fix).toHaveCount(0);
   });
 
@@ -443,7 +444,7 @@ test('fix this goes only where a fix exists', async ({ page }) => {
     await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
 
     await submit.click();
-    await expect(card.getByText('survivorship_unclear', { exact: true })).toBeVisible();
+    await expectFoldedCode(card, 'survivorship_unclear');
     await fix.click();
     await expect(evidenceDate).toBeFocused();
   });
@@ -481,7 +482,7 @@ test('does not ask the election when the engine will refuse survivorship', async
   await submit.click();
   const card = page.getByRole('alert');
   const { code, reason } = copy.refusals.find(({ code }) => code === 'survivorship_unclear')!;
-  await expect(card.getByText(code, { exact: true })).toBeVisible();
+  await expectFoldedCode(card, code);
   await expect(card.getByText(reason, { exact: true })).toBeVisible();
 });
 

@@ -5,6 +5,7 @@ import { parseShare } from '../../src/engine/rational';
 import { dateText } from '../../src/ui/answer';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
+import { expectFoldedCode } from './refusal-codes';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const dates = Object.keys(reed.expected).sort();
@@ -313,7 +314,7 @@ finally:
     const code = page.getByText('as_of_unclear', { exact: true });
     // The engine refuses an unclear date.
     if (expected[date].unclear.length) {
-      await expect(list.getByText('as_of_unclear', { exact: true })).toBeVisible();
+      await expectFoldedCode(list, 'as_of_unclear');
       for (const name of expected[date].unclear) {
         const person = reed.facts.people.find((entry) => entry.name === name)!;
         const range = `between ${dateText(person.died_from!)} and ${dateText(person.died_to!)}`;
@@ -500,7 +501,7 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   // One copy shows at each width, so a screen reader meets one link.
-  const chip = page.getByRole('link', { name: /^Sealed court check: / });
+  const chip = page.getByRole('link', { name: /^Court check: / });
   await expect(chip).toHaveCount(1);
   await expect(chip).toBeVisible();
   const box = (await chip.boundingBox())!;

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectReady } from './privacy';
+import { expectFoldedCode } from './refusal-codes';
 
 function cliReason(asof: string) {
   let output: string;
@@ -40,8 +41,8 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   // The share bar holds one plain line instead of an empty bordered box.
   const where = (viewport?.width ?? 0) < 900 ? 'See why below.' : 'See why on the right.';
   await expect(main.locator('.land-stage .land-strip')).toHaveJSProperty('innerText', `No shares on this date. ${where}`);
-  await expect(card.getByText('as_of_unclear', { exact: true })).toBeVisible();
-  await expect.poll(() => card.locator('p').allTextContents()).toEqual(lines);
+  await expectFoldedCode(card, 'as_of_unclear');
+  await expect.poll(() => card.locator('p:not(.refusal-codes p)').allTextContents()).toEqual(lines);
   await expect(main.locator('[data-num]')).toHaveCount(0);
   await expect(main).not.toContainText(fraction);
   const strip = main.locator('.land-stage .land-strip');
@@ -93,6 +94,7 @@ test('an unclear date refuses shares on Land and the worksheet', async ({ page, 
   await expect(signatures).not.toContainText('(0)');
   await page.locator('.signatures').getByRole('link', { name: 'Print worksheet', exact: true }).click();
   await expect(page).toHaveURL(/#\/worksheet$/);
+  // The worksheet is a record to print, so its card shows the code itself.
   await expect(card.getByText('as_of_unclear', { exact: true })).toBeVisible();
   await expect.poll(() => card.locator('p').allTextContents()).toEqual(lines);
   await expect(main.getByRole('table', { name: 'Owner shares', includeHidden: true })).toHaveCount(0);

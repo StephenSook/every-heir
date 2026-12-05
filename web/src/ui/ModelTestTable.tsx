@@ -31,11 +31,11 @@ export function ModelTestTable() {
       <ModelTestCard heading="Claude alone" score={alone} />
       <ModelTestCard heading="Claude with the graph" score={graph} />
     </div>
-    <p>In {alone.stated_where_undecided} of the {alone.open_total} runs where the recorded facts don't decide the
+    <p>In {alone.stated_where_undecided} of the {alone.open_total} answers where the recorded facts don't decide the
       share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude
       was given don't say who died first, so they don't support any number and the right answer was to stop.
-      With the graph, Claude entered the same facts, and the graph stopped on {stoppedOf(graph)} and named what
-      was missing.</p>
+      When Claude entered the same facts into the Relate graph, the engine refused all {graph.open_total} times
+      and named the missing fact.</p>
     <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot:
       {' '}{pilot.runs_per_case} per case and arm, alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},

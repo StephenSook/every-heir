@@ -88,7 +88,8 @@ test('every child link not answered yes is listed by name', async ({ page }) => 
   const stop = page.getByRole('alert').filter({ hasText: 'inheritance_unconfirmed' });
   await expect(stop).toContainText(`About ${name('Child')}`);
   await expect(stop).toContainText(`About ${name('Second child')}`);
-  await expect(stop.getByText('inheritance_unconfirmed', { exact: true })).toHaveCount(2);
+  // Both blocks share one code, listed once under Details.
+  await expect(stop.locator('[data-refusal-codes] code')).toHaveText(['inheritance_unconfirmed']);
 });
 
 test('each refusal block names the heir it is about', async ({ page }) => {

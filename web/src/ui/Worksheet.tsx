@@ -80,7 +80,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
-      : unclear ? <AsOfRefusal snapshot={snapshot} people={people} />
+      : unclear ? <AsOfRefusal snapshot={snapshot} people={people} codeShown />
       : rows.length === 0 ? <p>No recorded owners.</p>
       : <>
         <table class="record-table worksheet-shares">
