@@ -15,6 +15,20 @@ Relate walks the family and keeps every share. Python splits one estate at a tim
 | Who owns what on a date? | Follows every share path, multiplies the fractions along it, adds the paths up, and names each death whose date range covers that date ([holdings.cypher](../cypher/holdings.cypher), [holdings_unclear.cypher](../cypher/holdings_unclear.cypher)) | Prints each owner, and the statute line behind each share that passed at a death (`holdings`) |
 | Why does each owner hold that share? | Finds every path from an original holder to the owner along `HELD` and `PASSED_TO`, with each step's share, rule, quote and death range ([owner_path_steps.cypher](../cypher/owner_path_steps.cypher), [path_citations.cypher](../cypher/path_citations.cypher), [owner_paths.cypher](../cypher/owner_paths.cypher)) | Prints each owner's paths in `everyheir holdings` (`_owner_lines`). The page multiplies along each line it reads and checks the line count and sum against holdings. The Android app attaches each step from the `PASSED_TO` edges and checks the count and sum against Relate's. The iPhone builds its lines from the settlement plans |
 
+## Could a table do this?
+
+Some of it, yes. A table of child links and a recursive SQL query can walk a family up and down and list everyone who could inherit. That's a closure over parent links, and SQL has done that for a long time.
+
+Here's what the graph does here that a table wouldn't do as plainly:
+
+- **One owner, two paths.** J. C. Reed holds 5/8 of the Reed land: 1/2 straight from J. J. Reed, and 1/8 through Rachel Norman Reed. [holdings.cypher](../cypher/holdings.cypher) follows every share from the first holder, multiplies the fractions along each path and adds up the paths that end at the same person. In a table that's a recursive query carrying a running product and then a group by owner. Here it's one match pattern, `(g)-[:PASSED_TO]->{0,30}(o:Person)`.
+- **The why is the path.** Each `PASSED_TO` edge stores the rule era and the quote that set its share ([write_shares.cypher](../cypher/write_shares.cypher)), so the path that gives an owner a share is also the reason for it. [owner_path_steps.cypher](../cypher/owner_path_steps.cypher) reads each step's share, rule and quote straight off the path.
+- **A family that can't happen doesn't get in.** Before a child link or a marriage is written, `EXISTS { MATCH ANY SHORTEST ... }` looks for a loop of up to 30 links, or a marriage inside one line within 30 generations, and refuses it ([guard_add_child.cypher](../cypher/guard_add_child.cypher), [guard_add_marriage.cypher](../cypher/guard_add_marriage.cypher)).
+- **A what-if leaves nothing behind.** Each death settles in its own transaction. A what-if writes its shares inside one and always rolls it back, then checks the graph holds the same number of nodes and edges as before.
+- **One set of queries everywhere.** The web page, both phone apps and the CLI run the same files from [cypher/](../cypher/). The iPhone app bundles the folder, the Android app copies it into its assets, and the page build reads it.
+
+What I didn't need the graph for: Python takes the one Georgia rule era a death falls under and applies the statute to work out that death's split. The graph keeps what that gives and does the walking, the multiplying and the adding.
+
 ## Questions the graph answers
 
 Each row is a question the CLI, the page or the apps ask the store, the pattern at its heart, and the file it lives in. Every file only reads. `tests/test_readme_questions.py` runs each one read-only on `data/every-heir.rl` and checks its answer for Reed v. Norman.
