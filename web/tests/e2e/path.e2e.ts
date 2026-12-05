@@ -636,7 +636,7 @@ test('a path opens its query in Ask the graph, run for the same date', async ({ 
   const panel = page.locator('[data-share-path]');
   await panel.getByText('How the graph worked this out', { exact: true }).click();
   await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
-  await expect(page).toHaveURL(/#\/judge\?section=ask$/);
+  await expect(page).toHaveURL(/#\/judge\?asof=1919-12-31&section=ask$/);
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   const heading = ask.getByRole('heading', { name: 'Ask the graph', exact: true });
   await expect(heading).toBeFocused();
@@ -645,6 +645,33 @@ test('a path opens its query in Ask the graph, run for the same date', async ({ 
   await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
     .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
   await expectAccessibleFromTop(page, testInfo);
+});
+
+// The link carries the date and, from another court family, the family, so it runs the same query
+// when opened in a new tab.
+test('a path\'s Ask the graph link runs the same query in a new tab, for its own family', async ({ page }) => {
+  await page.goto('./#/judge?asof=1919-12-31&section=ask');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
+
+  await page.goto('./#/owner/gigger-son?family=gigger-v-white&asof=1989-06-01');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  const link = panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true });
+  await expect(link).toHaveAttribute('href', '#/judge?family=gigger-v-white&asof=1989-06-01&section=ask');
+  const fresh = await page.context().newPage();
+  await fresh.goto(`./${await link.getAttribute('href')}`);
+  await expectReady(fresh);
+  const freshAsk = fresh.getByRole('region', { name: 'Ask the graph', exact: true });
+  await expect(freshAsk.getByLabel('$as_of', { exact: true })).toHaveValue('1989-06-01');
+  const rows = freshAsk.getByRole('region', { name: 'Results', exact: true }).getByRole('row');
+  await expect(rows.filter({ hasText: 'a son of the decedent (appellant)' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'J. C. Reed' })).toHaveCount(0);
+  await fresh.close();
 });
 
 test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ page }, testInfo) => {

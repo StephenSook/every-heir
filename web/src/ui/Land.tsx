@@ -541,7 +541,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
-        askHref={privateFamily ? undefined : '#/judge?section=ask'}
+        askHref={privateFamily ? undefined : `#/judge?${[routeFamilyId && `family=${encodeURIComponent(routeFamilyId)}`,
+          `asof=${snapshot.asof}`, 'section=ask'].filter(Boolean).join('&')}`}
         close={closePath} />}>
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
