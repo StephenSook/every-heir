@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
 import { layoutLandBar } from './land-layout';
 
-export const lateHeirId = 'reed-late-heir';
+export { reedLateHeirId as lateHeirId } from '../engine/late-heir';
 
 export function LateHeirReplay({ before, after, names, dismiss, newHeir }: {
   before: Holding[];
