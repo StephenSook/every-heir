@@ -3,7 +3,7 @@ import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';
 import { originalHoldingsDate, type Snapshot } from './engine/protocol';
-import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
+import { expectedHoldings, holdingsMatch, recordedDeathsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
@@ -134,6 +134,9 @@ async function start(load: FamilyLoad) {
     if (loaded.kind !== 'loaded' || loaded.familyId !== family.family_id) throw new Error('Family did not load.');
     const replay = await engine.send({ kind: 'replay' });
     if (replay.kind !== 'replayed') throw new Error('The family did not replay.');
+    // The graph must hold the settlements the export records, as read back from its store; the land
+    // then shows that read-back, so each death's receipt is what the graph holds.
+    if (!recordedDeathsMatch(replay.deaths, family.deaths)) throw new Error('The graph did not hold the recorded settlements.');
     updateLoader({ deaths: replay.deaths.length });
     let latest: Snapshot | undefined;
     for (const asof of Object.keys(family.expected).sort()) {
@@ -172,7 +175,7 @@ async function start(load: FamilyLoad) {
     };
     landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
-    render(<FamilyEntry family={family} exportSha256={exportSha256} initial={latest} send={send}
+    render(<FamilyEntry family={{ ...family, deaths: replay.deaths }} exportSha256={exportSha256} initial={latest} send={send}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);

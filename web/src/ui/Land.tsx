@@ -230,7 +230,12 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const written = (person: string) => {
     const death = deaths.find((entry) => entry.person === person && entry.settled && entry.era);
     if (!death) return undefined;
-    const name = (id: string) => names.get(id) ?? id;
+    // Two people can share a recorded name (Jones names two children "another child ... (not named)"),
+    // so a repeated name carries its id and each write stays distinct.
+    const name = (id: string) => {
+      const label = names.get(id) ?? id;
+      return facts.people.filter((entry) => entry.name === label).length > 1 ? `${label} [${id}]` : label;
+    };
     const sum = death.shares.reduce((total, share) => {
       const { num, den } = parseShare(share);
       return reducedShare(total.num * den + num * total.den, total.den * den);

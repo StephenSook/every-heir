@@ -297,7 +297,7 @@ main p.land-stopped-band {
 @keyframes family-pass { to { stroke-dashoffset: 0; } }
 .family-edge-key { margin: var(--s-2) 0 0; font: 500 var(--fs-micro) / 1.3 var(--mono); }
 .family-step-death { margin-block-start: var(--s-3); }
-.family-step-death > p { margin: 0; font-weight: 600; }
+.family-step-death > p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .family-step-death > .write-receipt-label { margin-block-start: var(--s-2); font: 500 var(--fs-micro) / 1.3 var(--mono); }
 .family-step-death ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); }
 /* Each written relationship on its own line, wrapped rather than pushing the page sideways. */

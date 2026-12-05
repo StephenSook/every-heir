@@ -34,7 +34,9 @@ test("the family chart marks who took nothing at the step's death, in the CLI's 
   const writes = step.locator('details.write-receipt-details');
   await expect(writes).not.toHaveAttribute('open');
   await writes.locator('summary').click();
-  await expect(step.locator('[data-write-receipt]')).toHaveText(receipt('rachel-norman-reed'));
+  // Shown, one write to a line, as written.
+  await expect(step.locator('[data-write-receipt]')).toBeVisible();
+  expect(await step.locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('rachel-norman-reed'));
   const at = family(page).locator('[data-took-nothing-at="rachel-norman-reed"]');
   await expect(at.locator('li')).toHaveText(cli['reed-v-norman']['rachel-norman-reed'].map(shown));
   for (const person of ['elizabeth-norman-reed', 'jj-reed']) {
@@ -51,7 +53,7 @@ test("the family chart marks who took nothing at the step's death, in the CLI's 
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(0);
   // Its write is still shown: J. J. Reed's rule and the two shares it passed.
   await expect(family(page).locator('[data-write-summary]')).toHaveText([summary('jj-reed')]);
-  await expect(family(page).locator('[data-write-receipt]')).toHaveText([receipt('jj-reed')]);
+  expect(await family(page).locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('jj-reed'));
 });
 
 test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter took", async ({ page }) => {

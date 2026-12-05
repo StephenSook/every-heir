@@ -21,6 +21,20 @@ export function holdingsMatch(actual: Holding[], expected: Holding[]): boolean {
   });
 }
 
+// The settlements a replay read back from the graph against those the export records: the same
+// deaths, each settled the same way under the same rule era, with the same shares to the same heirs
+// on the same quoted lines, in the same order.
+export function recordedDeathsMatch(replayed: FamilyExport['deaths'], recorded: FamilyExport['deaths']): boolean {
+  return replayed.length === recorded.length && replayed.every((death, index) => {
+    const other = recorded[index];
+    return death.person === other.person && death.settled === other.settled && death.era === other.era
+      && death.shares.length === other.shares.length && death.shares.every((share, at) => {
+        const { heir, num, den, quote_id } = other.shares[at];
+        return share.heir === heir && share.num === num && share.den === den && share.quote_id === quote_id;
+      });
+  });
+}
+
 export type BuildReceipt = {
   build_sha: string;
   relate_version: string;
