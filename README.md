@@ -2,6 +2,10 @@
 
 Live demo (no install): https://every-heir.vercel.app
 
+Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it.
+
+Relate works out that 5/8 itself. The Georgia rule in force at each death gives that death's split, and [cypher/holdings.cypher](cypher/holdings.cypher) multiplies the fractions along each `PASSED_TO` line and adds the lines up.
+
 Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
 No AI model works out a share. The graph and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.

@@ -166,11 +166,13 @@ PITCH = (
 
 
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
-    """The live demo link comes first, then the pitch. Each promise in the pitch's first sentence
-    points at the page code that keeps it."""
-    parts = text().split("\n\n", 3)
+    """The live demo link comes first, then one thing to do on it and where its answer comes
+    from, then the pitch. Each promise in the pitch's first sentence points at the page code
+    that keeps it."""
+    parts = text().split("\n\n", 5)
     assert parts[1] == "Live demo (no install): https://every-heir.vercel.app"
-    first = parts[2]
+    assert (parts[2], parts[3]) == (ACTION, RELATE_SUMS)
+    first = parts[4]
     assert " ".join(first.split()).startswith(PITCH)
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
@@ -755,3 +757,33 @@ def test_the_descendants_predicate_is_shown_whole() -> None:
         " OR EXISTS { (k)-[:DIED_WITH]-(x) })"
     )
     assert f"WHERE {shown} RETURN" in cypher
+
+
+ACTION = (
+    "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line"
+    " behind it."
+)
+RELATE_SUMS = (
+    "Relate works out that 5/8 itself. The Georgia rule in force at each death gives that"
+    " death's split, and [cypher/holdings.cypher](cypher/holdings.cypher) multiplies the"
+    " fractions along each `PASSED_TO` line and adds the lines up."
+)
+
+
+def test_the_first_lines_give_one_action_and_say_relate_does_the_sum() -> None:
+    """Within the first five lines a skimming judge gets one thing to do, and the README says
+    the 5/8 is Relate's arithmetic. The page's own e2e tests pin every string the action names,
+    and tests/test_holdings.py pins the sum."""
+    lines = text().splitlines()
+    assert lines[2].startswith("Live demo (no install): ")
+    assert lines[4] == ACTION
+    assert lines[6] == RELATE_SUMS
+    assert text().index(RELATE_SUMS) < text().index("<!-- RESULTS:START -->")
+    e2e = REPO_ROOT / "web" / "tests" / "e2e"
+    path = (e2e / "path.e2e.ts").read_text(encoding="utf-8")
+    assert "family.getByRole('button', { name: /J\\. C\\. Reed/ })" in path
+    assert "toHaveText(['1/2', '1/8'])" in path
+    assert "toHaveText('1/2 + 1/8 = 5/8')" in path
+    land = (e2e / "land.e2e.ts").read_text(encoding="utf-8")
+    assert "getByRole('link', { name: /§ 2452\\(4\\)/ })" in land
+    assert "await expect(citations).toHaveCount(2);" in land
