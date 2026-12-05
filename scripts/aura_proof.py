@@ -17,6 +17,12 @@ relationships and properties: the same data, without the graph type. Then it:
    holdings query on it returns the committed store's rows, with J. C. Reed's FACTS values
    (reed.two_line_share, reed.two_line_paths, reed.owners).
 
+Push sends Query API v1.2 requests, which Neo4j answers only from 2026.09 on; an older server
+says HTTP 415. Then the script says so, with the version the server reports, and proves the other
+direction: it pulls whatever the instance holds and runs the same checks. For that, load
+scripts/aura_seed.cypher into the instance first (the Aura Query tool takes the whole file). The
+first line of the result names the direction that passed: "push and pull" or "pull only".
+
 It exits 1 on any difference. Every line it prints or logs goes through redact(), which hides
 the password, the username (unless it's neo4j) and the instance host. The temp copies are
 deleted at the end; the instance keeps the pushed graph.
@@ -122,6 +128,51 @@ class Run:
             raise Mismatch(f"{title} exited {done.returncode}")
         return done.stdout
 
+    def attempt(self, args: list[str], env: dict[str, str], title: str) -> tuple[int, str]:
+        """Like relate(), but returns the exit code and output instead of raising."""
+        self.say(f"== {title}")
+        done = subprocess.run(
+            ["relate", *args], env=env, capture_output=True, text=True, timeout=600
+        )
+        text = (done.stdout + done.stderr).rstrip()
+        if text:
+            self.say(text)
+        return done.returncode, text
+
+
+def server_version(uri: str) -> str:
+    """The version a Neo4j server's public discovery document reports. No credential is sent."""
+    parts = urlsplit(uri)
+    host = parts.hostname or ""
+    if parts.scheme in ("http", "https"):
+        base = f"{parts.scheme}://{parts.netloc}/"
+    elif parts.scheme.endswith(("+s", "+ssc")) or host.endswith(AURA):
+        base = f"https://{host}/"
+    else:
+        base = f"http://{host}:7474/"
+    try:
+        request = urllib.request.Request(base, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            found = json.loads(response.read().decode("utf-8")).get("neo4j_version")
+    except (OSError, ValueError):
+        return "an unknown version"
+    return str(found) if found else "an unknown version"
+
+
+def headline(pushed: bool) -> list[str]:
+    """The first lines of a pass: which direction it proved."""
+    if pushed:
+        return [
+            f"PASS (push and pull): {CLAIM}",
+            "  pushed a copy of data/every-heir.rl, then pulled the instance back"
+            f" (push can't send the store with its graph type: {ISSUE})",
+        ]
+    return [
+        f"PASS (pull only): {CLAIM}, read back from the instance",
+        "  push was refused with HTTP 415 (it needs Query API v1.2, Neo4j 2026.09 or later),"
+        " so this run proves pull, not push",
+    ]
+
 
 def base_env() -> dict[str, str]:
     """The process environment without any NEO4J_ value, so only the named file is used."""
@@ -197,7 +248,7 @@ def copy_store(run: Run, target: Path) -> None:
         server.wait(timeout=10)
 
 
-def prove(run: Run, creds: Path, work: Path) -> list[str]:
+def prove(run: Run, creds: Path, work: Path, uri: str) -> list[str]:
     version = subprocess.run(["relate", "--version"], capture_output=True, text=True).stdout
     if "v1.5.0" not in version:
         raise Mismatch(f"this needs the relate CLI 1.5.0, found {version.splitlines()[:1]}")
@@ -212,14 +263,34 @@ def prove(run: Run, creds: Path, work: Path) -> list[str]:
     remote = base_env()
     push = ["push", "--to", str(creds), "--database", str(copy)]
     run.relate([*push, "--dry-run"], remote, "push, dry run")
-    run.relate(push, remote, "push")
+    code, text = run.attempt(push, remote, "push")
+    pushed = code == 0
+    if not pushed:
+        if "HTTP 415" not in text:
+            raise Mismatch(f"push exited {code}")
+        where = "Aura instance" if (urlsplit(uri).hostname or "").endswith(AURA) else "server"
+        run.say(
+            "push needs the Query API v1.2 (Neo4j 2026.09 or later);"
+            f" this {where} reports {server_version(uri)}"
+        )
+        run.say(
+            "so this run proves the other direction: pull the instance's data back and check it"
+        )
     run.relate(
         ["pull", "--from", str(creds), "--query", PULL, "--database", str(back)],
         remote,
         "pull the instance back into a fresh store",
     )
-
-    return compare(want_counts, want_rows, counts(back), holdings(back), expected())
+    got_counts = counts(back)
+    if not pushed and got_counts == (0, 0):
+        raise Mismatch(
+            "the instance is empty: load scripts/aura_seed.cypher into it (the Aura Query tool"
+            " takes the whole file), then run this again"
+        )
+    return [
+        *headline(pushed),
+        *compare(want_counts, want_rows, got_counts, holdings(back), expected()),
+    ]
 
 
 def compare(
@@ -245,9 +316,6 @@ def compare(
         )
     nodes, rels = got_counts
     return [
-        f"PASS: {CLAIM}",
-        f"  pushed a copy of data/every-heir.rl: {nodes} nodes and {rels} relationships"
-        f" (push can't send the store with its graph type: {ISSUE})",
         f"  pulled back {nodes} nodes and {rels} relationships; the holdings query on {AS_OF}"
         f" gives the committed store's {len(got_rows)} rows",
         f"  J. C. Reed: {share} by {reed[0]['paths']} paths, {len(got_rows)} owners"
@@ -278,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     work = Path(tempfile.mkdtemp(prefix="every-heir-aura-"))
     run.say(f"temp copies made in {work}")
     try:
-        summary = prove(run, args.creds.resolve(), work)
+        summary = prove(run, args.creds.resolve(), work, creds["NEO4J_URI"])
     except (Mismatch, OSError, subprocess.SubprocessError, KeyError, ValueError) as error:
         run.say(f"FAIL: {error}")
         run.say(f"log: {log}")

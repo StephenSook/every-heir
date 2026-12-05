@@ -85,11 +85,47 @@ ROWS = [
 WANT = {"share": "5/8", "paths": 2, "owners": 8}
 
 
-def test_matching_data_passes_and_says_what_was_pushed(ap: Any) -> None:
+def test_matching_data_passes_with_the_counts_and_reeds_row(ap: Any) -> None:
     lines = ap.compare((94, 97), ROWS, (94, 97), ROWS, WANT)
-    assert lines[0] == "PASS: the same data, without the graph type"
-    assert "relatedb/relate#1332" in lines[1]
-    assert "J. C. Reed: 5/8 by 2 paths, 8 owners" in lines[3]
+    assert "pulled back 94 nodes and 97 relationships" in lines[0]
+    assert "J. C. Reed: 5/8 by 2 paths, 8 owners" in lines[1]
+
+
+def test_the_headline_names_the_direction_that_passed(ap: Any) -> None:
+    pushed = ap.headline(True)
+    assert pushed[0] == "PASS (push and pull): the same data, without the graph type"
+    assert "relatedb/relate#1332" in pushed[1]
+    pulled = ap.headline(False)
+    assert pulled[0].startswith("PASS (pull only): the same data, without the graph type")
+    assert "push was refused with HTTP 415" in pulled[1]
+    assert "proves pull, not push" in pulled[1]
+    # Pull only never says it pushed.
+    assert not any("pushed" in line for line in pulled)
+
+
+def test_the_server_version_comes_from_its_discovery_document(
+    ap: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io
+    import urllib.request
+
+    seen: list[str] = []
+
+    def fake(request: Any, timeout: float) -> Any:
+        seen.append(request.full_url)
+        assert "Authorization" not in request.headers
+        return io.BytesIO(b'{"neo4j_version": "5.27-aura", "neo4j_edition": "enterprise"}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    assert ap.server_version("neo4j+s://ab12cd34.databases.neo4j.io") == "5.27-aura"
+    assert ap.server_version("neo4j://localhost:7687") == "5.27-aura"
+    assert seen == ["https://ab12cd34.databases.neo4j.io/", "http://localhost:7474/"]
+
+    def down(request: Any, timeout: float) -> Any:
+        raise OSError("refused")
+
+    monkeypatch.setattr(urllib.request, "urlopen", down)
+    assert ap.server_version("neo4j+s://ab12cd34.databases.neo4j.io") == "an unknown version"
 
 
 @pytest.mark.parametrize(
@@ -146,7 +182,8 @@ def test_push_pull_and_compare_against_a_real_neo4j(
     assert ap.main([creds, "--log", str(log)]) == 0
     out = capsys.readouterr().out
     text = log.read_text(encoding="utf-8")
-    assert "PASS: the same data, without the graph type" in out
+    # A server from 2026.09 on takes the push; an older one proves pull from its seeded data.
+    assert re.search(r"PASS \((push and pull|pull only)\): the same data, without the graph", out)
     assert "J. C. Reed: 5/8 by 2 paths" in text
     assert password not in out and password not in text
     assert f"log: {log}" in out
