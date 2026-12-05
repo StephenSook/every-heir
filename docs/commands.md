@@ -491,6 +491,84 @@ options:
   --label LABEL         records folder name
 ```
 
+## `scripts/aura_proof.sh`
+
+Push the court store to Neo4j or Aura and pull it back, or prove pull alone on a 415.
+
+```bash
+bash scripts/aura_proof.sh CREDS_FILE [--log FILE]
+```
+
+Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file and deletes its temp copies.
+
+- Exit `0` means the pulled data and the holdings query on it match the committed store.
+- Exit `1` means a relate step failed, or the pulled data or its answers differ.
+- Exit `2` means the file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the arguments are invalid.
+
+Not run for this page: it writes to a Neo4j or Aura instance with that instance's own credentials.
+
+Help from `bash scripts/aura_proof.sh --help`.
+
+```text
+usage: aura_proof.sh [-h] [--log LOG] creds
+
+Push the court store's data to a Neo4j or Aura instance, pull it back, and
+check the answers.
+
+positional arguments:
+  creds       the env file Aura gives you to download
+
+options:
+  -h, --help  show this help message and exit
+  --log LOG   where to write the log (default: a temp file)
+```
+
+## `scripts/aura_proof.py`
+
+The steps behind `scripts/aura_proof.sh`: copy, push, pull back and compare.
+
+```bash
+uv run --frozen python -I -B scripts/aura_proof.py CREDS_FILE [--log FILE]
+```
+
+Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file and deletes its temp copies.
+
+- Exit `0` means the pulled data and the holdings query on it match the committed store.
+- Exit `1` means a relate step failed, or the pulled data or its answers differ.
+- Exit `2` means the file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the arguments are invalid.
+
+Not run for this page: it writes to a Neo4j or Aura instance with that instance's own credentials.
+
+Help from `uv run --frozen python -I -B scripts/aura_proof.py --help`.
+
+```text
+usage: aura_proof.sh [-h] [--log LOG] creds
+
+Push the court store's data to a Neo4j or Aura instance, pull it back, and
+check the answers.
+
+positional arguments:
+  creds       the env file Aura gives you to download
+
+options:
+  -h, --help  show this help message and exit
+  --log LOG   where to write the log (default: a temp file)
+```
+
+## `scripts/aura_seed.cypher`
+
+The court store's data as one Cypher statement, for Neo4j or Aura when push can't reach.
+
+```bash
+Paste the whole file into the Aura Query tool, or run it with cypher-shell
+```
+
+Written by `scripts/write_aura_seed.py`. It merges each node on its `id` and each relationship on its endpoints, with no graph type, so a second run changes nothing.
+
+- Exit `0` means every node and relationship was merged.
+
+Not run for this page: it writes to a Neo4j or Aura instance.
+
 ## `scripts/build_store.py`
 
 Build the family exports, Relate stores and hash manifest.
@@ -1661,6 +1739,32 @@ Works out each fact in `facts/FACTS.json` again, checks the README and `docs/FAC
 - Exit `2` means the arguments are invalid.
 
 Not run for this page: it prints one line for each published fact and claims row.
+
+## `scripts/write_aura_seed.py`
+
+Build the Aura seed: the court store's data as one Cypher statement.
+
+```bash
+uv run --frozen python -I -B scripts/write_aura_seed.py [--check]
+```
+
+Reads `data/every-heir.rl` read-only and writes `scripts/aura_seed.cypher`. With `--check`, it compares the file.
+
+- Exit `0` means the seed was written or matched.
+- Exit `1` means the seed is stale.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/write_aura_seed.py --check
+```
+
+Stdout
+
+```text
+scripts/aura_seed.cypher is current
+```
 
 ## `scripts/write_benchmarks_md.py`
 
