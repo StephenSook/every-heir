@@ -89,6 +89,12 @@ def test_the_e2e_check_passes_only_when_every_shard_passed() -> None:
     count = len(shards[1].split(","))
     assert f'python3 -I scripts/e2e_shards_check.py "$RUNNER_TEMP/jobs.json" {count}\n' in check
     assert f"--shard=${{{{ matrix.shard }}}}/{count}" in job(PUBLIC, "e2e-shard")
+    # Both checks always run: neither step can be switched off with its own if.
+    each = check.split("- name: Each shard ran its browser suite and passed\n", 1)[1]
+    each = each.split("\n      - name: ", 1)[0]
+    assert "if:" not in each
+    combined = check.split("- name: The shards' combined result is success\n", 1)[1]
+    assert combined.startswith("        if: always()\n")
 
 
 def test_the_judge_path_runs_the_readme_steps_on_a_clean_python_image() -> None:

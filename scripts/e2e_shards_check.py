@@ -27,7 +27,9 @@ def problems(listing: dict[str, Any], count: int) -> list[str]:
         return [f"shard count {count}: nothing to check"]
     jobs: list[dict[str, Any]] = listing.get("jobs") or []
     found: list[str] = []
-    if listing.get("total_count", 0) > len(jobs):
+    if not isinstance(listing.get("total_count"), int):
+        found.append("the job list has no total_count, so it can't be shown complete")
+    elif listing["total_count"] > len(jobs):
         found.append(f"the job list holds {len(jobs)} of {listing['total_count']} jobs")
     by_name: dict[str, list[dict[str, Any]]] = {}
     for job in jobs:

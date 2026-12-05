@@ -76,6 +76,10 @@ def test_shards_of_another_count_or_a_truncated_list_fail() -> None:
     assert "e2e shard 4 of 4: 0 jobs, want 1" in found
     assert check.problems(listing(*GREEN, total=200), 4) == ["the job list holds 6 of 200 jobs"]
     assert check.problems(listing(*GREEN), 0) == ["shard count 0: nothing to check"]
+    untotalled = {"jobs": listing(*GREEN)["jobs"]}
+    assert check.problems(untotalled, 4) == [
+        "the job list has no total_count, so it can't be shown complete"
+    ]
 
 
 def test_the_script_exits_nonzero_on_a_problem_and_zero_when_green(tmp_path: Path) -> None:

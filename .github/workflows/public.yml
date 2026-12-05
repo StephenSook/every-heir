@@ -110,7 +110,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"
+          # Three tries, so one failed API request doesn't turn a passing suite red.
+          for try in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
+            sleep 10
+          done
           python3 -I scripts/e2e_shards_check.py "$RUNNER_TEMP/jobs.json" 4
 
       - name: The shards' combined result is success
