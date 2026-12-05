@@ -145,12 +145,12 @@ export function WhatIf({ facts, deaths, names, send }: {
         </>}
         {(laws.length > 0 || !settled.has(person.id)) && <option value="era">Under another law</option>}
       </select></label>
-      {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era">
+      {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era" onChange={moveOn}>
         {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
       </select></label>}
       {asking === 'move' && <div class="what-if-dates">
-        <label>Date of death <input type="date" name="date" required max="9999-12-31" /></label>
-        <label>End of range (optional) <input type="date" name="end" max="9999-12-31" /></label>
+        <label>Date of death <input type="date" name="date" required max="9999-12-31" onInput={moveOn} /></label>
+        <label>End of range (optional) <input type="date" name="end" max="9999-12-31" onInput={moveOn} /></label>
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>

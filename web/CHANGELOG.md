@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The what-if panel also drops its result when another law or another date is picked.
 - A stopped death of someone who holds nothing yet, read before the death that gives them a share, now waits and is worked out once they hold it, as Python's replay does.
 - When a what-if works out the deaths the record stopped at, a death of someone who holds no share is left out and stops nothing, as Python's replay leaves it out; and a share passed past the 30 steps the holdings reads follow stops the what-if instead of hiding the share.
 - A court family with no worked-out death gets the what-if too, when its refused death is one another law can answer: Brittain Bros. Co. v. Davis, refused because the widow's election is unknown, gives her 1/3 and each of six children 1/9 under the 2022 law.
