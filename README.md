@@ -103,7 +103,7 @@ Without the graph, the model test below shows what breaks. On the 20 held-out an
 | Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
 
 - A whole MCP session against the committed file, request by request, from a scripted client with no model: [docs/mcp-session.md](docs/mcp-session.md).
-- What Relate 1.5.0 does that shaped the code, and the seven issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
+- What Relate 1.5.0 does that shaped the code, and the eight issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
 ### J. C. Reed's two paths
 

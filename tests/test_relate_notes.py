@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -22,7 +23,11 @@ from test_readme import listed
 
 NOTES = REPO_ROOT / "docs" / "relate-notes.md"
 README = REPO_ROOT / "README.md"
-ISSUES = (1131, 1132, 1133, 1134, 1194, 1195, 1196)
+# The issues as `gh issue list` printed them, saved by scripts/relate_issues.py --write.
+ISSUES = tuple(
+    i["number"]
+    for i in json.loads((REPO_ROOT / "docs" / "relate-issues.json").read_text("utf-8"))["issues"]
+)
 
 
 def notes() -> str:
@@ -184,7 +189,22 @@ def test_a_capability_table_that_drifts_is_caught() -> None:
 
 # Each issue's state, read from GitHub on 2026-12-03: the PR that fixed it and was merged upstream,
 # or None while it is open. None of the fixes is in a Relate release yet (the latest is v1.5.0).
-STATES = {1131: 1147, 1132: 1149, 1133: None, 1134: None, 1194: 1225, 1195: 1231, 1196: 1224}
+# The pull request that fixed each issue, or None while it's open. The list itself comes from
+# GitHub, so an issue added there and not here fails the check below.
+STATES = {
+    1131: 1147,
+    1132: 1149,
+    1133: None,
+    1134: None,
+    1194: 1225,
+    1195: 1231,
+    1196: 1224,
+    1329: None,
+}
+
+
+def test_the_fixing_prs_cover_exactly_the_issues_github_lists() -> None:
+    assert sorted(STATES) == list(ISSUES)
 
 
 def issue_link(name: str = "issue") -> str:
