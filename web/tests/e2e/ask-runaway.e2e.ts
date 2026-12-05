@@ -25,6 +25,12 @@ for (const statement of heavy) {
     const answered = status.filter({ hasText: /rows? shown\.|^No rows\.$/ });
     await expect(answered.or(results.getByRole('alert'))).toBeVisible({ timeout: 10_000 });
     const took = Date.now() - started;
+    // The answer is to the query typed here, not to a question the box loaded over it: the box still
+    // holds it, and a table has the one column the query names.
+    await expect(query).toHaveValue(statement);
+    if (await answered.isVisible()) {
+      await expect(results.getByRole('columnheader')).toHaveText([statement.match(/ AS (\w+)$/)![1]]);
+    }
     const said = (await results.innerText()).replace(/\s+/g, ' ').slice(0, 200);
     // The time and what the page said, for the record.
     test.info().annotations.push({ type: 'ask-runaway', description: `${took} ms: ${said}` });
