@@ -4,6 +4,8 @@ Live demo (no install): https://every-heir.vercel.app
 
 Families who inherited land with no will add each relative and watch the land split: who owns a piece today, how small each piece is, and whose signature it may need. Every Heir replays each death under the Georgia rule in force that day, and every share shows the statute line and source behind it.
 
+No AI model works out a share. The graph and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
+
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). The rules that keep it to information and never advice, with the code and test behind each, are in [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md). How they line up with Georgia's practice-of-law statute is in [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review. What it can't do yet is in [Limits](#limits).
@@ -17,21 +19,11 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era 
 | An equal split among the descendants, on the same 7 figures | 1 of 7 matched (3% to 51%) |
 | Reed v. Norman, the development case | 9 of 9 court-decided figures matched |
 
-Claude Opus 5.5 (`claude-opus-5-5`) on 5 of those held-out families (7 court figures), 5 runs per case and arm, alone and entering the facts into the graph:
+In plain words: on the blind test the engine answered 3 of the 7 figures a court decided, and none of its answers was wrong. It refused the other 4 and named why: the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons. Refusing is the right answer when the record doesn't decide a share.
 
-| Held-out answers | Alone | With the graph |
-| --- | --- | --- |
-| Matched the court where the recorded facts decide | 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |
-| Stopped where the recorded facts don't decide | 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |
-| Gave a figure the recorded facts don't support | 15 | 0 |
-| Cost of the held-out runs | $0.51 | $1.82 |
-| Median seconds per run | 4.2 | 21.9 |
+Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
 
-Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider. The development case has none, since the engine was built against it.
-
-On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason.
-
-Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
+How Claude does on 5 of these held-out cases, alone and entering the facts into the graph, is in [The model test](#the-model-test). Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift.
 <!-- RESULTS:END -->
 
 **Judge itinerary**
@@ -91,7 +83,7 @@ The split between Relate and Python is in [docs/engine.md](docs/engine.md#what-r
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
 
-Without the graph, the model test above shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason.
+Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the graph stopped 20 times out of 20 and named the reason.
 
 ### Where Relate runs
 
@@ -122,6 +114,24 @@ flowchart LR
 ```
 
 ### The model test
+
+<!-- MODEL-RESULTS:START -->
+Claude Opus 5.5 (`claude-opus-5-5`) on 5 of the 8 held-out families (7 court figures), 5 runs per case and arm, alone and entering the facts into the graph:
+
+| Held-out answers | Alone | With the graph |
+| --- | --- | --- |
+| Matched the court where the recorded facts decide | 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |
+| Stopped where the recorded facts don't decide | 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |
+| Gave a figure the recorded facts don't support | 15 | 0 |
+| Cost of the held-out runs | $0.51 | $1.82 |
+| Median seconds per run | 4.2 | 21.9 |
+
+Ranges are 95% Wilson intervals. They treat every figure and run as independent. Figures from one family aren't, and neither are the runs of one case, so the true ranges are wider.
+
+On those 15, Claude alone gave the court's own figure. The facts it was given don't say who died first, so the right answer was to stop. With the graph, Claude entered the facts and the graph stopped on all 20 and named the reason.
+
+Every number here is written from [facts/FACTS.json](facts/FACTS.json) by `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model test was registered in `d897c19` before any held-out call ([eval/PREREG.md](eval/PREREG.md)), and `uv run everyheir model-test --check` checks the committed records.
+<!-- MODEL-RESULTS:END -->
 
 The model test calls Anthropic's API with the model `claude-opus-5-5`.
 

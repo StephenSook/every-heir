@@ -145,8 +145,11 @@ def _sealed(root: Path) -> list[Fact]:
             src,
         ),
     ]
+    # A figure counts once under each reason it carries, so these can add up to more than
+    # court.sealed.refused, and the text says so.
     for code, count in sorted(s.refused_codes.items()):
-        facts.append(Fact(f"court.sealed.refused.{code}", count, f"figures refused as {code}", src))
+        what = f"figures refused with {code} among their reasons (a figure can carry more than one)"
+        facts.append(Fact(f"court.sealed.refused.{code}", count, what, src))
     return facts
 
 

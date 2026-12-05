@@ -52,7 +52,7 @@ def relate_sentence(facts: dict[str, dict[str, Any]]) -> str:
         return facts[f"model_test.full.held_out.{key}"]["value"]
 
     return (
-        f"Without the graph, the model test above shows what breaks. On the {value('A.open_total')}"
+        f"Without the graph, the model test below shows what breaks. On the {value('A.open_total')}"
         f" held-out answers the recorded facts don't decide, Claude alone gave a figure"
         f" {value('A.stated_where_undecided')} times. When Claude entered the same facts into the"
         f" Relate graph, the graph stopped {value('B.open_refused')} times out of"

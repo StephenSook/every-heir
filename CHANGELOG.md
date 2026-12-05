@@ -6131,3 +6131,18 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the README was 810 lines, and judges skim. About 450 is the floor, since the generated blocks, the CLAIMS block and the template must stay in the README and the run-it lines carry the Relate criterion.
 - How: Codex CLI moved the text to a written spec, and I reviewed the diff. A line-by-line check finds every old README line in the README or a new page, apart from headings one level down, links given `../` for their new folder, and two lines I replaced on purpose. On review I also gathered the scattered link lines into one list, wrote the relate-notes bullet in the README's first person, and corrected the footprint sentence, which still said "only in README commands".
 - Checked: the full suite (1967 passed locally; Codex's sandbox couldn't open loopback sockets or git hardlinks for 16 of them), `claims_grep.py`, `verify.py`, the results, court families, FACTS and fact sheet checks. Node can't run here, so CI's web job and e2e check the page's reader.
+
+### Say at the top that no model works out a share, and gloss the blind test in plain words
+
+- What: a cold read of the first screen found two things that misled.
+  - The Claude Opus 5.5 table sat right under the court results, so it read as if a model runs the app. The README now says near the top that no AI model works out a share and that Claude runs only in the optional model test. The model test's table moves into "The model test" section, below the judge itinerary, as its own generated block between `MODEL-RESULTS` markers.
+  - "3 matched, 0 mismatched, 4 refused" read as failure. A plain sentence under the court table, written from FACTS, now says the engine answered 3 of 7 and none was wrong, and names why it refused each of the other 4, in the words of `docs/refusals.json`. It also says one figure carries two reasons.
+  - Each `court.sealed.refused.<code>` fact now says it counts figures with that code among their reasons. A figure counts under each of its reasons, so the reasons add up to 5 against 4 refusals. Only the wording changes, no value.
+- How: `scripts/write_readme_results.py` writes two blocks, the court block with the gloss and the model block. The gloss stops on a refusal code with no plain words, and on reasons that count fewer figures than were refused. `scripts/make_facts.py` rewords the reason facts. "The model test above" becomes "below" in the README and `scripts/verify.py`.
+- Tests:
+  - the model table sits in its own section below the itinerary, and the top block holds none of it;
+  - the no-model line sits above the results, and neither phone app names Anthropic (the engine, scripts and page were already checked). I proved it red by planting `api.anthropic.com` in a Swift file;
+  - the gloss's exact words, how it follows the facts, and its two refusals;
+  - every plain reason is a code `docs/refusals.json` explains;
+  - the reason facts add up to the refusals plus one for each extra reason in the sealed result, and say so. I watched it fail on the old wording first.
+  The claims ledger gains `top-no-model-works-out-a-share`.

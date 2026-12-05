@@ -850,6 +850,14 @@
   in: ["tests/test_readme_ai_use.py"]
   test: "tests/test_readme_ai_use.py::test_core_paths_do_not_use_anthropic"
   status: WIRED
+- id: top-no-model-works-out-a-share
+  surface: "README.md"
+  says: "No AI model works out a share. The graph and the Georgia rules do."
+  technology: "model-test source boundary, phone apps"
+  proof: "def test_the_top_says_no_model_works_out_a_share"
+  in: ["tests/test_readme_results.py"]
+  test: "tests/test_readme_results.py::test_the_top_says_no_model_works_out_a_share"
+  status: WIRED
 - id: ai-use-held-out-model
   surface: "README.md"
   says: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions."
