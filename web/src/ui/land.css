@@ -368,6 +368,8 @@ main p.land-stopped-band {
   width: calc(24px / var(--chart-zoom, 1));
   height: calc(24px / var(--chart-zoom, 1));
   min-height: calc(24px / var(--chart-zoom, 1));
+  /* Clear, so a family line under it still shows. */
+  background: transparent;
   /* Rounded, not round: every corner of the target is still the button. */
   border-radius: calc(6px / var(--chart-zoom, 1));
 }
