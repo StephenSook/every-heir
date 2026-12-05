@@ -674,6 +674,14 @@
   in: ["docs/mobile-test.md"]
   untested: "A run on Stephen's own iPhone, recorded in docs/mobile-test.md."
   status: WIRED
+- id: aura-same-cypher-file
+  surface: "docs/relate-notes.md"
+  says: "Then `cypher/holdings.cypher` with `:param {tract: 'reed-premises', as_of: '1920-12-31'}` returned the same 8 owners the committed store gives:"
+  technology: "Neo4j Aura run"
+  proof: "Neo4j Kernel `5.27-aura`, enterprise"
+  in: ["docs/relate-notes.md"]
+  untested: "A run in the Aura console's Query tool on December 5, 2026, recorded in docs/relate-notes.md. tests/test_relate_notes.py::test_the_rows_recorded_on_aura_are_the_committed_stores holds the recorded rows to the committed store's."
+  status: WIRED
 - id: phone-android-devices
   surface: "README.md"
   says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
