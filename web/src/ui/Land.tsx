@@ -432,7 +432,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   const hood = { facts, snapshot, send, privateFamily: !!privateFamily };
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
-  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
+  if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'}
+    revealAsk={params.get('section') === 'ask'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
       // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
       unclear: snapshot.unclear.length > 0,
@@ -540,6 +541,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
+        askHref={privateFamily ? undefined : '#/judge?section=ask'}
         close={closePath} />}>
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);

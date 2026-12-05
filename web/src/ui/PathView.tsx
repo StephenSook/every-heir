@@ -34,7 +34,7 @@ function HoldingsCommand({ command }: { command: string }) {
   </>;
 }
 
-export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId }: {
+export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId, askHref }: {
   owner: string;
   snapshot: Snapshot;
   tracts: FamilyExport['facts']['tracts'];
@@ -43,6 +43,9 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   close: () => void;
   childLinks?: FamilyExport['facts']['child_of'];
   courtFamilyId?: string;
+  // Ask the graph on the judge page, where the same query runs for the same date. None for a family
+  // typed in, which Ask doesn't read.
+  askHref?: string;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
   const version = liveRelateVersion.value;
@@ -133,6 +136,7 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
     <details class="record-disclosure path-query" key={asof}>
       <summary>How the graph worked this out</summary>
       <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
+      {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
       {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
       {courtFamilyId === reedFamilyId && <>
         <p>Run the same query yourself</p>

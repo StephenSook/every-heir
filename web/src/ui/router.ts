@@ -52,7 +52,8 @@ export function useRoute(manageView = true) {
   }, [manageView]);
 
   useLayoutEffect(() => {
-    if (!manageView || !hash || params.get('section') === 'under-the-hood') return;
+    // A link to a section of the judge page leaves focus and scroll to that section.
+    if (!manageView || !hash || ['under-the-hood', 'ask'].includes(params.get('section') ?? '')) return;
     const main = document.querySelector<HTMLElement>('#land');
     main?.querySelector('h1')?.focus({ preventScroll: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

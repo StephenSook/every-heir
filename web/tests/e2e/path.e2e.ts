@@ -609,6 +609,25 @@ test('path_shows_the_readme_cli_line_for_the_date', async ({ page }) => {
   await expect(page.locator('[data-holdings-command]')).toHaveCount(0);
 });
 
+// From a path, the query that worked it out runs again in Ask the graph, for the same date, with
+// the owner in its result.
+test('a path opens its query in Ask the graph, run for the same date', async ({ page }, testInfo) => {
+  await page.goto('./#/owner/jc-reed?asof=1919-12-31');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
+  await expect(page).toHaveURL(/#\/judge\?section=ask$/);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const heading = ask.getByRole('heading', { name: 'Ask the graph', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
+  await expectAccessibleFromTop(page, testInfo);
+});
+
 test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ page }, testInfo) => {
   await page.goto('./#/owner/jc-reed?asof=1920-12-31');
   await expectReady(page);

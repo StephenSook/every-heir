@@ -38,7 +38,9 @@ function Command({ command }: { command: string }) {
   </div>;
 }
 
-export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live: HoodSource; ask?: AskContext }) {
+export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
+  revealHood: boolean; revealAsk?: boolean; live: HoodSource; ask?: AskContext;
+}) {
   return <article class="record-page">
     <p class="case-label">Three-minute walkthrough</p>
     <h1 tabIndex={-1}>Judge</h1>
@@ -62,7 +64,7 @@ export function JudgePage({ revealHood, live, ask }: { revealHood: boolean; live
         <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
+    {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
       family={ask.family === reedFamilyId ? undefined : ask.family} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,

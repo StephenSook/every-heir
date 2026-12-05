@@ -74,8 +74,11 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-export function AskGraph({ defaults, send, scope = '', people = [], family, years, unclearDate = false }: {
+export function AskGraph({ defaults, send, scope = '', people = [], family, years, unclearDate = false, reveal = false }: {
   defaults: Readonly<Record<string, string | undefined>>;
+  // Opened from a link to this box (a path's "Run it in Ask the graph"): it scrolls to the top of the
+  // page's view and takes focus on its heading.
+  reveal?: boolean;
   send: (request: AskRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A result shows only for the scope it was read in, so a
   // new family or date never shows rows from another graph, not even for one render, and a reply
@@ -211,11 +214,18 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
     if (first) void select(first.file, false);
   }, []);
 
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!reveal) return;
+    box.current!.querySelector('h2')!.focus({ preventScroll: true });
+    box.current!.scrollIntoView({ block: 'start' });
+  }, [reveal]);
+
   // aria-label, not aria-labelledby, on these regions and the table: the axe check crashed
   // Playwright's Firefox on the labelled versions once a result was on screen (a test-tool crash,
   // as in Under the hood, not one users meet).
-  return <section class="ask-graph" aria-label="Ask the graph">
-    <h2>Ask the graph</h2>
+  return <section class="ask-graph" aria-label="Ask the graph" ref={box}>
+    <h2 tabIndex={-1}>Ask the graph</h2>
     <ul class="ask-presets" role="list" aria-label="Preset questions">
       {askPresets.map(({ question, file }) => <li key={file}>
         {/* aria-disabled, not disabled: a disabled button drops focus, and a click starts a run. */}
