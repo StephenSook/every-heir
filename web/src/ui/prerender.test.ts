@@ -48,4 +48,8 @@ test('a family whose bar folds by width gets no static bar', () => {
   rows[jc] = { ...rows[jc], num: '624', den: '1000' };
   rows.push({ ...rows[jc], owner: 'tiny-owner', num: '1', den: '1000' });
   expect(() => prerenderLand(JSON.stringify(family), evidence)).toThrow(/folds differently by width/);
+  // A share that folds on a phone and on a desktop but not on a very wide screen is refused too.
+  rows[jc] = { ...rows[jc], num: '1873', den: '3000' };
+  rows[rows.length - 1] = { ...rows[rows.length - 1], num: '1', den: '1500' };
+  expect(() => prerenderLand(JSON.stringify(family), evidence)).toThrow(/folds differently by width/);
 });

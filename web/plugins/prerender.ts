@@ -26,8 +26,9 @@ export function stripSegments(rows: Holding[], width: number) {
   }));
 }
 
-// The narrowest strip the page draws (a 320 px phone less its padding) and a wide desktop.
-const stripWidths = [272, 4096];
+// The narrowest strip the page draws: a 320 px phone less its padding. A share folds into the tail
+// only below a width, so a bar with no fold here has none at any wider width either.
+const narrowestStrip = 272;
 
 // The first screen as the app draws it for Reed v. Norman on its latest recorded date: the case
 // line with the court chip, the answer, room for the Replay and One hop rows, and the bar.
@@ -36,9 +37,9 @@ export function prerenderLand(familyText: string, evidenceText: string) {
   const asof = Object.keys(family.expected).sort().at(-1);
   if (!asof) throw new Error('Reed has no recorded snapshot to prerender.');
   const rows = expectedHoldings(family, asof);
-  const [segments, ...others] = stripWidths.map((width) => stripSegments(rows, width));
-  // A static bar can't follow the window: refuse to build one that the app would draw differently.
-  if (others.some((other) => JSON.stringify(other) !== JSON.stringify(segments))) {
+  const segments = stripSegments(rows, narrowestStrip);
+  // A static bar can't follow the window: refuse to build one the app would fold at some width.
+  if (segments.some(({ kind }) => kind === 'tail')) {
     throw new Error('The land bar folds differently by width, so a static bar would not match the app.');
   }
   const title = escapeHtml(family.title);
