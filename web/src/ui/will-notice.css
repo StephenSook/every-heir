@@ -5,7 +5,8 @@
   border-inline-start: 4px solid var(--stop);
   background: var(--soft);
   color: var(--ink);
-  font-weight: 600;
 }
+
+.will-notice strong { font-weight: 700; }
 
 .will-notice > span { color: var(--stop); }
