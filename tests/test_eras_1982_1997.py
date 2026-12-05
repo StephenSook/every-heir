@@ -208,7 +208,10 @@ def test_renunciation_and_the_exact_floor_count_are_named_as_limits() -> None:
     limits = readme.split("### Limits", 1)[1].split("\n### ", 1)[0]
     assert "It assumes no heir renounced their share." in limits
     assert "O.C.G.A. 53-1-20" in limits and "Act 685" in limits
-    assert "`shares_count_unsettled`" in limits and "Tolbert v. Murrell" in limits
+    # The exact floor count is in the rest of the limits, which the README links.
+    rest = (REPO_ROOT / "docs" / "limits.md").read_text(encoding="utf-8")
+    assert "[docs/limits.md](docs/limits.md)" in limits
+    assert "`shares_count_unsettled`" in rest and "Tolbert v. Murrell" in rest
     rules = json.loads((REPO_ROOT / "rules/georgia.json").read_text(encoding="utf-8"))
     (era,) = [e for e in rules["eras"] if e["id"] == "ga-1985-ocga-53-4-2"]
     assert "renounce" in era["note"]

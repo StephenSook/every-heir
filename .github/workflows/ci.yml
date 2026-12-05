@@ -50,6 +50,9 @@ jobs:
       - name: Types
         run: uv run mypy
 
+      - name: Georgia rules coverage
+        run: uv run python -I scripts/rules_coverage.py
+
       - name: Tests
         run: uv run pytest -n auto
 

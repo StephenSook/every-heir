@@ -130,8 +130,8 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
                 "{relate.capability_families}",
             ),
             (
-                "Of those, families its code uses (the others are only in README commands a"
-                " test runs)",
+                "Of those, families its code uses (the others are only in command lines in the"
+                " README or docs/try-it.md that a test runs)",
                 "{relate.capability_families_in_code}",
             ),
         ],
@@ -230,6 +230,31 @@ def _count(name: str, value: Callable[[], int | str], proof: str) -> tuple[str, 
     return name, str(value()), proof
 
 
+# Each App Store read-back docs/mobile.md records, one per released version: the iPhone app on
+# the App Store is the latest of them, by version.
+READBACK = (
+    r"^App Store Connect read back on (December [0-9]+, 2026) at [0-9:]+ [A-Z]+: "
+    r"(?:one )?App Store version,? ([0-9.]+), with build ([0-9]+) attached"
+)
+
+
+def app_store_release(root: Path = ROOT) -> tuple[str, str, str, str]:
+    """The newest App Store release docs/mobile.md records: its version, its build, the date App
+    Store Connect read it back as ready for sale, and the date Apple approved that build. The
+    fact sheet's App Store rows and the README's phone apps line both come from here."""
+    text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
+    found = re.findall(READBACK, text, flags=re.MULTILINE)
+    if not found:
+        raise ValueError("docs/mobile.md records no App Store read-back")
+    date, version, build = max(found, key=lambda f: tuple(int(p) for p in f[1].split(".")))
+    approved = re.findall(
+        rf"^Apple approved build {build} on (December [0-9]+, 2026)", text, flags=re.MULTILINE
+    )
+    if len(approved) != 1:
+        raise ValueError(f"docs/mobile.md holds {len(approved)} approvals of build {build}, not 1")
+    return version, build, date, approved[0]
+
+
 def code_counts(root: Path) -> list[tuple[str, str, str]]:
     """Counts read from the code, each with a command that prints the same number."""
     from everyheir import court_check, refusals
@@ -249,26 +274,11 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         groups = found[0] if isinstance(found[0], tuple) else (found[0],)
         return shape.format(*groups)
 
-    # Each App Store read-back docs/mobile.md records, one per released version: the iPhone app
-    # on the App Store is the latest of them, by version.
-    readback = (
-        r"^App Store Connect read back on (December [0-9]+, 2026) at [0-9:]+ [A-Z]+: "
-        r"(?:one )?App Store version,? ([0-9.]+), with build ([0-9]+) attached"
-    )
     readback_sed = (
         "s/^App Store Connect read back on \\(December [0-9]*, 2026\\) at [0-9:]* [A-Z]*:"
         " \\(one \\)\\{0,1\\}App Store version,\\{0,1\\} \\([0-9.]*\\), with build"
         " \\([0-9]*\\) attached.*"
     )
-
-    def latest_release() -> tuple[str, str, str]:
-        """The newest App Store version docs/mobile.md records: (version, build, read-back date)."""
-        text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
-        found = re.findall(readback, text, flags=re.MULTILINE)
-        if not found:
-            raise ValueError("docs/mobile.md records no App Store read-back")
-        date, version, build = max(found, key=lambda f: tuple(int(p) for p in f[1].split(".")))
-        return version, build, date
 
     def hood() -> str:
         """The nodes and relationships web/src/engine/hood.test.ts pins for Reed in the tab."""
@@ -308,14 +318,12 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         ),
         _count(
             "iPhone app version on the App Store, with its build (docs/mobile.md)",
-            lambda: "{}, build {}".format(*latest_release()[:2]),
+            lambda: "{}, build {}".format(*app_store_release(root)[:2]),
             code(f"sed -n '{readback_sed}/\\3, build \\4/p' docs/mobile.md | sort -V | tail -n 1"),
         ),
         _count(
             "Date Apple approved that build (docs/mobile.md)",
-            lambda: mobile(
-                rf"^Apple approved build {latest_release()[1]} on (December [0-9]+, 2026)", "{0}"
-            ),
+            lambda: app_store_release(root)[3],
             code(
                 f"b=$(sed -n '{readback_sed}/\\4/p' docs/mobile.md | sort -n | tail -n 1);"
                 ' sed -n "s/^Apple approved build $b on \\(December [0-9]*, 2026\\).*/\\1/p"'
@@ -324,7 +332,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         ),
         _count(
             "Date App Store Connect read it back as ready for sale (docs/mobile.md)",
-            lambda: latest_release()[2],
+            lambda: app_store_release(root)[2],
             code(
                 f"sed -n '{readback_sed}/\\3 \\1/p' docs/mobile.md | sort -V | tail -n 1"
                 " | cut -d' ' -f2-"
@@ -450,8 +458,9 @@ def render(root: Path = ROOT) -> str:
         "Every number, count and named Relate primitive the README, the film and the Devpost text"
         " use, with what proves it. The numbers come from [facts/FACTS.json](../facts/FACTS.json),"
         " which `scripts/make_facts.py` builds from a run and `scripts/verify.py` runs again. The"
-        " counts are read from the code. The primitives are the README's CLAIMS list, each found in"
-        " the file [claims/claims.yml](../claims/claims.yml) names for it.",
+        " counts are read from the code. The primitives are the README's CLAIMS block, its Relate"
+        " primitives table, each found in the file [claims/claims.yml](../claims/claims.yml) names"
+        " for it.",
         "",
         "It's generated by `scripts/write_fact_sheet.py`, and `--check` fails when it's stale."
         " Georgia only. Not legal advice.",

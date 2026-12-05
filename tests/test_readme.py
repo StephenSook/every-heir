@@ -22,10 +22,17 @@ README = REPO_ROOT / "README.md"
 COMMAND = "bash scripts/judge-demo.sh"
 ENGINE = REPO_ROOT / "docs/engine.md"
 TRY_IT = REPO_ROOT / "docs/try-it.md"
+LIMITS = REPO_ROOT / "docs/limits.md"
 
 
 def text() -> str:
     return README.read_text(encoding="utf-8")
+
+
+def all_limits() -> str:
+    """The README's Limits section and docs/limits.md, which holds the rest, as one flat text."""
+    section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
+    return " ".join((section + "\n" + LIMITS.read_text(encoding="utf-8")).split())
 
 
 def field(readme: str, name: str, language: str) -> str:
@@ -148,32 +155,51 @@ def test_every_claim_is_in_application_code() -> None:
     assert len(run.stdout.splitlines()) == 3
 
 
-def test_the_primitives_table_names_exactly_the_claims() -> None:
+def test_the_primitives_table_is_the_claims_block() -> None:
+    """The CLAIMS block claims_grep.py checks is the primitives table itself, so no second list
+    repeats it and the two can't drift."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "claims_grep", REPO_ROOT / "scripts" / "claims_grep.py"
+    )
+    assert spec and spec.loader
+    claims_grep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(claims_grep)
     readme = text()
-    block = readme.split("<!-- CLAIMS:START -->", 1)[1].split("<!-- CLAIMS:END -->", 1)[0]
-    claims = re.findall(r"(?m)^- `([^`]+)`$", block)
-    table = readme.split("### Relate primitives", 1)[1].split("\n\n", 2)[1]
-    rows = [line for line in table.splitlines() if line.startswith("| `")]
+    section = readme.split("### Relate primitives\n\n", 1)[1]
+    assert section.startswith("<!-- CLAIMS:START -->\n| Primitive | Where | What it does |\n")
+    block = section.split("<!-- CLAIMS:START -->\n", 1)[1].split("<!-- CLAIMS:END -->", 1)[0]
+    assert all(line.startswith("| ") for line in block.splitlines())
+    rows = block.splitlines()[2:]
     named = [lit for row in rows for lit in re.findall(r"`([^`]+)`", row.split(" | ", 1)[0])]
     assert len(rows) >= 10
-    assert named == claims
+    assert named == claims_grep.read_claims(README)
+    rest = re.split(r"\n#{2,3} ", readme.split("### Relate primitives", 1)[1], maxsplit=1)[0]
+    assert not re.search(r"(?m)^- `", rest)
 
 
+PERSON = (
+    "Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece,"
+    " and nobody can say who owns how much."
+)
 PITCH = (
-    "Families who inherited land with no will add each relative and watch the land split: who"
-    " owns a piece today, how small each piece is, and whose signature it may need."
+    "Every Heir lets you add each relative and watch the land split, death by death: who owns a"
+    " piece today, how small each piece is, and whose signature it may need."
 )
 
 
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
-    """The live demo link comes first, then one thing to do on it and where its answer comes
-    from, then the pitch. Each promise in the pitch's first sentence points at the page code
-    that keeps it."""
-    parts = text().split("\n\n", 5)
-    assert parts[1] == "Live demo (no install): https://every-heir.vercel.app"
-    assert (parts[2], parts[3]) == (ACTION, RELATE_SUMS)
+    """The person and their problem come first, then the live demo link and one thing to do on
+    it, then the pitch, then the worksheet-not-advice line. Each promise in the pitch's first
+    sentence points at the page code that keeps it."""
+    parts = text().split("\n\n", 6)
+    assert parts[1] == PERSON
+    assert parts[2] == "Live demo (no install): https://every-heir.vercel.app"
+    assert parts[3] == ACTION
     first = parts[4]
     assert " ".join(first.split()).startswith(PITCH)
+    assert parts[5].startswith("Georgia only. A worksheet to bring to a lawyer, not legal advice.")
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
     # add each relative: the edit sheet's first tab and the own-family form both add people
@@ -395,7 +421,7 @@ def test_the_limits_line_names_every_era_with_an_unsettled_line_count() -> None:
     expected = "(" + ", ".join(parts).replace(", and ", " and ") + ")"
     (bullet,) = [
         line
-        for line in text().splitlines()
+        for line in LIMITS.read_text(encoding="utf-8").splitlines()
         if "`shares_count_unsettled`" in line and line.startswith("- ")
     ]
     assert expected in bullet, expected
@@ -471,10 +497,14 @@ def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
         ):
             assert phrase not in body, (name, phrase)
     (sealed,) = [
-        p for p in text().split("\n\n") if p.startswith("The sealed block is the blind test.")
+        p
+        for p in text().split("\n\n")
+        if p.startswith("The `Sealed blind result` line is the held-out test")
     ]
-    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`"):
+    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`", "`2da54fc`"):
         assert needed in sealed, needed
+    # The CLI still prints "blind", so the README says how little that word claims.
+    assert '"Blind" here means only that' in sealed
 
 
 def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
@@ -522,15 +552,24 @@ def test_the_unused_relate_families_are_the_ones_the_footprint_finds_unused() ->
     code = footprint.in_code(found)
     commands = [f.name for f in footprint.FAMILIES if found.get(f.number) and f.number not in code]
     total = len(footprint.FAMILIES)
+    # The list is the script's own grouping, so the README says whose it is.
+    source = (REPO_ROOT / "scripts" / "relate_footprint.py").read_text(encoding="utf-8")
+    assert "# The 24 families a judge can notice" in source
     (sentence,) = [
-        p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` finds ")
+        p for p in text().split("\n\n") if p.startswith("`scripts/relate_footprint.py` checks ")
     ]
     assert " ".join(sentence.split()) == (
-        f"`scripts/relate_footprint.py` finds {len(used)} of Relate's {total} capability families"
-        f" on the judged path, {len(code)} in the code and {len(commands)} only in commands a test"
-        " runs. [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-uses) lists all"
-        f" {total} and says why the other {len(unused)} aren't needed."
+        f"`scripts/relate_footprint.py` checks a list of {total} Relate capability families that"
+        " I put together for this project. It's my own grouping of what Relate can do, not an"
+        f" official Neo4j list. It finds {len(used)} on the judged path: {len(code)} in the code,"
+        f" and {len(commands)} only in command lines in the README or docs/try-it.md that a test"
+        f" runs ({listed(commands)}). [docs/relate-notes.md](docs/relate-notes.md#what-every-heir-"
+        f"uses) lists all {total} and says why the other {len(unused)} aren't needed."
     )
+    # Each command-only family is found only in those two pages.
+    for number, hits in found.items():
+        if number not in code:
+            assert {hit.split(":", 1)[0] for hit in hits} <= set(footprint.COMMAND_DOCS)
     notes = (REPO_ROOT / "docs" / "relate-notes.md").read_text(encoding="utf-8")
     (paragraph,) = [p for p in notes.split("\n\n") if p.startswith(f"The {len(unused)} it ")]
     flat = " ".join(paragraph.split())
@@ -570,9 +609,6 @@ LIMIT_LINES = (
     " first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child"
     " line is refused as `election_unknown` and named, and the land still opens on the deaths"
     " before it.",
-    "iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only"
-    ' the first holder\'s spouse there. The phone code in this repository has the "Married to"'
-    " picker.",
 )
 
 
@@ -607,9 +643,22 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert android.count("spouseElection =") == 1
     assert re.search(holder_android + r"\s+spouseElection =", android)
     assert "StoreRunner.Entry.Marriage(it.partner, it.spouse)" in android
-    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    limits = all_limits()
     for line in LIMIT_LINES:
         assert line in limits, line
+    # Version 1.2, on the App Store since December 5, 2026, has the "Married to" picker
+    # (docs/mobile.md), so the old line about 1.1 is gone.
+    assert "iPhone version 1.1 on the App Store" not in limits
+
+
+def test_the_readme_keeps_five_limits_and_links_the_rest() -> None:
+    section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
+    bullets = [line for line in section.splitlines() if line.startswith("- ")]
+    assert len(bullets) == 5
+    assert "[docs/limits.md](docs/limits.md)" in section
+    page = LIMITS.read_text(encoding="utf-8")
+    moved = [line for line in page.splitlines() if line.startswith("- ")]
+    assert moved and not set(moved) & set(bullets)
 
 
 REMOTE_HEIRS_LIMITS = (
@@ -638,7 +687,7 @@ def test_the_remote_heirs_limits_rest_on_the_code() -> None:
         assert any("THEN 'predeceased'" in line for line in lines), name
     assert '"born_after"' in inspect.getsource(engine._blocked)
     assert engine.AFTER_BIRTH_DAYS == 7
-    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    limits = all_limits()
     for line in REMOTE_HEIRS_LIMITS:
         assert line in limits, line
     assert "The descendant, relative and holdings reads follow every path" in limits
@@ -730,7 +779,7 @@ def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
             "tests/test_csv_import.py",
         ),
         (
-            README,
+            LIMITS,
             "The court check and the sealed digests in `results/held-out-sealed.json` catch edits.",
             "results/held-out-sealed.json",
         ),
@@ -764,20 +813,24 @@ ACTION = (
     " behind it."
 )
 RELATE_SUMS = (
-    "Relate works out that 5/8 itself. The Georgia rule in force at each death gives that"
-    " death's split, and [cypher/holdings.cypher](cypher/holdings.cypher) multiplies the"
-    " fractions along each `PASSED_TO` line and adds the lines up."
+    "Relate works out that 5/8 itself. One Cypher query,"
+    " [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each"
+    " `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads"
+    " the Georgia rule for each death, works out that one death's split, and refuses when the"
+    " record can't settle it."
 )
 
 
 def test_the_first_lines_give_one_action_and_say_relate_does_the_sum() -> None:
-    """Within the first five lines a skimming judge gets one thing to do, and the README says
-    the 5/8 is Relate's arithmetic. The page's own e2e tests pin every string the action names,
+    """The first line says whose problem this is, and right after it a skimming judge gets the
+    live demo and one thing to do on it. Before the results, the README says the 5/8 is Relate's
+    arithmetic and what Python does. The page's own e2e tests pin every string the action names,
     and tests/test_holdings.py pins the sum."""
     lines = text().splitlines()
-    assert lines[2].startswith("Live demo (no install): ")
-    assert lines[4] == ACTION
-    assert lines[6] == RELATE_SUMS
+    assert lines[2] == PERSON
+    assert lines[4].startswith("Live demo (no install): ")
+    assert lines[6] == ACTION
+    assert RELATE_SUMS in lines
     assert text().index(RELATE_SUMS) < text().index("<!-- RESULTS:START -->")
     e2e = REPO_ROOT / "web" / "tests" / "e2e"
     path = (e2e / "path.e2e.ts").read_text(encoding="utf-8")

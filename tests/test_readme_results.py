@@ -94,7 +94,7 @@ def test_the_top_says_no_model_works_out_a_share() -> None:
     this checks the two phone apps it doesn't walk."""
     text = readme()
     line = (
-        "No AI model works out a share. The graph and the Georgia rules do. Claude runs only in"
+        "No AI model works out a share. Relate and the Georgia rules do. Claude runs only in"
         " the optional [model test](#the-model-test), with your own API key."
     )
     assert line in text and text.index(line) < text.index("<!-- RESULTS:START -->")
@@ -113,10 +113,13 @@ def test_each_number_follows_its_fact(writer: Any, inputs: Any) -> None:
     facts, runs, scoring = inputs
     changed = copy.deepcopy(facts)
     changed["court.sealed.matched"]["value"] = 2
+    changed["court.sealed.mismatched"]["value"] = 1
+    changed["court.sealed.committed_on"]["value"] = "2026-12-01"
     changed["model_test.full.held_out.A.cost_usd"]["value"] = "0.99"
     changed["model_test.full.held_out.B.p50_seconds"]["value"] = "30.0"
     block = "\n".join(writer.render_blocks(changed, runs, scoring))
-    assert "| 2 of 7 court-decided figures matched," in block
+    assert "| 2 of 7 court figures matched, 1 wrong, 4 refused |" in block
+    assert "committed in `2da54fc` on December 1, 2026, with" in block
     assert "| Cost of the held-out runs | $0.99 | $1.82 |" in block
     assert "| Median seconds per run | 4.2 | 30.0 |" in block
 
@@ -164,23 +167,31 @@ def test_a_missing_fact_names_the_builder(writer: Any, inputs: Any) -> None:
         writer.render_blocks(partial, runs, scoring)
 
 
-def test_the_graph_gets_the_credit_for_the_refusals() -> None:
-    """In the graph arm Claude enters the facts and the graph gives the answer the scorer reads
-    (Session.answer), so the README says the graph stopped, not Claude."""
+def test_the_engine_gets_the_credit_for_the_refusals() -> None:
+    """In the graph arm Claude enters the facts and the engine gives the answer the scorer reads
+    (Session.answer): Relate walks the family and Python's settle code refuses. So the README
+    says the engine refused, not Claude and not the graph alone, and says why Claude's numbers
+    matched the court's: the court had the whole case."""
     text = " ".join(readme().split())
     assert (
-        "In 15 of the 20 runs where the recorded facts don't decide the share, Claude alone still"
-        " printed a number. Each time the number matched the court's, but the facts Claude was"
-        " given don't say who died first, so they don't support any number and the right answer"
-        " was to stop. With the graph, Claude entered the same facts, and the graph stopped on"
-        " all 20 and named what was missing."
+        "In 15 of the 20 answers where the recorded facts don't decide the share, Claude alone"
+        " still printed a number. Each time the number matched the court's, but the facts Claude"
+        " was given don't say who died first, so they don't support any number and the right"
+        " answer was to stop. The court decided from the whole case, and Claude saw only those"
+        " recorded facts, never the opinion. With the graph, Claude entered the same facts, and"
+        " the engine refused all 20 and named the missing fact."
     ) in text
     assert (
-        "When Claude entered the same facts into the Relate graph, the graph stopped 20 times"
-        in text
+        "When Claude entered the same facts into the Relate graph, the engine refused all 20"
+        " times and named the missing fact." in text
     )
-    for credit_to_claude in ("With the graph it stopped", "Relate graph, it stopped"):
-        assert credit_to_claude not in text, credit_to_claude
+    for credit_elsewhere in (
+        "With the graph it stopped",
+        "Relate graph, it stopped",
+        "the graph stopped",
+        "the graph refused",
+    ):
+        assert credit_elsewhere not in text, credit_elsewhere
 
 
 @pytest.mark.parametrize(
@@ -204,30 +215,98 @@ def test_each_held_out_share_carries_its_interval_and_the_caveat(writer: Any, in
     block = "\n".join(writer.render_blocks(*inputs))
     assert "| 15 of 15 (80% to 100%) | 15 of 15 (80% to 100%) |" in block
     assert "| 5 of 20 (11% to 47%) | 20 of 20 (84% to 100%) |" in block
-    assert "| 1 of 7 matched (3% to 51%) |" in block
-    assert "95% intervals: matched 16% to 75%, mismatched 0% to 35% |" in block
+    assert (
+        "| An equal split among the descendants, on the same 7 figures | 1 of 7 matched |" in block
+    )
+    assert (
+        "95% Wilson intervals: matched 16% to 75%, wrong 0% to 35%, and the equal split 3% to"
+        " 51%. They treat every figure as independent." in block
+    )
     # The engine was built against the development case, so it gets no interval.
-    assert "| 9 of 9 court-decided figures matched |" in block
-    assert "Ranges are 95% Wilson intervals." in block and "so the true ranges are wider" in block
+    assert "| Reed v. Norman, the development case | 9 of 9 court figures matched |" in block
+    assert "so the true ranges are wider" in block
 
 
-def test_the_gloss_says_the_blind_test_in_plain_words(writer: Any, inputs: Any) -> None:
+def test_the_block_leads_with_one_plain_sentence(writer: Any, inputs: Any) -> None:
+    """A skimming judge reads the result first, in words they can repeat. The table, the hashes
+    and the intervals come after it, and the test isn't called blind."""
+    sentence = (
+        "Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures and got"
+        " all 3 right. It refused the other 4 and named the missing fact. It gave no wrong answer."
+    )
+    assert writer.lead(inputs[0]) == sentence
+    block = readme().split("<!-- RESULTS:START -->\n", 1)[1].split("<!-- RESULTS:END -->", 1)[0]
+    assert block.startswith(f"### Answers the recorded facts support\n\n{sentence}\n\n| Court")
+    assert "blind" not in block.lower()
+    assert block.index("| Court check |") < block.index("`2da54fc`")
+    assert block.index("`2da54fc`") < block.index("95% Wilson intervals")
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        (
+            {"court.sealed.matched": 2, "court.sealed.mismatched": 1},
+            "answered 3 of the 7 court figures and got 2 right and 1 wrong. It refused the other"
+            " 4 and named the missing fact.",
+        ),
+        (
+            {"court.sealed.matched": 1, "court.sealed.refused": 6},
+            "answered 1 of the 7 court figures and got it right. It refused the other 6 and named"
+            " the missing fact. It gave no wrong answer.",
+        ),
+        (
+            {"court.sealed.matched": 0, "court.sealed.refused": 7},
+            "answered none of the 7 court figures. It refused all 7 and named the missing fact."
+            " It gave no wrong answer.",
+        ),
+    ],
+)
+def test_the_lead_follows_the_facts(
+    writer: Any, inputs: Any, changes: dict[str, int], expected: str
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    for key, value in changes.items():
+        facts[key]["value"] = value
+    assert writer.lead(facts).endswith(expected)
+
+
+def test_the_lead_stops_when_the_figures_dont_add_up(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["court.sealed.matched"]["value"] = 2
+    with pytest.raises(ValueError, match="don't add up"):
+        writer.lead(facts)
+
+
+def test_the_sealed_sentence_names_only_hashes_the_record_holds(
+    writer: Any, tmp_path: Path
+) -> None:
+    (tmp_path / "results").mkdir()
+    record = json.loads((ROOT / "results" / "held-out-sealed.json").read_text(encoding="utf-8"))
+    writer.sealed_hashes(ROOT)
+    for key in writer.SEALED_HASHES:
+        (tmp_path / "results" / "held-out-sealed.json").write_text(
+            json.dumps({k: v for k, v in record.items() if k != key}), encoding="utf-8"
+        )
+        with pytest.raises(ValueError, match=f"has no {key}"):
+            writer.sealed_hashes(tmp_path)
+
+
+def test_the_gloss_says_why_it_refused_in_plain_words(writer: Any, inputs: Any) -> None:
     gloss = writer.refused_gloss(inputs[0])
     assert gloss == (
-        "On those 7 the engine answered 3, and none of its answers was wrong. It refused the"
-        " other 4 and named why: the record doesn't show whether an heir outlived the person who"
-        " died (3 figures), it doesn't say whether the widow took dower or a child's part (1),"
+        "The engine refused 4 because the record doesn't show whether an heir outlived the person"
+        " who died (3 figures), it doesn't say whether the widow took dower or a child's part (1),"
         " and that era's rule covers only widows and the spouse isn't recorded as one (1). One"
-        " figure has two of these reasons. Refusing is the right answer when the record doesn't"
-        " decide a share."
+        " figure has two of these reasons."
     )
     assert gloss in readme()
 
 
 def test_the_court_block_says_why_eight_cases_give_seven_figures(writer: Any, inputs: Any) -> None:
     clause = (
-        "In plain words: 3 of the 8 cases have no figure the court decided, so the 7 figures come"
-        " from the other 5, and those 5 are the families the model test uses."
+        "3 of the 8 cases have no figure the court decided, so the 7 figures come from the other"
+        " 5. Those 5 are the families the model test uses."
     )
     assert writer.cases_clause(inputs[0]) == clause
     assert f"{clause} {writer.refused_gloss(inputs[0])}" in readme()
@@ -274,7 +353,7 @@ def test_the_gloss_follows_the_facts(writer: Any, inputs: Any) -> None:
     facts["court.sealed.mismatched"]["value"] = 1
     facts["court.sealed.refused"]["value"] = 3
     gloss = writer.refused_gloss(facts)
-    assert gloss.startswith("On those 7 the engine answered 4, and 1 of its answers was wrong.")
+    assert gloss.startswith("The engine refused 3 because ")
     assert "Two figures have two of these reasons." in gloss
 
 
@@ -297,3 +376,87 @@ def test_every_plain_reason_is_a_code_the_refusals_page_explains(writer: Any) ->
     items = doc if isinstance(doc, list) else doc.get("refusals", doc)
     codes = {item["code"] for item in (items if isinstance(items, list) else items.values())}
     assert set(writer.PLAIN) <= codes
+
+
+def test_the_store_block_is_what_the_facts_give(writer: Any, inputs: Any) -> None:
+    facts = inputs[0]
+    block = readme().split("<!-- STORE:START -->", 1)[1].split("<!-- STORE:END -->", 1)[0]
+    assert f"<!-- STORE:START -->{block}<!-- STORE:END -->" == writer.render_store(facts)
+    assert "94 nodes and 97 relationships of 7 types" in block
+    assert "The rules file has 8 Georgia rule eras, and 6 of them are checked" in block
+    assert "refuses a death that falls in either of the other 2." in block
+    # It sits in "How it uses Relate", under the graph model.
+    section = readme().split("\n## How it uses Relate\n", 1)[1].split("\n## ", 1)[0]
+    assert "<!-- STORE:START -->" in section
+
+
+@pytest.mark.parametrize(
+    ("checked", "said"),
+    [(8, None), (7, "falls in the other one."), (5, "falls in any of the other 3.")],
+)
+def test_the_store_block_follows_the_era_count(
+    writer: Any, inputs: Any, checked: int, said: str | None
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["rules.eras_checked"]["value"] = checked
+    block = writer.render_store(facts)
+    assert f"and {checked} of them are checked" in block
+    if said is None:
+        assert "By default" not in block
+    else:
+        assert said in block
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("rules.eras_checked", 0, "can't be said this way"),
+        ("rules.eras_checked", 9, "can't be said this way"),
+        ("graph.nodes", None, None),
+    ],
+)
+def test_the_store_block_stops_when_it_cant_say_the_count(
+    writer: Any, inputs: Any, key: str, value: int | None, reason: str | None
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    if value is None:
+        del facts[key]
+        with pytest.raises(ValueError, match=r"run scripts/make_facts\.py"):
+            writer.render_store(facts)
+        return
+    facts[key]["value"] = value
+    with pytest.raises(ValueError, match=str(reason)):
+        writer.render_store(facts)
+
+
+def test_the_store_block_names_only_checks_the_fact_counts(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    what = facts["rules.eras_checked"]["what"]
+    facts["rules.eras_checked"]["what"] = what.replace("Stephen's own read", "a reviewer's read")
+    with pytest.raises(ValueError, match="no longer counts the checks"):
+        writer.render_store(facts)
+
+
+def test_a_death_in_an_era_the_store_block_doesnt_count_is_refused(inputs: Any) -> None:
+    """The block says the engine refuses a death in an era that isn't both verified and checked.
+    Each such era, given the store's own quotes, comes back from the engine as a refusal."""
+    from types import SimpleNamespace
+
+    from everyheir import engine
+    from everyheir.rules import load_rules
+
+    facts = inputs[0]
+    book = load_rules(ROOT)
+    unchecked = [era for era in book.eras if not (era.verified and era.person_checked)]
+    expected = facts["rules.eras"]["value"] - facts["rules.eras_checked"]["value"]
+    assert len(unchecked) == expected == 2
+    release = SimpleNamespace(book=book, development=False)
+    for era in unchecked:
+        found = {
+            "id": era.id,
+            "quotes": [{"id": q.id, "sha256": q.sha256, "text": q.text} for q in era.quotes],
+            "verified": era.verified,
+            "person_checked": era.person_checked,
+        }
+        got = engine.Graph._checked_era(release, found, "the death")  # type: ignore[arg-type]
+        assert isinstance(got, engine.Reason), era.id

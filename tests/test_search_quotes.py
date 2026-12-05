@@ -1,8 +1,8 @@
 """Search the law: the full-text index quote_text over every Quote node's text, with Relate's
 English analyzer so a word also finds its plural, and cypher/search_quotes.cypher, which returns
 each matching quote with the era or survivorship rule that quotes it, its cite and its source.
-Every committed store holds the index, a store without it is stale, and the README's "Search the
-law" line prints what the README shows."""
+Every committed store holds the index, a store without it is stale, and the "Search the law"
+line in docs/try-it.md prints what that page shows."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ INDEX = {
         "indexConfig": {"fulltext.analyzer": "english", "fulltext.eventually_consistent": False}
     },
 }
-README = REPO_ROOT / "README.md"
+README = REPO_ROOT / "docs" / "try-it.md"
 HEADING = "### Search the law"
 
 
@@ -142,6 +142,11 @@ def test_the_readme_line_prints_what_the_readme_shows() -> None:
         ("a", None),
         ("blood:x", "blood"),
         ("+ -", None),
+        # Relate reads uppercase AND, OR and NOT as operators, so every word goes lowercase.
+        ("WIDOW AND", "widow and"),
+        ("NOT widow", "not widow"),
+        ("widow OR telephone", "widow or telephone"),
+        ("Half Blood", "half blood"),
     ],
 )
 def test_a_persons_text_is_cut_to_words_the_parser_reads(text: str, sent: str | None) -> None:
@@ -193,3 +198,26 @@ def test_the_vectors_catch_a_port_with_an_ascii_word_rule() -> None:
     for text in ("half_blood", "née", "naïve widow"):
         ascii_sent = " ".join(ascii_words.findall(text)) or None
         assert ascii_sent != rows[text]["sent"], text
+
+
+def test_operator_words_in_capitals_search_as_plain_words() -> None:
+    """Sent as typed, "WIDOW AND" makes Relate's parser stop ("an operator needs a term after
+    it") and "NOT widow" finds nothing. Lowercased, both read as words and find what "widow"
+    finds, and so does "widow OR telephone"."""
+    graph = Graph.open(store.STORE)
+    try:
+        widow = search_law.search(graph, "widow")
+        assert len(widow) == 2
+        for text in ("WIDOW AND", "NOT widow", "widow OR telephone", "AND"):
+            got = search_law.search(graph, text)
+            assert got == (widow if text != "AND" else []), text
+    finally:
+        graph.close()
+    doc = json.loads(search_law.OUT.read_text(encoding="utf-8"))
+    rows = {v["text"]: v for v in doc["vectors"]}
+    for text in ("WIDOW AND", "NOT widow", "widow OR telephone"):
+        assert rows[text]["found"] == rows["widow"]["found"], text
+    assert rows["Half Blood"]["sent"] == "half blood"
+    # A port that lowercases only ASCII would send "naÏve" and miss the match.
+    assert rows["NAÏVE WIDOW"]["sent"] == "naïve widow"
+    assert rows["NAÏVE WIDOW"]["found"] == rows["naïve widow"]["found"]

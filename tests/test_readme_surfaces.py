@@ -77,3 +77,69 @@ def test_the_manifest_pins_each_single_file_store() -> None:
     manifest = (REPO_ROOT / "data" / "MANIFEST.sha256").read_text(encoding="utf-8")
     pinned = re.findall(r"(?m)^[0-9a-f]{64}  (data/[\w-]+\.rl)$", manifest)
     assert pinned == ["data/every-heir.rl", "data/rules-only.rl", "data/court-families.rl"]
+
+
+def section() -> str:
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    return text.split(HEADING, 1)[1].split(" ### ", 1)[0]
+
+
+def read(path: str) -> str:
+    return (REPO_ROOT / path).read_text(encoding="utf-8")
+
+
+def test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_says() -> None:
+    """All four clients load their statements from cypher/ and read owners with holdings.cypher.
+    Each draws an owner's lines of descent its own way, and the README says which."""
+    said = section()
+    assert (
+        "All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four"
+        " get who owns what from `holdings.cypher`." in said
+    )
+    # The shared folder: the CLI's loader, the page's glob, the iPhone bundle, Android's assets.
+    assert 'query("holdings")' in read("src/everyheir/engine.py")
+    assert "cypher/*.cypher" in read("web/src/engine/queries.ts")
+    assert "loadCypher('holdings')" in read("web/src/engine/replay.ts")
+    assert "- path: ../cypher" in read("ios/project.yml")
+    assert 'BundledCypher.statement(named: "holdings"' in read(
+        "ios/EveryHeir/Screens/LandView.swift"
+    )
+    assert 'rootDir.resolve("../cypher")' in read("android/app/build.gradle.kts")
+    assert 'queries.run(conn, "holdings"' in read(f"{ANDROID}StoreRunner.kt")
+    # Each owner's lines of descent.
+    assert (
+        "The page reads them with `owner_path_steps.cypher`, the Android app reads the"
+        " `PASSED_TO` edges and joins them in Kotlin, and the iPhone walks its settlement plans"
+        " in Swift." in said
+    )
+    assert "query<StepRow>(db, 'owner_path_steps'" in read("web/src/engine/paths.ts")
+    store = read(f"{ANDROID}FamilyStore.kt")
+    assert 'queries.run(conn, "store_relationships").filter { it["type"] == "PASSED_TO" }' in store
+    worksheet = read("ios/EveryHeir/Engine/Worksheet.swift")
+    assert "let plans = Dictionary(snapshot.plans.map" in worksheet
+    assert "owner_path_steps" not in worksheet
+
+
+def test_the_readme_names_the_relate_build_each_client_pins() -> None:
+    said = section()
+    assert (
+        "The CLI and Python use the `relate-db` Python package 1.5.0, which runs the engine, and"
+        " the `relate` CLI 1.5.0, which writes the stores." in said
+    )
+    assert '"relate-db==1.5.0"' in read("pyproject.toml")
+    assert 'PIN = "1.5.0"' in read("scripts/relate_version_assert.py")
+    assert (
+        "The page uses `@relate/relate-wasm` 1.5.0, and the iPhone app the Relate Swift package"
+        " 1.5.0." in said
+    )
+    assert '"@relate/relate-wasm": "1.5.0"' in read("web/package.json")
+    assert "exactVersion: 1.5.0" in read("ios/project.yml")
+    lock = read("android/relate-android.lock")
+    assert "\nversion=1.5.1\n" in lock
+    assert "\nsource_commit=567c79367b47c22fe0f706a25dbabed9d6cb4d69\n" in lock
+    assert "relatedb/relate PR #1108" in lock
+    assert (
+        "Relate's v1.5.0 release has no Android build, so I built relate-android 1.5.1 from the"
+        " relatedb/relate commit that merged PR #1108." in said
+    )
+    assert "The v1.5.0\n# release has no Android build." in lock

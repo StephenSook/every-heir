@@ -22,6 +22,12 @@ A write on a store opened with `read_only=True` fails with `WriteOnReadOnlyAcces
 
 Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeModeViolation`, because the query is an unbounded read: it returns one row per owner and has no `LIMIT`. With `--no-safe`, the default, it returns the eight owners. So no command in the README turns safe mode on.
 
+## The graph size cap only binds when a statement builds data
+
+`--logical-graph-size-limit` caps the graph and indexes Relate builds in memory. It stops a statement that builds data past the cap: creating 2,000 nodes in an in-memory store stops at a 20,000-byte cap with `capacity exceeded` and exit 1, and runs at 1 MB. The message reads `used=258 limit=20000`, with the used number below the limit, so the two seem to be in different units.
+
+It doesn't apply when Relate only reads. The holdings query on the committed store returns all 8 owners under a 1-byte cap, opened read-only or loaded with `--load`, and `relate import` of the Reed v. Norman CSV files runs under a 2,000-byte cap. Every Heir only reads the committed store with the CLI, and the engine settles through the Python package, which takes no cap, so the project sets no cap. `tests/test_relate_notes.py` runs each of these, so the notes change if a Relate release changes them.
+
 ## Issues I filed on Relate
 
 | Issue | What happens | Status |
@@ -33,8 +39,9 @@ Safe mode refuses the holdings query. With `--safe`, the CLI exits 6 with `SafeM
 | [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. | Merged upstream in [PR #1225](https://github.com/relatedb/relate/pull/1225), 2026-12-03 |
 | [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. | Merged upstream in [PR #1231](https://github.com/relatedb/relate/pull/1231), 2026-12-03 |
 | [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. | Merged upstream in [PR #1224](https://github.com/relatedb/relate/pull/1224), 2026-12-03 |
+| [#1329](https://github.com/relatedb/relate/issues/1329) | The hosted Neo4j Browser can't reach `relate serve` over Bolt. Serve has no TLS, but its help lists browser.neo4j.io as a default origin. | Open |
 
-States as of 2026-12-03. Five of the seven are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
+States as of 2026-12-05, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Five of the eight are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
 
 ## What Every Heir uses
 

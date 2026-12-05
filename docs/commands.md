@@ -1316,6 +1316,47 @@ Not legal advice.
 J. C. Reed holds 5/8
 ```
 
+## `scripts/relate_issues.py`
+
+Check the issues I filed on Relate in the docs against the list GitHub printed.
+
+```bash
+uv run --frozen python -I -B scripts/relate_issues.py [--check | --live | --write]
+```
+
+Reads `docs/relate-issues.json`, `docs/relate-notes.md` and the README. `--live` and `--write` also run `gh issue list`, and `--write` saves `docs/relate-issues.json`.
+
+- Exit `0` means the docs match the saved list, or the list was saved.
+- Exit `1` means the docs, the saved list or GitHub disagree.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/relate_issues.py --help`.
+
+```text
+usage: relate_issues.py [-h] [--check | --live | --write]
+
+The issues I filed on Relate, as GitHub lists them, and the docs that count
+them.
+
+options:
+  -h, --help  show this help message and exit
+  --check     check the docs (the default)
+  --live      also compare the saved list to GitHub
+  --write     read GitHub and save the list
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/relate_issues.py
+```
+
+Stdout
+
+```text
+relate issues: the docs match the 8 issues read on 2026-12-05
+```
+
 ## `scripts/relate_version_assert.py`
 
 Check the installed Python package and optional CLI against the Relate pin.
@@ -1341,6 +1382,35 @@ Stdout
 ```text
 relate-db 1.5.0
 relate CLI 1.5.0
+```
+
+## `scripts/release_assets.py`
+
+Pack the offline page, pinned Relate stores and Reed v. Norman worksheet for release.
+
+```bash
+uv run --frozen python -I -B scripts/release_assets.py --version VERSION --out DIR [--apk APK]
+```
+
+Run `npm --prefix web ci`, `npm --prefix web run build` and `npm --prefix web exec -- playwright install chromium` first. For v1.4.0, pass `--version v1.4.0 --out /tmp/every-heir-v1.4.0`. The output folder must be new or empty and outside the repo. The script rejects a missing `web/dist/index.html` or one older than any file under `web/src`. It serves the archived page on loopback, opens `#/worksheet?family=reed-v-norman`, waits for the verified shares, and prints to PDF with Playwright Chromium and the page's print styles. The script needs a host where Chromium can launch. The output has the `.rl` files and their original `data/` lines in `MANIFEST.sha256`. Use `shasum -a 256 -c SHA256SUMS` from the output folder to check the flat release files. A `.sha256` sidecar also checks each file listed there, and one checks `SHA256SUMS`. `--apk` includes an existing APK under its filename. Each output line gives the filename, byte count and SHA-256.
+
+- Exit `0` means the assets and checksums were written.
+- Exit `1` means an input or build check failed, or the worksheet or package could not be made.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/release_assets.py --help`.
+
+```text
+usage: release_assets.py [-h] --version VERSION --out OUT [--apk APK]
+
+Pack a fresh web build, pinned Relate stores and the Reed worksheet for
+release.
+
+options:
+  -h, --help         show this help message and exit
+  --version VERSION  release version, such as v1.4.0
+  --out OUT          new or empty folder outside the repo
+  --apk APK          APK to include using its existing filename
 ```
 
 ## `scripts/research_leak_guard.sh`
@@ -1399,6 +1469,20 @@ after one CREATE inside the transaction: 95 nodes, 97 relationships
 after rollback_transaction: 94 nodes, 97 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
+
+## `scripts/rules_coverage.py`
+
+Check that each Georgia quote has an engine reference or a written reason.
+
+```bash
+uv run --frozen python -I -B scripts/rules_coverage.py [--write]
+```
+
+Reads the rules and engine source. Use `--write` to refresh applied entries in `rules/coverage.json` and keep written reasons.
+
+- Exit `0` means all quotes are accounted for.
+- Exit `1` means the coverage check failed.
+- Exit `2` means the arguments are invalid.
 
 ## `scripts/serve_preview.py`
 
@@ -1504,6 +1588,36 @@ the premises in dispute, Catoosa County (reed-premises), as of 1920-12-31
   jc-reed                5/8    J. C. Reed
 
 Not legal advice.
+```
+
+## `scripts/verify_served.py`
+
+Check that a deployment serves the expected text and has removed the old text.
+
+```bash
+uv run --frozen python -I -B scripts/verify_served.py URL --want STRING [--want STRING ...] --not STRING [--not STRING ...]
+```
+
+Use literal strings from the built HTML, JS or CSS for the main commit you expect. The script fetches the HTML and each same-origin script and stylesheet it references, including JS and CSS preload links. It prints the URL for each match. It requires HTTP 200, at least 500 bytes of page HTML and at least one nonempty JS asset. Use the final URL because redirects fail the check. The script writes nothing.
+
+- Exit `0` means every wanted string was found and every forbidden string was absent.
+- Exit `1` means a fetch, asset count or string check failed.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/verify_served.py --help`.
+
+```text
+usage: verify_served.py [-h] --want WANT --not FORBIDDEN url
+
+Check literal strings in a served page and its same-origin JS and CSS.
+
+positional arguments:
+  url              page URL to fetch
+
+options:
+  -h, --help       show this help message and exit
+  --want WANT      required literal string
+  --not FORBIDDEN  forbidden literal string
 ```
 
 ## `scripts/write_fact_sheet.py`

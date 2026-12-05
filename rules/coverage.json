@@ -1,0 +1,510 @@
+{
+  "ga-1863-widow-elects/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1863-widow-elects/children-first-degree-1933": {
+    "status": "context",
+    "reason": "The later Code confirms split by family line. The engine cites the 1863 quote."
+  },
+  "ga-1863-widow-elects/code-1867-s2": {
+    "status": "context",
+    "reason": "This fragment supports the stored start date of the first verified era."
+  },
+  "ga-1863-widow-elects/code-1873-s2": {
+    "status": "context",
+    "reason": "This fragment supplies the year for the first verified era."
+  },
+  "ga-1863-widow-elects/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1863-widow-elects/spouse-alone-1933": {
+    "status": "context",
+    "reason": "The later Code confirms the widow's sole share. The engine cites the 1863 quote."
+  },
+  "ga-1863-widow-elects/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1863-widow-elects/spouse-and-descendants-1933": {
+    "status": "context",
+    "reason": "The later Code confirms the widow's election rule. The engine cites the 1863 quote."
+  },
+  "ga-1968-gap/act-approved": {
+    "status": "context",
+    "reason": "The approval date is one bound of the period the engine refuses to settle."
+  },
+  "ga-1968-gap/seymour-date": {
+    "status": "context",
+    "reason": "The court's date is the other bound of the period the engine refuses to settle."
+  },
+  "ga-1969-widow-takes/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1969-widow-takes/default-date-1968": {
+    "status": "context",
+    "reason": "This act supports the stored July 1 start date for the era."
+  },
+  "ga-1969-widow-takes/default-date-1969": {
+    "status": "context",
+    "reason": "This act restates the date rule that supports the stored July 1 start date."
+  },
+  "ga-1969-widow-takes/dower-abolished": {
+    "status": "context",
+    "reason": "This act supports the stored rule that a widow takes a share without an election."
+  },
+  "ga-1969-widow-takes/dower-approved": {
+    "status": "context",
+    "reason": "The approval date helps establish when the repeal of dower took effect."
+  },
+  "ga-1969-widow-takes/dower-repealer": {
+    "status": "context",
+    "reason": "The repeal of laws that conflict with this act helps explain the end of the date gap."
+  },
+  "ga-1969-widow-takes/seymour-date": {
+    "status": "context",
+    "reason": "The court's opinion supports the end date of the prior rule."
+  },
+  "ga-1969-widow-takes/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1969-widow-takes/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1982-ocga-53-4-2/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1982-ocga-53-4-2/deceased-parents": {
+    "status": "context",
+    "reason": "This fragment supports split by family line. The engine cites the children-first-degree quote."
+  },
+  "ga-1982-ocga-53-4-2/effective-date": {
+    "status": "context",
+    "reason": "This clause supports the era's stored start date."
+  },
+  "ga-1982-ocga-53-4-2/five-shares": {
+    "status": "context",
+    "reason": "This fragment supports the stored line count at which the engine refuses to split the estate."
+  },
+  "ga-1982-ocga-53-4-2/husband-with-children": {
+    "status": "context",
+    "reason": "This fragment supports the stored limit to a widow for the spouse rule."
+  },
+  "ga-1982-ocga-53-4-2/one-fifth": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "floor_quote"
+      }
+    ]
+  },
+  "ga-1982-ocga-53-4-2/per-stirpes": {
+    "status": "context",
+    "reason": "This fragment names split by family line. The engine cites the children-first-degree quote."
+  },
+  "ga-1982-ocga-53-4-2/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1982-ocga-53-4-2/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1982-ocga-53-4-2/surviving-husband": {
+    "status": "not_applied",
+    "reason": "The engine refuses to settle this era for a surviving husband."
+  },
+  "ga-1985-ocga-53-4-2/amended-paragraphs": {
+    "status": "context",
+    "reason": "This clause shows which paragraphs changed and why the prior text on descendants still applies."
+  },
+  "ga-1985-ocga-53-4-2/approved": {
+    "status": "context",
+    "reason": "The approval date records when the bill was signed. The era uses its stated effective date."
+  },
+  "ga-1985-ocga-53-4-2/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1985-ocga-53-4-2/deceased-parents": {
+    "status": "context",
+    "reason": "This fragment supports split by family line. The engine cites the children-first-degree quote."
+  },
+  "ga-1985-ocga-53-4-2/effective-date": {
+    "status": "context",
+    "reason": "This clause supports the era's stored start date."
+  },
+  "ga-1985-ocga-53-4-2/husband-rule-repealed": {
+    "status": "context",
+    "reason": "This repeal explains why the era uses one spouse rule for a widow or widower."
+  },
+  "ga-1985-ocga-53-4-2/no-election": {
+    "status": "context",
+    "reason": "This clause supports the stored setting that a spouse takes a share without an election."
+  },
+  "ga-1985-ocga-53-4-2/per-stirpes": {
+    "status": "context",
+    "reason": "This fragment names split by family line. The engine cites the children-first-degree quote."
+  },
+  "ga-1985-ocga-53-4-2/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-1985-ocga-53-4-2/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-10-2/effective-date": {
+    "status": "context",
+    "reason": "This clause supports the stored start date of the simultaneous death rule."
+  },
+  "ga-ocga-53-10-2/simultaneous-death": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_by_degree"
+      },
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_using"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/after-born-children": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_using"
+      },
+      {
+        "module": "everyheir.engine",
+        "function": "check_family"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/effective-date": {
+    "status": "context",
+    "reason": "This clause dates the original law. The engine does not assess vested rights."
+  },
+  "ga-ocga-53-2-1-2022/first-cousins": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/grandparents-fourth-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/half-blood": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/hb327-chapter-2-starts-at-53-2-2": {
+    "status": "context",
+    "reason": "This clause shows where the act's edits to Chapter 2 begin."
+  },
+  "ga-ocga-53-2-1-2022/hb327-father-proof": {
+    "status": "not_applied",
+    "reason": "The engine does not weigh evidence of who a child's father is."
+  },
+  "ga-ocga-53-2-1-2022/hb327-father-side": {
+    "status": "not_applied",
+    "reason": "The engine does not test the legal limits on inheritance through a child's father."
+  },
+  "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule": {
+    "status": "context",
+    "reason": "This clause confirms the existing after-born rule still applies. The engine uses that rule's own quote."
+  },
+  "ga-ocga-53-2-1-2022/hb327-mother-side": {
+    "status": "not_applied",
+    "reason": "The engine uses child links from the family record and does not decide inheritance eligibility through the mother."
+  },
+  "ga-ocga-53-2-1-2022/nearest-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/nieces-and-nephews": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/parents-second-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/remote-degrees": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/siblings-third-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/after-born-children": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_using"
+      },
+      {
+        "module": "everyheir.engine",
+        "function": "check_family"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/children-first-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/effective-date": {
+    "status": "context",
+    "reason": "This clause supports the era's stored start date. The engine does not assess vested rights."
+  },
+  "ga-ocga-53-2-1/first-cousins": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/grandparents-fourth-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/half-blood": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "Graph._settle_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/nearest-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/nieces-and-nephews": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/parents-second-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/remote-degrees": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/siblings-third-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/spouse-alone": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/spouse-and-descendants": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_shares"
+      }
+    ]
+  },
+  "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree": {
+    "status": "applied",
+    "uses": [
+      {
+        "module": "everyheir.engine",
+        "function": "plan_by_degree"
+      }
+    ]
+  }
+}

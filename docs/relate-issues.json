@@ -1,0 +1,54 @@
+{
+ "command": "gh issue list -R relatedb/relate --author StephenSook --state all --limit 200 --json number,title,state,stateReason",
+ "read_on": "2026-12-05",
+ "issues": [
+  {
+   "number": 1131,
+   "title": "`relate pull` skips uniqueness constraints from Neo4j 5.x (`unsupported kind UNIQUENESS NODE`)",
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
+  },
+  {
+   "number": 1132,
+   "title": "Multi-statement run reports `\"committed\": 0` when statements before an open `.begin` were already committed",
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
+  },
+  {
+   "number": 1133,
+   "title": "TraversalDepthExceeded for a bound above 2000 suggests `--max-traversal-depth`, which cannot admit it",
+   "state": "OPEN",
+   "state_reason": ""
+  },
+  {
+   "number": 1134,
+   "title": "MCP `write_cypher`: `CREATE ... RETURN` returns `columns: [\"k\"]` with `rows: []`",
+   "state": "OPEN",
+   "state_reason": ""
+  },
+  {
+   "number": 1194,
+   "title": "Standalone `CALL db.labels()` on an empty store returns no column names",
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
+  },
+  {
+   "number": 1195,
+   "title": "`relate skill list --force` rejects `--force` and then suggests `Did you mean '--force'?`",
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
+  },
+  {
+   "number": 1196,
+   "title": "MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent",
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
+  },
+  {
+   "number": 1329,
+   "title": "Hosted Neo4j Browser can't reach `relate serve` Bolt: serve has no TLS, but the help lists browser.neo4j.io as a default origin",
+   "state": "OPEN",
+   "state_reason": ""
+  }
+ ]
+}

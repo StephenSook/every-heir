@@ -198,7 +198,8 @@ def test_the_readme_block_runs_as_printed(tmp_path: Path) -> None:
     )  # fmt: skip
     assert run.returncode == 0, run.stderr
     assert run.stdout == shown
-    assert list(tmp_path.glob("every-heir.*/reed.rl"))
+    # The block ends by deleting the folder it made, once the store has answered.
+    assert run.stdout and not list(tmp_path.glob("every-heir.*"))
     assert subprocess.run(status, cwd=REPO_ROOT, capture_output=True, text=True).stdout == before
 
 

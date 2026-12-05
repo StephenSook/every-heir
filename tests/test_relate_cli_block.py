@@ -1,5 +1,5 @@
-"""The README's "Check it yourself with the relate CLI" block runs as printed: each line on the
-committed store, the output exactly what the README shows, the store's bytes unchanged and no
+"""The "Check it yourself with the relate CLI" block in docs/try-it.md runs as printed: each line
+on the committed store, the output exactly what the page shows, the store's bytes unchanged and no
 file left beside it. The last line is a write that the read-only open refuses with exit 6."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 from everyheir import store
 from everyheir.rules import REPO_ROOT
 
-README = REPO_ROOT / "README.md"
+README = REPO_ROOT / "docs" / "try-it.md"
 HEADING = "### Check it yourself with the relate CLI"
 
 

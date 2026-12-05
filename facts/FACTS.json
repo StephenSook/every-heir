@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "7754dd0e5bfb8fbc5dede4c4443d5bf87da7ed23",
+  "built_at_commit": "2f38e04fe04abe6c617f5effde78d61f372489ee",
   "built_on": "2026-12-05",
   "facts": {
     "court.development.figures": {
@@ -32,6 +32,12 @@
       "tag": "MEASURED",
       "what": "the commit that sealed the held-out replay, before the court's answer file was added",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
+    },
+    "court.sealed.committed_on": {
+      "value": "2026-12-02",
+      "tag": "MEASURED",
+      "what": "the day that commit was made, by its author date",
+      "source": "git show -s --format=%as 2da54fc"
     },
     "court.sealed.families": {
       "value": 8,
@@ -978,7 +984,7 @@
     "relate.capability_families_in_code": {
       "value": 13,
       "tag": "MEASURED",
-      "what": "of those, the ones code on the judged path uses; the rest are only in README commands",
+      "what": "of those, the ones code on the judged path uses; the rest are only in command lines in the README or docs/try-it.md",
       "source": "uv run python scripts/relate_footprint.py"
     },
     "rules.eras": {
