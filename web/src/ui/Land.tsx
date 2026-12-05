@@ -12,6 +12,7 @@ import { CommandMenu } from './CommandMenu';
 import { courtFamilies, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
+import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
@@ -401,6 +402,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
+    <LawSearch send={send} />
     <ModelTestTable />
     <RefusalCatalog />
     <StoreDownloads />
@@ -504,7 +506,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
-    {canSwitch && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
+    {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
+    {!privateFamily && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

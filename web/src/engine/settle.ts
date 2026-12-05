@@ -24,20 +24,26 @@ type Named = { code: string; about: string | null };
 type SurvivorshipRule = { verified: boolean; person_checked: boolean; cite: string; quote: { text: string; url: string } };
 const i64Max = (1n << 63n) - 1n;
 
-// This is the release engine's settlement order. Graph reads use the same Cypher.
-export function settle(db: RelateDb, x: string): Death {
+// This is the release engine's settlement order. Graph reads use the same Cypher. assumedEra names
+// the rule era a what-if question assumes (engine.py what_if(death=, era=)): the era is read by its
+// id with what_if_death_context, the same fields as death_context, so the death's own dates don't
+// pick it and the date-span check does not apply. An id no era has gives no eras: no_era.
+export function settle(db: RelateDb, x: string, assumedEra?: string): Death {
   function refuse(...codes: string[]): never { throw new ReplayRefusal(x, codes); }
   function refuseAll(list: Named[]): never {
     throw new ReplayRefusal(x, list.map(({ code }) => code), list.map(({ about }) => about));
   }
-  const [{ name, died_from, died_to, election, eras }] = query<Context>(db, 'death_context', { x });
+  const [{ name, died_from, died_to, election, eras }] = assumedEra === undefined
+    ? query<Context>(db, 'death_context', { x })
+    : query<Context>(db, 'what_if_death_context', { x, era: assumedEra });
   // The same order as engine.py and the phones: a death with no date is refused before its
   // descendants are counted.
   if (!died_from) refuse('no_death_date');
   if (query<{ over: boolean }>(db, 'descent_over_bound', { x })[0].over) refuse('descent_too_deep');
   if (eras.length === 0) refuse('no_era');
   const [era] = eras;
-  if (eras.length !== 1 || died_from < era.start || (era.end_before && died_to >= era.end_before)) refuse('era_span');
+  if (assumedEra === undefined
+      && (eras.length !== 1 || died_from < era.start || (era.end_before && died_to >= era.end_before))) refuse('era_span');
   if (era.gap_code) refuse(era.gap_code);
   if (!era.verified) refuse('unverified_era');
   if (!era.person_checked) refuse('not_person_checked');
