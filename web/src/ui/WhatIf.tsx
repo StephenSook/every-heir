@@ -95,13 +95,22 @@ export function WhatIf({ facts, deaths, names, send }: {
   // The rule book's eras, read from the worker the first time the panel opens. The worker takes one
   // request at a time, so a busy worker is asked again a few times; until then the panel offers only
   // the date changes, and a death only another law can change says the laws are loading. If they
-  // never load, it says so, and opening the panel again asks again.
+  // never load, it says so, and opening the panel again asks again. A worker that never answers
+  // would leave them loading for good, so after 5 seconds the panel says they did not load, and
+  // still takes them if they arrive.
   async function loadEras(attempt = 0) {
     if (eras) return;
     setErasFailed(false);
+    const reply = send({ kind: 'rule_eras' });
+    const late = new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), 5000));
     try {
-      const reply = await send({ kind: 'rule_eras' });
-      if (reply.kind === 'rule_eras') return setEras(reply.eras);
+      const first = await Promise.race([reply, late]);
+      if (first === 'late') {
+        setErasFailed(true);
+        reply.then((answer) => { if (answer.kind === 'rule_eras') setEras(answer.eras); }, () => undefined);
+        return;
+      }
+      if (first.kind === 'rule_eras') return setEras(first.eras);
     } catch {
       // Asked again below.
     }
@@ -164,8 +173,9 @@ export function WhatIf({ facts, deaths, names, send }: {
         {laws.map(({ id, years, unused }) => <option key={id} value={id}>
           {unused ? `${years} (${unusedLaw[unused] ?? "can't answer"})` : years}</option>)}
       </select></label>}
-      {lawsMissing && <p class="what-if-note" role="status">
-        {erasFailed ? 'The laws did not load. Close this panel and open it again.' : 'Loading the laws.'}</p>}
+      {/* Mounted for the form's life, so the line is announced when it appears. */}
+      <p class={lawsMissing ? 'what-if-note' : 'visually-hidden'} role="status">
+        {!lawsMissing ? '' : erasFailed ? 'The laws did not load. Close this panel and open it again.' : 'Loading the laws.'}</p>
       {asking === 'move' && <div class="what-if-dates">
         <label>Date of death <input type="date" name="date" required max="9999-12-31" onInput={moveOn} /></label>
         <label>End of range (optional) <input type="date" name="end" max="9999-12-31" onInput={moveOn} /></label>
