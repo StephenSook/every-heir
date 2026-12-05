@@ -89,6 +89,24 @@ def _fact_reader(facts: dict[str, Any]) -> Any:
     return fact
 
 
+def cases_clause(facts: dict[str, Any]) -> str:
+    """Why 8 held-out cases give 7 figures, and why the model test uses 5 of them. Written only
+    while the facts agree: the model test's families are the cases with a decided figure, and
+    its targets are those figures. tests/test_readme_results.py checks the family names."""
+    fact = _fact_reader(facts)
+    families, none = fact("court.sealed.families"), fact("court.sealed.families_no_decided_figure")
+    figures, used = fact("court.sealed.figures"), fact("model_test.held_out.families")
+    if families - none != used:
+        raise ValueError("the model test's families aren't the cases with a decided figure")
+    if fact("model_test.held_out.targets") != figures:
+        raise ValueError("the model test's targets aren't the figures the court decided")
+    return (
+        f"In plain words: {none} of the {families} cases have no figure the court decided, so the"
+        f" {figures} figures come from the other {used}, and those {used} are the families the"
+        " model test uses."
+    )
+
+
 def refused_gloss(facts: dict[str, Any]) -> str:
     """The blind test's refusals in plain words: how many it answered, how many were wrong, and
     why it refused each of the rest. A figure can carry two reasons, so the reasons can add up
@@ -108,7 +126,11 @@ def refused_gloss(facts: dict[str, Any]) -> str:
     if excess < 0:
         raise ValueError("the refusal reasons count fewer figures than were refused")
     answered = matched + mismatched
-    wrong = "none of its answers was wrong" if mismatched == 0 else f"{mismatched} were wrong"
+    wrong = (
+        "none of its answers was wrong"
+        if mismatched == 0
+        else f"{mismatched} of its answers {'was' if mismatched == 1 else 'were'} wrong"
+    )
     named = [f"{PLAIN[code]} ({n})" for code, n in reasons]
     named[0] = named[0][:-1] + (" figures)" if reasons[0][1] != 1 else " figure)")
     listed = (
@@ -120,9 +142,9 @@ def refused_gloss(facts: dict[str, Any]) -> str:
         excess, f" {str(WORDS.get(excess, excess)).capitalize()} figures have two of these reasons."
     )
     return (
-        f"In plain words: on the blind test the engine answered {answered} of the {figures}"
-        f" figures a court decided, and {wrong}. It refused the other {refused} and named why:"
-        f" {listed}.{two} Refusing is the right answer when the record doesn't decide a share."
+        f"On those {figures} the engine answered {answered}, and {wrong}. It refused the other"
+        f" {refused} and named why: {listed}.{two} Refusing is the right answer when the record"
+        " doesn't decide a share."
     )
 
 
@@ -151,7 +173,7 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         f"| Reed v. Norman, the development case | {fact('court.development.matched')} of"
         f" {fact('court.development.figures')} court-decided figures matched |",
         "",
-        refused_gloss(facts),
+        f"{cases_clause(facts)} {refused_gloss(facts)}",
         "",
         "Ranges are 95% Wilson intervals. They treat every figure as independent. Figures from"
         " one family aren't, so the true ranges are wider. The development case has none, since"
@@ -225,9 +247,12 @@ def render_model_block(
         " from one family aren't, and neither are the runs of one case, so the true ranges are"
         " wider.",
         "",
-        f"On those {stated}, Claude alone gave the court's own figure. The facts it was given don't"
-        " say who died first, so the right answer was to stop. With the graph, Claude entered the"
-        f" facts and the graph stopped on all {arm('B', 'open_total')} and named the reason.",
+        f"In {stated} of the {arm('A', 'open_total')} runs where the recorded facts don't decide"
+        " the share, Claude alone still printed a number. Each time the number matched the"
+        " court's, but the facts Claude was given don't say who died first, so they don't support"
+        " any number and the right answer was to stop. With the graph, Claude entered the same"
+        f" facts, and the graph stopped on all {arm('B', 'open_total')} and named what was"
+        " missing.",
         "",
         "Every number here is written from [facts/FACTS.json](facts/FACTS.json) by"
         " `scripts/write_readme_results.py`, and its `--check` fails when they drift. The model"
