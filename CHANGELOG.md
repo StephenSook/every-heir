@@ -6059,3 +6059,8 @@ One entry per change: what changed, why, and how it was checked.
 - What: the engine digest moved to `3339f051`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
 - Results: no share, refusal or holding changed, and only digests moved.
 - Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f542be90
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
