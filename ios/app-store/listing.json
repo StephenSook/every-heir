@@ -635,11 +635,17 @@
         ]
       },
       {
-        "text": "From 1998 on, a child born after the death also counts when the record shows the birth within ten months and the child alive at least seven days after.",
+        "text": "From 1998 on, a child born after the death also counts when the record shows the birth within ten months of the death and shows the child lived at least 120 hours.",
         "evidence": [
-          {"file": "docs/refusals.json", "has": "From 1998 on such a child counts"},
+          {"file": "rules/georgia.json", "has": "survived 120 hours or more after birth"},
+          {"file": "docs/refusals.json", "has": "From 1998 on such a child counts"}
+        ]
+      },
+      {
+        "text": "With only dates to go on, the app looks for a date at least seven days after the birth.",
+        "evidence": [
           {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "public static let afterBirthDays = 7"},
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "ten-month anniversary of the death and"}
+          {"file": "src/everyheir/engine.py", "has": "with only birth and life dates, a child is shown"}
         ]
       }
     ],
