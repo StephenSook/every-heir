@@ -13,7 +13,7 @@ struct CourtFamiliesSheet: View {
                         .font(Typeface.display(TypeSize.d2, relativeTo: .title1))
                         .foregroundStyle(Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Families from Georgia court cases. Each shows its land after each death the case records.")
+                    Text("Families from Georgia court cases.")
                         .font(Typeface.body())
                         .foregroundStyle(Palette.quiet)
                     ForEach(FamilySession.courtFamilies, id: \.id) { family in
