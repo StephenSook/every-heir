@@ -7,7 +7,7 @@ app to 1.0.0 (1). The run records below apply to the builds and commits named in
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 135 |
+| `ios/EveryHeirTests` | 136 |
 | `ios/EveryHeirUITests` | 16 |
 | `android/app/src/androidTest` | 142 |
 | `android/core/src/test` | 27 |
@@ -353,7 +353,7 @@ checked on 2026-12-05 after build 12 merged (#102), and again after #108.
 | Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, unchanged. The binary scan is part of the pending archive item |
 | Permission strings | N/A | The app asks for no permission |
 | Listing matches the build | PASS | `make_screenshots.sh` on main after #102: the stop card moved a few points, and the worksheet now shows the "What these shares assume" heading. The other two screens are byte for byte the same |
-| What's New | PASS | Seven sentences for 1.3, each with its evidence (`check_listing.py`). They describe remote heirs from 1998 on, half-blood, after-born children from 1998 on (the statute's 120 hours, quoted from `rules/georgia.json`, and the app's date test of seven days), the lawyer questions and the bar tap |
+| What's New | PASS | Five sentences for 1.3, each with its evidence (`check_listing.py`). They claim only what the phone form can enter: an heir who dies from 1998 on with no spouse or descendants passes the share to a surviving parent, then brothers and sisters and their children (`testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling`), half-blood as whole, the lawyer questions, and the bar tap with small shares grouped. The after-born rule is left out: the phone form has no birth-date field |
 | Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
 | Nothing hidden behind a remote flag | PASS | No network code |
 | Accounts, deletion, Sign in with Apple | N/A | The app creates no account |

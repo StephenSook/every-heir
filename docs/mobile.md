@@ -644,6 +644,12 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 
 ## Known limits
 
+- The own-family form on both phones cannot make the first holder anyone's child, so the
+  holder's own parents, grandparents, aunts, uncles and cousins cannot be entered. The
+  nearest-degree rule still runs for an heir who dies with no spouse or descendants: their share
+  goes to a surviving parent entered as theirs, then brothers and sisters and their children. The
+  form also has no birth-date field, so the after-born rule never applies to a family entered on a
+  phone. Both rules run in full in the parity tests on the engine's vectors.
 - The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
   (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
   the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
