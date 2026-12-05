@@ -376,3 +376,87 @@ def test_every_plain_reason_is_a_code_the_refusals_page_explains(writer: Any) ->
     items = doc if isinstance(doc, list) else doc.get("refusals", doc)
     codes = {item["code"] for item in (items if isinstance(items, list) else items.values())}
     assert set(writer.PLAIN) <= codes
+
+
+def test_the_store_block_is_what_the_facts_give(writer: Any, inputs: Any) -> None:
+    facts = inputs[0]
+    block = readme().split("<!-- STORE:START -->", 1)[1].split("<!-- STORE:END -->", 1)[0]
+    assert f"<!-- STORE:START -->{block}<!-- STORE:END -->" == writer.render_store(facts)
+    assert "94 nodes and 97 relationships of 7 types" in block
+    assert "The rules file has 8 Georgia rule eras, and 6 of them are checked" in block
+    assert "refuses a death that falls in either of the other 2." in block
+    # It sits in "How it uses Relate", under the graph model.
+    section = readme().split("\n## How it uses Relate\n", 1)[1].split("\n## ", 1)[0]
+    assert "<!-- STORE:START -->" in section
+
+
+@pytest.mark.parametrize(
+    ("checked", "said"),
+    [(8, None), (7, "falls in the other one."), (5, "falls in any of the other 3.")],
+)
+def test_the_store_block_follows_the_era_count(
+    writer: Any, inputs: Any, checked: int, said: str | None
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    facts["rules.eras_checked"]["value"] = checked
+    block = writer.render_store(facts)
+    assert f"and {checked} of them are checked" in block
+    if said is None:
+        assert "By default" not in block
+    else:
+        assert said in block
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("rules.eras_checked", 0, "can't be said this way"),
+        ("rules.eras_checked", 9, "can't be said this way"),
+        ("graph.nodes", None, None),
+    ],
+)
+def test_the_store_block_stops_when_it_cant_say_the_count(
+    writer: Any, inputs: Any, key: str, value: int | None, reason: str | None
+) -> None:
+    facts = copy.deepcopy(inputs[0])
+    if value is None:
+        del facts[key]
+        with pytest.raises(ValueError, match=r"run scripts/make_facts\.py"):
+            writer.render_store(facts)
+        return
+    facts[key]["value"] = value
+    with pytest.raises(ValueError, match=str(reason)):
+        writer.render_store(facts)
+
+
+def test_the_store_block_names_only_checks_the_fact_counts(writer: Any, inputs: Any) -> None:
+    facts = copy.deepcopy(inputs[0])
+    what = facts["rules.eras_checked"]["what"]
+    facts["rules.eras_checked"]["what"] = what.replace("Stephen's own read", "a reviewer's read")
+    with pytest.raises(ValueError, match="no longer counts the checks"):
+        writer.render_store(facts)
+
+
+def test_a_death_in_an_era_the_store_block_doesnt_count_is_refused(inputs: Any) -> None:
+    """The block says the engine refuses a death in an era that isn't both verified and checked.
+    Each such era, given the store's own quotes, comes back from the engine as a refusal."""
+    from types import SimpleNamespace
+
+    from everyheir import engine
+    from everyheir.rules import load_rules
+
+    facts = inputs[0]
+    book = load_rules(ROOT)
+    unchecked = [era for era in book.eras if not (era.verified and era.person_checked)]
+    expected = facts["rules.eras"]["value"] - facts["rules.eras_checked"]["value"]
+    assert len(unchecked) == expected == 2
+    release = SimpleNamespace(book=book, development=False)
+    for era in unchecked:
+        found = {
+            "id": era.id,
+            "quotes": [{"id": q.id, "sha256": q.sha256, "text": q.text} for q in era.quotes],
+            "verified": era.verified,
+            "person_checked": era.person_checked,
+        }
+        got = engine.Graph._checked_era(release, found, "the death")  # type: ignore[arg-type]
+        assert isinstance(got, engine.Reason), era.id

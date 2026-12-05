@@ -2,8 +2,9 @@
 sentence on the held-out court test, then the table (the held-out test, an equal split on the
 same figures, the development case), why it refused, what was sealed, and the intervals. Between
 its MODEL-RESULTS markers, in "The model test": the model test's held-out answers alone and with
-the graph. Every number comes from facts/FACTS.json, and each held-out share carries its 95%
-Wilson interval. The sentence on the figures Claude stated alone
+the graph. Between its STORE markers, in "How it uses Relate": the committed store's size and how
+many rule eras are checked. Every number comes from facts/FACTS.json, and each held-out share
+carries its 95% Wilson interval. The sentence on the figures Claude stated alone
 is checked against the committed model-test records and eval/scoring.json: it is written only
 while those records show it. With --check, exit 1 if a block is not what a fresh run gives.
 
@@ -32,6 +33,7 @@ PLAIN = {
     "spouse_not_covered": "that era's rule covers only widows and the spouse isn't recorded as one",
 }
 FLAT_START, FLAT_END = "<!-- FLAT-LOOKUP:START -->", "<!-- FLAT-LOOKUP:END -->"
+STORE_START, STORE_END = "<!-- STORE:START -->", "<!-- STORE:END -->"
 WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 HEADING = "### Answers the recorded facts support"
 MODEL_NAMES = {"claude-opus-5-5": "Claude Opus 5.5"}
@@ -346,6 +348,45 @@ def render_flat_into(readme: str, facts: dict[str, Any]) -> str:
     return head + render_flat(facts) + tail
 
 
+# Who may make the recorded check behind a checked era, as the fact says it. The store sentence
+# names both, so it's written only while the fact still counts both.
+CHECKERS = ("a Claude session Stephen delegated the check to", "Stephen's own read")
+
+
+def render_store(facts: dict[str, Any]) -> str:
+    """The committed store's size and the rule eras behind it, from the graph.* and rules.*
+    facts, said in plain words."""
+    fact = _fact_reader(facts)
+    eras, checked = fact("rules.eras"), fact("rules.eras_checked")
+    if not 0 < checked <= eras:
+        raise ValueError(f"{checked} checked eras of {eras} can't be said this way")
+    what = str(facts["rules.eras_checked"]["what"])
+    if not all(checker in what for checker in CHECKERS):
+        raise ValueError("rules.eras_checked no longer counts the checks this sentence names")
+    other = eras - checked
+    which = {0: "", 1: "the other one", 2: "either of the other 2"}.get(
+        other, f"any of the other {other}"
+    )
+    refused = f" By default the engine refuses a death that falls in {which}." if other else ""
+    return "\n".join(
+        [
+            STORE_START,
+            "The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with the"
+            " Georgia rule eras and the statute lines they quote: "
+            f"{fact('graph.nodes')} nodes and {fact('graph.relationships')} relationships of"
+            f" {fact('graph.relationship_types')} types. The rules file has {eras} Georgia rule"
+            f" eras, and {checked} of them are checked: their quotes match the source text, and"
+            " each has a recorded check, either my own read or a cross-check against a second"
+            f" copy by a Claude session I handed the check to.{refused}",
+            STORE_END,
+        ]
+    )
+
+
+def render_store_into(readme: str, facts: dict[str, Any]) -> str:
+    return _between(readme, STORE_START, STORE_END, render_store(facts))
+
+
 def load(root: Path = ROOT) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     facts = json.loads((root / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
     runs = json.loads((records_dir(facts) / "runs.json").read_text(encoding="utf-8"))
@@ -380,6 +421,7 @@ def main(argv: list[str]) -> int:
     inputs = load()
     court, model = render_blocks(*inputs)
     text = render_flat_into(render_model(render(current, court), model), inputs[0])
+    text = render_store_into(text, inputs[0])
     if argv == ["--check"]:
         if current != text:
             print(

@@ -4,9 +4,9 @@ Each fact in facts/FACTS.json is worked out again from the repo (the court check
 the rules, the model test records and the timing record, as scripts/make_facts.py does) and its
 whole row (value, tag, what it measures, source) is compared with the committed one. The pages
 that print those numbers are checked against the sheet: the README's two results blocks, its
-sentence on what breaks without the graph, and docs/FACTS.md. Each row of claims/claims.yml is
-checked against the page it appears on, the file that must hold its proof, and the test that
-checks it.
+one-level lookup and store blocks, its sentence on what breaks without the graph, and
+docs/FACTS.md. Each row of claims/claims.yml is checked against the page it appears on, the file
+that must hold its proof, and the test that checks it.
 The committed store, data/every-heir.rl, is hashed before and after, and the run fails if its bytes
 changed. It prints one PASS or FAIL line for each, then "verify: PASS (0 failed)" or the number that
 failed, and exits 1 if any failed. It changes no tracked file.
@@ -128,6 +128,8 @@ def page_lines(root: Path, facts: dict[str, dict[str, Any]], readme: str | None 
         out.append(_matches(fresh == text, "README results block"))
         lookup = results.render_flat_into(text, loaded[0])
         out.append(_matches(lookup == text, "README one-level lookup block"))
+        stored = results.render_store_into(text, loaded[0])
+        out.append(_matches(stored == text, "README store block"))
     except Exception as error:  # a block that can't be built is a failed claim
         out.append((False, f"README results blocks could not be built: {error}"))
     sentence = relate_sentence(facts)

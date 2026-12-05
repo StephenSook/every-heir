@@ -85,6 +85,10 @@ flowchart LR
   R -- "QUOTES" --> Q
 ```
 
+<!-- STORE:START -->
+The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with the Georgia rule eras and the statute lines they quote: 94 nodes and 97 relationships of 7 types. The rules file has 8 Georgia rule eras, and 6 of them are checked: their quotes match the source text, and each has a recorded check, either my own read or a cross-check against a second copy by a Claude session I handed the check to. By default the engine refuses a death that falls in either of the other 2.
+<!-- STORE:END -->
+
 It's pinned to Relate 1.5.0: the `relate-db` Python package runs the engine, and the `relate` CLI writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.
 
 The split between Relate and Python is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
