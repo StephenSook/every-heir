@@ -35,7 +35,8 @@ test('a bad loop answer gives no loop, and a trap still throws', () => {
     () => JSON.stringify({ rows: [], error: 'boom' }),
     () => 'not json',
     () => JSON.stringify({ rows: [{ ids: null }], error: null }),
-    () => JSON.stringify({ rows: [{ ids: ['a', 2] }], error: null }),
+    () => JSON.stringify({ rows: [{ ids: ['a', 'b', 2] }], error: null }),
+    () => JSON.stringify({ rows: { 0: { ids: ['a', 'b'] } }, error: null }),
   ];
   for (const answer of answers) {
     const db = store(answer);

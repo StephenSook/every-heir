@@ -1,6 +1,6 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import { query } from './graph';
-import { isWasmTrap } from './trap';
+import { DataError } from './trap';
 
 // The loop a refused link would close, read with the shared cypher/loop_path.cypher and
 // cypher/married_link_path.cypher inside the trial graph, as engine.py and the phones read it.
@@ -11,21 +11,22 @@ export type Loop = { ids: string[]; links: LoopLink[] };
 
 const childOf = (proposed = false): LoopLink => ({ rel: 'CHILD_OF', proposed });
 
-// The guard has already refused the edit; the loop is extra evidence. A query error, an answer
-// that cannot be read, or no answer gives no loop, and the refusal goes out as it would without
-// one. A WebAssembly trap still throws, so the worker replaces the engine.
+// The guard has already refused the edit; the loop is extra evidence. A query error (DataError),
+// an answer that is not JSON (SyntaxError), a malformed answer or no answer gives no loop, and the
+// refusal goes out as it would without one. Anything else, a trap or a bug, still reaches the
+// worker.
 function read(build: () => Loop | undefined): Loop | undefined {
   try {
     return build();
   } catch (error) {
-    if (isWasmTrap(error)) throw error;
-    return undefined;
+    if (error instanceof DataError || error instanceof SyntaxError) return undefined;
+    throw error;
   }
 }
 
-// The ids of the first row, when they are a list of at least two ids.
-function firstIds(rows: { ids: unknown }[]): string[] | undefined {
-  const ids = rows[0]?.ids;
+// The ids of the first row, when the rows are a list and the ids a list of at least two ids.
+function firstIds(rows: unknown): string[] | undefined {
+  const ids = Array.isArray(rows) ? (rows[0] as { ids?: unknown } | undefined)?.ids : undefined;
   return Array.isArray(ids) && ids.length >= 2 && ids.every((id) => typeof id === 'string') ? ids : undefined;
 }
 
