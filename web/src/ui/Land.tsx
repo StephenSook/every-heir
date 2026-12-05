@@ -214,13 +214,6 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     }, () => undefined);
     return () => { live = false; };
   }, [stepKey, facts, deaths, privateFamily, send]);
-  // Someone known to be born after a death was no relative at it. left_out.cypher, which the CLI
-  // shares, does not check birth dates yet, so the land leaves them out.
-  const bornAfter = (person: string, death: string) => {
-    const born = people.get(person)?.born_from;
-    const died = people.get(death)?.died_to;
-    return !!born && !!died && born > died;
-  };
   // What each death on the step wrote to the graph: its SETTLED_UNDER rule and each PASSED_TO
   // share. A court family's replay reads them back from the store (store_relationships.cypher); a
   // typed-in family's are the settlement its own graph just wrote (own-family.ts writeDeath).
@@ -247,7 +240,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const leftOutFresh = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey;
   const stepDeaths = stepKey ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
     written: written(person),
-    rows: leftOutFresh ? (leftOutRead.persons[person] ?? []).filter((row) => !bornAfter(row.person, person)) : [] }))
+    rows: leftOutFresh ? leftOutRead.persons[person] ?? [] : [] }))
     .filter(({ written: writes, rows: left }) => writes !== undefined || left.length > 0) : [];
   // A card is marked only on a step with one death, so the mark names no other death, and never
   // next to a share: a widow who took dower took something, and so does an owner.
