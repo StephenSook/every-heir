@@ -6410,3 +6410,10 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `scripts/write_benchmarks_md.py` rounded the first-answer median to whole seconds, so the new 1.5 s warm and 2.1 s cold both read "about 2 s". It now prints the FACTS value to one decimal (half up): "about 1.5 s with a warm uv cache and about 2.1 s with an empty one", and "about 2.2 s cold and about 1.0 s warm" for the GitHub Actions runner.
 - Checked: `tests/test_benchmarks_doc.py` expects one decimal (a 0.45 value prints 0.5). It failed before the change (5 tests) and passes after.
+
+### Add a Georgia heirs' property figure beside the national one
+
+- What: the README's only size figure was the national count of 444,172 heirs' parcels. It now adds a Georgia figure from a primary source. A 2017 USDA Forest Service report (Pippin, Jones and Johnson Gaither, e-General Technical Report SRS-225, Treesearch 55263) used the tax appraisal records of five Black Belt counties, Calhoun, Taliaferro, Clay, Dougherty and Telfair: "On average, 19 percent of all parcels were identified as potential heirs property." (page 2). The README names the five counties, so the figure doesn't read as a statewide one.
+- Not used: the 2023 national paper's Georgia row (22,779 heirs' parcels, 0.48 percent). The same paper says its "heirs of" label "is rarely used in Georgia", and it found only three heirs' parcels in Taliaferro County.
+- Recorded: `docs/cited.json` gets the report's URL, PDF URL, SHA-256 and size. `claims/claims.yml` gets a row. `check_cited.py --fetch` downloaded both PDFs and found each quote in its text.
+- Checked: `test_the_georgia_figure_names_its_five_counties` failed before the change and passes after it.
