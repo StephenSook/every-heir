@@ -11,19 +11,12 @@
   overflow-wrap: anywhere;
 }
 
-/* The relate line stays on one line: its box scrolls sideways instead. */
+/* The relate line wraps at its spaces, so all of it shows on any screen; a copy is still the one
+   line. */
 .store-downloads .store-command {
-  overflow-x: auto;
-  min-width: 0;
-  max-inline-size: 100%;
-}
-
-.store-downloads .store-command pre {
   margin: 0;
-  width: max-content;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.store-downloads .store-command:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
+.store-downloads .store-command span { white-space: nowrap; }
