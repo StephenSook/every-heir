@@ -101,6 +101,8 @@ In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the
 
 Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the engine refused all 20 times and named the missing fact.
 
+The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-aura) as on Relate. The graph copied back out of Aura rebuilds a store with the same 94 nodes, 97 relationships and typed properties, and the same holdings rows, and CI checks that on every run: [docs/relate-notes.md](docs/relate-notes.md#the-same-cypher-file-on-neo4j-aura).
+
 ### Where Relate runs
 
 | Surface | How it runs Relate | Why | Code |
