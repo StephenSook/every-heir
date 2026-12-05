@@ -31,6 +31,20 @@ function quoteParameters(id: string, quote: { id: string; source: string; file: 
     url: file.url, sha256: file.sha256, file: quote.file };
 }
 
+// The quote a rule era or survivorship rule gives by id, as the store loads it, with the rule's
+// dates and, when the engine would not settle under that rule, the refusal it would give first.
+export function ruleQuote(ruleId: string, quoteId: string) {
+  const era = eras.get(ruleId);
+  const survivorship = book.survivorship.find(({ id }) => id === ruleId);
+  const rule = era ?? survivorship;
+  const quote = rule?.quotes.find(({ id }) => id === quoteId);
+  if (!rule || !quote) return undefined;
+  const check = releaseChecks[ruleId];
+  const unverified = era ? 'unverified_era' : 'unverified_survivorship_rule';
+  const unused = era?.gap?.code ?? (!check?.verified ? unverified : !check.person_checked ? 'not_person_checked' : null);
+  return { statute: { ...quoteParameters(ruleId, quote), rule: ruleId }, from: rule.from, to: rule.to ?? null, unused };
+}
+
 // Each era's id, title and dates, in the rule book's order.
 export function ruleEraChoices() {
   return book.eras.map(({ id, title, from, to }) => ({ id, title, from, to }));

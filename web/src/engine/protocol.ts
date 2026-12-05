@@ -1,6 +1,6 @@
 import type { FamilyExport } from './export-types';
 import type { EditChange } from './edit-facts';
-import type { HoldingPaths } from './paths';
+import type { HoldingPaths, Statute } from './paths';
 import type { Holding } from './verify';
 import type { Loop } from './loop';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
@@ -40,10 +40,15 @@ export type WorkerRequest =
   | { kind: 'what_if_era'; person: string; era: string; asof: string }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
+  // Search the law by its own words, in the rules store's quote_text index.
+  | { kind: 'search_law'; text: string }
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
 export type RuleEraChoice = { id: string; title: string; from: string; to: string };
+// A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
+// before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
+export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
@@ -89,6 +94,7 @@ export type WorkerResponse =
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
+  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

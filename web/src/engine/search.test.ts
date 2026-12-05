@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import init from '@relate/relate-wasm';
 import { beforeAll, expect, test } from 'vitest';
+import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExactJson } from './rational';
 import release from './rule-checks.json';
 import { openLawStore, searchQuotes, terms } from './search';
@@ -52,3 +54,28 @@ test('an apostrophe ends a word, a hyphen splits one, and letters outside Englis
   expect(terms('née 53-2-1')).toBe('née 53');
   expect(terms('   ')).toBeNull();
 });
+
+test('the worker searches the law before any family is open, with each quote as the rule book holds it', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    await send({ kind: 'init' });
+    for (const { text, sent, found } of vectors) {
+      const reply = await send({ kind: 'search_law', text });
+      if (reply.kind !== 'law_found') throw new Error(JSON.stringify(reply));
+      expect(reply.text).toBe(text);
+      expect(reply.sent, text).toBe(sent);
+      expect(reply.found.map(({ statute }) => statute.key), text).toEqual(found.map(({ era, quote }) => `${era}/${quote}`));
+      for (const { statute } of reply.found) {
+        expect(statute.reading_text.length, statute.key).toBeGreaterThan(0);
+        expect(statute.url, statute.key).toMatch(/^https:\/\//);
+      }
+    }
+    // Seymour v. Presley is quoted by the 1968 gap, which the engine never settles under, and by the
+    // 1969 law, which it does.
+    const widow = await send({ kind: 'search_law', text: 'widow' });
+    if (widow.kind !== 'law_found') throw new Error(JSON.stringify(widow));
+    expect(widow.found.map(({ statute, from, to, unused }) => [statute.rule, from, to, unused])).toEqual([
+      ['ga-1968-gap', '1968-04-08', '1969-07-01', 'rule_date_disputed'],
+      ['ga-1969-widow-takes', '1969-07-01', '1982-11-01', null],
+    ]);
+  });
+}, 20000);

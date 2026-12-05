@@ -14,7 +14,8 @@ import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
-import { checkRuleBook, ruleEraChoices } from './rule-book';
+import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
+import { openLawStore, searchQuotes } from './search';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -61,6 +62,8 @@ let undo: Replay | undefined;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
 let courtConstraints: number | undefined;
+// The rules store with its full-text index, opened at the first law search and kept.
+let lawStore: RelateDb | undefined;
 let fatal = false;
 
 function readCourtConstraints(): number {
@@ -218,6 +221,16 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return { kind: 'replayed', deaths: next.deaths };
   }
   if (data.kind === 'rule_eras') return { kind: 'rule_eras', eras: ruleEraChoices() };
+  if (data.kind === 'search_law') {
+    lawStore ??= openLawStore();
+    const { sent, found } = searchQuotes(lawStore, data.text);
+    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }) => {
+      // The page shows the rule book's copy of the quote the store matched, so they must agree.
+      const match = ruleQuote(era, quote);
+      if (match?.statute.cite !== cite || match.statute.url !== source) throw new Error(`The rule book has no quote ${era}/${quote} as stored.`);
+      return match;
+    }) };
+  }
   if (data.kind === 'ask_preset') {
     // An unknown name is a query error, never a fatal one: the engine keeps working.
     const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];

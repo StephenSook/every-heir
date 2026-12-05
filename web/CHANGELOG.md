@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Engine: the worker answers search_law with each matching quote as the rule book holds it (statute line, source, plain reading, scanned text), the deaths its rule covers, and the refusal the engine would give before settling under that rule, if any (Seymour v. Presley in the 1968 gap: rule_date_disputed). It runs before any family is open, and stops if the rule book's cite or source differs from the store's.
 - The era what-if can try a death the record refused only for its law's reasons (spouse_not_covered, election_unknown and the other era codes). Jones v. Alexander: the 1950 daughter's estate, refused because that law covered a widow only, gives her husband 1/3 and each of four children 1/6 under the 2022 law. Such a death is offered only "Under another law". Someone not entered, or with no death date, is refused as engine.py refuses them.
 - The era what-if names a law by the deaths it covers: "Law for deaths" 1968 to 1969, and the heading "If the law for deaths 1968 to 1969 applied to ...", since the 1968 gap is a period whose rule is disputed, not a law of its own.
 - Engine: search.ts ports search.py's terms() (runs of letters and digits two or more long; "half-blood" sends half blood, "widow's" sends widow, "+ -", "a" and nothing send nothing) and runs cypher/search_quotes.cypher on the rules-only store after cypher/quote_text_index.cypher makes the full-text index there. It matches all 11 texts in vectors/search-terms.json, words and quotes in order.
