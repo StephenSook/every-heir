@@ -1,0 +1,1479 @@
+{
+ "note": "Test fixtures, not evidence. For each dead person in each court export, an example child the record doesn't name is added under them, born a year before the death and alive on the latest date in the record, as the page's late-heir edit adds one. The edit runs through Graph.edit on the family as the court record leaves it, in release mode, and `expect` holds the Python engine's result. `record_holdings` are the owners on the same date before the edit. The late heir is made up. Not legal advice.",
+ "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+ "vectors": [
+  {
+   "changes": [
+    {
+     "alive_on": "1911-09-07",
+     "born": [
+      "1908-01-01",
+      "1908-01-01"
+     ],
+     "id": "late-heir-mary-a-carter",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-mary-a-carter",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "mary-a-carter"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "mary-a-carter",
+      "paths": 1,
+      "tract": "carter-152-acres"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "mary-a-carter"
+    ]
+   },
+   "family": "bell-v-carter",
+   "id": "late-heir-mary-a-carter",
+   "parent": "mary-a-carter",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "mary-a-carter",
+     "paths": 1,
+     "tract": "carter-152-acres"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1927-03-18",
+     "born": [
+      "1919-02-24",
+      "1919-02-24"
+     ],
+     "id": "late-heir-jw-davis",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-jw-davis",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "jw-davis"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "jw-davis",
+      "paths": 1,
+      "tract": "davis-half-interest"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "jw-davis"
+    ]
+   },
+   "family": "brittain-bros-v-davis",
+   "id": "late-heir-jw-davis",
+   "parent": "jw-davis",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "jw-davis",
+     "paths": 1,
+     "tract": "davis-half-interest"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1979-08-24",
+     "born": [
+      "1970-04-28",
+      "1970-04-28"
+     ],
+     "id": "late-heir-frady-decedent",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-frady-decedent",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "frady-decedent"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "frady-daughter",
+      "paths": 1,
+      "tract": "bertie-green-place"
+     },
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "frady-son",
+      "paths": 1,
+      "tract": "bertie-green-place"
+     },
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "5",
+      "owner": "frady-widow",
+      "paths": 2,
+      "tract": "bertie-green-place"
+     },
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-frady-decedent",
+      "paths": 1,
+      "tract": "bertie-green-place"
+     }
+    ],
+    "settled": {
+     "frady-decedent": {
+      "frady-daughter": "1/4",
+      "frady-son": "1/4",
+      "frady-widow": "1/4",
+      "late-heir-frady-decedent": "1/4"
+     }
+    },
+    "unclear": [],
+    "unsettled": []
+   },
+   "family": "frady-v-irvin",
+   "id": "late-heir-frady-decedent",
+   "parent": "frady-decedent",
+   "record_holdings": [
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "frady-daughter",
+     "paths": 1,
+     "tract": "bertie-green-place"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "frady-son",
+     "paths": 1,
+     "tract": "bertie-green-place"
+    },
+    {
+     "den": "3",
+     "died_unsettled": false,
+     "num": "2",
+     "owner": "frady-widow",
+     "paths": 2,
+     "tract": "bertie-green-place"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "2001-01-01",
+     "born": [
+      "1987-01-01",
+      "1987-01-01"
+     ],
+     "id": "late-heir-gigger-decedent",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-gigger-decedent",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "gigger-decedent"
+    }
+   ],
+   "expect": {
+    "codes": [
+     "shares_count_unsettled"
+    ],
+    "committed": false,
+    "death": "gigger-decedent"
+   },
+   "family": "gigger-v-white",
+   "id": "late-heir-gigger-decedent",
+   "parent": "gigger-decedent",
+   "record_holdings": [
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-daughter-1",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-daughter-2",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "gigger-husband",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-son",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "2001-01-01",
+     "born": [
+      "1993-01-01",
+      "1993-01-01"
+     ],
+     "id": "late-heir-gigger-husband",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-gigger-husband",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "gigger-husband"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "gigger-daughter-1",
+      "paths": 1,
+      "tract": "dekalb-house-and-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "gigger-daughter-2",
+      "paths": 1,
+      "tract": "dekalb-house-and-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "gigger-husband",
+      "paths": 1,
+      "tract": "dekalb-house-and-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "gigger-son",
+      "paths": 1,
+      "tract": "dekalb-house-and-land"
+     }
+    ],
+    "settled": {
+     "gigger-decedent": {
+      "gigger-daughter-1": "1/4",
+      "gigger-daughter-2": "1/4",
+      "gigger-husband": "1/4",
+      "gigger-son": "1/4"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "gigger-husband"
+    ]
+   },
+   "family": "gigger-v-white",
+   "id": "late-heir-gigger-husband",
+   "parent": "gigger-husband",
+   "record_holdings": [
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-daughter-1",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-daughter-2",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "gigger-husband",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    },
+    {
+     "den": "4",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "gigger-son",
+     "paths": 1,
+     "tract": "dekalb-house-and-land"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1955-02-01",
+     "born": [
+      "1935-10-25",
+      "1935-10-25"
+     ],
+     "id": "late-heir-tiskie-lindsey",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-tiskie-lindsey",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "tiskie-lindsey"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "tiskie-lindsey",
+      "paths": 1,
+      "tract": "fulton-county-10-acres"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "tiskie-lindsey"
+    ]
+   },
+   "family": "hughes-v-heard",
+   "id": "late-heir-tiskie-lindsey",
+   "parent": "tiskie-lindsey",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "tiskie-lindsey",
+     "paths": 1,
+     "tract": "fulton-county-10-acres"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1976-12-17",
+     "born": [
+      "1923-01-01",
+      "1923-01-01"
+     ],
+     "id": "late-heir-mollie-nunnally",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-mollie-nunnally",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "mollie-nunnally"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-mollie-nunnally",
+      "paths": 1,
+      "tract": "polk-county-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "nunnally-child-2",
+      "paths": 1,
+      "tract": "polk-county-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "nunnally-child-3",
+      "paths": 1,
+      "tract": "polk-county-land"
+     },
+     {
+      "den": "4",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "nunnally-daughter",
+      "paths": 1,
+      "tract": "polk-county-land"
+     }
+    ],
+    "settled": {
+     "mollie-nunnally": {
+      "late-heir-mollie-nunnally": "1/4",
+      "nunnally-child-2": "1/4",
+      "nunnally-child-3": "1/4",
+      "nunnally-daughter": "1/4"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "nunnally-daughter"
+    ]
+   },
+   "family": "jones-v-alexander",
+   "id": "late-heir-mollie-nunnally",
+   "parent": "mollie-nunnally",
+   "record_holdings": [
+    {
+     "den": "3",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "nunnally-child-2",
+     "paths": 1,
+     "tract": "polk-county-land"
+    },
+    {
+     "den": "3",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "nunnally-child-3",
+     "paths": 1,
+     "tract": "polk-county-land"
+    },
+    {
+     "den": "3",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "nunnally-daughter",
+     "paths": 1,
+     "tract": "polk-county-land"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1976-12-17",
+     "born": [
+      "1949-01-01",
+      "1949-01-01"
+     ],
+     "id": "late-heir-nunnally-daughter",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-nunnally-daughter",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "nunnally-daughter"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "3",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "nunnally-child-2",
+      "paths": 1,
+      "tract": "polk-county-land"
+     },
+     {
+      "den": "3",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "nunnally-child-3",
+      "paths": 1,
+      "tract": "polk-county-land"
+     },
+     {
+      "den": "3",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "nunnally-daughter",
+      "paths": 1,
+      "tract": "polk-county-land"
+     }
+    ],
+    "settled": {
+     "mollie-nunnally": {
+      "nunnally-child-2": "1/3",
+      "nunnally-child-3": "1/3",
+      "nunnally-daughter": "1/3"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "nunnally-daughter"
+    ]
+   },
+   "family": "jones-v-alexander",
+   "id": "late-heir-nunnally-daughter",
+   "parent": "nunnally-daughter",
+   "record_holdings": [
+    {
+     "den": "3",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "nunnally-child-2",
+     "paths": 1,
+     "tract": "polk-county-land"
+    },
+    {
+     "den": "3",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "nunnally-child-3",
+     "paths": 1,
+     "tract": "polk-county-land"
+    },
+    {
+     "den": "3",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "nunnally-daughter",
+     "paths": 1,
+     "tract": "polk-county-land"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1970-12-31",
+     "born": [
+      "1940-01-01",
+      "1940-01-01"
+     ],
+     "id": "late-heir-james-payton-sr",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-james-payton-sr",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "james-payton-sr"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "james-payton-sr",
+      "paths": 1,
+      "tract": "bibb-county-farm"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "james-payton-sr",
+     "rena-payton",
+     "payton-jr"
+    ]
+   },
+   "family": "payton-v-johnson",
+   "id": "late-heir-james-payton-sr",
+   "parent": "james-payton-sr",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "james-payton-sr",
+     "paths": 1,
+     "tract": "bibb-county-farm"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1970-12-31",
+     "born": [
+      "1969-01-01",
+      "1969-01-01"
+     ],
+     "id": "late-heir-payton-jr",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-payton-jr",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "payton-jr"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "james-payton-sr",
+      "paths": 1,
+      "tract": "bibb-county-farm"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "james-payton-sr",
+     "rena-payton",
+     "payton-jr"
+    ]
+   },
+   "family": "payton-v-johnson",
+   "id": "late-heir-payton-jr",
+   "parent": "payton-jr",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "james-payton-sr",
+     "paths": 1,
+     "tract": "bibb-county-farm"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1970-12-31",
+     "born": [
+      "1949-01-01",
+      "1949-01-01"
+     ],
+     "id": "late-heir-rena-payton",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-rena-payton",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "rena-payton"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "1",
+      "died_unsettled": true,
+      "num": "1",
+      "owner": "james-payton-sr",
+      "paths": 1,
+      "tract": "bibb-county-farm"
+     }
+    ],
+    "settled": {},
+    "unclear": [],
+    "unsettled": [
+     "james-payton-sr",
+     "rena-payton",
+     "payton-jr"
+    ]
+   },
+   "family": "payton-v-johnson",
+   "id": "late-heir-rena-payton",
+   "parent": "rena-payton",
+   "record_holdings": [
+    {
+     "den": "1",
+     "died_unsettled": true,
+     "num": "1",
+     "owner": "james-payton-sr",
+     "paths": 1,
+     "tract": "bibb-county-farm"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1923-01-27",
+     "born": [
+      "1901-01-01",
+      "1901-01-01"
+     ],
+     "id": "late-heir-elizabeth-norman-reed",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-elizabeth-norman-reed",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "elizabeth-norman-reed"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "dj-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-1",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-2",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-3",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-4",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-5",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "jb-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "8",
+      "died_unsettled": false,
+      "num": "5",
+      "owner": "jc-reed",
+      "paths": 2,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "48",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-elizabeth-norman-reed",
+      "paths": 1,
+      "tract": "reed-premises"
+     }
+    ],
+    "settled": {
+     "jj-reed": {
+      "jc-reed": "1/2",
+      "rachel-norman-reed": "1/2"
+     },
+     "rachel-norman-reed": {
+      "dj-norman": "1/4",
+      "grandchild-1": "1/24",
+      "grandchild-2": "1/24",
+      "grandchild-3": "1/24",
+      "grandchild-4": "1/24",
+      "grandchild-5": "1/24",
+      "jb-norman": "1/4",
+      "jc-reed": "1/4",
+      "late-heir-elizabeth-norman-reed": "1/24"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "elizabeth-norman-reed"
+    ]
+   },
+   "family": "reed-v-norman",
+   "id": "late-heir-elizabeth-norman-reed",
+   "parent": "elizabeth-norman-reed",
+   "record_holdings": [
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "dj-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-1",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-2",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-3",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-4",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-5",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "jb-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "5",
+     "owner": "jc-reed",
+     "paths": 2,
+     "tract": "reed-premises"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1923-01-27",
+     "born": [
+      "1897-01-01",
+      "1897-01-01"
+     ],
+     "id": "late-heir-jj-reed",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-jj-reed",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "jj-reed"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "12",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "dj-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "60",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-1",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "60",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-2",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "60",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-3",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "60",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-4",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "60",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-5",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "12",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "jb-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "12",
+      "died_unsettled": false,
+      "num": "5",
+      "owner": "jc-reed",
+      "paths": 2,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "3",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-jj-reed",
+      "paths": 1,
+      "tract": "reed-premises"
+     }
+    ],
+    "settled": {
+     "jj-reed": {
+      "jc-reed": "1/3",
+      "late-heir-jj-reed": "1/3",
+      "rachel-norman-reed": "1/3"
+     },
+     "rachel-norman-reed": {
+      "dj-norman": "1/4",
+      "grandchild-1": "1/20",
+      "grandchild-2": "1/20",
+      "grandchild-3": "1/20",
+      "grandchild-4": "1/20",
+      "grandchild-5": "1/20",
+      "jb-norman": "1/4",
+      "jc-reed": "1/4"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "elizabeth-norman-reed"
+    ]
+   },
+   "family": "reed-v-norman",
+   "id": "late-heir-jj-reed",
+   "parent": "jj-reed",
+   "record_holdings": [
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "dj-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-1",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-2",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-3",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-4",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-5",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "jb-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "5",
+     "owner": "jc-reed",
+     "paths": 2,
+     "tract": "reed-premises"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "1923-01-27",
+     "born": [
+      "1919-01-01",
+      "1919-01-01"
+     ],
+     "id": "late-heir-rachel-norman-reed",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-rachel-norman-reed",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "rachel-norman-reed"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "10",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "dj-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "50",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-1",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "50",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-2",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "50",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-3",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "50",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-4",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "50",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "grandchild-5",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "10",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "jb-norman",
+      "paths": 1,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "5",
+      "died_unsettled": false,
+      "num": "3",
+      "owner": "jc-reed",
+      "paths": 2,
+      "tract": "reed-premises"
+     },
+     {
+      "den": "10",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-rachel-norman-reed",
+      "paths": 1,
+      "tract": "reed-premises"
+     }
+    ],
+    "settled": {
+     "jj-reed": {
+      "jc-reed": "1/2",
+      "rachel-norman-reed": "1/2"
+     },
+     "rachel-norman-reed": {
+      "dj-norman": "1/5",
+      "grandchild-1": "1/25",
+      "grandchild-2": "1/25",
+      "grandchild-3": "1/25",
+      "grandchild-4": "1/25",
+      "grandchild-5": "1/25",
+      "jb-norman": "1/5",
+      "jc-reed": "1/5",
+      "late-heir-rachel-norman-reed": "1/5"
+     }
+    },
+    "unclear": [],
+    "unsettled": [
+     "elizabeth-norman-reed"
+    ]
+   },
+   "family": "reed-v-norman",
+   "id": "late-heir-rachel-norman-reed",
+   "parent": "rachel-norman-reed",
+   "record_holdings": [
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "dj-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-1",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-2",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-3",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-4",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "40",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "grandchild-5",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "jb-norman",
+     "paths": 1,
+     "tract": "reed-premises"
+    },
+    {
+     "den": "8",
+     "died_unsettled": false,
+     "num": "5",
+     "owner": "jc-reed",
+     "paths": 2,
+     "tract": "reed-premises"
+    }
+   ]
+  },
+  {
+   "changes": [
+    {
+     "alive_on": "2004-08-23",
+     "born": [
+      "1997-09-13",
+      "1997-09-13"
+     ],
+     "id": "late-heir-roach-decedent",
+     "kind": "add_person",
+     "name": "Late heir (example)"
+    },
+    {
+     "child": "late-heir-roach-decedent",
+     "eligible": "yes",
+     "kind": "add_child",
+     "parent": "roach-decedent"
+    }
+   ],
+   "expect": {
+    "committed": true,
+    "holdings": [
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "late-heir-roach-decedent",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-1",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-2",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-3",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-4",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-5",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     },
+     {
+      "den": "7",
+      "died_unsettled": false,
+      "num": "1",
+      "owner": "roach-child-6",
+      "paths": 1,
+      "tract": "floyd-county-tract"
+     }
+    ],
+    "settled": {
+     "roach-decedent": {
+      "late-heir-roach-decedent": "1/7",
+      "roach-child-1": "1/7",
+      "roach-child-2": "1/7",
+      "roach-child-3": "1/7",
+      "roach-child-4": "1/7",
+      "roach-child-5": "1/7",
+      "roach-child-6": "1/7"
+     }
+    },
+    "unclear": [],
+    "unsettled": []
+   },
+   "family": "roach-v-roach",
+   "id": "late-heir-roach-decedent",
+   "parent": "roach-decedent",
+   "record_holdings": [
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-1",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-2",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-3",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-4",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-5",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    },
+    {
+     "den": "6",
+     "died_unsettled": false,
+     "num": "1",
+     "owner": "roach-child-6",
+     "paths": 1,
+     "tract": "floyd-county-tract"
+    }
+   ]
+  }
+ ]
+}
