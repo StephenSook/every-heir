@@ -5,6 +5,7 @@ import type { Holding } from '../engine/verify';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
+import { lawYears } from './law-years';
 import { RefusalToast } from './RefusalToast';
 import './what-if.css';
 
@@ -26,12 +27,6 @@ type Outcome =
 const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
 // A typed date the browser allows but no calendar date matches (a five-digit year) stays as typed.
 const longDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? dateText(iso) : iso;
-
-// When a law was in force, by year: the first era has no real start, and the last runs to today.
-function eraYears({ from, to }: RuleEraChoice, index: number, today: string) {
-  if (index === 0) return `Before ${to.slice(0, 4)}`;
-  return `${from.slice(0, 4)} to ${to > today ? 'today' : to.slice(0, 4)}`;
-}
 
 // Every owner in either reading, in the order the family's own reading lists them, then any new owner.
 function compareRows(before: Holding[], after: Holding[]) {
@@ -73,7 +68,7 @@ export function WhatIf({ facts, deaths, names, send }: {
   // The other laws this death could be worked out under: every era but the one the record used.
   const today = new Date().toISOString().slice(0, 10);
   const recordedEra = deaths.find((death) => death.person === person?.id)?.era;
-  const laws = (eras ?? []).map((era, index) => ({ ...era, years: eraYears(era, index, today) }))
+  const laws = (eras ?? []).map((era) => ({ ...era, years: lawYears(era.from, era.to, today) }))
     .filter(({ id }) => id !== recordedEra);
   // A refused death has no worked-out estate to move or take away: only another law can change it.
   const asking: Change = person && !settled.has(person.id) ? 'era' : change;
