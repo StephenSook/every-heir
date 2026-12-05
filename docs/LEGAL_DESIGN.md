@@ -39,7 +39,7 @@ A family's names, dates and land are the information that lets a buyer find heir
 - The only browser storage the page writes is a visit flag, `every-heir-tab-verified`, in `web/src/main.tsx`. No family data.
 - A typed family's worksheet opens with "Private. This lists your family's owners. Share it only with your lawyer." (`data-worksheet-private` in `web/src/ui/Worksheet.tsx`, tested in `web/tests/e2e/network.e2e.ts`).
 - Phones: no network call. `ios/scripts/guards.py` fails on any networking API in app code, `android/scripts/check-apk.sh` fails an APK that asks for the internet permission, and `ios/EveryHeirTests/WorksheetPrivacyTests.swift` checks the iPhone writes a worksheet PDF only when shared and removes it after.
-- The named exception: the optional MCP server runs on the user's machine, but what their agent enters goes to that agent's model provider. The README's "What leaves this device" table says so, and `tests/test_privacy_docs.py` checks it.
+- The named exception: the optional MCP server runs on the user's machine, but what their agent enters goes to that agent's model provider. The "What leaves this device" table in [privacy.md](privacy.md) says so, and `tests/test_privacy_docs.py` checks it.
 
 ## 5. Plain words
 

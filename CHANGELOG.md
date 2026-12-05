@@ -6354,3 +6354,8 @@ One entry per change: what changed, why, and how it was checked.
   - The Ask the store yourself section sits under Where the data lives again, and Docker Compose follows the quick start.
 - Kept as it was: the phone apps paragraph, so open PR #122 can change its App Store line without a conflict there. The README went from 507 lines to 415, with five blocks moved to `docs/`.
 - Checked: every README test passes (768). New tests in `tests/test_readme_surfaces.py` pin each sentence about the clients to the code that does it (the loaders, `paths.ts`, `FamilyStore.kt`, `Worksheet.swift`) and each build to its pin (`pyproject.toml`, `web/package.json`, `ios/project.yml`, `android/relate-android.lock`). `tests/test_readme.py` checks the new opening order. The opening sentence passes the first-clause check. `claims_grep.py`, `check_cited.py`, `relate_issues.py`, `write_readme_results.py --check` and `write_court_families.py --check` pass.
+
+### Sum up what leaves each device in one README paragraph, with the table in docs/privacy.md
+
+- What: the README's six-row "What leaves this device, and to whom" table moves word for word to a new `docs/privacy.md`. The README keeps the heading and one paragraph: a family typed into the page stays in the tab, the phones make no network call, MCP sends what an agent enters or reads to that agent's model provider, and a keyed model test run sends public court facts to Anthropic. `docs/LEGAL_DESIGN.md` now points at the table's new page.
+- Checked: `tests/test_privacy_docs.py` checks every row against its file on the new page, and a new test checks the README paragraph word for word and that each thing it says is on the page. README: 415 to 408 lines.
