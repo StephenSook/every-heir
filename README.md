@@ -387,6 +387,7 @@ More ways in, each with its command and what it prints, are in [docs/try-it.md](
 
 - load the store straight from GitHub with no clone, list the tract ids, and run the MCP checks with no agent
 - a recorded Claude Code session, Relate's own agent skill and this repo's skill, and the store over Bolt
+- [see the paths in Neo4j Browser](docs/try-it.md#see-the-paths-in-neo4j-browser)
 - [ask across the court families](docs/try-it.md#ask-across-the-court-families)
 - [ask what one death would change](docs/try-it.md#ask-what-one-death-would-change)
 - [enter a family with MCP](docs/try-it.md#enter-a-family-with-mcp)

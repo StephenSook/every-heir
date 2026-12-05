@@ -99,6 +99,27 @@ The query is fetched first, so if it can't be downloaded the line stops with cur
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
 
+### See the paths in Neo4j Browser
+
+Neo4j Browser can draw J. C. Reed's two paths from the Bolt server above. The hosted Browser at browser.neo4j.io offers only encrypted connections (`bolt+s://`, `neo4j+s://`, `https://`), and `relate serve` has no TLS. Instead, serve Neo4j's own Browser build from npm on loopback, in a third terminal:
+
+```bash
+cd "$(mktemp -d)" && npm pack neo4j-browser@5.26.2 && tar -xzf neo4j-browser-5.26.2.tgz && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist
+```
+
+Open `http://127.0.0.1:8095`, choose `bolt://`, enter `127.0.0.1:7687`, set Authentication to No authentication, and connect. This is the query in [cypher/owner_paths.cypher](../cypher/owner_paths.cypher) for J. C. Reed on 1920-12-31, returning the paths so Browser can draw them:
+
+```cypher
+MATCH p = (:Tract {id: 'reed-premises'})<-[:HELD]-(:Person)-[steps:PASSED_TO]->{0,30}(o:Person {id: 'jc-reed'})
+WHERE all(e IN steps WHERE e.died_to <= date('1920-12-31'))
+  AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= date('1920-12-31') }
+RETURN p
+```
+
+![Neo4j Browser drawing the two paths from the Reed premises to J. C. Reed](img/neo4j-browser-jc-reed.png)
+
+Both paths start at the Reed premises and J. J. Reed: one goes straight to J. C. Reed, the other through Rachel Norman Reed. Browser also draws the marriage and child links between the same people, because its Connect result nodes setting is on by default. Ctrl-C stops the Browser server.
+
 ### Ask across the court families
 
 `data/court-families.rl` holds all nine court families in one store, each settled the way its own export is. One read-only line asks which rule eras divided an estate across all of them, on how many tracts and how many deaths:
