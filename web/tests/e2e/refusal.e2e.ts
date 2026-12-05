@@ -67,6 +67,17 @@ test('a loop refusal prints the loop Relate found and frames its cards', async (
   // With the sheet closed the frames stay on the cards until the refusals are dismissed.
   await sheet.getByRole('button', { name: 'Close edit' }).click();
   await expect(framed).toHaveCount(2);
+  // Reached from the keyboard, a framed card shows its focus ring and its frame together. Only
+  // Chromium counts this focus as :focus-visible; on every engine the frame leaves the outline free.
+  const card = framed.first();
+  if (testInfo.project.name.startsWith('chromium')) {
+    await card.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(card).toBeFocused();
+    expect(await card.evaluate((element) => [element.matches(':focus-visible'), getComputedStyle(element).outlineStyle,
+      getComputedStyle(element, '::before').borderTopStyle])).toEqual([true, 'solid', 'dashed']);
+  }
   await expectAccessibleFromTop(page, testInfo);
   for (let left = 3; left > 0; left--) {
     await page.getByRole('alert').first().getByRole('button', { name: 'Dismiss' }).click();
