@@ -22,6 +22,8 @@ import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
+import type { EditChange } from '../engine/edit-facts';
+import { hasLateHeir as lateHeirIn, lateHeirChanges, lateHeirName, lateHeirParents } from '../engine/late-heir';
 import { ModelTestTable } from './ModelTestTable';
 import { OneHopCompare } from './OneHopCompare';
 import { PathView } from './PathView';
@@ -127,7 +129,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [facts, setFacts] = useState(family.facts);
   const [deaths, setDeaths] = useState(family.deaths);
   const [editOpen, setEditOpen] = useState(false);
-  const [askLateHeir, setAskLateHeir] = useState(false);
+  // The late-heir question on screen: the Reed example in the top bar, or a card's person.
+  const [askLateHeir, setAskLateHeir] = useState<{ parent: string; card?: HTMLButtonElement }>();
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
@@ -512,13 +515,18 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     {notices.map(({ id, refusal, name }) => <RefusalToast key={id} refusal={refusal}
       name={name} names={names} dismiss={() => dismissNotice(id)} />)}
   </>;
-  const hasLateHeir = names.has(lateHeirId);
+  const hasLateHeir = lateHeirIn(facts);
+  // A court family's dead person can take one late heir at a time; a private family adds children in its form.
+  const heirParents = privateFamily || unclear ? new Set<string>() : lateHeirParents(facts, deaths, snapshot.asof);
   function answerLateHeir(eligible: Eligibility) {
-    setAskLateHeir(false);
-    void change({ kind: 'edit', changes: [
-      { kind: 'add_person', id: lateHeirId, name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
+    const asked = askLateHeir;
+    setAskLateHeir(undefined);
+    if (!asked) return;
+    const changes = asked.card ? lateHeirChanges(facts, asked.parent, eligible) : [
+      { kind: 'add_person', id: lateHeirId, name: lateHeirName, born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
       { kind: 'add_child', child: lateHeirId, parent: 'rachel-norman-reed', eligible },
-    ] });
+    ] satisfies EditChange[];
+    if (changes) void change({ kind: 'edit', changes });
   }
   const secondaryActions = <>
     {privateFamily ? <>
@@ -529,7 +537,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     {reedExamples &&
       <ActionBlock ref={lateHeirOpener} aria-disabled={busy || hasLateHeir} onClick={() => {
         if (hasLateHeir || busy) return;
-        setAskLateHeir(true);
+        setAskLateHeir({ parent: 'rachel-norman-reed' });
       }}>{busy && !editOpen ? 'Replaying' : hasLateHeir ? 'Late heir added' : 'Add a late heir'}</ActionBlock>}
     {undo && <button type="button" aria-disabled={busy}
       onClick={() => { void change({ kind: 'undo', asof: undo.asof }); }}>Undo edit</button>}
@@ -568,11 +576,12 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       cancel={() => newestNotice === undefined ? closeEdit() : dismissNotice(newestNotice)}
       feedback={feedback} hasFeedback={editFailed || notices.length > 0}
       apply={(changes) => { void change({ kind: 'edit', changes }); }} /> : feedback}
-    {askLateHeir && <LateHeirConfirm child="Late heir (example)"
-      parent={facts.people.find(({ id }) => id === 'rachel-norman-reed')?.name ?? 'Rachel Norman Reed'}
+    {askLateHeir && <LateHeirConfirm child={lateHeirName}
+      parent={names.get(askLateHeir.parent) ?? askLateHeir.parent}
       answer={answerLateHeir} cancel={() => {
-        setAskLateHeir(false);
-        restoreFocusLater(() => lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
+        const opener = askLateHeir.card;
+        setAskLateHeir(undefined);
+        restoreFocusLater(() => opener ?? lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
     {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
@@ -590,6 +599,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
         passed={selected ? passedSteps(snapshot.paths, selected) : undefined} stepDeaths={stepDeaths}
         tookNothingMarks={tookNothingMarks}
+        addHeir={heirParents.size ? { parents: heirParents, busy,
+          add: (parent, card) => { if (!editing.current) setAskLateHeir({ parent, card }); } } : undefined}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}

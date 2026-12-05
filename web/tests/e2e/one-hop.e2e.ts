@@ -91,7 +91,7 @@ test('one hop only reads the date and the family on screen', async ({ page }) =>
   await expect(status).toHaveText(oneLevel('December 31, 1920'));
 
   // An edit re-reads the edited graph: the late heir makes nine owners, and one hop still finds one.
-  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await expect(status).toHaveText('On December 31, 1920, one hop finds 1 of 9 owners.');

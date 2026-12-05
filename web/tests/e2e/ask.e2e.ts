@@ -162,7 +162,7 @@ test('an Ask result from before an edit is gone after it, and a new run reads th
 
   // Edit the family on the land: a late heir makes nine owners.
   await page.evaluate(() => { location.hash = '#/'; });
-  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
 
@@ -244,7 +244,7 @@ test('a person link from a family with no recorded death names the family and no
 test('a person link to someone Edit family added opens their paths', async ({ page }) => {
   await page.goto('./#/');
   await expectReady(page);
-  await page.getByRole('button', { name: 'Add a late heir' }).click();
+  await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await page.evaluate(() => { location.hash = '#/judge'; });
