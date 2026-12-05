@@ -23,4 +23,6 @@ RETURN r.id AS id, r.name AS name, a.id AS ancestor, length(up) AS up, length(do
     ELSE 'unclear'
   END AS status,
   r.born_from IS NULL AS birth_unrecorded
-ORDER BY up, down, id, ancestor
+// The path lists make the order total: two equally short paths to one relative through one
+// ancestor otherwise come back in the order the links were entered, which differs by client.
+ORDER BY up, down, id, ancestor, up_path, down_path

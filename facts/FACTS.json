@@ -1,7 +1,7 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "17afb17f1896c63052438ce12be6f7bd7e1e5f21",
-  "built_on": "2026-12-05",
+  "built_at_commit": "31cc4dc3e407530517363858e031737334df5857",
+  "built_on": "2026-12-04",
   "facts": {
     "court.development.figures": {
       "value": 9,
@@ -96,19 +96,19 @@
     "court.sealed.refused.election_unknown": {
       "value": 1,
       "tag": "MEASURED",
-      "what": "figures refused with election_unknown among their reasons (a figure can carry more than one)",
+      "what": "figures refused as election_unknown",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "court.sealed.refused.spouse_not_covered": {
       "value": 1,
       "tag": "MEASURED",
-      "what": "figures refused with spouse_not_covered among their reasons (a figure can carry more than one)",
+      "what": "figures refused as spouse_not_covered",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "court.sealed.refused.survivorship_unclear": {
       "value": 3,
       "tag": "MEASURED",
-      "what": "figures refused with survivorship_unclear among their reasons (a figure can carry more than one)",
+      "what": "figures refused as survivorship_unclear",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "families.total": {

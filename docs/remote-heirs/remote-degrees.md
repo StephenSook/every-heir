@@ -8,8 +8,10 @@ O.C.G.A. 53-2-1(c)(8):
 
 - Only when no earlier class takes. A relative's degree is the fewest steps up from the decedent to a common ancestor plus down from that ancestor to the relative, over every path to them.
 - The surviving relatives with the lowest degree share equally. If a relative whose survival is unclear sits at that degree or a lower one, refuse. Unclear relatives at higher degrees don't matter.
+- When two equally short chains reach the same relative, the assumption lines cite the one whose list of ids up, then down, sorts first, so every client cites the same chain whatever order the links were entered in.
 
 ## Families that exercise it
 
 - `remote-remote-fewest-steps`
 - `remote-remote-tie`
+- `remote-equal-chains`

@@ -1,16 +1,24 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { FamilyExport, Person } from '../engine/export-types';
-import type { GraphSize, Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { GraphSize, Refusal, RuleEraChoice, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
+import { lawYears } from './law-years';
 import { RefusalToast } from './RefusalToast';
 import './what-if.css';
 
 type Facts = FamilyExport['facts'];
 type Deaths = FamilyExport['deaths'];
-type Asked = { person: string; died: [string, string] | null; asof: string; deaths: Deaths };
+// era: the rule era the death is worked out under instead of its own, with its years for the heading.
+type Asked = { person: string; died: [string, string] | null; era?: { id: string; years: string }; asof: string; deaths: Deaths };
+type Change = 'remove' | 'move' | 'era';
+
+// Reasons a record can refuse a death only because of the rule era its dates fall in. Another era
+// may answer them: a husband the old law didn't cover, an election it required.
+const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
+  'unverified_era', 'not_person_checked', 'rule_date_disputed']);
 type Outcome =
   | { asked: Asked; before: Snapshot; after: Snapshot; graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
@@ -45,28 +53,64 @@ export function WhatIf({ facts, deaths, names, send }: {
   names: ReadonlyMap<string, string>;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
 }) {
+  const [change, setChange] = useState<Change>('remove');
+  const [chosen, setChosen] = useState<string>();
+  const [eras, setEras] = useState<RuleEraChoice[]>();
   const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
-  const choices = facts.people.filter(({ id, died_to }) => settled.has(id) && died_to)
+  // A death refused only for its law's reasons can be tried under another law.
+  const lawRefused = new Set(deaths.filter(({ settled, codes }) => !settled && codes.length > 0
+    && codes.every((code) => lawCodes.has(code))).map(({ person }) => person));
+  const choices = facts.people.filter(({ id, died_to }) => died_to && (settled.has(id) || lawRefused.has(id)))
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
-  const [moving, setMoving] = useState(false);
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
-  // A result belongs to the family it was read for; an edit to the family clears it.
-  const shown = outcome?.asked.deaths === deaths ? outcome : undefined;
+  // Each question asked; a reply to an older one, or to a question the form has moved on from, is dropped.
+  const question = useRef(0);
+  const person = choices.find(({ id }) => id === chosen) ?? choices[0];
+  // The other laws this death could be worked out under: every era but the one the record used.
+  const today = new Date().toISOString().slice(0, 10);
+  const recordedEra = deaths.find((death) => death.person === person?.id)?.era;
+  const laws = (eras ?? []).map((era) => ({ ...era, years: lawYears(era.from, era.to, today) }))
+    .filter(({ id }) => id !== recordedEra);
+  // A refused death has no worked-out estate to move or take away: only another law can change it.
+  const asking: Change = person && !settled.has(person.id) ? 'era' : change;
+  // A result belongs to the family and the person it was read for; an edit to the family clears it.
+  const shown = outcome?.asked.deaths === deaths && outcome.asked.person === person?.id ? outcome : undefined;
+  function moveOn() {
+    question.current++;
+    setOutcome(undefined);
+  }
+
+  // The rule book's eras, read from the worker the first time the panel opens. The worker takes one
+  // request at a time, so a busy worker is asked again a few times; until then the panel offers only
+  // the date changes.
+  async function loadEras(attempt = 0) {
+    if (eras) return;
+    try {
+      const reply = await send({ kind: 'rule_eras' });
+      if (reply.kind === 'rule_eras') setEras(reply.eras);
+    } catch {
+      if (attempt < 3) setTimeout(() => void loadEras(attempt + 1), 300);
+    }
+  }
 
   async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !person) return;
     const form = new FormData(event.currentTarget);
-    const person = choices.find(({ id }) => id === String(form.get('person')));
-    if (!person) return;
     const from = String(form.get('date') ?? '');
-    const died: [string, string] | null = moving ? [from, String(form.get('end') ?? '') || from] : null;
-    const asked: Asked = { person: person.id, died, asof: compareDate(facts, died), deaths };
-    const alive = died ? undefined : aliveWithoutDeath(person);
+    const died: [string, string] | null = asking === 'move' ? [from, String(form.get('end') ?? '') || from] : null;
+    const law = asking === 'era' ? laws.find(({ id }) => id === String(form.get('era'))) : undefined;
+    if (asking === 'era' && !law) return;
+    const asked: Asked = { person: person.id, died, asof: compareDate(facts, died), deaths,
+      ...(law ? { era: { id: law.id, years: law.years } } : {}) };
+    const alive = died || law ? undefined : aliveWithoutDeath(person);
+    const ticket = ++question.current;
     setPending(true);
     try {
-      const reply = await send({ kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof }
+        : { kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      if (ticket !== question.current) return;
       if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
         setOutcome({ asked, before: reply.before, after: reply.after, graph: reply.graph });
       } else if (reply.kind === 'refused') {
@@ -75,27 +119,38 @@ export function WhatIf({ facts, deaths, names, send }: {
         setOutcome({ asked, failed: true });
       }
     } catch {
-      setOutcome({ asked, failed: true });
+      if (ticket === question.current) setOutcome({ asked, failed: true });
     } finally {
       setPending(false);
     }
   }
 
   if (!choices.length) return null;
-  return <details class="what-if">
+  return <details class="what-if" onToggle={(event) => { if (event.currentTarget.open) void loadEras(); }}>
     <summary>What if a death were different</summary>
     <form class="what-if-form" autoComplete="off" onSubmit={submit}>
-      <label>Person <select name="person">
+      <label>Person <select name="person" value={person.id} onChange={(event) => {
+        moveOn();
+        setChosen(event.currentTarget.value);
+      }}>
         {choices.map(({ id, name, died_to }) => <option key={id} value={id}>{name} ({died_to!.slice(0, 4)})</option>)}
       </select></label>
-      <label>Change <select value={moving ? 'move' : 'remove'}
-        onChange={(event) => setMoving(event.currentTarget.value === 'move')}>
-        <option value="remove">No recorded death</option>
-        <option value="move">Died on another date</option>
+      <label>Change <select value={asking} onChange={(event) => {
+        moveOn();
+        setChange(event.currentTarget.value as Change);
+      }}>
+        {settled.has(person.id) && <>
+          <option value="remove">No recorded death</option>
+          <option value="move">Died on another date</option>
+        </>}
+        {(laws.length > 0 || !settled.has(person.id)) && <option value="era">Under another law</option>}
       </select></label>
-      {moving && <div class="what-if-dates">
-        <label>Date of death <input type="date" name="date" required max="9999-12-31" /></label>
-        <label>End of range (optional) <input type="date" name="end" max="9999-12-31" /></label>
+      {asking === 'era' && laws.length > 0 && <label>Law for deaths <select name="era" onChange={moveOn}>
+        {laws.map(({ id, years }) => <option key={id} value={id}>{years}</option>)}
+      </select></label>}
+      {asking === 'move' && <div class="what-if-dates">
+        <label>Date of death <input type="date" name="date" required max="9999-12-31" onInput={moveOn} /></label>
+        <label>End of range (optional) <input type="date" name="end" max="9999-12-31" onInput={moveOn} /></label>
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
@@ -112,7 +167,8 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
   const { asked } = outcome;
   const name = names.get(asked.person) ?? asked.person;
   const [from, to] = asked.died ?? [];
-  const heading = !asked.died ? `If ${name} had no recorded death`
+  const heading = asked.era ? `If the law for deaths ${asked.era.years.replace(/^Before/, 'before')} applied to ${name}`
+    : !asked.died ? `If ${name} had no recorded death`
     : from === to ? `If ${name} died on ${longDate(from!)}` : `If ${name} died between ${longDate(from!)} and ${longDate(to!)}`;
   if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;
   if ('refusal' in outcome) {

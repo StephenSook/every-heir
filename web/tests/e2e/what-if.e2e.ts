@@ -71,6 +71,10 @@ test('a what-if that moves a death within the same law changes no share, and sho
   await expect(step).toContainText('a son of Rachel Norman Reed by her first marriage 1/4.');
   await expect(step.getByRole('link', { name: 'Source' })).toHaveAttribute('href', /^https:\/\//);
   await expect(result.locator('[data-what-if-step]')).toHaveCount(8);
+
+  // Typing another date takes the June 1 answer away until it is tried.
+  await whatIf(page).getByLabel('Date of death').fill('1921-07-01');
+  await expect(result).toHaveCount(0);
 });
 
 test('a what-if that leaves land with someone whose estate the record does not work out says so', async ({ page }) => {
@@ -127,4 +131,125 @@ test('a family with no worked-out death has no what-if', async ({ page }) => {
   await expectReady(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(whatIf(page)).toHaveCount(0);
+});
+
+// Gigger v. White: the record works out the decedent's 1988 estate under the 1985 law. Under the
+// 1998 law her husband takes at least a third. A hypothetical, not what happened.
+test('a what-if under another law shows whose share changes, with the statute for each', async ({ page }, testInfo) => {
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  const headline = await page.getByRole('heading', { level: 1 }).textContent();
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  // Every era but the 1985 law the record used, by the years each was in force.
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
+  await expect(law.locator('option')).toHaveText(['Before 1863', '1863 to 1968', '1968 to 1969', '1969 to 1982',
+    '1982 to 1985', '1998 to 2022', '2022 to today']);
+  await law.selectOption({ label: '1998 to 2022' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 1998 to 2022 applied to the decedent (mother of the appellants)');
+  await expect(result.getByRole('status'))
+    .toHaveText('4 owners change on December 31, 1994. 1 estate is not worked out in the what-if.');
+  await expect(result.locator('[data-what-if-owner="gigger-husband"] td'))
+    .toHaveText(['1/4 Estate not worked out', '1/3 Estate not worked out']);
+  for (const child of ['gigger-daughter-1', 'gigger-daughter-2', 'gigger-son']) {
+    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['1/4', '2/9']);
+  }
+  await expect(result.locator('tr[data-changed]')).toHaveCount(4);
+
+  // Each share rests on the 1998 law's own statute line and source.
+  await result.locator('summary', { hasText: 'Details' }).click();
+  await expect(result.getByText(/^the decedent \(mother of the appellants\)'s estate, worked out under O\.C\.G\.A\. § 53-2-1/))
+    .toBeVisible();
+  await expect(result.locator('[data-what-if-step]')).toHaveCount(4);
+  const husband = result.locator('[data-what-if-step="gigger-husband"]');
+  await expect(husband).toContainText('her husband (stepfather of her children) 1/3.');
+  await expect(husband.getByRole('link', { name: 'Source' })).toHaveAttribute('href', /^https:\/\//);
+  await expectAccessibleFromTop(page, testInfo);
+  // The family's own land does not move.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline!);
+});
+
+test('a law that does not cover the surviving spouse is refused, with its reason', async ({ page }) => {
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await panel.getByRole('combobox', { name: 'Change' }).selectOption({ label: 'Under another law' });
+  await panel.getByRole('combobox', { name: 'Law for deaths' }).selectOption({ label: '1982 to 1985' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  await expect(panel.getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 1982 to 1985 applied to the decedent (mother of the appellants)');
+  const refusal = panel.getByRole('alert');
+  await expect(refusal.locator('strong')).toContainText('What if stopped');
+  await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
+  await expect(refusal.getByText('About her husband (stepfather of her children)').first()).toBeVisible();
+  await expect(panel.getByRole('region', { name: 'What-if result' })).toHaveCount(0);
+});
+
+// Jones v. Alexander: the record refuses the 1950 estate because the law then covered a widow only,
+// and her husband survived her. Only another law can change that death. A hypothetical.
+test('a death the record refused for its law can be tried under another law only', async ({ page }) => {
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  const person = panel.getByRole('combobox', { name: 'Person' });
+  await expect(person.locator('option')).toHaveText(['Mollie Nunnally (1924)',
+    'a daughter of Mollie Nunnally (the wife who died in 1950) (1950)']);
+  await person.selectOption({ label: 'a daughter of Mollie Nunnally (the wife who died in 1950) (1950)' });
+  const change = panel.getByRole('combobox', { name: 'Change' });
+  await expect(change.locator('option')).toHaveText(['Under another law']);
+  // The record used no era for this death, so every era is offered.
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
+  await expect(law.locator('option')).toHaveCount(8);
+  await law.selectOption({ label: '2022 to today' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 2022 to today applied to a daughter of Mollie Nunnally (the wife who died in 1950)');
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', 'None']);
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter-husband"] td')).toHaveText(['None', '1/9']);
+  await expect(result.locator('[data-what-if-owner="dillard-child-appellee"] td')).toHaveText(['None', '1/18']);
+  // Mollie Nunnally's own estate is the same in both readings.
+  await expect(result.locator('[data-what-if-owner="nunnally-child-2"] td')).toHaveText(['1/3', '1/3']);
+
+  // Back on Mollie Nunnally, the date changes return, and the daughter's result goes.
+  await person.selectOption({ label: 'Mollie Nunnally (1924)' });
+  await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
+  await expect(result).toHaveCount(0);
+});
+
+// Brittain Bros. Co. v. Davis: the record refuses J. W. Davis's 1920 estate, because his widow's
+// election is not known, so no death in the family is worked out. Under the 2022 law no election is
+// needed: the widow takes 1/3 and each of six children 1/9, as the Python engine answers. A
+// hypothetical, not what happened.
+test('a family with no worked-out death can try its refused death under another law', async ({ page }) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('combobox', { name: 'Person' }).locator('option')).toHaveText(['J. W. Davis (1920)']);
+  await expect(panel.getByRole('combobox', { name: 'Change' }).locator('option')).toHaveText(['Under another law']);
+  const law = panel.getByRole('combobox', { name: 'Law for deaths' });
+  await expect(law.locator('option')).toHaveCount(8);
+  await law.selectOption({ label: '2022 to today' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+
+  const result = panel.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading', { level: 3 })).toHaveText('If the law for deaths 2022 to today applied to J. W. Davis');
+  await expect(result.locator('[data-what-if-owner="jw-davis"] td')).toHaveText(['1/1 Estate not worked out', 'None']);
+  await expect(result.locator('[data-what-if-owner="mary-h-davis-widow"] td')).toHaveText(['None', '1/3']);
+  for (const child of ['davis-daughter-1', 'davis-daughter-2', 'davis-daughter-3', 'davis-daughter-4', 'jc-davis', 'wt-davis-petitioner']) {
+    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['None', '1/9']);
+  }
+
+  // Picking another law takes the 2022 answer away until it is tried.
+  await law.selectOption({ label: '1998 to 2022' });
+  await expect(result).toHaveCount(0);
 });
