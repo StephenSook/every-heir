@@ -16,7 +16,7 @@ A share is never a bare number. Each step that passes land at a death shows the 
 
 ## 2. Refuse instead of guess
 
-When the record or the law can't settle a death, Every Heir gives no figure. It names the reason and what would fix it. There are 53 codes in `docs/refusals.json`: 27 when a death settles, 14 while a family is entered, 8 from the model tools, 2 in holdings, 1 in the court check and 1 when a phone checks its data.
+When the record or the law can't settle a death, Every Heir gives no figure. It names the reason and what would fix it. There are 54 codes in `docs/refusals.json`: 27 when a death settles, 14 while a family is entered, 8 from the model tools, 3 in holdings, 1 in the court check and 1 when a phone checks its data.
 
 - Built by `scripts/write_refusals.py` from the codes in `src/everyheir/engine.py` and the wording in `src/everyheir/refusals.py`. `docs/refusals.md` is built by `scripts/write_refusals_md.py`.
 - Tests: `tests/test_refusals.py` (`test_the_list_holds_every_shipped_refusal_code`, `test_the_committed_list_equals_a_fresh_build`, `test_every_row_has_a_reason_a_fix_and_when_it_happens`), `tests/test_refusals_page.py`, `web/tests/e2e/refusal.e2e.ts` (`each_preset_refuses_with_the_catalog_wording`).

@@ -157,14 +157,18 @@ def test_worlds_keep_known_order(
 def test_a_refused_world_does_not_hide_a_settled_world(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # Parent's only kin is the child, who is married. If the parent dies first, the land goes
+    # to the child and then to the spouse. If the child dies first, the parent has no heir in
+    # the record and that world refuses. (A sibling would now inherit by degree, so the family
+    # has none.)
     raw = _test_family()
-    raw["children"].pop()
-    raw["marriages"].clear()
+    raw["children"] = [{"child": "child", "parent": "parent"}]
+    raw["people"] = [p for p in raw["people"] if p["id"] in ("parent", "child", "spouse")]
     use_test_input(raw, monkeypatch, tmp_path)
     assert cli.main(["worlds", "--family", "test-family"]) == 1
     out = capsys.readouterr().out
-    assert "World 1 of 2" in out and "child: no_heirs_in_scope" in out
-    assert world_rows(out) == {"sibling": Fraction(1)}
+    assert "World 1 of 2" in out and "parent: no_heirs_in_scope" in out
+    assert world_rows(out) == {"spouse": Fraction(1)}
     assert "Summary unavailable" in out
 
 

@@ -6287,3 +6287,10 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the engine refuses rather than guesses when the order of deaths is unknown. This shows what each possible order would mean without picking one. All nine court families have a known order, so on the court record it prints one world; the tests use labelled test families with an unclear order.
 - Built by Codex (gpt-6.2-sol) from a written brief; reviewed before merge.
 - Checked: `tests/test_worlds.py` (10 tests: two worlds for one unclear pair matching each forced order, one world equal to holdings, the cap refusal, every world sums to the whole, the committed store's SHA-256 unchanged, no dashes in output), full pytest 1775 passed, ruff, ruff format and mypy exit 0, engine digest unchanged.
+
+### Bring everyheir worlds up to main
+
+- What: main was merged into the worlds branch. Two things had moved under it.
+  - Remote heirs (#100) let a sibling inherit by degree, so the test family meant to give one refused world now settles in both orders: the sibling takes 1/1, which is right. The test now uses a family whose only kin is a married child. If the parent dies first, the spouse ends with the land. If the child dies first, the parent has no heir in the record, and that world refuses with `no_heirs_in_scope`.
+  - `too_many_worlds` makes 54 catalog codes. The counts in `docs/LEGAL_DESIGN.md` (3 in holdings now) and `docs/UPL-NOTE.md` are written from the catalog, and the fact sheet is regenerated.
+- Checked: the full gate, plus `everyheir worlds` on all nine court families. Each has one world. Reed, Frady, Gigger and Roach settle as `holdings` does. Bell, Hughes and Payton refuse as `survivorship_unclear`, Brittain as `election_unknown` and Jones as `spouse_not_covered`, the same codes the court check gives.
