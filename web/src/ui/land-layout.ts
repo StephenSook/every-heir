@@ -57,8 +57,10 @@ export function layoutLandBar(rows: Holding[], width: number) {
 type LabelRun = { start: number; end: number; rows: Holding[] };
 type LabelDraft = LabelRun & { text: string; size: number; folded: boolean };
 
+// newHeir: an heir just added. A segment too narrow for their name says "New" before the share, so
+// it doesn't read as the same bare share as its neighbour.
 export function planLandLabels({ denominator, segments }: ReturnType<typeof layoutLandBar>,
-  names: ReadonlyMap<string, string>, width: number, measure: (text: string) => number) {
+  names: ReadonlyMap<string, string>, width: number, measure: (text: string) => number, newHeir?: string) {
   if (width <= 0) return [];
   const sizeOf = (text: string) => Math.ceil(measure(text)) + 8;
   const fraction = ({ num, den }: Holding) => `${num}/${den}`;
@@ -86,7 +88,7 @@ export function planLandLabels({ denominator, segments }: ReturnType<typeof layo
       const { row } = segment;
       const share = fraction(row);
       const full = `${names.get(row.owner) ?? row.owner} ${share}`;
-      const text = sizeOf(full) <= end - start ? full : share;
+      const text = [full, ...row.owner === newHeir ? [`New ${share}`] : []].find((label) => sizeOf(label) <= end - start) ?? share;
       const size = sizeOf(text);
       if (size <= end - start) {
         if (narrow) drafts.push(fold(narrow));

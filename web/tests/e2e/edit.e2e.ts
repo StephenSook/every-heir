@@ -171,6 +171,13 @@ test('add_child_shrinks_later_shares', async ({ page }, testInfo) => {
   await expect(change.getByRole('row', { name: /J. C. Reed.*5\/8.*3\/5/ })).toBeVisible();
   await expect(change.getByRole('row', { name: /Late heir.*1\/10/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Family' }).getByRole('button', { name: /Late heir/ })).toBeVisible();
+  // On a desktop, the late heir's piece of the bar never reads as the bare 1/10 its neighbour
+  // shows. (A phone's bar folds both into one small-shares label.)
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    const heirId = await page.getByRole('region', { name: 'Family' }).locator('button[data-new-heir="true"]').getAttribute('data-person');
+    await expect(page.locator(`.land-label[data-label-owners='${JSON.stringify([heirId])}']`))
+      .toHaveText(/^(Late heir \(example\) 1\/10|New 1\/10)$/);
+  }
   await expectAccessible(page, testInfo);
 });
 

@@ -54,7 +54,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const ordered = orderLandRows(rows);
   const layout = refusal ? undefined : layoutLandBar(ordered, width);
   const segments = layout?.segments ?? [];
-  const labels = layout && measureLabel ? planLandLabels(layout, names, width, measureLabel) : [];
+  const labels = layout && measureLabel ? planLandLabels(layout, names, width, measureLabel, newHeir) : [];
   const pieces = segments.map((segment, index) => ({
     segment, pattern: landPattern(segment, index), owners: segmentRows(segment).map(({ owner }) => owner),
   }));
