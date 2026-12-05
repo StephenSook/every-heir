@@ -2,8 +2,10 @@ import { RelateDb } from '@relate/relate-wasm';
 import { DataError, isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
-import { query, ReplayRefusal, type Death } from './graph';
+import { query, queryStatement, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
+import { everyHop, oneHop } from './hops';
+import { loadCypher } from './queries';
 import { ownerPathsReader, type HoldingPaths, type StoreLink } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
@@ -30,30 +32,87 @@ export function writeDeath(db: RelateDb, death: Death) {
   if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
 }
 
-export function readHoldings(db: RelateDb, tract: string, asof: string) {
+export function readHoldings(db: RelateDb, tract: string, asof: string, statement = loadCypher('holdings')) {
   const params = holdingsParameters(tract, asof);
-  const owners = query<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, 'holdings', params);
+  const owners = queryStatement<Omit<Holding, 'tract' | 'num' | 'den'> & { num: string; den: string }>(db, statement, params);
   return owners.map(({ owner, died_unsettled, paths, num, den }) => ({
     tract, owner, died_unsettled, paths, ...parseShare({ num, den }),
   }));
 }
 
-function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
+export function oneHopStatement(statement = loadCypher('holdings')) {
+  if (statement.split(everyHop).length !== 2) throw new Error(`holdings.cypher must contain ${everyHop} once.`);
+  return statement.replace(everyHop, oneHop);
+}
+
+// The death a what-if works out under a rule era it names, not the era its dates fall in.
+type AssumedEra = { person: string; era: string };
+
+function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
   for (const change of changes) applyChange(db, family.facts, change);
   const rules = editRuleParameters(family.rules_sha256);
   for (const rule of rules.eras) query(db, 'load_rule', rule);
   for (const rule of rules.survivorship) query(db, 'load_survivorship', rule);
   const before = new Map(family.deaths.map((death) => [death.person, death]));
   const after = query<{ id: string }>(db, 'deaths');
-  const deaths = after.map(({ id }) => {
-    const previous = before.get(id);
-    if (!previous?.settled) return previous ?? {
-      person: id, settled: false, era: null, person_checked: false, codes: [], shares: [],
-    };
-    const death = settle(db, id);
+  // Whether a death earlier in this replay is not worked out. Python's replay stops at the first
+  // refusal and marks each later death earlier_death_refused; once nothing before such a death is
+  // still refused, it is worked out like any other.
+  let stopped = false;
+  // Who holds a share so far: each first holder, then each heir a death in this replay passed one
+  // to (court_check.py settle_listed). A stopped death of someone who holds nothing waits, and is
+  // worked out as soon as a death gives them a share; if none does, it is left out.
+  const holders = new Set(family.facts.held.map(({ person }) => person));
+  const held: string[] = [];
+  const outcomes = new Map<string, Death>();
+  const leftOut = (id: string): Death => ({ person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] });
+  function written(death: Death) {
     writeDeath(db, death);
-    return death;
-  });
+    for (const { heir } of death.shares) holders.add(heir);
+    outcomes.set(death.person, death);
+    // A death that waited is worked out once it holds a share, in the replay's order.
+    for (let ready = held.find((id) => holders.has(id)); ready !== undefined && !stopped;
+      ready = held.find((id) => holders.has(id))) {
+      held.splice(held.indexOf(ready), 1);
+      workOut(ready);
+    }
+  }
+  function workOut(id: string) {
+    let death: Death;
+    try {
+      death = settle(db, id);
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      stopped = true;
+      outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] });
+      return;
+    }
+    // A refusal found once the shares are written stops the whole replay, as for any death worked
+    // out again: the graph has no transaction to take the written shares back.
+    written(death);
+  }
+  for (const { id } of after) {
+    const previous = before.get(id);
+    const waiting = previous !== undefined && !previous.settled && previous.codes.length === 1
+      && previous.codes[0] === 'earlier_death_refused';
+    // A death the record refused for its own reasons is worked out only when a what-if names a rule
+    // era for it, since that era may answer the refusal (a husband the old law didn't cover).
+    if (!previous?.settled && assumed?.person !== id && (!waiting || stopped)) {
+      // A death the record never listed (someone who held nothing when they died) refused nothing.
+      if (previous) stopped = true;
+      outcomes.set(id, previous ?? leftOut(id));
+    } else if (waiting && assumed?.person !== id) {
+      if (holders.has(id)) {
+        workOut(id);
+      } else {
+        held.push(id);
+        outcomes.set(id, leftOut(id));
+      }
+    } else {
+      written(settle(db, id, assumed?.person === id ? assumed.era : undefined));
+    }
+  }
+  const deaths = after.map(({ id }) => outcomes.get(id)!);
   const dated = new Set(after.map(({ id }) => id));
   const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
   if (removed.length) throw new ReplayRefusal(removed.map(({ person }) => person).sort()[0], ['no_death_date']);
@@ -92,7 +151,8 @@ export class Replay {
   private pathsFor: ReturnType<typeof ownerPathsReader>;
   readonly deaths: Death[];
 
-  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[]) {
+  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[],
+    assumed?: AssumedEra) {
     const db = new RelateDb();
     try {
       const { people, child_of, married, died_with, tracts, held } = family.facts;
@@ -112,7 +172,7 @@ export class Replay {
         holders.add(holder);
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
-      const recorded = changes ? replayEdits(db, family, changes) : this.replayRecorded(db, mustSettle, peopleById);
+      const recorded = changes ? replayEdits(db, family, changes, assumed) : this.replayRecorded(db, mustSettle, peopleById);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
       this.pathsFor = ownerPathsReader(db, family.quotes, changes !== undefined);
@@ -127,6 +187,26 @@ export class Replay {
     const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
     // WASM has no transaction. Keep the live graph until the candidate can serve its result.
     return new Replay(family, undefined, changes);
+  }
+
+  // A what-if: one change to one death, on a copy. A what-if that takes a worked-out death away
+  // also takes it out of the recorded deaths, which an edit never does: an edit that would drop a
+  // worked-out death is refused (no_death_date). Every other death is worked out again.
+  whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
+    const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
+  }
+
+  // A what-if that changes no fact: one death, worked out or refused in the record, is worked out
+  // under the rule era the question names (engine.py what_if(death=, era=)), and every worked-out
+  // death after it again from that. Someone not entered, or with no death date, is refused as
+  // engine.py refuses them.
+  whatIfEra(person: string, era: string) {
+    const entered = this.family.facts.people.find(({ id }) => id === person);
+    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
+    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
+      { person, era });
   }
 
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,
@@ -175,6 +255,14 @@ export class Replay {
       for (const { id } of query<{ id: string }>(this.db, 'holdings_unclear', holdingsParameters(tract, asof))) unclear.add(id);
     }
     return { rows, unclear: [...unclear], paths };
+  }
+
+  // Owners when each share is followed through one death only. Shares that passed on again go
+  // unfound, so the rows can cover less than the tract.
+  oneHop(asof: string): { rows: Holding[] } {
+    const statement = oneHopStatement();
+    const tracts = [...this.family.facts.tracts].sort((a, b) => a.id.localeCompare(b.id, 'en'));
+    return { rows: tracts.flatMap(({ id }) => readHoldings(this.db, id, asof, statement)) };
   }
 
   close() {

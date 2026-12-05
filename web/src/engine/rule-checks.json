@@ -1,41 +1,65 @@
 {
-  "rules_sha256": "fa1361e2d294e5011f5a80c55f071cd822f5489c4d83b9afe45c20e95eb7cf2d",
+  "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
   "checks": {
     "ga-before-1863": {
       "verified": false,
-      "person_checked": false
+      "person_checked": false,
+      "problems": [
+        "no quote from a primary source"
+      ],
+      "person_problems": [
+        "no quotes to check"
+      ]
     },
     "ga-1863-widow-elects": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1968-gap": {
       "verified": true,
-      "person_checked": false
+      "person_checked": false,
+      "problems": [],
+      "person_problems": [
+        "no recorded check covers quotes ['act-approved', 'seymour-date']"
+      ]
     },
     "ga-1969-widow-takes": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1982-ocga-53-4-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-1985-ocga-53-4-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-2-1": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-2-1-2022": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     },
     "ga-ocga-53-10-2": {
       "verified": true,
-      "person_checked": true
+      "person_checked": true,
+      "problems": [],
+      "person_problems": []
     }
   },
   "reading_text": {
@@ -82,11 +106,29 @@
     "ga-ocga-53-2-1/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
     "ga-ocga-53-2-1/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
     "ga-ocga-53-2-1/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
+    "ga-ocga-53-2-1/half-blood": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+    "ga-ocga-53-2-1/nearest-degree": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+    "ga-ocga-53-2-1/parents-second-degree": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1/siblings-third-degree": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+    "ga-ocga-53-2-1/nieces-and-nephews": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+    "ga-ocga-53-2-1/grandparents-fourth-degree": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1/uncles-and-aunts-fifth-degree": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+    "ga-ocga-53-2-1/first-cousins": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1/remote-degrees": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
     "ga-ocga-53-2-1/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
     "ga-ocga-53-2-1-2022/spouse-and-descendants": "If the decedent is also survived by any child or other descendant, the spouse shall share equally with the children, with the descendants of any deceased child taking that child\u2019s share, per stirpes; provided, however, that the spouse\u2019s portion shall not be less than a one-third share;",
     "ga-ocga-53-2-1-2022/spouse-alone": "Upon the death of an individual who is survived by a spouse but not by any child or other descendant, the spouse is the sole heir.",
     "ga-ocga-53-2-1-2022/children-first-degree": "Children of the decedent are in the first degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased child taking, per stirpes, the share that child would have taken if in life;",
     "ga-ocga-53-2-1-2022/after-born-children": "Children of the decedent who are born after the decedent\u2019s death are considered children in being at the decedent\u2019s death, provided they were conceived prior to the decedent\u2019s death, were born within ten months of the decedent\u2019s death, and survived 120 hours or more after birth;",
+    "ga-ocga-53-2-1-2022/half-blood": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+    "ga-ocga-53-2-1-2022/nearest-degree": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;",
+    "ga-ocga-53-2-1-2022/parents-second-degree": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1-2022/siblings-third-degree": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;",
+    "ga-ocga-53-2-1-2022/nieces-and-nephews": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;",
+    "ga-ocga-53-2-1-2022/grandparents-fourth-degree": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1-2022/uncles-and-aunts-fifth-degree": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;",
+    "ga-ocga-53-2-1-2022/first-cousins": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;",
+    "ga-ocga-53-2-1-2022/remote-degrees": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally.",
     "ga-ocga-53-2-1-2022/effective-date": "Except as otherwise provided by law, the provisions contained in this chapter and Chapters 2 through 11 of this title shall be effective on January 1, 1998; provided, however, that no vested rights of title, year\u2019s support, succession, or inheritance shall be impaired.",
     "ga-ocga-53-2-1-2022/hb327-keeps-after-born-rule": "the requirements of paragraph (1) of subsection (b) of Code Section 53-2-1 shall remain",
     "ga-ocga-53-2-1-2022/hb327-mother-side": "A child born out of wedlock may inherit in the same manner as though legitimate",

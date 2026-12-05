@@ -18,6 +18,7 @@ import pytest
 from everyheir import store
 from everyheir.cypher import query
 from everyheir.rules import REPO_ROOT
+from test_readme import listed
 
 NOTES = REPO_ROOT / "docs" / "relate-notes.md"
 README = REPO_ROOT / "README.md"
@@ -26,6 +27,14 @@ ISSUES = (1131, 1132, 1133, 1134, 1194, 1195, 1196)
 
 def notes() -> str:
     return NOTES.read_text(encoding="utf-8")
+
+
+def readme_issue_notes() -> str:
+    readme = README.read_text(encoding="utf-8")
+    section = readme.split("### Where Relate runs\n", 1)[1].split("\n### ", 1)[0]
+    (target,) = re.findall(r"\]\((docs/relate-notes\.md)\)", section)
+    text: str = (README.parent / target).read_text(encoding="utf-8")
+    return text
 
 
 def error_of(statement: str, monkeypatch: pytest.MonkeyPatch) -> str:
@@ -127,7 +136,7 @@ def test_the_issues_listed_are_the_ones_the_readme_links() -> None:
         return sorted({int(n) for n in found})
 
     assert linked(notes()) == list(ISSUES)
-    assert linked(README.read_text(encoding="utf-8")) == list(ISSUES)
+    assert linked(readme_issue_notes()) == list(ISSUES)
 
 
 def footprint_module() -> ModuleType:
@@ -158,9 +167,8 @@ def test_the_capability_table_is_what_the_footprint_finds() -> None:
     code = module.in_code(found)
     commands = [f.name for f in module.FAMILIES if f.number in found and f.number not in code]
     assert (
-        f"{used} of the 24 are used: {len(code)} in the code, and {len(commands)}, "
-        + " and ".join(commands)
-        + ", only in README commands a test runs."
+        f"{used} of the 24 are used: {len(code)} in the code, and {len(commands)} only in commands"
+        f" a test runs, in the README or docs/try-it.md ({listed(commands)})."
     ) in notes()
 
 
@@ -204,35 +212,22 @@ def notes_states(text: str) -> dict[int, int | None]:
     return states
 
 
-def readme_states(text: str) -> dict[int, int | None]:
-    """Issue to fixing PR (None when open), from the README's sentence about the issues."""
-    states: dict[int, int | None] = {
-        int(m.group("issue")): int(m.group("pr"))
-        for m in re.finditer(rf"{issue_link()} by {pr_link()}", text)
-    }
-    open_part = re.search(r"Two are open: (.+?\))\.", text)
-    assert open_part is not None
-    for m in re.finditer(issue_link(), open_part.group(1)):
-        states[int(m.group("issue"))] = None
-    return states
-
-
 def test_the_readme_and_notes_give_each_issues_state_and_fixing_pr() -> None:
-    readme = README.read_text(encoding="utf-8")
+    readme = readme_issue_notes()
     assert notes_states(notes()) == STATES
-    assert readme_states(readme) == STATES
+    assert notes_states(readme) == STATES
     for text in (notes(), readme):
         assert "next release" not in text.lower()
         assert "none is in a release yet" in text
 
 
 def test_a_state_that_drifts_is_caught() -> None:
-    readme = README.read_text(encoding="utf-8")
+    readme = readme_issue_notes()
     planted = readme.replace(
-        "by [PR #1231](https://github.com/relatedb/relate/pull/1231)",
-        "by [PR #1224](https://github.com/relatedb/relate/pull/1224)",
+        "[PR #1231](https://github.com/relatedb/relate/pull/1231)",
+        "[PR #1224](https://github.com/relatedb/relate/pull/1224)",
         1,
     )
     assert planted != readme
     with pytest.raises(AssertionError):
-        assert readme_states(planted) == STATES
+        assert notes_states(planted) == STATES

@@ -16,8 +16,8 @@ from everyheir.cypher import query
 from everyheir.engine import Graph
 from everyheir.rules import REPO_ROOT
 
-README = REPO_ROOT / "README.md"
-HEADING = "### Questions the graph answers"
+ENGINE = REPO_ROOT / "docs/engine.md"
+HEADING = "## Questions the graph answers"
 WRITES = re.compile(r"\b(CREATE|MERGE|SET|DELETE|REMOVE|DETACH)\b")
 
 Rows = list[dict[str, Any]]
@@ -67,7 +67,7 @@ def table(readme: str) -> list[tuple[str, str, str]]:
     rows = []
     for line in lines[2:]:
         match = re.fullmatch(
-            r"\| (.+?) \| `([^`]+)` \| \[([\w.]+)\]\(cypher/([\w]+)\.cypher\) \|", line
+            r"\| (.+?) \| `([^`]+)` \| \[([\w.]+)\]\(\.\./cypher/([\w]+)\.cypher\) \|", line
         )
         assert match is not None, line
         assert match[3] == f"{match[4]}.cypher", line
@@ -97,11 +97,11 @@ def problems(readme: str) -> list[str]:
 
 
 def test_each_row_quotes_its_file_and_each_file_only_reads() -> None:
-    assert problems(README.read_text(encoding="utf-8")) == []
+    assert problems(ENGINE.read_text(encoding="utf-8")) == []
 
 
 def test_a_pattern_its_file_lacks_is_caught() -> None:
-    readme = README.read_text(encoding="utf-8")
+    readme = ENGINE.read_text(encoding="utf-8")
     planted = readme.replace(
         "`(r:Rule {requires_election: true})`", "`(r:Rule {verified: true})`", 1
     )

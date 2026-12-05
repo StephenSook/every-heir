@@ -55,7 +55,16 @@ data class Era(
     val gapReason: String,
     val descendants: String?,
     val spouse: SpouseRule?,
+    // The ids of the quotes the era holds, as death_context returns them. Which rules the era
+    // covers follows from them: nearest-degree and after-born-children among them.
+    val quoteIds: List<String>,
 )
+
+/** A quote's cite, text and url, as quotes_cited returns them. */
+data class QuoteText(val cite: String, val text: String, val url: String)
+
+/** One person's recorded dates, as person_dates returns them. */
+data class PersonDates(val bornTo: CivilDate?, val diedFrom: CivilDate?, val aliveOn: CivilDate?)
 
 data class SurvivorshipRule(
     val id: String,

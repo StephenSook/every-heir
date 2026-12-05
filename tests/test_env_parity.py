@@ -15,7 +15,9 @@ READ_PATTERNS = [
     re.compile(r"import\.meta\.env\.([A-Z][A-Z0-9_]*)"),
 ]
 # Variables the shipped product does not read, but the test or CI machinery does.
-NOT_PRODUCT = {"CI"}
+# PAGE_URL is the judge monitor's wrong-URL input (scripts/judge_monitor.py), set only by
+# its workflow.
+NOT_PRODUCT = {"CI", "PAGE_URL"}
 # Keys listed for a feature that is not built yet. Each must stay unread until the feature
 # lands, at which point it leaves this list. A key here that the code reads is a stale entry.
 NOT_YET_READ: dict[str, str] = {}

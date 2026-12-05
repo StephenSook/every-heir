@@ -1,8 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
+// How long a page load may take to load and check the engine. The first page in a newly launched
+// browser can take longer than the 5 s default on a 4-vCPU CI runner: in the sharded CI, the last
+// shard starts both workers on Firefox at once, and both first pages still read "Checking in this
+// tab" at 5 s, with every file fetched within 1.1 s (run 47495149231). The time is the browsers
+// compiling the engine and checking the store, not the network.
+export const READY_TIMEOUT = 20_000;
+
 export async function expectReady(page: Page) {
-  await expect(page.locator('#engine-status').getByRole('status')).toHaveText(/^Relate \d+\.\d+\.\d+ · Verified in this tab · \d+\.\d ms(?: · Offline)?$/);
+  await expect(page.locator('#engine-status').getByRole('status')).toHaveText(/^Relate \d+\.\d+\.\d+ · Verified in this tab · \d+\.\d ms(?: · Offline)?$/, { timeout: READY_TIMEOUT });
 }
 
 export async function openMenuAction(page: Page, name: string) {
@@ -16,4 +23,15 @@ export async function expectAccessible(page: Page, testInfo: TestInfo) {
     .analyze();
   expect(results.violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('app.png') });
+}
+
+// axe reads a control that sits partly under the sticky header as too small, so where a check
+// would otherwise run with the page scrolled part-way, it runs from the top of the page once the
+// page stays there, and reads the page's own layout.
+export async function expectAccessibleFromTop(page: Page, testInfo: TestInfo) {
+  await page.waitForFunction(() => new Promise((resolve) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTimeout(() => resolve(window.scrollY === 0), 200);
+  }));
+  await expectAccessible(page, testInfo);
 }

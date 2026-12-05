@@ -3,6 +3,7 @@ and the manifest.
 
     uv run python scripts/build_store.py            # write data/export/<id>.json,
                                                     # data/every-heir.rl, data/rules-only.rl,
+                                                    # data/court-families.rl,
                                                     # data/MANIFEST.sha256
     uv run python scripts/build_store.py --check    # exit 1 if a committed file is stale
 
@@ -22,6 +23,10 @@ client copies to start its own family. Its check compares the same things with a
 data/export/rules-only.json holds what that store holds, as JSON, so a client can build its
 empty graph without opening a .rl file. The check compares it with a fresh export byte for
 byte, and compares the committed rules-only.rl's content with it.
+
+data/court-families.rl holds all nine court families in one store (src/everyheir/court_store.py).
+Its check compares each family's owners at every as-of date with that family's export, and what
+it holds with a rebuild.
 """
 
 from __future__ import annotations
@@ -34,7 +39,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from everyheir import export, store
+from everyheir import court_store, export, store
 from everyheir.families import family_paths, load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -83,6 +88,19 @@ def bundled_export(fresh: list[Path]) -> dict[str, Any]:
     return doc
 
 
+def family_exports(fresh: list[Path]) -> list[dict[str, Any]]:
+    """Every family's fresh export, in family file order."""
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in fresh
+        if path.stem != export.RULES_ONLY_ID
+    ]
+
+
+def court_families() -> list[dict[str, Any]]:
+    return [load_family(path) for path in family_paths(REPO_ROOT)]
+
+
 def rules_only_export(fresh: list[Path]) -> dict[str, Any]:
     path = next(p for p in fresh if p.name == f"{export.RULES_ONLY_ID}.json")
     doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
@@ -127,6 +145,13 @@ def run(check: bool) -> int:
             found += store.rules_only_export_problems(store.RULES_ONLY, rules_only_export(fresh))
             print("rules-only store is current" if not found else "rules-only store is stale")
             problems += found
+            found = court_store.problems(
+                court_store.COURT_STORE, family_exports(fresh), court_families(), load_rules()
+            )
+            print(
+                "court families store is current" if not found else "court families store is stale"
+            )
+            problems += found
             found = check_manifest()
             print("manifest is current" if not found else "manifest is stale")
             problems += found
@@ -142,6 +167,14 @@ def run(check: bool) -> int:
         staged_rules = store.stage_rules_only_if_stale(
             store.RULES_ONLY, load_rules(), tmp / "rules"
         )
+        (tmp / "court").mkdir()
+        staged_court = court_store.stage_if_stale(
+            court_store.COURT_STORE,
+            court_families(),
+            load_rules(),
+            family_exports(fresh),
+            tmp / "court",
+        )
         EXPORT_DIR.mkdir(parents=True, exist_ok=True)
         for committed in EXPORT_DIR.glob("*.json"):
             if committed.name not in KEEP:
@@ -154,12 +187,16 @@ def run(check: bool) -> int:
         if staged_rules is not None:
             store.RULES_ONLY.unlink(missing_ok=True)
             shutil.move(staged_rules, store.RULES_ONLY)
+        if staged_court is not None:
+            court_store.COURT_STORE.unlink(missing_ok=True)
+            shutil.move(staged_court, court_store.COURT_STORE)
     store.MANIFEST.write_text(store.render_manifest(REPO_ROOT), encoding="utf-8")
     kept = "rewrote" if staged is not None else "kept the current"
     kept_rules = "rewrote" if staged_rules is not None else "kept the current"
+    kept_court = "rewrote" if staged_court is not None else "kept the current"
     print(
         f"wrote {len(fresh)} exports and data/MANIFEST.sha256, {kept} data/every-heir.rl,"
-        f" {kept_rules} data/rules-only.rl"
+        f" {kept_rules} data/rules-only.rl, {kept_court} data/court-families.rl"
     )
     return 0
 

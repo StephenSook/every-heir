@@ -16,9 +16,10 @@ test('court_family_param_opens_each_export', async ({ page }) => {
   const dist = new URL('../../dist/', import.meta.url);
   const receipt = JSON.parse(readFileSync(new URL('build.json', dist), 'utf8')) as BuildReceipt;
   const catalogue = JSON.parse(readFileSync(new URL('../../../docs/refusals.json', import.meta.url), 'utf8')) as {
-    refusals: { code: string; reason: string }[];
+    refusals: { code: string; reason: string; fix: string }[];
   };
   const reasons = new Map(catalogue.refusals.map(({ code, reason }) => [code, reason]));
+  const fixes = new Map(catalogue.refusals.map(({ code, fix }) => [code, fix]));
   const paths = Object.keys(receipt.exports);
   expect(paths).toHaveLength(9);
   const withoutSettledDeaths: string[] = [];
@@ -40,7 +41,9 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const rows = latest ? expectedHoldings(family, latest) : family.facts.held.map(parseShare);
       const smallest = rows.reduce((a, b) => a.num * b.den <= b.num * a.den ? a : b);
       const owners = rows.length === 1 ? '1 owner' : `${rows.length} owners`;
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${owners}. Smallest share ${smallest.num}/${smallest.den}.`);
+      // A family none of whose deaths is worked out never counts its first holders as an answer.
+      await expect(page.getByRole('heading', { level: 1 }))
+        .toHaveText(latest ? `${owners}. Smallest share ${smallest.num}/${smallest.den}.` : 'Shares are not worked out.');
       await expect(page.locator('.land-stage .land-strip')).toBeVisible();
       await expect(page.locator('.family button[data-person]').first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
@@ -62,6 +65,14 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const notices = page.getByText(/'s death is not worked out:/);
       await expect(notices).toHaveCount(refusalLines.length);
       if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
+      // Each stopped death is one stop card: every code with its catalogue fix.
+      const stopped = family.deaths.filter(({ settled }) => !settled);
+      await expect(page.locator('[data-stopped-death]')).toHaveCount(stopped.length);
+      for (const { person, codes } of stopped) {
+        const card = page.locator(`[data-stopped-death="${person}"]`);
+        await expect(card.locator('code')).toHaveText([...new Set(codes)]);
+        for (const code of new Set(codes)) await expect(card).toContainText(fixes.get(code)!);
+      }
       expect(errors).toEqual([]);
     });
   }
@@ -81,7 +92,17 @@ test('court_family_and_asof_params_work_together', async ({ page }) => {
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1997-12-31');
 });
 
-test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) => {
+// Its own test: axe's injected stylesheet is a CSP error in WebKit's console, which the test above
+// counts as a failure.
+test('a_refused_court_family_shows_an_accessible_stop_card', async ({ page }, testInfo) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shares are not worked out.');
+  await expect(page.locator('[data-stopped-death]').first()).toBeVisible();
+  await expectAccessible(page, testInfo);
+});
+
+test('unknown_court_family_stops_before_loading_the_engine', async ({ page }, testInfo) => {
   const requests: string[] = [];
   const errors: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
@@ -91,6 +112,14 @@ test('unknown_court_family_stops_before_loading_the_engine', async ({ page }) =>
   const back = page.getByRole('link', { name: 'Back to Reed' });
   await expect(back).toHaveAttribute('href', '#/');
   await expect(page.locator('.land-stage')).toHaveCount(0);
+  // It lists the nine court families, each a link to its land with its verdict, and keeps the menu.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  const links = page.locator('.unknown-families a');
+  await expect(links).toHaveCount(9);
+  await expect(links.filter({ hasText: 'Bell v. Carter' })).toHaveAttribute('href', '#/?family=bell-v-carter');
+  await expect(links.filter({ hasText: 'Reed v. Norman' })).toHaveAttribute('href', '#/');
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true })).toHaveCount(1);
+  await expectAccessible(page, testInfo);
   expect(requests.filter((path) => /\/exports\/|relate\.worker-|\.wasm$/.test(path))).toEqual([]);
   expect(page.workers()).toHaveLength(0);
   expect(errors).toEqual([]);
@@ -224,9 +253,10 @@ test('timeline_names_each_death_under_its_year', async ({ page }) => {
     expect(outlineOffset).toBeGreaterThanOrEqual(2);
     expect(overlaps(outline, readoutBox)).toBe(false);
     for (const [index, label] of labels.entries()) {
-      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom);
-      expect(label.left).toBeGreaterThanOrEqual(inputBox.left);
-      expect(label.right).toBeLessThanOrEqual(inputBox.right);
+      // Within 1 px: layout rounds edges to subpixels, and a label over the track is off by many.
+      expect(label.top).toBeGreaterThanOrEqual(inputBox.bottom - 1);
+      expect(label.left).toBeGreaterThanOrEqual(inputBox.left - 1);
+      expect(label.right).toBeLessThanOrEqual(inputBox.right + 1);
       expect(overlaps(outline, label)).toBe(false);
       for (const other of labels.slice(index + 1)) expect(overlaps(label, other)).toBe(false);
     }
@@ -312,6 +342,9 @@ finally:
   // from this origin (source-pages.e2e covers it). Nothing else may be requested after ready.
   const sourcePages = await page.evaluate(() => new URL('source-pages.json', document.baseURI).href);
   expect(requests.slice(before).filter((url) => url !== sourcePages)).toEqual([]);
+  // Opening the path scrolls the bar under the sticky header, smoothly. The axe check reads a
+  // control the header half covers mid-scroll as too small, so it runs from the top of the page.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expectAccessible(page, testInfo);
 });
 
@@ -474,11 +507,12 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   const dateLine = (await page.locator('.land-case').boundingBox())!;
   const answer = (await page.locator('h1.land-answer').boundingBox())!;
   if ((viewport?.width ?? 0) >= 900) {
-    expect(box.y).toBeGreaterThanOrEqual(dateLine.y);
-    expect(box.y + box.height).toBeLessThanOrEqual(dateLine.y + dateLine.height + 0.5);
+    // Within 1 px: layout rounds edges to subpixels, and a chip off its line is off by many.
+    expect(box.y).toBeGreaterThanOrEqual(dateLine.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(dateLine.y + dateLine.height + 1);
     expect(box.height).toBeGreaterThanOrEqual(24);
   } else {
-    expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height);
+    expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });

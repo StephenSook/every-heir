@@ -1,0 +1,157 @@
+{
+ "note": "The words sent to cypher/search_quotes.cypher for what a person types, and the quotes it finds on data/every-heir.rl, from src/everyheir/search.py. The page and the phones cut a person's text the same way and must send the same words.",
+ "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+ "vectors": [
+  {
+   "text": "widow",
+   "sent": "widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "half-blood",
+   "sent": "half blood",
+   "found": [
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "Half Blood",
+   "sent": "Half Blood",
+   "found": [
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "widow's",
+   "sent": "widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "(widow's)",
+   "sent": "widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  },
+  {
+   "text": "blood:x",
+   "sent": "blood",
+   "found": [
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "cousins",
+   "sent": "cousins",
+   "found": [
+    {
+     "quote": "first-cousins",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "first-cousins",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "+ -",
+   "sent": null,
+   "found": []
+  },
+  {
+   "text": "a",
+   "sent": null,
+   "found": []
+  },
+  {
+   "text": "",
+   "sent": null,
+   "found": []
+  },
+  {
+   "text": "telephone",
+   "sent": "telephone",
+   "found": []
+  },
+  {
+   "text": "half_blood",
+   "sent": "half blood",
+   "found": [
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1"
+    },
+    {
+     "quote": "half-blood",
+     "era": "ga-ocga-53-2-1-2022"
+    }
+   ]
+  },
+  {
+   "text": "née",
+   "sent": "née",
+   "found": []
+  },
+  {
+   "text": "naïve widow",
+   "sent": "naïve widow",
+   "found": [
+    {
+     "quote": "seymour-date",
+     "era": "ga-1968-gap"
+    },
+    {
+     "quote": "seymour-date",
+     "era": "ga-1969-widow-takes"
+    }
+   ]
+  }
+ ]
+}

@@ -15,6 +15,15 @@ const manifest = readFileSync(new URL('../../../data/MANIFEST.sha256', import.me
 const pin = /^([a-f0-9]{64}) {2}data\/export\/rules-only\.json$/m.exec(manifest)?.[1];
 const source = readFileSync(new URL('../../../data/export/rules-only.json', import.meta.url));
 
+// The page also names the person a refusal is about (refused_about), a field the engine's steps don't
+// carry. The engine refuses c4's death because the record doesn't show that c4's sibling c3,
+// named "child 4", outlived c4.
+const named: Record<string, string[]> = { c4: ['child 4'] };
+function expected({ call, expect: outcome }: Step): unknown {
+  const death = (outcome as { death?: string }).death;
+  return call === 'settle_all' && death && named[death] ? { ...(outcome as object), refused_about: named[death] } : outcome;
+}
+
 test('the production worker matches every from-empty step and opens a clean store again', async () => {
   expect(fixture.label).toBe('test fixture, not evidence');
   expect(createHash('sha256').update(source).digest('hex')).toBe(pin);
@@ -28,7 +37,7 @@ test('the production worker matches every from-empty step and opens a clean stor
       expect(result.kind, call).toBe('own_step');
       steps.push(result.outcome);
     }
-    expect(steps).toEqual(fixture.steps.map((step) => step.expect));
+    expect(steps).toEqual(fixture.steps.map(expected));
     const overflowIndex = fixture.steps.findIndex(({ call, args }) => call === 'add_holding' && args.den === 1n << 63n);
     expect(overflowIndex, 'the vector has an exact 2^63 denominator').toBeGreaterThanOrEqual(0);
     expect(steps[overflowIndex]).toEqual({ refused: 'bad_value', unchanged: true });

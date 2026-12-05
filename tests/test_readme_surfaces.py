@@ -76,4 +76,4 @@ def test_the_manifest_pins_each_single_file_store() -> None:
     """The table's note says each phone checks one SHA-256 for one file: the manifest has it."""
     manifest = (REPO_ROOT / "data" / "MANIFEST.sha256").read_text(encoding="utf-8")
     pinned = re.findall(r"(?m)^[0-9a-f]{64}  (data/[\w-]+\.rl)$", manifest)
-    assert pinned == ["data/every-heir.rl", "data/rules-only.rl"]
+    assert pinned == ["data/every-heir.rl", "data/rules-only.rl", "data/court-families.rl"]

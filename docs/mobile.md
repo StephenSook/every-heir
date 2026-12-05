@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.1 (10). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.3 (12). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
@@ -22,7 +22,11 @@ Lőrentey), read from the `LICENSE.md` at tag v6.0.1.
 A Swift package with no store and no Cypher of its own. It takes the rows the shared statements
 return (`death_context`, `descent_over_bound`, `spouses`, `descendants`) and does what
 `Graph._settle` does in Python: the same checks in the same order, the same split per stirpes,
-the same refusal codes and sentences. Shares are exact fractions. A share that does not fit 64
+the same refusal codes and sentences. Its later reads go through `Settle.Reads`, which the app
+runs in the same transaction and a test feeds from the engine's recorded rows: the
+`survivorship_rule` rows, `person_dates` for a child born after the death, and, for a death with
+no spouse and no line of descent, `kin_over_bound` then `remote_kin`, plus `quotes_cited` for the
+after-born and half-blood sentences. Shares are exact fractions. A share that does not fit 64
 bits is refused with `share_arithmetic_out_of_range`, never a crash. Numerators and denominators
 read from the store are parsed exactly as the engine's `wire_int` parses them.
 
@@ -31,6 +35,19 @@ engine `a63ae0a6` they include one for each child link a share passes through ("
 treated as a birth child able to inherit from J. J. Reed: not adopted out, ..."), each link once.
 The core vectors compare every sentence word for word. The phone and web worksheets show the
 child-link sentences for a family a person enters.
+
+A death with no spouse and no line of descent settles by the nearest-degree rule
+(`Settle.planByDegree`, ported from the engine's `plan_by_degree`) when its era quotes
+`nearest-degree`: parents, then siblings and their descendants, grandparents, uncles and aunts and
+their children, then the fewest steps to a common ancestor. The half-blood take as the
+whole-blood. `kin_over_bound` is asked first, and a relative past the reads refuses the death as
+`descent_too_deep`. When the shares come out the same whoever died first, a death in the same
+event needs no survivorship rule and gets no survivorship line. Each share's assumption lines
+name every `CHILD_OF` link of its counted path, up to the common ancestor and down. A child born
+after the death counts when its era quotes `after-born-children` and the record shows the birth
+before the ten-month anniversary of the earliest death day (a day the person was known alive
+inside the death range moves that day later) and the child alive at least seven days after the
+latest birth day.
 
 The descendant reads follow 30 `CHILD_OF` steps (`Settle.descentBound`). The caller runs
 `descent_over_bound` when `Settle.era` asks for it, after the date and already-settled checks
@@ -41,16 +58,18 @@ Its tests compare it with the Python engine's own output, never with a number ty
 
 - `ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py` runs the engine on every committed
   family in `families/` (Reed v. Norman and the eight held-out court opinions, committed after
-  the reveal) and on small test families with role names, across the real rule eras, and writes
+  the reveal), on small test families with role names, and on the engine's 35 remote-heirs
+  families (`everyheir.remote_vectors`), across the real rule eras, and writes
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 60 deaths in 54 families: 28
-  settle and 32 refuse, across 23 refusal codes. A line 30 generations deep settles. A line 31
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 96 deaths in 89 families: 53
+  settle and 43 refuse, across 23 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.
-  There are 219 settled shares, 209 with a line and 144 through two links or more. A planted control
+  There are 265 settled shares, 216 with a line and 144 through two links or more. A share
+  settled by degree has no line of descent: its links are in its assumption lines. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
       python3 -c 'import json; d=json.load(open("ios/EveryHeirCore/Tests/Vectors/core-vectors.json")); x=[c for f in d["deaths"] for c in f["deaths"]]; print(len(x), sum("settled" in c for c in x), sum("refused" in c for c in x))'
@@ -135,9 +154,11 @@ directory explicitly.
 
 `StoreSettle` (`ios/EveryHeir/Engine/StoreSettle.swift`) settles one death the way
 `Graph._settle` does, in one write transaction. It reads `death_context`, then
-`descent_over_bound` when `Settle.era` asks for it, then `spouses` and `descendants`, and
-`survivorship_rule` only when the record cannot show whether a spouse or descendant died before
-the decedent. The core decides. The app then runs `write_shares` and `sum_shares`, whose total
+`descent_over_bound` when `Settle.era` asks for it, then `spouses` and `descendants`. The core's
+`Settle.Reads` asks for the rest, each only where the engine reads it: `survivorship_rule` when the
+record cannot show whether someone died before the decedent, `person_dates` for a child born
+after the death, `kin_over_bound` and then `remote_kin` for a death with no spouse and no line of
+descent, and `quotes_cited` for the after-born and half-blood sentences. The core decides. The app then runs `write_shares` and `sum_shares`, whose total
 must be exactly 1/1 as the engine's `wire_int` reads it, and `chain_over_bound`, which refuses a
 chain longer than 30 deaths (`Settle.chainBound`, read from the `cypher/` files by a test).
 Relate's "integer out of range" while writing or summing becomes
@@ -153,14 +174,24 @@ after the SHA-256 check:
 - The nine committed families in `data/export`. The family already in the store has its shares
   cleared with `clear_derived`, as at launch. The test enters every other family's facts with
   the bundled `add_*` statements. The deaths are settled again in the export's order. Each
-  death is compared (settled, era, whether its rule has a recorded check, refusal codes, shares), and so are every
+  death is compared (settled, era, whether its rule has a recorded check, refusal codes, shares,
+  and a settled death's assumption lines), and so are every
   tract's owners at the end of each settled death's date range (owner, fraction, path count,
   died unsettled). 11 deaths, 6 settled, owners at 6 dates.
 - The 500 test families in `vectors/random.json` (seed 20261204),
   the same way: 967 deaths, 544 settled and 423 refused across 11 refusal codes, owners at 544
   dates.
-- A control: a changed share, a settled death shown as refused, a changed owner row, a missing
-  date and a missing death are each reported as one difference.
+- The 35 made-up families in `vectors/remote-heirs.json` for the nearest-degree and after-born
+  rules. Of their 36 deaths, 24 settle and 12 are refused across 6 refusal codes, with owners
+  at 24 dates. Every class of the rule settles at least one family, from parents to the more
+  remote degrees.
+- A control: a changed share, a settled death shown as refused, a changed assumption line, a
+  changed owner row, a missing date and a missing death are each reported as one difference.
+
+Android does the same in `StoreRunner` (`android/app/src/main/kotlin/com/stephensookra/everyheir/engine/StoreRunner.kt`)
+with the Kotlin core's `Settle.Reads` and `Degree.planByDegree`. `StoreParityTest` replays the
+same nine exports, the 500 seeded families and the 35 remote-heirs families on the emulator, with
+the same comparisons, plus the quotes each settled share cites.
 
 Count the deaths:
 
@@ -211,7 +242,11 @@ launch and checks that the app cannot start the entry yet.
 **Land** shows the engine cell, tract name, owner count, smallest share and owner list. The as-of
 date is the end of the selected death's date range. The land bar sizes segments by share, uses
 the web's patterns and labels, and folds small shares together when space runs out. The owner
-list uses the same patterns. **Previous death** and **Next death** move through the dates.
+list uses the same patterns. Tapping an owner's segment of the bar, or the owner's row, opens the
+worksheet scrolled to that owner's lines, as the web's clickable bar opens an owner's path. The
+folded block of small shares opens nothing: its owners are in the list. VoiceOver reaches the
+owners through the list, so the bar stays one element. On Android a tap on an owner's segment
+opens that owner's path screen, which its owner rows already open. **Previous death** and **Next death** move through the dates.
 **Next death** is the green action. The limit line reads "Owners under the facts entered here.
 A lawyer confirms who must sign."
 
@@ -234,8 +269,12 @@ checks it again, and replays every committed edit but the last.
 
 **Worksheet** shows each owner's share and how each line of descent adds to it. It shows the
 arithmetic for each transfer and the date or date range, rule title, quote and source for each
-death. It also shows missing facts, the limit line, the date made, the Relate version and the
-store's SHA-256. The last line reads "A worksheet to bring to a lawyer. Not legal advice."
+death. Under each death it lists what the shares assume, headed "What these shares assume" as
+on the web. It also shows missing facts, the limit line, then "Questions for your lawyer": the
+web's two or three questions word for word, chosen the same way (the owners with facts still
+missing, whether the shares rest on assumptions, then sales and who must sign, at most three).
+Then the date made, the Relate version and the store's SHA-256. The last line reads "A worksheet
+to bring to a lawyer. Not legal advice."
 The lines follow settled deaths from the first holder, as `holdings` follows `PASSED_TO`.
 A test compares their count with `paths` for every court owner and date. Removing the plans
 makes that check fail.
@@ -337,11 +376,18 @@ first holder who died in 1950, a widow and a child. "Unknown" is refused as `ele
 shares for this test fixture. A planted control that returns no eras fails both tests.
 
 `vectors/from-empty.json` replays the engine's own entry calls on a copy of the rules-only store
-on both phones: 16 steps, with three refused (`bad_value` for a denominator past 64 bits,
+on both phones: 26 steps, with three refused (`bad_value` for a denominator past 64 bits,
 `unknown_person` for a holding by a person not entered, and `married_in_line`), each leaving every
 node and relationship as it was. The tests read `num` and `den` as text, since one denominator is
 past what a 64-bit integer holds, and check it is read exactly. A planted control that parses the
 denominator as a number fails.
+
+The vector's last steps enter a second family on its own tract and run `settle_all`. Two of its
+children die on the same day. `cypher/deaths.cypher` orders same-day deaths by name, then id, so
+"child 3", who has no heirs, settles first and is refused `no_heirs_in_scope`, and the replay stops
+before "child 4". Each phone runs its `settleAll` for each tract entered and gets the engine's
+result: the second family's first death settled, then that stop. A death already settled is
+skipped, on Android as on the iPhone.
 
 See [the dated phone runs](mobile-test.md) for the features tested in each archived build.
 
@@ -462,6 +508,8 @@ These are the builds recorded on December 2, 2026.
 | 1.1 | 8 | 2026-12-03. The 1982, 1985 and 2022 to 2027 eras, every-death settling and the unclear-date card. `upload-ios.sh` matched the archive UUID `3A933435` and checked the IPA it sent, SHA-256 `2b23bfb00a3c05807cc4a15a8031e9e59e1706899fa499b8b565d41364a429ca`. The binary check passed. | `processingState` VALID |
 | 1.1 | 9 | 2026-12-03. Source `cf6a898`. The floor clause cited when a spouse's floor beats a child's part, the spouse step before Work out shares and the inheritance question on the Add a relative sheet. `upload-ios.sh` matched the archive UUID `AC5595F5` and checked the IPA it sent, SHA-256 `76b739b0b0b19f9d073d3acc94a99aff8bf41e676e75f6f0ab1a2bcc20c6cace`. The binary check passed. | `processingState` VALID |
 | 1.1 | 10 | 2026-12-03. Source `919c6b7`. A death that waited for its share settles once it gets one, a definite No gets its own stop card, the worksheet shows assumption lines and owner living status, and the app says what you add stays only on the phone. `upload-ios.sh` matched the archive UUID `10FF703E` and checked the IPA it sent, SHA-256 `66125347ce51667e2b252d8609fa405bb12c7b9fd5f4af45075ee3103ade0c1b`. The binary check passed. | `processingState` VALID |
+| 1.2 | 11 | 2026-12-04. Source `a17ccb1` (main `54d3d0b` with the 1.2 (11) bump, What's New and the retaken stop-card screenshot). "Married to" on each marriage row, an heir's widow taking from that heir's death, the worksheet's no-spouse line, the stop card clearing on a change, and same-day deaths in name order. `upload-ios.sh` matched the archive UUID `A9828938` and checked the IPA it sent, SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. The binary check passed. See [the build 11 audit](mobile-test.md#build-11-12-pre-submission-audit). | `processingState` VALID |
+| 1.3 | 12 | 2026-12-05. Source `82acbf03` (main `c140c43d` with the 1.3 (12) bump, What's New and the retaken screenshots). Remote heirs and after-born children for a death from 1998 on, the worksheet's questions for a lawyer, and a tap on an owner or the land bar opening the worksheet at that owner. `upload-ios.sh` matched the archive UUID `51BFE7D2` and checked the IPA it sent, SHA-256 `8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. The binary check passed. See [the build 12 audit](mobile-test.md#build-12-13-pre-submission-audit). | `processingState` VALID |
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
@@ -475,6 +523,19 @@ Apple approved build 10 on December 4, 2026, and the manual release was requeste
 App Store Connect read back on December 4, 2026 at 03:02 EST: one App Store version, 1.1, with build 10 attached,
 `appStoreState` `READY_FOR_SALE`, `appVersionState` `READY_FOR_DISTRIBUTION`, release type `MANUAL`,
 and review submission 11c5d58f `COMPLETE`.
+
+Build 11 was submitted to App Review on December 4, 2026 at 4:40 PM ET (review submission f883ac5a), set for manual release.
+`asc_version.py prepare 11 --path A --submit` created version 1.2 and read every write back before the submit.
+`asc_version.py survey` then read version 1.2 as `WAITING_FOR_REVIEW`, release type `MANUAL`, with the four
+screenshots `COMPLETE` and its app info `WAITING_FOR_REVIEW`.
+Apple approved build 11 on December 5, 2026, and the manual release was requested that night.
+App Store Connect read back on December 5, 2026 at 00:23 EST: App Store version 1.2, with build 11 attached,
+`appVersionState` `READY_FOR_DISTRIBUTION`, `appStoreState` `READY_FOR_SALE`, release type `MANUAL`.
+The build 11 attachment was read from App Store Connect at 01:59 EST the same night.
+
+Build 12 was submitted to App Review on December 5, 2026 at 2:04 AM ET (review submission 2fd0bb26), set for manual release.
+`asc_version.py prepare 12 --path A --replace-screenshots --submit` created version 1.3 from `143b4c7b`. App Store Connect
+read the submission back as `WAITING_FOR_REVIEW`, submitted at 07:04:50 UTC.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
@@ -535,14 +596,16 @@ and uses the name `EveryHeir-<version>-<build>` for the archive and export folde
     uv run --with pyjwt --with cryptography python -I ios/scripts/asc_version.py \
         <key> prepare <build> [--dry-run] [--replace-screenshots]
 
-`survey` reads the App Store version named by `MARKETING_VERSION`. `prepare` finds or creates its
+`survey` reads the App Store version named by `MARKETING_VERSION`, from draft through App Review.
+`prepare` finds or creates its
 draft and attaches a valid build for that version. It checks `listing.json` and the generated
 copies before it writes. It sets the en-US listing, including What's New for an update, manual
 release, review contact and notes, free pricing and availability. It reads the changes back.
 The review contact comes from TestFlight and its values are masked in the output.
 
 `--dry-run` reads App Store Connect and prints planned writes with placeholders for new records.
-Use `--path A` to prepare an update after version 1.0 reaches `READY_FOR_DISTRIBUTION`.
+Use `--path A` to prepare an update once the version before it (1.0 for 1.1, 1.1 for 1.2)
+reaches `READY_FOR_DISTRIBUTION`.
 Use `--path B` after version 1.0 reaches `DEVELOPER_REJECTED`.
 Path B renames that record to `MARKETING_VERSION` and omits What's New for the first release.
 A dry run of either path shows the required manual step while version 1.0 awaits release.
@@ -585,6 +648,17 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   hold what actually shipped.
 
 ## Known limits
+
+- The own-family form on both phones cannot make the first holder anyone's child, so the
+  holder's own parents, grandparents, aunts, uncles and cousins cannot be entered. The
+  nearest-degree rule still runs for an heir who dies with no spouse or descendants: their share
+  goes to a surviving parent entered as theirs, then brothers and sisters and their children. The
+  form also has no birth-date field, so the after-born rule never applies to a family entered on a
+  phone. Both rules run in full in the parity tests on the engine's vectors.
+- The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
+  (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
+  the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
+  difference never applies.
 
 - A failed read shows a message and no retry button. The iPhone's land screen shows "The owners
   could not be read" with the error, the own-family form shows "The family could not be worked

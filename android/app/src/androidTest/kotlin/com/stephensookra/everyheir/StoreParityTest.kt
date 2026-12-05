@@ -79,6 +79,26 @@ class StoreParityTest {
         compareExports(vectors, "seeded")
     }
 
+    @Test
+    fun everyRemoteHeirsVectorMatchesTheVerifiedStore() {
+        val corpus = fixture("vectors/remote-heirs.json")
+        val vectors = corpus.objects("vectors")
+        assertEquals(corpus.getInt("count"), vectors.size)
+        // The file's own count, checked above, and never fewer than the 35 families of #108, so an
+        // added family cannot leave this test stale and an empty read cannot pass.
+        assertTrue("remote-heirs.json holds ${vectors.size} families", vectors.size >= 35)
+        assertTrue(vectors.all { it.text("set") == "test-vector" })
+        compareExports(vectors, "remote heirs")
+        // Every class of the nearest-degree rule settles at least one family.
+        val quotes = vectors.flatMap { it.objects("deaths") }.flatMap { it.objects("shares") }.map { it.text("quote_id") }.toSet()
+        for (quote in listOf(
+            Degree.parentsQuote, Degree.siblingsQuote, Degree.niecesAndNephewsQuote, Degree.grandparentsQuote,
+            Degree.unclesAndAuntsQuote, Degree.firstCousinsQuote, Degree.remoteDegreesQuote,
+        )) {
+            assertTrue("no family settled under $quote", quote in quotes)
+        }
+    }
+
     private fun compareExports(exports: List<JSONObject>, label: String) {
         var settled = 0
         var dated = 0
@@ -303,7 +323,7 @@ class StoreParityTest {
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
         // A definite No adds child_not_eligible to the entry refusals. A spouse born after the death
         // adds spouse_born_after to the settle refusals.
-        assertEquals(49, refusalCopy.size)
+        assertEquals(53, refusalCopy.size)
         assertEquals(RefusalCopy(
             "A spouse's recorded birth comes after this person died, so they can't have been married at the death." +
                 " The engine does not settle it.",
@@ -415,7 +435,7 @@ class StoreParityTest {
         val expected = export.getJSONObject("expected")
         val manifest = app.assets.open("data/MANIFEST.sha256").bufferedReader().use { it.readText() }
         val pinned = BundledStore.pinnedDigest(manifest)
-        assertEquals("29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0", pinned)
+        assertEquals("30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70", pinned)
         val directory = java.nio.file.Files.createTempDirectory(app.cacheDir.toPath(), "readonly-").toFile()
         try {
             val file = directory.resolve("every-heir.rl")
@@ -475,9 +495,10 @@ class StoreParityTest {
     private fun pairParams(a: String, b: String) = mapOf("a" to a, "b" to b)
 
     private data class Share(val heir: String, val num: String, val den: String, val quote: String)
+    // A settled death's assumption lines; null for a refusal, which the export writes without them.
     private data class Death(
         val id: String, val settled: Boolean, val era: String?, val checked: Boolean,
-        val codes: List<String>, val shares: List<Share>,
+        val codes: List<String>, val shares: List<Share>, val assumptions: List<String>?,
     )
     private data class Holding(
         val tract: String, val owner: String, val num: String, val den: String,
@@ -488,8 +509,9 @@ class StoreParityTest {
         is Outcome.Ok -> Death(
             person, true, result.value.eraId, result.value.personChecked, emptyList(),
             result.value.shares.map { Share(it.heir, it.share.numText, it.share.denText, it.quote) },
+            result.value.assumptions,
         )
-        is Outcome.Refused -> Death(person, false, null, false, result.reasons.map { it.code }, emptyList())
+        is Outcome.Refused -> Death(person, false, null, false, result.reasons.map { it.code }, emptyList(), null)
     }
 
     private fun StoreRunner.Owner.holding(tract: String) = Holding(tract, id, num, den, paths, diedUnsettled)
@@ -497,6 +519,7 @@ class StoreParityTest {
     private fun JSONObject.expectedDeath() = Death(
         text("person"), getBoolean("settled"), optionalText("era"), getBoolean("person_checked"), strings("codes"),
         objects("shares").map { Share(it.text("heir"), it.text("num"), it.text("den"), it.text("quote_id")) },
+        if (has("assumptions")) strings("assumptions") else null,
     )
 
     private fun JSONObject.expectedHolding() = Holding(

@@ -2,13 +2,17 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
+import { dateText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
+import { courtFamilies, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
+import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
 import { EditSheet } from './EditSheet';
 import { FamilyCards } from './FamilyCards';
@@ -17,14 +21,17 @@ import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
+import { OneHopCompare } from './OneHopCompare';
 import { PathView } from './PathView';
 import { RefusalCatalog } from './RefusalCatalog';
-import { deathNotWorkedOut } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { SignatureList, WorksheetHref } from './SignatureList';
+import { StoppedDeath } from './StoppedDeath';
+import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
+import { WhatIf } from './WhatIf';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
@@ -108,6 +115,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
+  // One hop only: what holdings.cypher finds at {0,1}, read for the snapshot on screen.
+  const [oneHopOn, setOneHopOn] = useState(false);
+  // Each read keeps the family it was read on and whether its date was the first holding.
+  const [oneHopRead, setOneHopRead] = useState<{ snapshot: Snapshot; rows?: Holding[]; facts: Facts; start: boolean }>();
   const [crossing, setCrossing] = useState<LandCrossing>();
   const [joining, setJoining] = useState<string[]>([]);
   const finishCrossing = useCallback((finished: LandCrossing) => {
@@ -117,7 +128,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [replayMode, setReplayMode] = useState<'starting' | 'playing'>();
   const { hash: route, path: routePath, params, view } = useRoute(!hidden);
-  const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; snapshot?: Snapshot }>();
+  // The today worksheet's read, kept for the facts and the date it was read for.
+  const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; asof: string; snapshot?: Snapshot }>();
+  // Bumped at local midnight while the today worksheet is open, so the page renders the new date.
+  const [, setDayRolled] = useState(0);
   const opener = useRef<HTMLButtonElement>(null);
   const restorePathFocus = useRef(false);
   const editOpener = useRef<HTMLButtonElement>(null);
@@ -134,10 +148,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
-  const todayResult = todayRead?.facts === facts ? todayRead : undefined;
+  const todayResult = todayRead?.facts === facts && todayRead.asof === today ? todayRead : undefined;
   const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : snapshot.rows;
+  // A court family none of whose deaths could be worked out: the land shows the first holding, and
+  // the headline says the shares are not worked out instead of counting the first holders.
+  const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
@@ -148,6 +165,25 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
+  // One hop only belongs to a court family with recorded deaths. It stays in place on every step of
+  // the timeline, so the bar does not move as the replay or the slider goes; a date the land refuses
+  // has no shares to compare, so it shows no comparison.
+  const canSwitch = !privateFamily && !stoppedFamily && firstYear !== undefined;
+  const canCompare = canSwitch && !unclear && rows.length > 0;
+  useEffect(() => {
+    if (!oneHopOn || !canCompare) return;
+    let live = true;
+    const asked = { snapshot, facts, start: atStart };
+    send({ kind: 'one_hop', asof: asked.snapshot.asof }).then((reply) => {
+      if (!live) return;
+      setOneHopRead({ ...asked, rows: reply.kind === 'one_hop' && reply.asof === asked.snapshot.asof ? reply.rows : undefined });
+    }, () => { if (live) setOneHopRead(asked); });
+    return () => { live = false; };
+  }, [oneHopOn, canCompare, snapshot, facts, atStart, send]);
+  // Until the snapshot on screen has its own read, the last read stays, marked busy and named by its
+  // own date, so the comparison does not blink out at every step. A read from before an edit is dropped.
+  const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
+  const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
   const worksheetHref = familyRoute('/worksheet', routeFamilyId);
   const reedExamples = !privateFamily && !routeFamilyId;
@@ -314,13 +350,33 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   }, [route]);
 
   useEffect(() => {
-    if (hidden || !worksheetToday || todayRead?.facts === facts) return;
+    if (hidden || !worksheetToday || todayResult) return;
     let stale = false;
     void send({ kind: 'holdings', asof: today }).then((result) => {
-      if (!stale) setTodayRead({ facts, snapshot: result.kind === 'holdings' ? result : undefined });
-    }, () => { if (!stale) setTodayRead({ facts }); });
+      if (!stale) setTodayRead({ facts, asof: today, snapshot: result.kind === 'holdings' ? result : undefined });
+    }, () => { if (!stale) setTodayRead({ facts, asof: today }); });
     return () => { stale = true; };
-  }, [hidden, worksheetToday, facts, today, send, todayRead]);
+  }, [hidden, worksheetToday, facts, today, send, todayResult]);
+
+  // A tab left open on the today worksheet moves to the new date a second after local midnight,
+  // and the read above runs again for it. The date is checked when this runs (a render just before
+  // midnight can run its effects just after) and again at the next midnight, at most 15 minutes
+  // apart, so a timer that fires early or late after a time zone change still moves the page.
+  useEffect(() => {
+    if (hidden || !worksheetToday) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      const now = new Date();
+      if (now.toLocaleDateString('sv-SE') !== today) {
+        setDayRolled((rolls) => rolls + 1);
+        return;
+      }
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+      timer = setTimeout(check, Math.min(midnight - now.getTime() + 1000, 15 * 60_000));
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [hidden, worksheetToday, today]);
 
   useLayoutEffect(() => {
     const media = matchMedia(phoneLayout);
@@ -332,12 +388,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   if (hidden) return null;
 
-  const menu = createPortal(<CommandMenu family={{ label: family.title, arrow: true, run: () => {
-      goTo(landHref);
-      setSelected(undefined);
-      setReplayMode(undefined);
-      if (lastTick) void choose(lastTick.year, lastTick.asof);
-    } }} actions={[
+  const showFamily = () => {
+    goTo(landHref);
+    setSelected(undefined);
+    setReplayMode(undefined);
+    if (lastTick) void choose(lastTick.year, lastTick.asof);
+  };
+  // A court family's menu lists all nine court families with their court-check verdict; a typed-in
+  // family lists only itself.
+  const menuFamilies = privateFamily ? [{ label: family.title, arrow: true, run: showFamily }]
+    : courtFamilies.map(({ title, familyId, verdict, href }) => familyId === family.family_id
+      ? { label: title, arrow: true, detail: verdictWord(verdict), current: true, run: showFamily }
+      : { label: title, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) });
+  const menu = createPortal(<CommandMenu families={menuFamilies} actions={[
       { label: 'Land', arrow: true, run: () => goTo(landHref) },
       ...(!privateFamily ? [{ label: 'Edit family', run: () => {
         goTo(landHref);
@@ -355,23 +418,29 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // Ask the graph reads the court family's graph, so it is offered only while one is on screen.
   if (routePath === '/judge') return <>{menu}<JudgePage revealHood={params.get('section') === 'under-the-hood'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title, asof: snapshot.asof, facts,
+      // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
+      unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.
       years: firstYear !== undefined && lastTick ? { first: firstYear, last: lastTick.year + 1 } : null }} /></>;
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
+    <LawSearch send={send} />
     <ModelTestTable />
     <RefusalCatalog />
+    <StoreDownloads />
   </article></>;
-  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths}
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths} married={facts.married}
     ownStore={privateFamily?.sha256} exportSha256={exportSha256}
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
 
+  // People on any loop a refused edit on screen would close, framed on the family cards.
+  const looped = new Set(notices.flatMap(({ refusal }) => refusal.detail.loop?.ids ?? []));
   const feedback = <>
     {editFailed && <p role="alert">The edit did not replay. Shares stayed the same.</p>}
     {notices.map(({ id, refusal, name }) => <RefusalToast key={id} refusal={refusal}
-      name={name} dismiss={() => dismissNotice(id)} />)}
+      name={name} names={names} dismiss={() => dismissNotice(id)} />)}
   </>;
   const hasLateHeir = names.has(lateHeirId);
   function answerLateHeir(eligible: Eligibility) {
@@ -399,20 +468,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
-      rows={rows} unclear={unclear} editStopped={notices.length > 0 && !replayMode}
+      rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
-    {deaths.filter(({ settled }) => !settled).flatMap((death) => {
+    {deaths.filter(({ settled }) => !settled).map((death) => {
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
-      return [...new Set(codes)].flatMap((code) => {
-        const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
-        return [
-          <p key={`${person}/${code}`}>{deathNotWorkedOut(names.get(person) ?? person, code, !!privateFamily)}</p>,
-          ...(who.length ? [<p key={`${person}/${code}/about`} class="refusal-about">About {who.join(', ')}</p>] : []),
-        ];
-      });
+      return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
+        about={about} typedIn={!!privateFamily} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
@@ -439,6 +503,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         restoreFocusLater(() => lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
+    {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
+      rows={canCompare ? oneHopShown?.rows : undefined} busy={oneHopPending}
+      date={oneHopShown && !oneHopShown.start ? dateText(oneHopShown.snapshot.asof) : undefined}
+      owners={oneHopShown?.snapshot.rows.length ?? 0} names={names}
+      failed={canCompare && !!oneHopShown && !oneHopPending && !oneHopShown.rows} />}
     {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
@@ -446,7 +515,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
-        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} choose={unclear ? undefined : selectOwner} />}
+        selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
+        choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
@@ -459,6 +529,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
+    {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
+    {!privateFamily && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

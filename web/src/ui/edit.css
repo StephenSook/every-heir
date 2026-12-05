@@ -129,7 +129,15 @@ button[aria-disabled="true"] {
 .refusal-toast :focus-visible { outline-color: var(--lime); }
 .refusal-toast p { margin-block: var(--s-2); }
 .refusal-toast code { color: var(--lime); }
+/* The printed loop on its own line; each link and the person it reaches wrap as one unit. The link
+   the edit tried to add is marked by shape. */
+.refusal-loop-path { display: block; margin-block-start: var(--s-1); }
+.refusal-loop-path > span { display: inline-block; max-width: 100%; }
+.refusal-new-link { outline: 1px dashed currentColor; outline-offset: 1px; padding-inline: 0.2em; margin-inline: 0.15em; }
 .refusal-heading { margin-block-end: var(--s-2); }
+/* A death the engine could not work out, on the land from the start. */
+.land-stop { max-width: 46rem; }
+.land-stop-reason + .land-stop-reason { margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate); }
 .refusal-heading span { margin-inline-end: var(--s-2); }
 
 .replay-change {

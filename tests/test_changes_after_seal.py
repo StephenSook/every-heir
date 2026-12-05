@@ -29,8 +29,9 @@ def rows(text: str) -> list[tuple[str, str]]:
 
 
 def engine_commits_after_seal() -> list[str]:
-    """Full SHAs, oldest first, of commits after the seal that touched an engine file."""
-    paths = [*cc.ENGINE_FILES, "cypher"]
+    """Full SHAs, oldest first, of commits after the seal that touched an engine file: the
+    files cc.engine_sha256 digests, so cypher/*.cypher and not the folders under cypher/."""
+    paths = [*cc.ENGINE_FILES, ":(glob)cypher/*.cypher"]
     out = git("log", "--reverse", "--format=%H", f"{SEAL_COMMIT}..HEAD", "--", *paths)
     return out.split()
 

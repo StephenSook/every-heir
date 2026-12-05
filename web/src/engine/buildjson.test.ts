@@ -16,7 +16,7 @@ test('hashes_equal_the_files_in_dist', async () => {
     const receipt = parseExactJson(await readFile(join(outDir, 'build.json'), 'utf8')) as {
       build_sha: string;
       relate_version: string;
-      engine_wasm: { path: string; sha256: string };
+      engine_wasm: { path: string; sha256: string; bytes: bigint };
       exports: Record<string, string>;
     };
     const expectedFiles = (await readdir(new URL('../../../data/export/', import.meta.url)))
@@ -37,6 +37,8 @@ test('hashes_equal_the_files_in_dist', async () => {
     }
     const wasm = await readFile(join(outDir, receipt.engine_wasm.path));
     expect(receipt.engine_wasm.sha256).toBe(digest(wasm));
+    expect(Object.keys(receipt.engine_wasm).sort()).toEqual(['bytes', 'path', 'sha256']);
+    expect(receipt.engine_wasm.bytes).toBe(BigInt(wasm.byteLength));
     await init({ module_or_path: wasm });
     const db = new RelateDb();
     try {

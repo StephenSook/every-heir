@@ -17,6 +17,11 @@ export function deathRefusalReason(code: string, typedIn: boolean): string {
   return (typedIn ? enteredHere[code] : undefined) ?? reasons.get(code) ?? code;
 }
 
+// The catalogue's fix, unless the family-typed-in reason above already says what to add.
+export function deathRefusalFix(code: string, typedIn: boolean): string | undefined {
+  return typedIn && enteredHere[code] ? undefined : catalogue.get(code)?.fix;
+}
+
 export function deathNotWorkedOut(name: string, code: string, typedIn: boolean) {
   return `${name}'s death is not worked out: ${deathRefusalReason(code, typedIn)}`;
 }

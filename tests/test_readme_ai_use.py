@@ -59,19 +59,31 @@ def section(readme: str, heading: str) -> str:
     return re.split(r"(?m)^#{1,6} ", parts[1], maxsplit=1)[0].strip("\n")
 
 
-def test_ai_use_has_the_approved_text_before_limits(readme: str) -> None:
-    assert section(readme, "### How I used AI") == APPROVED
-    headings = re.findall(r"(?m)^#{1,6} .+$", readme)
-    start = headings.index("### How I used AI")
-    assert headings[start : start + 3] == ["### How I used AI", "### The model test", "### Limits"]
+def test_ai_use_opens_with_the_approved_text_before_the_phone_apps(readme: str) -> None:
+    """The approved paragraph opens the template's "AI use and earlier work" section, word for
+    word. The earlier-work paragraph after it is checked against git in test_contest_window.py."""
+    assert section(readme, "### AI use and earlier work").split("\n\n", 1)[0] == APPROVED
+    before, after = readme.split("[docs/engine.md](docs/engine.md#questions-the-graph-answers)")
+    engine = (REPO_ROOT / "docs/engine.md").read_text(encoding="utf-8")
+    questions = section(engine, "## Questions the graph answers")
+    headings = re.findall(
+        r"(?m)^#{1,6} .+$", f"{before}\n## Questions the graph answers\n{questions}\n{after}"
+    )
+    start = headings.index("### AI use and earlier work")
+    assert headings[start + 1] == "### Phone apps"
+    assert headings.index("### The model test") < headings.index("## Questions the graph answers")
 
 
 def test_readme_names_only_the_registered_model(readme: str) -> None:
     model_test = section(readme, "### The model test")
     with (REPO_ROOT / "eval" / "config.json").open(encoding="utf-8") as config:
-        assert re.findall(MODEL_ID, model_test) == [json.load(config)["model"]] == [runner.MODEL]
+        named = re.findall(MODEL_ID, model_test)
+        assert named and set(named) == {json.load(config)["model"]} == {runner.MODEL}
     # This relate argument names a coding tool.
-    outside_agent_flag = re.sub(r"(?m)^relate skill install --agent claude-code$", "", readme)
+    examples = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    outside_agent_flag = re.sub(
+        r"(?m)^relate skill install --agent claude-code$", "", readme + "\n" + examples
+    )
     assert set(re.findall(MODEL_ID, outside_agent_flag)) == {runner.MODEL}
 
 

@@ -1,0 +1,78 @@
+name: Relate next
+
+# Whether the store and the engine still work on the newest relate-db on PyPI, in case Relate
+# ships a release before judging. It installs that relate-db over the lock, prints its version,
+# opens every committed store and runs the suite. It never gates anything: the job may fail and
+# the run still passes, and the judge path and scripts/relate_version_assert.py stay pinned to
+# 1.5.0. The relate CLI stays the pinned 1.5.0 (relate-forward.yml tries the newest CLI). It
+# retires after 2026-12-17. Scheduled runs can start hours late, so the job checks the date.
+on:
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  next:
+    name: newest relate-db
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - name: Retire after 2026-12-17
+        id: retire
+        run: |
+          if [[ "$(date -u +%F)" > "2026-12-17" ]]; then
+            echo "retired=true" >> "$GITHUB_OUTPUT"
+            echo "Retired: this check ran through 2026-12-17."
+          else
+            echo "retired=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.retire.outputs.retired == 'false'
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        if: steps.retire.outputs.retired == 'false'
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install the locked dependencies
+        if: steps.retire.outputs.retired == 'false'
+        run: uv sync --frozen
+
+      - name: Install the newest relate-db over the lock
+        if: steps.retire.outputs.retired == 'false'
+        run: |
+          uv pip install --upgrade relate-db
+          .venv/bin/python -I -c 'from importlib.metadata import version; print("relate-db", version("relate-db"))'
+
+      - name: Install the pinned relate CLI 1.5.0
+        if: steps.retire.outputs.retired == 'false'
+        run: |
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - name: Open every committed store
+        if: steps.retire.outputs.retired == 'false'
+        run: |
+          installed=$(.venv/bin/python -I -c 'from importlib.metadata import version; print(version("relate-db"))')
+          .venv/bin/python -I scripts/store_opens.py data/every-heir.rl --relate-version "$installed"
+          for store in data/*.rl; do
+            .venv/bin/python -I -c 'import sys, relate
+          db = relate.Database(sys.argv[1], read_only=True)
+          print(sys.argv[1], db.execute("MATCH (n) RETURN count(n) AS n").data[0]["n"], "nodes")
+          db.close()' "$store"
+          done
+
+      # Through .venv/bin/python, since uv's run command would sync back to the locked relate-db.
+      - name: The suite on the newest relate-db
+        if: steps.retire.outputs.retired == 'false'
+        run: .venv/bin/python -m pytest -q -n auto -p no:cacheprovider

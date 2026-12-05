@@ -38,7 +38,7 @@ States as of 2026-12-03. Five of the seven are merged upstream. All five merged 
 
 ## What Every Heir uses
 
-`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints the first hit in each family with its file and line, or every hit with `--list`. 14 of the 24 are used: 12 in the code, and 2, agent skill and Bolt or HTTP, only in README commands a test runs.
+`scripts/relate_footprint.py` greps the judged path (the code a judge runs or reads) for each of Relate's 24 capability families, and prints the first hit in each family with its file and line, or every hit with `--list`. 16 of the 24 are used: 13 in the code, and 3 only in commands a test runs, in the README or docs/try-it.md (agent skill, Bolt or HTTP, and pull and push).
 
 | # | Capability family | Used |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ States as of 2026-12-03. Five of the seven are merged upstream. All five merged 
 | 6 | multi-hop and quantified paths | yes |
 | 7 | path selectors and shortest paths | yes |
 | 8 | vector search | no |
-| 9 | full-text search | no |
+| 9 | full-text search | yes |
 | 10 | hybrid retrieval | no |
 | 11 | geospatial | no |
 | 12 | temporal modelling | yes |
@@ -59,10 +59,12 @@ States as of 2026-12-03. Five of the seven are merged upstream. All five merged 
 | 15 | MCP driven by an agent host | yes |
 | 16 | agent skill | yes |
 | 17 | Bolt or HTTP | yes |
-| 18 | pull and push | no |
+| 18 | pull and push | yes |
 | 19 | WASM in a page | yes |
 | 20 | extensions | no |
 | 21 | markdown vault | no |
 | 22 | Arrow or pandas handoff | no |
 | 23 | read-only follower | no |
 | 24 | safe mode used on purpose | no |
+
+The 8 it doesn't find are vector search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching meaning, the law is looked up only by its own words, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.

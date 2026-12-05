@@ -37,9 +37,10 @@ def test_the_project_config_names_relates_read_only_server_and_the_entry_server(
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     shown = readme.split("To point your own agent at the store", 1)[1].split("```json\n", 1)[1]
     assert json.loads(shown.split("```", 1)[0])["mcpServers"]["every-heir"] == found["every-heir"]
-    flat = " ".join(readme.split())
+    try_it = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
+    flat = " ".join(try_it.split())
     assert (
-        "Open this repo in Claude Code and it finds both servers in [.mcp.json](.mcp.json), with"
+        "Open this repo in Claude Code and it finds both servers in [.mcp.json](../.mcp.json), with"
         " paths relative to the repo root." in flat
     )
     text = CONFIG.read_text(encoding="utf-8").lower()

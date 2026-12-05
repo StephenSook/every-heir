@@ -34,12 +34,16 @@ def test_ci_and_the_local_gate_scan_the_same_history() -> None:
     assert f'gitleaks" {GITLEAKS_ARGS}' in text
 
 
-def test_every_job_runs_on_a_pinned_ubuntu_image() -> None:
+def test_every_job_runs_on_a_pinned_image() -> None:
+    """ubuntu-24.04 everywhere, and windows-2025 only for the public workflow's Windows judge
+    path. Never a -latest image, which moves under a workflow without a commit."""
     assert WORKFLOWS
     for workflow in WORKFLOWS:
         images = re.findall(r"runs-on:\s*(\S+)", workflow.read_text(encoding="utf-8"))
         assert images, workflow.name
-        assert set(images) == {"ubuntu-24.04"}, (workflow.name, images)
+        allowed = {"ubuntu-24.04", "windows-2025"} if workflow.name == "public.yml" else set()
+        assert set(images) - allowed <= {"ubuntu-24.04"}, (workflow.name, images)
+        assert "ubuntu-24.04" in images, (workflow.name, images)
 
 
 def test_every_action_is_pinned_to_a_commit() -> None:
@@ -102,7 +106,7 @@ def test_the_local_gate_skips_web_steps_only_when_told_to_and_says_so(tmp_path: 
 
 def test_ci_checks_the_suite_left_data_unchanged_right_after_the_tests() -> None:
     commands = ci_commands()
-    assert commands[commands.index("uv run pytest") + 1] == "scripts/data_unchanged.sh"
+    assert commands[commands.index("uv run pytest -n auto") + 1] == "scripts/data_unchanged.sh"
 
 
 def test_the_data_check_fails_on_a_changed_or_new_file_under_data(tmp_path: Path) -> None:
@@ -145,3 +149,11 @@ def test_the_data_check_fails_on_a_changed_or_new_file_under_data(tmp_path: Path
     (tmp_path / "data" / "left-behind.json").write_text("{}\n", encoding="utf-8")
     left = run()
     assert left.returncode == 1 and "data/left-behind.json" in left.stderr
+
+
+def test_the_ci_jobs_allow_thirty_minutes_and_run_the_tests_in_parallel() -> None:
+    """The checks job reached its old 15-minute cap on a passing run as the suite grew."""
+    text = ci_text()
+    assert re.findall(r"timeout-minutes: (\d+)", text) == ["30", "30"]
+    assert "uv run pytest -n auto" in ci_commands()
+    assert re.search(r'"pytest-xdist==\d+\.\d+\.\d+"', (ROOT / "pyproject.toml").read_text("utf-8"))

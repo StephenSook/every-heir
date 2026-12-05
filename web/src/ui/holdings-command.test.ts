@@ -5,10 +5,11 @@ import { extractReadmeFacts } from '../../plugins/readme-facts';
 import { createHoldingsCommandFormatter } from './holdings-command';
 
 const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url), 'utf8');
 const commandLines: string[] = readme.match(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher.*$/gm) ?? [];
-const questionsSection = readme.split(/^### Questions the graph answers$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
+const questionsSection = engine.split(/^## Questions the graph answers$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
 const expectedQuestions = Array.from(
-  questionsSection.matchAll(/^\| (.+?) \| .+ \| \[[^\]]+\]\(cypher\/([^/)]+\.cypher)\) \|$/gm),
+  questionsSection.matchAll(/^\| (.+?) \| .+ \| \[[^\]]+\]\(\.\.\/cypher\/([^/)]+\.cypher)\) \|$/gm),
   ([, question, file]) => ({ question, file }),
 );
 const formatCommand = createHoldingsCommandFormatter(holdingsCommand);
@@ -32,16 +33,16 @@ test('changes only the tract and as_of values', () => {
 });
 
 test('rejects a missing or duplicate command line', () => {
-  expect(() => extractReadmeFacts(readme.replace(commandLines[0], ''))).toThrow('found 0');
-  expect(() => extractReadmeFacts(`${readme}\n${commandLines[0]}`)).toThrow('found 2');
+  expect(() => extractReadmeFacts(readme.replace(commandLines[0], ''), engine)).toThrow('found 0');
+  expect(() => extractReadmeFacts(`${readme}\n${commandLines[0]}`, engine)).toThrow('found 2');
 });
 
 test('rejects a missing or empty questions table', () => {
-  const section = `${commandLines[0]}\n\n### Questions the graph answers\n\n`;
-  expect(() => extractReadmeFacts(`${section}### Another section\n${questionsSection}`))
+  const section = '## Questions the graph answers\n\n';
+  expect(() => extractReadmeFacts(readme, `${section}## Another section\n${questionsSection}`))
     .toThrow('Missing "Questions the graph answers" table');
-  expect(() => extractReadmeFacts(`${section}| Question | Pattern | File |\n| --- | --- | --- |`))
-    .toThrow('table in README.md is empty');
+  expect(() => extractReadmeFacts(readme, `${section}| Question | Pattern | File |\n| --- | --- | --- |`))
+    .toThrow('table in docs/engine.md is empty');
 });
 
 test('rejects a command with missing parameters', () => {

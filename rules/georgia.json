@@ -781,6 +781,69 @@
           "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
         },
         {
+          "id": "half-blood",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+        },
+        {
+          "id": "nearest-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+        },
+        {
+          "id": "parents-second-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "siblings-third-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+        },
+        {
+          "id": "nieces-and-nephews",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+        },
+        {
+          "id": "grandparents-fourth-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "uncles-and-aunts-fifth-degree",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+        },
+        {
+          "id": "first-cousins",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "remote-degrees",
+          "source": "ocga-r85-title53",
+          "file": "sources/ocga/r85/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+        },
+        {
           "id": "effective-date",
           "source": "ocga-r85-title53",
           "file": "sources/ocga/r85/53-1-1.txt",
@@ -828,7 +891,8 @@
             "effective-date"
           ],
           "quotes_sha256": "68e2b3efacc87ad15845ea469b9ede9c8a1cbc278b6f8ee74f3ed99ca409a50f",
-          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba",
+          "superseded": "2026-12-04"
         },
         {
           "checked_by": "Stephen Sookra",
@@ -842,7 +906,51 @@
             "after-born-children"
           ],
           "quotes_sha256": "9b37fa87581e15533a06f54f4028e46a8d3f6ab77356cd5eca1f547affe42e04",
-          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba"
+          "rule_sha256": "9faabadcda2312b86bcd37fb620c6097e6459f2596cc3fa5081af1c0a1aef1ba",
+          "superseded": "2026-12-04"
+        },
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-04",
+          "method": "Independent check by the orchestrator's own script at lane/remote-heirs 382bf74: every quote in the era an exact substring of its committed file, found once; the earlier quotes byte for byte unchanged from main 1777875, where their second-source checks stand. The nine 53-2-1 quotes added for the nearest-degree rule were also found word for word, once each, in an independent copy of Code release 70, and their subsection cites were confirmed against FindLaw's numbered copy. Report CROSSCHECK-53-2-1c-remote, kept outside the repo.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children",
+            "effective-date",
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
+          ],
+          "quotes_sha256": "4d165c82d7918a376b1999d6608d41867d94776c36ecfc5993db1356fe009c2d",
+          "rule_sha256": "5fc6f81a091003d4ca4a5616f4f0ee52e145ff7a5b8aec447351f13d02e30405"
+        },
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "checked",
+          "checked_at": "2026-12-04",
+          "method": "Read the exact text of the nine quotes added for the nearest-degree rule himself, as the orchestrator session showed them and relayed his word verbatim, at about 16:15 EST (the orchestrator's log stamp; relayed at 16:20 and recorded at 16:21). Covers those nine quotes only.",
+          "quotes": [
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
+          ],
+          "quotes_sha256": "14e8077f9979dd59816dc255cafd3dba2dfe76ca463acf09b5fa04a4c4db5d78",
+          "rule_sha256": "5fc6f81a091003d4ca4a5616f4f0ee52e145ff7a5b8aec447351f13d02e30405"
         }
       ]
     },
@@ -947,6 +1055,69 @@
           "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;"
         },
         {
+          "id": "half-blood",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(b)(2)",
+          "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other."
+        },
+        {
+          "id": "nearest-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(2)",
+          "text": "If the decedent is not survived by a spouse, the heirs shall be those relatives, as provided in this Code section, who are in the nearest degree to the decedent in which there is any survivor;"
+        },
+        {
+          "id": "parents-second-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(4)",
+          "text": "Parents of the decedent are in the second degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "siblings-third-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "Siblings of the decedent are in the third degree, and those who survive the decedent shall share the estate equally, with the descendants of any deceased sibling taking, per stirpes, the share that sibling would have taken if in life;"
+        },
+        {
+          "id": "nieces-and-nephews",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(5)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no sibling survives the decedent, the nieces and nephews who survive the decedent shall take the estate in equal shares, with the descendants of any deceased niece or nephew taking, per stirpes, the share that niece or nephew would have taken if in life;"
+        },
+        {
+          "id": "grandparents-fourth-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(6)",
+          "text": "Grandparents of the decedent are in the fourth degree, and those who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "uncles-and-aunts-fifth-degree",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "Uncles and aunts of the decedent are in the fifth degree, and those who survive the decedent shall share the estate equally, with the children of any deceased uncle or aunt taking, per stirpes, the share that uncle or aunt would have taken if in life;"
+        },
+        {
+          "id": "first-cousins",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(7)",
+          "text": "provided, however, that, subject to the provisions of paragraph (1) of subsection (f) of Code Section 53-1-20, if no uncle or aunt of the decedent survives the decedent, the first cousins who survive the decedent shall share the estate equally;"
+        },
+        {
+          "id": "remote-degrees",
+          "source": "ocga-r86-title53",
+          "file": "sources/ocga/r86/53-2-1.txt",
+          "cite": "O.C.G.A. 53-2-1(c)(8)",
+          "text": "The more remote degrees of kinship shall be determined by counting the number of steps in the chain from the relative to the closest common ancestor of the relative and decedent and the number of steps in the chain from the common ancestor to the decedent. The sum of the steps in the two chains shall be the degree of kinship, and the surviving relatives with the lowest sum shall be in the nearest degree and shall share the estate equally."
+        },
+        {
           "id": "effective-date",
           "source": "ocga-r86-title53",
           "file": "sources/ocga/r86/53-1-1.txt",
@@ -1009,7 +1180,56 @@
             "hb327-father-side"
           ],
           "quotes_sha256": "3d714e575a9d49d2df6c3f3a2202d7c3abced7e8a00bcd54b3854bd6e80815b0",
-          "rule_sha256": "e9f48f182c6ef9058c130e03e94b4760a51f337eeb7e73853e1d6c4176ea0151"
+          "rule_sha256": "e9f48f182c6ef9058c130e03e94b4760a51f337eeb7e73853e1d6c4176ea0151",
+          "superseded": "2026-12-04"
+        },
+        {
+          "checked_by": "Claude orchestrator (delegated by Stephen)",
+          "delegation_words": "Do this yourself. Have confidence in yourself.",
+          "checked_at": "2026-12-04",
+          "method": "Independent check by the orchestrator's own script at lane/remote-heirs 382bf74: every quote in the era an exact substring of its committed file, found once; the earlier quotes byte for byte unchanged from main 1777875, where their second-source checks stand. The nine 53-2-1 quotes added for the nearest-degree rule were also found word for word, once each, in an independent copy of Code release 70, and their subsection cites were confirmed against FindLaw's numbered copy. Report CROSSCHECK-53-2-1c-remote, kept outside the repo.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "after-born-children",
+            "effective-date",
+            "hb327-keeps-after-born-rule",
+            "hb327-mother-side",
+            "hb327-father-proof",
+            "hb327-chapter-2-starts-at-53-2-2",
+            "hb327-father-side",
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
+          ],
+          "quotes_sha256": "27099b2f507c79d04f1e9b19f55d42c20e848fac601c2820bcfd0fe45d30bf1e",
+          "rule_sha256": "4392d1fcf26d8a8342d17560deabde67b4be0e074b9a66267e89a1e94c103549"
+        },
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "checked",
+          "checked_at": "2026-12-04",
+          "method": "Read the exact text of the nine quotes added for the nearest-degree rule himself, as the orchestrator session showed them and relayed his word verbatim, at about 16:15 EST (the orchestrator's log stamp; relayed at 16:20 and recorded at 16:21). Covers those nine quotes only.",
+          "quotes": [
+            "half-blood",
+            "nearest-degree",
+            "parents-second-degree",
+            "siblings-third-degree",
+            "nieces-and-nephews",
+            "grandparents-fourth-degree",
+            "uncles-and-aunts-fifth-degree",
+            "first-cousins",
+            "remote-degrees"
+          ],
+          "quotes_sha256": "337b038fe6946e8e4a5f23fac224aa21c4a62ca794b250e4a90f187308d54c1e",
+          "rule_sha256": "4392d1fcf26d8a8342d17560deabde67b4be0e074b9a66267e89a1e94c103549"
         }
       ]
     }

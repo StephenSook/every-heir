@@ -2,6 +2,7 @@ import type { RelateDb } from '@relate/relate-wasm';
 import type { FamilyExport, Person } from './export-types';
 import { eligibilityRefusal } from './child-eligibility';
 import { query, ReplayRefusal } from './graph';
+import { childMarriedLoop, cycleLoop, marriageLoop, type Loop } from './loop';
 
 type Span = [string, string] | null;
 type Dates = { born?: Span; died?: Span; alive_on?: string | null };
@@ -16,8 +17,8 @@ export type EditChange =
 type Facts = FamilyExport['facts'];
 type Dated = Pick<Person, 'died_from' | 'died_to' | 'alive_on'>;
 
-function refuse(code: string): never {
-  throw new ReplayRefusal(null, [code]);
+function refuse(code: string, loop?: Loop): never {
+  throw new ReplayRefusal(null, [code], [], loop);
 }
 
 export function date(value: string | null) {
@@ -68,10 +69,10 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       }>(
         db, 'guard_add_child', { child, parent });
       if (!guard) refuse('unknown_person');
-      if (guard.cycle) refuse('cycle');
+      if (guard.cycle) refuse('cycle', cycleLoop(db, child, parent));
       if (guard.born_before_parent) refuse('child_born_before_parent');
       if (guard.already_linked) refuse('already_linked');
-      if (guard.married_in_line) refuse('married_in_line');
+      if (guard.married_in_line) refuse('married_in_line', childMarriedLoop(db, child, parent));
       // As in the new-family form and the phones: without a yes to the eligibility question the
       // link would carry a share nobody confirmed, so the change is refused.
       const unconfirmed = eligibilityRefusal(change.eligible);
@@ -86,7 +87,7 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       const [{ n }] = query<{ n: bigint }>(db, 'count_people', { ids: [a, b] });
       if (n !== 2n) refuse('unknown_person');
       const [guard] = query<{ married_in_line: boolean }>(db, 'guard_add_marriage', { a, b });
-      if (guard.married_in_line) refuse('married_in_line');
+      if (guard.married_in_line) refuse('married_in_line', marriageLoop(db, a, b));
       query(db, 'add_marriage', { a, b });
       facts.married.push({ a, b });
       return;

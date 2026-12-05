@@ -239,6 +239,34 @@ COMMANDS = (
         example="bash scripts/data_unchanged.sh",
     ),
     python_script(
+        "scripts/e2e_shards_check.py",
+        "JOBS_JSON SHARD_COUNT",
+        "Check that every browser-suite shard in a CI run ran its tests and passed.",
+        "Reads a GitHub Actions run's job list (`gh api .../jobs?filter=latest`). Each shard job "
+        "must appear once, pass, and pass its browser suite step. public.yml's e2e check runs it.",
+        (
+            (0, "Every shard ran its browser suite and passed."),
+            (1, "A shard is missing, listed twice, did not pass, or skipped its suite."),
+            BAD_ARGS,
+        ),
+        skip="it reads a CI run's job list from a file.",
+    ),
+    python_script(
+        "scripts/facts_freeze.py",
+        "--record | --check [--root PATH] [--now ISO-8601]",
+        "Record the fact values in `facts/FREEZE.json`, and check that they stay the same.",
+        "With `--record`, writes `facts/FREEZE.json` from the committed `facts/FACTS.json`."
+        " With `--check`, reads both, and the `facts/FACTS.json` in Git at the commit"
+        " `facts/FREEZE.json` names.",
+        (
+            (0, "The values were recorded or match `facts/FREEZE.json`, or it isn't written yet."),
+            (1, "A value changed, `facts/FREEZE.json` is wrong, or it's missing after the date."),
+            BAD_ARGS,
+        ),
+        skip="its answer depends on the date and on `facts/FREEZE.json`.",
+        has_help=True,
+    ),
+    python_script(
         "scripts/fetch_sources.py",
         "[--check]",
         "Fetch source documents and check the extracts against them.",
@@ -292,6 +320,46 @@ COMMANDS = (
             (2, "The fallback Python version is too old."),
         ),
         example="bash scripts/judge-demo.sh",
+    ),
+    python_script(
+        "scripts/judge_monitor.py",
+        "",
+        "Check the live page and the README's links the way a judge would open them.",
+        "Reads PAGE_URL, or the README's live demo line, and fetches the page and every README "
+        "link. The project's own links fail on a temporary redirect, a 401 or a 403. Other "
+        "sites' links are only noted. After 2026-12-18 it checks nothing.",
+        (
+            (0, "Every check passed, or the monitor has retired."),
+            (1, "The page or one of the project's own links failed."),
+        ),
+        skip="it fetches the live page and the README's links.",
+    ),
+    python_script(
+        "scripts/judge_path_check.py",
+        "OUTPUT_FILE",
+        "Check what the quick start printed against the README.",
+        "Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. With the "
+        "relate CLI on PATH, the output must end with the README's last lines.",
+        (
+            (0, "The output holds the README's lines."),
+            (1, "A README line is missing from the output."),
+            BAD_ARGS,
+        ),
+        skip="it reads a quick start's output from a file.",
+    ),
+    python_script(
+        "scripts/loopback_copy.py",
+        "",
+        "Copy the graph with relate pull and relate push over loopback HTTP, with no Neo4j.",
+        "Serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, pulls its passed-to "
+        "subgraph, dry-runs a push into a second local server, pushes, and reads J. C. Reed's "
+        "share back. Both servers stop before it exits. Needs the relate CLI 1.5.0.",
+        (
+            (0, "Every step passed."),
+            (1, "A step failed, or the relate CLI is missing."),
+            BAD_ARGS,
+        ),
+        skip="it starts two local relate servers.",
     ),
     python_script(
         "scripts/main_green.py",

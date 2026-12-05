@@ -6,12 +6,14 @@
         <key> prepare 8 [--replace-screenshots] [--dry-run] [--path A|B] [--plan-submit]
         [--cancel-submission <review submission id>] [--submit]
 
-`survey` reads the store version in ios/project.yml. `prepare` finds or creates its draft.
+`survey` reads the store version in ios/project.yml, from draft through App Review. `prepare`
+finds or creates its draft.
 It reads the en-US text from the checked listing, with What's New for updates. It sets manual
 release, the listing metadata, screenshots, review details, free pricing, availability and the
 build. It reads the writes back.
 
-`--path A` prepares an update after version 1.0 reaches READY_FOR_DISTRIBUTION.
+`--path A` prepares an update once the version before it (1.0 for 1.1, 1.1 for 1.2) is
+READY_FOR_DISTRIBUTION.
 `--path B` renames the DEVELOPER_REJECTED version 1.0 to MARKETING_VERSION.
 It keeps that version's ID and omits What's New for the first release.
 Once 1.0 is renamed, `--path B` prepares that version again for a newer build. A version in
@@ -63,6 +65,17 @@ REJECTED = "DEVELOPER_REJECTED"
 IN_REVIEW = "WAITING_FOR_REVIEW"
 # A version in a draft review submission that was never sent.
 READY = "READY_FOR_REVIEW"
+# survey only reads, so it reports a version at any step from draft to App Review's answer.
+SURVEY_STATES = (
+    DRAFT,
+    READY,
+    IN_REVIEW,
+    "IN_REVIEW",
+    "PENDING_DEVELOPER_RELEASE",
+    "REJECTED",
+    "METADATA_REJECTED",
+    REJECTED,
+)
 # No list this script reads comes near this many pages: more means a broken next link.
 MAX_PAGES = 50
 # The cancel and the submit wait at most CANCEL_POLLS reads, CANCEL_WAIT seconds apart.
@@ -190,12 +203,27 @@ def version(
     return match
 
 
+def latest_before(versions: list[Body], number: str) -> Body | None:
+    """The version with the highest number below `number`, as path A's update follows it."""
+    target = tuple(map(int, number.split(".")))
+    earlier = [
+        (parts, entry)
+        for entry in versions
+        if (parts := tuple(map(int, entry["attributes"]["versionString"].split(".")))) < target
+    ]
+    return max(earlier, key=lambda entry: entry[0])[1] if earlier else None
+
+
 def check_first_release(versions: list[Body], release_path: str, *, dry_run: bool) -> Body:
+    # Path A follows the latest version before MARKETING_VERSION (1.0 before 1.1, 1.1 before
+    # 1.2). Path B renames the developer-rejected version 1.0.
+    previous = latest_before(versions, marketing_version()) if release_path == "A" else None
+    name = str(previous["attributes"]["versionString"]) if previous is not None else "1.0"
     if release_path == "A":
         required = "READY_FOR_DISTRIBUTION"
         rule = f"Apple requires {required} before you create a new version."
         prerequisite = (
-            "needs first: release version 1.0 by hand (it is PENDING_DEVELOPER_RELEASE, "
+            f"needs first: release version {name} by hand (it is PENDING_DEVELOPER_RELEASE, "
             "a new version needs it READY_FOR_DISTRIBUTION)"
         )
     else:
@@ -203,9 +231,9 @@ def check_first_release(versions: list[Body], release_path: str, *, dry_run: boo
         rule = f"Path B requires {required}."
         prerequisite = "needs first: developer-reject version 1.0 by hand"
 
-    first_release = find_version(versions, "1.0")
+    first_release = previous if release_path == "A" else find_version(versions, "1.0")
     if first_release is None:
-        say(f"FAIL version 1.0 was not found. {rule}")
+        say(f"FAIL version {name} was not found. {rule}")
         raise SystemExit(1)
     state = first_release["attributes"].get("appVersionState")
     if state == required:
@@ -213,7 +241,7 @@ def check_first_release(versions: list[Body], release_path: str, *, dry_run: boo
     if dry_run and state == "PENDING_DEVELOPER_RELEASE":
         say(prerequisite)
         return first_release
-    say(f"FAIL version 1.0 is {state or 'in an unknown state'}. {rule}")
+    say(f"FAIL version {name} is {state or 'in an unknown state'}. {rule}")
     raise SystemExit(1)
 
 
@@ -242,9 +270,11 @@ def create_version(number: str, *, dry_run: bool) -> Body | None:
     return read
 
 
-def app_info(*, locked_ok: bool = False) -> Body:
+def app_info(*, locked_ok: bool = False, read_only: bool = False) -> Body:
     """The one editable app info. A dry run with --path may plan against the one locked app
-    info, because releasing or developer-rejecting version 1.0 is a step a person takes first."""
+    info, because releasing or developer-rejecting version 1.0 is a step a person takes first.
+    A read-only caller also takes a version's locked app info while App Review has it: the one
+    app info that is not the live one."""
     infos = all_of(f"/v1/apps/{APP_ID}/appInfos", "app infos")
     editable = [
         # A developer-rejected version's app info is editable again, which is what path B uses.
@@ -252,6 +282,10 @@ def app_info(*, locked_ok: bool = False) -> Body:
         for i in infos
         if i["attributes"].get("state") in (None, "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED")
     ]
+    if not editable and read_only:
+        pending = [i for i in infos if i["attributes"].get("state") != "READY_FOR_DISTRIBUTION"]
+        if len(pending) == 1:
+            return pending[0]
     if not editable and locked_ok and len(infos) == 1:
         say(
             f"plan: the app info is {infos[0]['attributes'].get('state')} now. This plan assumes "
@@ -283,7 +317,7 @@ def shown(value: object) -> str:
     return repr(value)
 
 
-def survey(version_string: str | None = None, *, states: tuple[str, ...] = (DRAFT,)) -> None:
+def survey(version_string: str | None = None, *, states: tuple[str, ...] = SURVEY_STATES) -> None:
     number = version_string or marketing_version()
     v = version(all_of(VERSIONS, "versions"), number, states=states)
     if v is None:
@@ -325,7 +359,7 @@ def survey(version_string: str | None = None, *, states: tuple[str, ...] = (DRAF
                 for s in shots
             ]
             say(f"  screenshot set {shot_set['attributes']['screenshotDisplayType']}: {states}")
-    info = app_info()
+    info = app_info(read_only=True)
     say(f"app info {info['id']}: state {info['attributes'].get('state')}")
     iloc = localization(f"/v1/appInfos/{info['id']}/appInfoLocalizations", "app text")
     if iloc is not None:
@@ -653,7 +687,9 @@ def prepare(
     if renamed is not None and cancel_submission:
         cancel_review(cancel_submission, str(renamed["id"]), version_string, dry_run=dry_run)
     # Before any write: a locked app info stops a real run here, not after the version text.
-    info = app_info(locked_ok=dry_run and release_path is not None)
+    # A run that creates the version reads the app info after creating it instead: App Store
+    # Connect makes a new version's editable app info only once the version exists.
+    info = None if v is None else app_info(locked_ok=dry_run and release_path is not None)
     editable = (REJECTED, DRAFT, READY) if submit else (REJECTED, DRAFT)
     if renamed is not None and not dry_run:
         require_state(str(renamed["id"]), version_string, editable)
@@ -681,6 +717,11 @@ def prepare(
         if dry_run and release_path == "A":
             say(f"plan: create iOS version {version_string}")
         v = create_version(version_string, dry_run=dry_run)
+    if info is None:
+        # The version exists now (or, in a dry run, is planned): read its editable app info. A
+        # dry run plans against the one locked app info, as App Store Connect makes the new
+        # one only after the version is created.
+        info = app_info(locked_ok=dry_run)
     version_id = str(v["id"]) if v else None
     if version_id is not None:
         if not replace_screenshots:

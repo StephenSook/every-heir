@@ -20,7 +20,7 @@ def flat(path: str) -> str:
 
 
 def test_the_mcp_docs_warn_that_an_agent_sends_the_family_to_its_provider() -> None:
-    readme = flat("README.md").split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
+    readme = flat("docs/try-it.md").split("### Enter a family with MCP", 1)[1].split(" ### ", 1)[0]
     assert (
         "When an AI agent drives these tools, every name, date and share it enters or reads goes"
         " to that agent's model provider, and the provider may keep the conversation." in readme
@@ -81,3 +81,24 @@ def test_the_readme_says_what_leaves_each_surface_and_names_the_check() -> None:
         assert literal in (ROOT / path).read_text(encoding="utf-8"), (surface, literal)
     # The web page's own policy keeps every request on its origin.
     assert "connect-src 'self'" in (ROOT / "vercel.json").read_text(encoding="utf-8")
+
+
+def test_the_phone_rows_say_relate_runs_inside_the_app() -> None:
+    """Each phone app sends nothing because Relate runs in the app itself, and each row names the
+    package it runs, as the build files pin it."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### What leaves this device, and to whom", 1)[1].split("\n### ", 1)[0]
+    rows = {row.split(" | ")[0].removeprefix("| "): row for row in section.splitlines()}
+    assert (
+        "| Nothing. Relate runs inside the app, from the official Relate Swift package 1.5.0, so"
+        " the app makes no network call. |"
+    ) in rows["iPhone app"]
+    assert (
+        "| Nothing. Relate runs inside the app, from the official relate-android library, so the"
+        " app makes no network call, and the release check fails an APK that asks for the"
+        " internet permission. |"
+    ) in rows["Android app"]
+    project = (ROOT / "ios" / "project.yml").read_text(encoding="utf-8")
+    assert "url: https://github.com/relatedb/relate\n    exactVersion: 1.5.0" in project
+    gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    assert 'implementation("ai.relatedb:relate-android:$relateLockVersion")' in gradle

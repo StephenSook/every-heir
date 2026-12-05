@@ -1,7 +1,7 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "1a0bedcf952ec86186d264d82b1113e8bbdaeb05",
-  "built_on": "2026-12-04",
+  "built_at_commit": "7754dd0e5bfb8fbc5dede4c4443d5bf87da7ed23",
+  "built_on": "2026-12-05",
   "facts": {
     "court.development.figures": {
       "value": 9,
@@ -96,19 +96,19 @@
     "court.sealed.refused.election_unknown": {
       "value": 1,
       "tag": "MEASURED",
-      "what": "figures refused as election_unknown",
+      "what": "figures refused with election_unknown among their reasons (a figure can carry more than one)",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "court.sealed.refused.spouse_not_covered": {
       "value": 1,
       "tag": "MEASURED",
-      "what": "figures refused as spouse_not_covered",
+      "what": "figures refused with spouse_not_covered among their reasons (a figure can carry more than one)",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "court.sealed.refused.survivorship_unclear": {
       "value": 3,
       "tag": "MEASURED",
-      "what": "figures refused as survivorship_unclear",
+      "what": "figures refused with survivorship_unclear among their reasons (a figure can carry more than one)",
       "source": "uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json)"
     },
     "families.total": {
@@ -160,7 +160,7 @@
       "source": "data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date"
     },
     "graph.nodes": {
-      "value": 76,
+      "value": 94,
       "tag": "MEASURED",
       "what": "nodes in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -172,7 +172,7 @@
       "source": "data/every-heir.rl (relate-db, read-only)"
     },
     "graph.relationships": {
-      "value": 79,
+      "value": 97,
       "tag": "MEASURED",
       "what": "relationships in the committed store",
       "source": "data/every-heir.rl (relate-db, read-only)"
@@ -970,13 +970,13 @@
       "source": "data/every-heir.rl (relate-db, read-only), holdings query on 1923-01-27"
     },
     "relate.capability_families": {
-      "value": 14,
+      "value": 16,
       "tag": "MEASURED",
       "what": "of the 24 Relate capability families, the ones the judged path uses",
       "source": "uv run python scripts/relate_footprint.py"
     },
     "relate.capability_families_in_code": {
-      "value": 12,
+      "value": 13,
       "tag": "MEASURED",
       "what": "of those, the ones code on the judged path uses; the rest are only in README commands",
       "source": "uv run python scripts/relate_footprint.py"

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
 import { parseExport } from '../../src/engine/verify';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 import { visualLines } from './text-lines';
 
 test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
@@ -41,7 +41,8 @@ test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
     await row.locator('summary').click();
     await expect(row.locator('p')).toBeVisible();
   }
-  await expectAccessible(page, testInfo);
+  // Opening the rows scrolls the page; the check reads it from the top.
+  await expectAccessibleFromTop(page, testInfo);
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
@@ -112,6 +113,15 @@ test('live_counts_match_the_graph', async ({ page }) => {
     'Last read of holdings, unclear dates and paths']);
   await expect(nodes).toHaveText(String(courtNodes));
   await expect(relationships).toHaveText(String(courtRelationships));
+  // Each count is split into the family and the rule book, so the jump an edit makes reads as the
+  // rule book loading, not 56 new people.
+  const nodeSplit = live.locator('[data-hood-split="nodes"]');
+  const relationshipSplit = live.locator('[data-hood-split="relationships"]');
+  const courtRuleNodes = eras.size + courtQuotes.length;
+  await expect(nodeSplit).toHaveText(`${familyNodes} family, ${courtRuleNodes} rule book`);
+  await expect(relationshipSplit).toHaveText(`${courtRelationships - courtQuotes.length} family, ${courtQuotes.length} rule book`);
+  await expect(live.locator('[data-hood-note]')).toHaveText(
+    'A court family loads only the rule eras its deaths use. An edit or your own family loads every era, as the committed store does.');
   await expect(live.locator('[data-hood-count="constraints"]')).toHaveText(String(constraints));
   await expectQueryTime();
   const initial = await traffic();
@@ -130,7 +140,7 @@ test('live_counts_match_the_graph', async ({ page }) => {
   await expect(live.getByText(`PROFILE of the bundled holdings query for ${tract} on ${initial.replies[0].asof} (all owners): ${rows} rows`)).toBeVisible();
   await expect(live.getByText('Times change from run to run.', { exact: true })).toBeVisible();
   // The same table as the README block for everyheir explain.
-  const readmeBlock = read('README.md').split("### Relate's plan for the holdings query")[1].split('```text\n')[1];
+  const readmeBlock = read('docs/try-it.md').split("### Relate's plan for the holdings query")[1].split('```text\n')[1];
   const readmeHeader = readmeBlock.split('\n').find((line) => line.startsWith('Operator '));
   const lines = (await planText.innerText()).split('\n');
   expect(lines[0]).toBe(readmeHeader);
@@ -149,12 +159,16 @@ test('live_counts_match_the_graph', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('9 owners');
   await expect(nodes).toHaveText(String(editedNodes));
   expect((await traffic()).replies[1].nodes - initial.replies[0].nodes).toBe(editedNodes - courtNodes);
+  // One more family node: the late heir. The rest of the jump is the whole rule book.
+  await expect(nodeSplit).toHaveText(`${familyNodes + 1} family, ${rules.nodes.length} rule book`);
+  await expect(relationshipSplit).toHaveText(new RegExp(`^\\d+ family, ${rules.relationships.length} rule book$`));
   await expectQueryTime();
   expect((await traffic()).requests).toBe(2);
 
   await page.getByRole('button', { name: 'Undo edit' }).click();
   await expect(nodes).toHaveText(String(courtNodes));
   await expect(relationships).toHaveText(String(courtRelationships));
+  await expect(nodeSplit).toHaveText(`${familyNodes} family, ${courtRuleNodes} rule book`);
   await expectQueryTime();
   expect((await traffic()).requests).toBe(3);
 
@@ -184,6 +198,8 @@ test('live_counts_match_the_private_graph', async ({ page }) => {
   await expect(live.locator('[data-hood-count="nodes"]')).toHaveText(String(rules.nodes.length + 4));
   // It adds one holding, one marriage, one child link, one settlement and two transfers.
   await expect(live.locator('[data-hood-count="relationships"]')).toHaveText(String(rules.relationships.length + 6));
+  await expect(live.locator('[data-hood-split="nodes"]')).toHaveText(`4 family, ${rules.nodes.length} rule book`);
+  await expect(live.locator('[data-hood-split="relationships"]')).toHaveText(`6 family, ${rules.relationships.length} rule book`);
 });
 
 test('hood_file_paths_break_only_after_a_slash', async ({ page }) => {
@@ -222,6 +238,7 @@ test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {
   });
   // The plan's last column is reached by scrolling the plan, by touch or keyboard, inside the page.
   expect(box).toEqual({ wider: true, scrolled: true, right: expect.any(Number), page: expect.any(Number), focusable: true });
-  expect(box.right).toBeLessThanOrEqual(box.page);
+  // Within 1 px: the plan's right edge is a subpixel, the page width a whole pixel.
+  expect(box.right).toBeLessThanOrEqual(box.page + 1);
   await expect(plan).toContainText('DB hits');
 });

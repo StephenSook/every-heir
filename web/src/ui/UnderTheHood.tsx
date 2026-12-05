@@ -25,6 +25,10 @@ export type HoodSource = {
   privateFamily: boolean;
 };
 
+function split(total: number, ruleBook: number) {
+  return `${total - ruleBook} family, ${ruleBook} rule book`;
+}
+
 function readPlan(...[root, elapsedMs]: Parameters<typeof planTable>) {
   try {
     return planTable(root, elapsedMs).join('\n');
@@ -88,8 +92,10 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
           {result ? <dl>
             <dt>Nodes</dt>
             <dd data-hood-count="nodes">{result.nodes}</dd>
+            <dd class="hood-split" data-hood-split="nodes">{split(result.nodes, result.ruleBook.nodes)}</dd>
             <dt>Relationships</dt>
             <dd data-hood-count="relationships">{result.relationships}</dd>
+            <dd class="hood-split" data-hood-split="relationships">{split(result.relationships, result.ruleBook.relationships)}</dd>
             {/* The constraints come from the rules store the graph is built on, and the timer
                 covers the worker's whole read for the date, not the one holdings query. */}
             <dt>Rules store constraints</dt>
@@ -97,6 +103,8 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
             <dt>Last read of holdings, unclear dates and paths</dt>
             <dd data-hood-query-ms>{snapshot.queryMs.toFixed(1)} ms</dd>
           </dl> : <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
+          {result && <p data-hood-note>A court family loads only the rule eras its deaths use. An edit or your own family
+            loads every era, as the committed store does.</p>}
           {result && !!plans?.length && <details>
             <summary>Query plan from Relate</summary>
             {plans.map(({ tract, text, rows }) => <div key={tract}>

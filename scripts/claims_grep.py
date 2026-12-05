@@ -152,9 +152,15 @@ def _flat(text: str) -> str:
 
 
 def _in_repo(root: Path, name: str) -> bool:
+    """Is the file there and not ignored? git check-ignore exits 0 for ignored, 1 for not, and
+    anything else when git itself failed, which is an error here, never a missing file."""
     if not (root / name).is_file():
         return False
-    ignored = subprocess.run(["git", "check-ignore", "-q", "--", name], cwd=root)
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-q", "--", name], cwd=root, capture_output=True, text=True
+    )
+    if ignored.returncode not in (0, 1):
+        raise ValueError(f"git check-ignore failed for {name!r}: {ignored.stderr.strip()}")
     return ignored.returncode == 1
 
 

@@ -7,7 +7,7 @@ RUN npm ci
 COPY cypher/ /app/cypher/
 COPY data/export/ /app/data/export/
 COPY data/MANIFEST.sha256 data/every-heir.rl /app/data/
-COPY docs/refusals.json /app/docs/
+COPY docs/refusals.json docs/engine.md /app/docs/
 COPY rules/georgia.json /app/rules/
 COPY sources/manifest.json /app/sources/
 COPY sources/pages.json /app/sources/

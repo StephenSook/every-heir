@@ -278,9 +278,9 @@ def test_every_phone_apps_sentence_is_a_wired_readme_claim() -> None:
 
 def test_only_claims_no_test_can_check_go_untested() -> None:
     """Every literal in the README's CLAIMS block names a test. The rows with none are store
-    records, runs on real phones, the Docker page, one guard branch with no planted control and
-    the held-out agent's model, read from a session log: adding another needs this list changed
-    on purpose."""
+    records (which App Store builds predate the phone worksheets' questions among them), runs on
+    real phones, the Docker page, one guard branch with no planted control and the held-out
+    agent's model, read from a session log: adding another needs this list changed on purpose."""
     cg = load_claims_grep()
     rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
     literals = set(cg.read_claims(ROOT / "README.md"))
@@ -296,4 +296,16 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "ai-use-held-out-model",
         "phone-android-unpublished",
         "phone-ios-on-store",
+        "phone-worksheet-questions-predate",
     }
+
+
+def test_a_git_failure_is_an_error_not_a_file_missing_from_the_repo(
+    cg: Any, tmp_path: Path
+) -> None:
+    """In a container, git refuses a checkout another user owns ("dubious ownership") and
+    exits 128. That once printed 131 claims as "is not in the repo". A folder git can't read
+    gives the same exit, so the check has to say git failed instead."""
+    (tmp_path / "README.md").write_text("# App\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"git check-ignore failed for 'README\.md'"):
+        cg._in_repo(tmp_path, "README.md")

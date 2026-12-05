@@ -185,6 +185,16 @@ def constraints(path: Path) -> list[str]:
     )
 
 
+def indexes(path: Path) -> list[str]:
+    """Every full-text index a store holds, with its analyzer, as sorted JSON lines."""
+    db = relate.Database(str(path), read_only=True)
+    try:
+        rows = db.execute(query("store_indexes")).data
+    finally:
+        db.close()
+    return sorted(json.dumps(r, sort_keys=True) for r in rows)
+
+
 def ontology(path: Path) -> str:
     """The ontology a store carries in-band, as db.ontology.get() returns it."""
     db = relate.Database(str(path), read_only=True)
@@ -251,6 +261,8 @@ def _differences(fresh: Path, path: Path, name: str) -> list[str]:
         found.append(f"{name} holds other nodes or relationships than a rebuild")
     if constraints(fresh) != constraints(path):
         found.append(f"{name} holds other constraints than a rebuild")
+    if indexes(fresh) != indexes(path):
+        found.append(f"{name} holds other full-text indexes than a rebuild")
     if ontology(fresh) != ontology(path):
         found.append(f"{name} holds another ontology than a rebuild")
     return found
@@ -305,7 +317,11 @@ def stage_if_stale(
 
 def manifest_paths(root: Path = REPO_ROOT) -> list[Path]:
     exports = sorted((root / "data" / "export").glob("*.json"))
-    stores = [root / "data" / "every-heir.rl", root / "data" / "rules-only.rl"]
+    stores = [
+        root / "data" / "every-heir.rl",
+        root / "data" / "rules-only.rl",
+        root / "data" / "court-families.rl",
+    ]
     return [*stores, *exports, root / "rules" / "georgia.json"]
 
 

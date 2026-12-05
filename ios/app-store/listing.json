@@ -342,7 +342,7 @@
       {
         "text": "Return to the first screen.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".navigationDestination(isPresented: $reading) { WorksheetView() }"},
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".navigationDestination(isPresented: $reading) { WorksheetView(focus: focusOwner) }"},
           {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": ".toolbar(.visible, for: .navigationBar)"}
         ]
       }
@@ -615,52 +615,41 @@
   "whats_new": [
     [
       {
-        "text": "New: start your own family.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/LandView.swift", "has": "\"Start your own family\""}]
-      },
-      {
-        "text": "Enter who first held the land, the heirs, their marriages and their child links, and the app works out each share under Georgia law.",
+        "text": "New: when an heir dies from 1998 on with no surviving spouse or descendants, their share now goes to their nearest relatives in the family you entered: a surviving parent first, then brothers and sisters and their children.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Land and first holder\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Marriage links\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "section(\"Child links\")"},
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Work out shares\""},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+          {"file": "docs/refusals.json", "has": "For a death from 1998 on"},
+          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling("},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(4) parents."},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(5) siblings, then nieces and nephews."}
         ]
       },
       {
-        "text": "If the law at that death needs a widow's election, the form asks for it.",
+        "text": "Half brothers and sisters take the same as whole ones.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Widow's election\""},
-          {"file": "cypher/election_eras.cypher", "has": "(r:Rule {requires_election: true})"},
-          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAWidowsElectionGoesToTheEngine()"}
-        ]
-      },
-      {
-        "text": "The worksheet says which child links it takes as you entered them.",
-        "evidence": [{"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Settle.swift", "has": "is treated as a birth child able to inherit from"}]
-      },
-      {
-        "text": "Each worksheet step now shows who died, when they died, and which rule era applies.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "var deathText: String"},
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "return \"\\(from) died \\(date). \\(era.title).\""},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Text(step.deathText)"}
-        ]
-      },
-      {
-        "text": "The app writes a worksheet PDF only when you tap Share or Print.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Share\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "Button(\"Print\")"},
-          {"file": "ios/EveryHeir/Screens/WorksheetView.swift", "has": "let url = try session.writePDF(sheet)"}
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "with the half-blood counted as the whole-blood"}
         ]
       }
     ],
     [
       {
-        "text": "Buttons you can't press yet now look dimmed.",
-        "evidence": [{"file": "ios/EveryHeir/Design/Components.swift", "has": "private struct DimmedWhenDisabled: ViewModifier"}]
+        "text": "The worksheet now ends with questions to ask your lawyer.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "static let questionsHeading = \"Questions for your lawyer\""}
+        ]
+      },
+      {
+        "text": "Tap an owner in the land screen's list, or their own section of the bar, to open the worksheet at that owner.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".accessibilityHint(\"Opens the worksheet at this owner\")"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "if let owner = plan.owner(at: Double(location.x), width: width) { open(owner) }"}
+        ]
+      },
+      {
+        "text": "Very small shares are grouped together in the bar, so use the list for those.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Design/LandBarDrawing.swift", "has": "Nil for the folded block of small shares and for land no owner holds"},
+          {"file": "ios/EveryHeirTests/LandBarPlanTests.swift", "has": "// Owners under 3 points fold into one block, which opens none."}
+        ]
       }
     ]
   ],

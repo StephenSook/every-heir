@@ -363,6 +363,69 @@
     },
     {
       "rule": "ga-ocga-53-2-1",
+      "quote": "half-blood",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "nearest-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "parents-second-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "siblings-third-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "nieces-and-nephews",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "grandparents-fourth-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "uncles-and-aunts-fifth-degree",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "first-cousins",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
+      "quote": "remote-degrees",
+      "source": "ocga-r85-title53",
+      "file": "sources/ocga/r85/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1",
       "quote": "effective-date",
       "source": "ocga-r85-title53",
       "file": "sources/ocga/r85/53-1-1.txt",
@@ -392,6 +455,69 @@
     {
       "rule": "ga-ocga-53-2-1-2022",
       "quote": "after-born-children",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "half-blood",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "nearest-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "parents-second-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "siblings-third-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "nieces-and-nephews",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "grandparents-fourth-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "uncles-and-aunts-fifth-degree",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "first-cousins",
+      "source": "ocga-r86-title53",
+      "file": "sources/ocga/r86/53-2-1.txt",
+      "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"
+    },
+    {
+      "rule": "ga-ocga-53-2-1-2022",
+      "quote": "remote-degrees",
       "source": "ocga-r86-title53",
       "file": "sources/ocga/r86/53-2-1.txt",
       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r86/gov.ga.ocga.title.53.html#t53c02a01s53-2-1"

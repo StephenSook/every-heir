@@ -1,15 +1,15 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.1 (10). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.3 (12). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 128 |
-| `ios/EveryHeirUITests` | 15 |
-| `android/app/src/androidTest` | 134 |
+| `ios/EveryHeirTests` | 136 |
+| `ios/EveryHeirUITests` | 16 |
+| `android/app/src/androidTest` | 142 |
 | `android/core/src/test` | 27 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 15 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 16 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)
@@ -329,3 +329,88 @@ test packages were removed.
 emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 instrumented tests,
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
+
+## Build 12 (1.3): pre-submission audit
+
+Apple approved 1.2 (11) and it was released on December 5, 2026, so build 12 is 1.3 (12). It was
+archived from `82acbf03` (main `c140c43d`, with #108's total order in `remote_kin.cypher`, plus the
+1.3 (12) bump) on 2026-12-05 with Xcode 27.2 (27B52) and the iOS 27.2 SDK. Archive and IPA
+executable UUID `51BFE7D2`, IPA SHA-256
+`8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. Uploaded at 01:46:44 EST, then
+read back from App Store Connect as `processingState` VALID at 01:49:02 EST. The source items were
+checked on 2026-12-05 after build 12 merged (#102), and again after #108.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.3, build 12, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `scan-binary.sh`: no crypto, TLS or hash library, no network import, one Mach-O. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. App Store Connect: VALID |
+| The new features on a real iPhone | PASS | On Stephen's iPhone 17 Pro, iOS 27.2.1, built from the archived source (development-signed): `testEveryRemoteHeirsVectorMatches` replayed all 35 remote-heirs families, `LawyerQuestionsTests` passed 5 of 5, and `testABarSegmentOrOwnerRowOpensTheWorksheetAtThatOwner` opened the worksheet at the tapped owner |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE Simulator, iOS 26.5: 15 of 15 passed, the bar tap test among them |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, the element-tap XCUITest ran the court example to "2 owners", and the bar tap opened the worksheet at Norman Reed's lines |
+| Slow or no network | PASS | No network code (`guard-network` in `ci-local-ios.sh`). Build 12 adds none |
+| Review notes | PASS | `review-notes.txt` is unchanged and every step still matches the app (`check_listing.py`: 89 sentences, 0 problems) |
+| Privacy declaration matches the running app | PASS | Unchanged: "Data Not Collected", and `PrivacyInfo.xcprivacy` declares no tracking and no collected data. Build 12 adds no SDK and no read of personal data |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy", unchanged |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, unchanged. The binary scan is part of the pending archive item |
+| Permission strings | N/A | The app asks for no permission |
+| Listing matches the build | PASS | `make_screenshots.sh` on main after #102: the stop card moved a few points, and the worksheet now shows the "What these shares assume" heading. The other two screens are byte for byte the same |
+| What's New | PASS | Five sentences for 1.3, each with its evidence (`check_listing.py`). They claim only what the phone form can enter: an heir who dies from 1998 on with no spouse or descendants passes the share to a surviving parent, then brothers and sisters and their children (`testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling`), half-blood as whole, the lawyer questions, and the bar tap with small shares grouped. The after-born rule is left out: the phone form has no birth-date field |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
+| Nothing hidden behind a remote flag | PASS | No network code |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md` |
+| App Store Connect | PASS | 1.2 is READY_FOR_DISTRIBUTION, so 1.3 is a new version. `prepare 12 --path A --replace-screenshots --plan-submit --dry-run` completes with no writes: it creates 1.3, sets the listing and What's New, replaces the four screenshots and attaches build 12. Price, categories and availability already match |
+
+## Build 12 source on the Android phones (2026-12-05)
+
+On a Pixel 10 (Android 17) and a Galaxy A16 (SM-A166U, Android 16), both on USB. The source was
+`c9dcdaa9` (main `6e2af017` with #106). Every tap was made by instrumentation (`adb shell input
+tap`), not by a person.
+
+| Check | Pixel 10 | Galaxy A16 | How |
+|---|---|---|---|
+| `StoreParityTest`, instrumented (debug build) | PASS, 13 of 13 | PASS, 13 of 13 | `connectedDebugAndroidTest` with that phone's serial. It replays the 9 exports, the 500 seeded families and all 35 remote-heirs families on the phone's own copy of the shipped store |
+| Release APK installs and opens | PASS | PASS | `release-android.sh` built `every-heir-1.0.0.apk` (1.0.0, versionCode 1), signed with the release key from the Keychain, every release check exit 0, SHA-256 `d451434003631a3f0b4f09e61dd0c46f236146895bf315524a06a3cad5b7a80d`. The engine cell read "RELATE 1.5.1 / VERIFIED ON THIS PHONE" |
+| Land bar tap | PASS | PASS | A tap a fifth of the way along the bar opened Share paths for J. C. Reed: "one half plus one eighth equals five eighths" |
+
+Each phone started with the release app 1.0.0 (1) installed. The release app came off for the
+debug test run, the test packages removed themselves, and the current release APK went back on,
+the same version. Each phone ended on its home screen with the release app and nothing else of
+ours, and its demo-mode setting unchanged.
+
+## Build 11 (1.2): pre-submission audit
+
+Build 1.2 (11) was archived from `a17ccb1` on 2026-12-04 with Xcode 27.2 (27B52) and the iOS 27.2
+SDK. Deployment target iOS 16.0, iPhone only (`TARGETED_DEVICE_FAMILY` 1), bundle
+`com.stephensookra.everyheir`, team Y8XVCMLQCZ. Archive and IPA executable UUID `A9828938`, IPA
+SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. Uploaded at 16:08:34
+EST, then read back from App Store Connect as `processingState` VALID. Each item below comes from
+the pre-submission checklist, with its evidence. N/A items give their reason.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. `scan-binary.sh`: no crypto, TLS or hash library, no CryptoKit, no network import, one Mach-O |
+| The exact binary through TestFlight | N/A | Public TestFlight is not open to this team's builds. The same source, built Release and development-signed, ran on the iPhone below |
+| The spouse flow on a real iPhone | PASS | `testAWidowMarriedToAChildTakesFromThatChildsDeath` on Stephen's iPhone 17 Pro, iOS 27.2.1, against the 1.2 (11) Release app built from `a17ccb1`. It passed in 171.4 s |
+| First minute: clean install, no account | PASS | No sign-in exists. The UI tests start from a fresh install on each Simulator |
+| First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE (3rd generation) Simulator, iOS 26.5: 14 of 14 passed |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, an XCUITest that taps every element by accessibility id ran the whole flow and passed. It went from the Land screen (8 owners) to the family form, filled the court example with "Married to: J. J. Reed", and stopped on Unknown with `election_unknown`. It then opened the election menu, chose Child's part (which cleared the stop card), and worked out shares to the result: 2 owners, J. C. Reed 1/2 and Rachel Norman Reed 1/2. Each step was saved as a screenshot. The suite's 8 `ThreeScreensUITests` pass there. Its 6 `OwnFamilyUITests` fail at their first tap on "Start your own family", for a test-runner reason. In the iPad window that button starts under the app's pinned bottom bar, and XCUITest calls it hittable because its frame is inside the window, so the tap lands on the bar. Scrolling the button above the bar first, as a person does, makes the same tap work |
+| Slow or no network | PASS | The app has no network code (`guard-network`, `scan-binary.sh`). The review notes say the main flow works in Airplane Mode |
+| Review notes | PASS | `review-notes.txt`: the tap path to every feature in 8 steps, "No account, no purchases", no backend. The review contact comes from the TestFlight review details, masked in the output. `asc_version.py` stops if any part is missing |
+| Privacy declaration matches the running app | PASS | Listing "Data Not Collected". `PrivacyInfo.xcprivacy`: no tracking, no collected data types, the file timestamp API with reason C617.1. `check_listing.py` checks the label against the manifest |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy" (`AboutSheet.swift`). The listing's privacy and support URLs answer 200 signed out |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` is false, `docs/adr/0001-ios-export-compliance.md`, and the binary scan above |
+| Permission strings | N/A | The app asks for no permission (no `UsageDescription` key) |
+| Listing matches the build | PASS | `make_screenshots.sh` took all four screens from the 1.2 (11) source. Only the stop card changed (the same words, a few points lower). What's New describes 1.2. `check_listing.py`: 87 sentences, each with its evidence, 0 problems, and every planted control fails |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100 characters, no mention of Android in the listing |
+| Nothing hidden behind a remote flag | PASS | No network code, so nothing remote can switch a feature on |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| Age rating and content rights | PASS | 4+ with every answer None, and the content rights answer for statute and court text (`ios/app-store/privacy-and-review-answers.md`) |
+| App Store Connect, read only | PASS | `asc_version.py survey`: 1.1 is READY_FOR_DISTRIBUTION, so this build is a new version, 1.2. `asc_version.py <key> prepare 11 --path A --replace-screenshots --plan-submit --dry-run` completed with no writes and lists every write the real run makes |
+
+No item is FAIL. Two are left for the person who runs `prepare` and submits. First, check the
+review contact's phone is in international form when App Store Connect shows it. Second, after
+Submit for Review, confirm the submission status.

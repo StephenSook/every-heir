@@ -44,8 +44,15 @@ def main() -> int:
     from everyheir.rules import load_rules
 
     book = load_rules(ROOT)
+    # The sentences engine.py writes on each Rule node beside the two flags, so a query the page
+    # runs on its rules reads what the engine's store holds.
     checks = {
-        rule.id: {"verified": rule.verified, "person_checked": rule.person_checked}
+        rule.id: {
+            "verified": rule.verified,
+            "person_checked": rule.person_checked,
+            "problems": list(rule.problems),
+            "person_problems": list(rule.person_problems),
+        }
         for rule in (*book.eras, *book.survivorship)
     }
     readings = {

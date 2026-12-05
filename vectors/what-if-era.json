@@ -1,0 +1,206 @@
+{
+ "note": "Hypotheticals, not what happened. Each asks how J. J. Reed's estate in Reed v. Norman would have settled under an era the court didn't apply. The context is what cypher/what_if_death_context.cypher returns on the family as entered, and the answer is the Python engine's in release mode. Not legal advice.",
+ "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+ "vectors": [
+  {
+   "answer": {
+    "era": "ga-1969-widow-takes",
+    "person_checked": true,
+    "settled": true,
+    "shares": [
+     {
+      "den": 2,
+      "heir": "rachel-norman-reed",
+      "num": 1,
+      "quote_id": "spouse-and-descendants"
+     },
+     {
+      "den": 2,
+      "heir": "jc-reed",
+      "num": 1,
+      "quote_id": "children-first-degree"
+     }
+    ]
+   },
+   "context": {
+    "died_from": "1898-01-01",
+    "died_to": "1899-12-31",
+    "election": "child_part",
+    "eras": [
+     {
+      "applies_to": "widow",
+      "descendants": "per_stirpes",
+      "end_before": "1982-11-01",
+      "floor_den": 5,
+      "floor_num": 1,
+      "floor_quote": null,
+      "gap_code": null,
+      "gap_reason": "",
+      "id": "ga-1969-widow-takes",
+      "person_checked": true,
+      "person_problems": [],
+      "problems": [],
+      "quotes": [
+       {
+        "file": "sources/ia/code-1933/113-903-4.txt",
+        "id": "children-first-degree",
+        "sha256": "2045a925ae944b2d810bffa3b6e2b1e51965d8421316da4df7195d00a688e3f3",
+        "text": "Children shall stand in the. first degree from the intestate and in- herit equally all property of every description, accounting for advance- ments as hereinafter provided. Posthumous children shall stand upon the same footing with children in being upon all questions of inheritance. The lineal descendants of children shall stand in the place of their de- ceased parents, but in all cases of inheritance from a lineal ancestor the distribution is per stirpes and not per capita.",
+        "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1968/act-1170.txt",
+        "id": "default-date-1968",
+        "sha256": "f54dfa162f2603975d391b50b873ba6f0a5ccc9b42bcb93ee558eb2b8ae5278c",
+        "text": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1969/act-1.txt",
+        "id": "default-date-1969",
+        "sha256": "475720cdd85611e6f58f44fd2c343f5a5e1857311948109eec4debdf4750b35c",
+        "text": "Section 1. Unless a different effective date is specified in an Act, any Act approved by the Governor or becoming law without his approval on or after the first day of January and prior to the first day of July of a calendar year, shall become effective on said first day of July, and any Act approved by the Governor or becoming law without out his approval on or after the first day of July and prior to the first day of January of the immediately succeeding calendar year, shall become effective on said first day of January. The provisions of this section shall not apply to local legislation nor to resolutions intended to have the effect of law.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1969/act-139.txt",
+        "id": "dower-abolished",
+        "sha256": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660",
+        "text": "Section 1. The right of dower is hereby abolished.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1969/act-139-approved.txt",
+        "id": "dower-approved",
+        "sha256": "93c6b99b19ec662c2d4f1c41281314cdf6d1f64694870062d9a07e64350fdcdb",
+        "text": "Approved March 26, 1969.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1969/act-139.txt",
+        "id": "dower-repealer",
+        "sha256": "90bf96cc3f3e8139a7d7fa4d4d63490c9a2b716434f2f51ce4e177a02837d660",
+        "text": "Section 3. All laws and parts of laws in conflict with this Act are hereby repealed.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_303814975/fulltext.text"
+       },
+       {
+        "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+        "id": "seymour-date",
+        "sha256": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059",
+        "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+        "url": "https://static.case.law/ga/239/cases/0572-01.json"
+       },
+       {
+        "file": "sources/ia/code-1933/113-903-1.txt",
+        "id": "spouse-alone",
+        "sha256": "fb9938054d76e9fd6d984d342d86f24d271d78e72f1fa2144629109d66952811",
+        "text": "Upon the death of the husband without lineal descendants, the wife is his sole heir, and upon the payment of his debts, if any, may take pos- session of his estate without administration.",
+        "url": "https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt"
+       },
+       {
+        "file": "sources/dlg/ga-laws-1968/act-1048.txt",
+        "id": "spouse-and-descendants",
+        "sha256": "1aa2cdd9f1a9b47738ab6dc5e2028c896d7551bf7036de8c69eaaa76072c0835",
+        "text": "(3) If, upon the death of the husband, there are children, or representatives of deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. No election by the wife shall be necessary to entitle her to such portion of the husband's estate, but she shall be entitled thereto as a matter of law, unless she shall, within twelve months from the death of the husband, notify the administrator that she elects to take her dower, or, if there be no administrator, file such notice in the office of the ordinary of the county. If such notice is given, the wife shall have no interest in the realty beyond her dower rights, but such election shall not affect her rights under this section with respect to the personal property of the decedent.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+       }
+      ],
+      "requires_election": false,
+      "spouse_mode": "share_with_child_lines",
+      "start": "1969-07-01",
+      "title": "1969 to 1982: the widow takes a child's part with no election",
+      "unsettled_line_counts": [
+       5
+      ],
+      "verified": true
+     }
+    ],
+    "id": "jj-reed",
+    "name": "J. J. Reed",
+    "settled": false
+   },
+   "death": "jj-reed",
+   "era": "ga-1969-widow-takes",
+   "family": "reed-v-norman"
+  },
+  {
+   "answer": {
+    "codes": [
+     "rule_date_disputed"
+    ],
+    "settled": false
+   },
+   "context": {
+    "died_from": "1898-01-01",
+    "died_to": "1899-12-31",
+    "election": "child_part",
+    "eras": [
+     {
+      "applies_to": null,
+      "descendants": null,
+      "end_before": "1969-07-01",
+      "floor_den": null,
+      "floor_num": null,
+      "floor_quote": null,
+      "gap_code": "rule_date_disputed",
+      "gap_reason": "the 1968 act ending the widow's election was approved April 8, 1968 and has no effective-date section, while Seymour v. Presley (1977) applies the old rule to every widow whose husband died before July 1, 1969",
+      "id": "ga-1968-gap",
+      "person_checked": false,
+      "person_problems": [
+       "no recorded check covers quotes ['act-approved', 'seymour-date']"
+      ],
+      "problems": [],
+      "quotes": [
+       {
+        "file": "sources/dlg/ga-laws-1968/act-1048-approved.txt",
+        "id": "act-approved",
+        "sha256": "9b1af6d9dbfc045a8633011a2e3b527a9a4242b31e932a6bb7875ac038f9c412",
+        "text": "Approved April 8, 1968.",
+        "url": "https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text"
+       },
+       {
+        "file": "sources/cap/ga-239-572-seymour-v-presley.json",
+        "id": "seymour-date",
+        "sha256": "0b2d3616dacc011e5c344d8e5793b8107a62544f3ef2e68d6313552493d38059",
+        "text": "The above quoted section relates to all elections of widows whose husbands died intestate prior to July 1, 1969.",
+        "url": "https://static.case.law/ga/239/cases/0572-01.json"
+       }
+      ],
+      "requires_election": null,
+      "spouse_mode": null,
+      "start": "1968-04-08",
+      "title": "April 8, 1968 to June 30, 1969: the start of the 1968 change is disputed",
+      "unsettled_line_counts": [],
+      "verified": true
+     }
+    ],
+    "id": "jj-reed",
+    "name": "J. J. Reed",
+    "settled": false
+   },
+   "death": "jj-reed",
+   "era": "ga-1968-gap",
+   "family": "reed-v-norman"
+  },
+  {
+   "answer": {
+    "codes": [
+     "no_era"
+    ],
+    "settled": false
+   },
+   "context": {
+    "died_from": "1898-01-01",
+    "died_to": "1899-12-31",
+    "election": "child_part",
+    "eras": [],
+    "id": "jj-reed",
+    "name": "J. J. Reed",
+    "settled": false
+   },
+   "death": "jj-reed",
+   "era": "no-such-era",
+   "family": "reed-v-norman"
+  }
+ ]
+}

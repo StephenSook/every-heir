@@ -44,7 +44,9 @@ def test_config_uses_this_clones_paths_and_matches_the_readme(tmp_path: Path) ->
     assert uv_args[:3] == ["run", "--directory", str(ROOT)]
     del uv_args[1:3]
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = "\n".join(
+        (ROOT / path).read_text(encoding="utf-8") for path in ("README.md", "docs/try-it.md")
+    )
     readme_servers: dict[str, object] = {}
     for block in re.findall(r"^```json\n(.*?)^```$", readme, flags=re.MULTILINE | re.DOTALL):
         readme_servers.update(json.loads(block).get("mcpServers", {}))

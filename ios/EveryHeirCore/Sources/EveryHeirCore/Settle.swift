@@ -3,8 +3,9 @@
 /// and sentences. The phone runs it in two steps around its own reads, as the engine does:
 /// ``era(for:development:descentOverBound:)`` on the `death_context` row (it runs the
 /// `descent_over_bound` read through the closure, at the engine's point), then, only if that
-/// passes, ``plan(context:era:spouses:descendants:survivorship:development:)`` on the `spouses`
-/// and `descendants` rows. Writing the shares, summing them in Cypher and the chain bound stay
+/// passes, ``plan(context:era:spouses:descendants:development:reads:)`` on the `spouses`
+/// and `descendants` rows, which makes its later reads (survivorship rules, person dates, the
+/// relative reads and quotes) through ``Reads`` where the engine makes them. Writing the shares, summing them in Cypher and the chain bound stay
 /// with the caller, inside the same write transaction.
 public enum Settle {
     /// How many CHILD_OF steps the descendant reads follow down from a decedent (the engine's
@@ -79,10 +80,44 @@ public enum Settle {
 
     // MARK: - Step 2: the family and the split
 
+    /// The reads the settle makes partway through, each only where the engine makes it. The
+    /// caller runs them: on the store inside its transaction, or from a test's recorded rows.
+    public struct Reads {
+        /// The `survivorship_rule` rows for the death's dates.
+        public var survivorship: () throws -> [SurvivorshipRule]
+        /// One person's `person_dates` row.
+        public var personDates: (String) throws -> PersonDates
+        /// `kin_over_bound`'s `over` column.
+        public var kinOverBound: () throws -> Bool
+        /// The `remote_kin` rows.
+        public var remoteKin: () throws -> [RemoteKin]
+        /// One of the era's quotes by id, as `quotes_cited` returns it.
+        public var quote: (String) throws -> QuoteText
+
+        public init(
+            survivorship: @escaping () throws -> [SurvivorshipRule],
+            personDates: @escaping (String) throws -> PersonDates,
+            kinOverBound: @escaping () throws -> Bool,
+            remoteKin: @escaping () throws -> [RemoteKin],
+            quote: @escaping (String) throws -> QuoteText
+        ) {
+            self.survivorship = survivorship
+            self.personDates = personDates
+            self.kinOverBound = kinOverBound
+            self.remoteKin = remoteKin
+            self.quote = quote
+        }
+    }
+
+    /// "Survived 120 hours or more after birth": with only birth and life dates, a child is
+    /// shown alive that long when a day it was alive (or its death day) is at least seven days
+    /// after its latest possible birth day (the engine's `AFTER_BIRTH_DAYS`).
+    public static let afterBirthDays = 7
+
     public static func plan(
         context ctx: DeathContext, era: Era, spouses spouseRows: [Kin], descendants descendantRows: [Kin],
-        survivorship rules: [SurvivorshipRule], development: Bool
-    ) throws(Failure) -> Outcome<Plan> {
+        development: Bool, reads: Reads
+    ) throws -> Outcome<Plan> {
         let x = ctx.id
         let name = ctx.name
         guard let diedFrom = ctx.diedFrom, let diedTo = ctx.diedTo else {
@@ -102,7 +137,7 @@ public enum Settle {
         if !together.isEmpty {
             switch survivorshipRule(
                 name: name, diedFrom: diedFrom, diedTo: diedTo,
-                others: togetherOrder.map { together[$0]!.name }, rules: rules,
+                others: togetherOrder.map { together[$0]!.name }, rules: try reads.survivorship(),
                 development: development)
             {
             case .refused(let reasons): return .refused(reasons)
@@ -113,31 +148,28 @@ public enum Settle {
                 together[$0.id] != nil ? $0.with(status: "predeceased") : $0
             }
         }
+        var afterBornLines: [String] = []
+        if era.quoteIDs.contains(afterBornQuote) {
+            (descendants, afterBornLines) = try afterBorn(context: ctx, descendants: descendants, reads: reads)
+        }
 
         let (spouse, reasons) = checkFamily(
             era: era, name: name, election: ctx.election, spouses: spouses,
             descendants: descendants, decedent: x)
         if !reasons.isEmpty { return .refused(reasons) }
+        let dyingTogether = togetherOrder.map { together[$0]!.name }
 
         let children = childrenByParent(descendants)
         let hasLines = !liveLines(x, children).isEmpty
+        if spouse == nil && !hasLines && byDegree(era) {
+            return try settleByDegree(
+                context: ctx, era: era, survivorship: survivorship, dyingTogether: dyingTogether,
+                development: development, reads: reads)
+        }
         let takes = spouse != nil && spouseTakes(era, election: ctx.election, hasLines: hasLines)
         let planned = try planShares(
             era: era, decedent: x, spouse: takes ? spouse : nil, descendants: descendants)
-        if planned.map(\.share).sum() != .one {
-            return .refused([notOne(name)])
-        }
-        if !planned.allSatisfy({ $0.share > .zero && $0.share <= .one }) {
-            return .refused([
-                Reason(
-                    "share_out_of_bounds",
-                    "a share in \(name)'s estate is not above 0 and at most 1, so the era's rule"
-                        + " values cannot be right")
-            ])
-        }
-        if !planned.allSatisfy(\.share.fitsInt64) {
-            return .refused([outOfRangeReason(name)])
-        }
+        if let refusal = checkShares(planned, name) { return .refused([refusal]) }
 
         var names: [String: String] = [:]
         for kin in spouses + descendants { names[kin.id] = kin.name }
@@ -161,19 +193,13 @@ public enum Settle {
             }
         }
         assumptions += linked.map { linkAssumption(child: names[$0.child]!, parent: names[$0.parent] ?? name) }
+        assumptions += afterBornLines
         if let spouse {
             assumptions.insert(
                 "\(spouse.name) is treated as married to \(name) at the death, as entered", at: 0)
         }
         if let survivorship {
-            for id in togetherOrder {
-                let kin = together[id]!
-                assumptions.append(
-                    "no evidence shows whether \(kin.name) or \(name) died first, so under"
-                        + " \(survivorship.cite) \(kin.name) is treated"
-                        + " as dying before \(name) in \(name)'s estate: \"\(survivorship.quoteText)\""
-                        + " (\(survivorship.quoteURL))")
-            }
+            assumptions += survivorshipLines(survivorship, together: dyingTogether, decedent: name)
         }
         if let spouse, !takes {
             if ctx.election == "dower" {
@@ -190,6 +216,192 @@ public enum Settle {
             Plan(
                 decedent: x, eraID: era.id, shares: planned, assumptions: assumptions,
                 personChecked: era.personChecked && (survivorship?.personChecked ?? true)))
+    }
+
+    /// The engine's `_finish` checks on a plan before anything is written: the shares sum to
+    /// exactly 1, each is above 0 and at most 1, and each fits 64-bit integers.
+    static func checkShares(_ planned: [PlannedShare], _ name: String) -> Reason? {
+        if planned.map(\.share).sum() != .one {
+            return notOne(name)
+        }
+        if !planned.allSatisfy({ $0.share > .zero && $0.share <= .one }) {
+            return Reason(
+                "share_out_of_bounds",
+                "a share in \(name)'s estate is not above 0 and at most 1, so the era's rule"
+                    + " values cannot be right")
+        }
+        if !planned.allSatisfy(\.share.fitsInt64) {
+            return outOfRangeReason(name)
+        }
+        return nil
+    }
+
+    /// The engine's `survivorship_lines`: how a simultaneous-death rule treats each person who
+    /// died with the decedent.
+    public static func survivorshipLines(_ rule: SurvivorshipRule, together: [String], decedent: String) -> [String] {
+        together.map { kin in
+            "no evidence shows whether \(kin) or \(decedent) died first, so under"
+                + " \(rule.cite) \(kin) is treated"
+                + " as dying before \(decedent) in \(decedent)'s estate: \"\(rule.quoteText)\""
+                + " (\(rule.quoteURL))"
+        }
+    }
+
+    /// The engine's `_before_anniversary`: is `day` before the `months`-month anniversary of
+    /// `start`? Past the last date a date can hold, every date is before it.
+    static func beforeAnniversary(_ day: CivilDate, _ start: CivilDate, months: Int) -> Bool {
+        guard let anniversary = start.adding(months: months) else { return true }
+        return day < anniversary
+    }
+
+    /// The engine's `_after_born`: each child born after the death counts as a child in being at
+    /// it when the record shows the birth before the ten-month anniversary of the earliest
+    /// possible death day and the child alive at least seven days after the latest possible
+    /// birth day. Conception before the death is assumed, and the line says so.
+    static func afterBorn(context ctx: DeathContext, descendants: [Kin], reads: Reads) throws -> ([Kin], [String]) {
+        guard descendants.contains(where: { $0.status == "born_after" && $0.depth == 1 }) else {
+            return (descendants, [])
+        }
+        let name = ctx.name
+        // A day the decedent was alive inside the death range moves the earliest death day.
+        let own = try reads.personDates(ctx.id)
+        guard let earliest = [ctx.diedFrom, own.aliveOn].compactMap({ $0 }).max() else {
+            return (descendants, [])
+        }
+        var out: [Kin] = []
+        var lines: [String] = []
+        var cited: QuoteText?
+        for kin in descendants {
+            guard kin.status == "born_after" && kin.depth == 1 else {
+                out.append(kin)
+                continue
+            }
+            let dates = try reads.personDates(kin.id)
+            let aliveUntil = [dates.diedFrom, dates.aliveOn].compactMap { $0 }.max()
+            if let bornTo = dates.bornTo, beforeAnniversary(bornTo, earliest, months: 10), let aliveUntil,
+                aliveUntil.dayNumber - bornTo.dayNumber >= afterBirthDays
+            {
+                out.append(kin.with(status: "survives"))
+                let quote = try cited ?? reads.quote(afterBornQuote)
+                cited = quote
+                lines.append(
+                    "\(kin.name) was born after \(name) died. The record shows the birth before the"
+                        + " ten-month anniversary of the death and \(kin.name) alive at least seven days"
+                        + " after the birth, so 120 hours of life with every date on one clock, and"
+                        + " conception before the death is assumed, which a family has no field to"
+                        + " record. So under \(quote.cite) \(kin.name) is treated as a child in being at"
+                        + " the death: \"\(quote.text)\" (\(quote.url))")
+            } else {
+                out.append(kin)
+            }
+        }
+        return (out, lines)
+    }
+
+    /// The engine's `_settle_by_degree`: a death that left no spouse and no line of descent.
+    /// kin_over_bound is asked first, so no relative past the reads is cut off.
+    static func settleByDegree(
+        context ctx: DeathContext, era: Era, survivorship found: SurvivorshipRule?, dyingTogether earlier: [String],
+        development: Bool, reads: Reads
+    ) throws -> Outcome<Plan> {
+        let x = ctx.id
+        let name = ctx.name
+        if try reads.kinOverBound() { return .refused([kinTooDeep(name)]) }
+        var rows = try reads.remoteKin()
+        var simultaneous: [String: String] = [:]
+        for r in rows where r.status == "simultaneous" { simultaneous[r.id] = r.name }
+        var together = codePointSorted(Array(simultaneous.keys)).map { (id: $0, name: simultaneous[$0]!) }
+        if !together.isEmpty {
+            // Whichever died first, the same shares: then no simultaneous-death rule is needed.
+            let first = rows.map { $0.status == "simultaneous" ? $0.with(status: "predeceased") : $0 }
+            let after = rows.map { $0.status == "simultaneous" ? $0.with(status: "survives") : $0 }
+            if planByDegree(decedent: x, who: name, rows: first) == planByDegree(decedent: x, who: name, rows: after) {
+                rows = first
+                together = []
+            }
+        }
+        var survivorship = found
+        var dying = earlier
+        if !together.isEmpty {
+            if survivorship == nil {
+                guard let diedFrom = ctx.diedFrom, let diedTo = ctx.diedTo else {
+                    return .refused([Reason("no_death_date", "\(name) has no recorded date of death")])
+                }
+                switch survivorshipRule(
+                    name: name, diedFrom: diedFrom, diedTo: diedTo, others: together.map(\.name),
+                    rules: try reads.survivorship(), development: development)
+                {
+                case .refused(let reasons): return .refused(reasons)
+                case .ok(let rule): survivorship = rule
+                }
+            }
+            rows = rows.map { $0.status == "simultaneous" ? $0.with(status: "predeceased") : $0 }
+            dying += together.map(\.name)
+        }
+        let degreePlan: DegreePlan
+        switch planByDegree(decedent: x, who: name, rows: rows) {
+        case .refused(let reasons): return .refused(reasons)
+        case .plan(let plan): degreePlan = plan
+        }
+        let planned = degreePlan.shares
+        if let refusal = checkShares(planned, name) { return .refused([refusal]) }
+
+        var names: [String: String] = [:]
+        for r in rows { names[r.id] = r.name }
+        names[x] = name
+        var assumptions = planned.filter { degreePlan.paths[$0.heir]!.birthUnrecorded }.map {
+            "\(names[$0.heir]!)'s birth date is not recorded; treated as born before \(name) died"
+        }
+        var linked: [ChildLink] = []
+        for part in planned {
+            let path = degreePlan.paths[part.heir]!
+            var links = zip(path.up, path.up.dropFirst()).map { ChildLink(child: $0, parent: $1) }
+            links += zip(path.down, path.down.dropFirst()).map { ChildLink(child: $1, parent: $0) }
+            linked += links.filter { !linked.contains($0) }
+        }
+        assumptions += linked.map { kinLinkAssumption(child: names[$0.child]!, parent: names[$0.parent]!) }
+        assumptions += planned.filter { $0.quote == parentsQuote }.map {
+            "\(names[$0.heir]!) is treated as not having lost the right to inherit from \(name) by"
+                + " abandoning \(name) as a minor child, which a family has no field to record"
+        }
+        if era.quoteIDs.contains(halfBloodQuote) {
+            var pairs: [(head: String, other: String)] = []
+            for h in degreePlan.halfBlood where !pairs.contains(where: { $0 == (h.head, h.other) }) {
+                pairs.append((h.head, h.other))
+            }
+            if !pairs.isEmpty {
+                let half = try reads.quote(halfBloodQuote)
+                for pair in pairs {
+                    assumptions.append(
+                        "\(names[pair.head]!) has one parent in common with \(names[pair.other]!) in the"
+                            + " record; under \(half.cite) the half-blood are treated equally with the"
+                            + " whole-blood, so the share is the same either way: \"\(half.text)\""
+                            + " (\(half.url))")
+                }
+            }
+        }
+        if let survivorship {
+            assumptions += survivorshipLines(survivorship, together: dying, decedent: name)
+        }
+        return .ok(
+            Plan(
+                decedent: x, eraID: era.id, shares: planned, assumptions: assumptions,
+                personChecked: era.personChecked && (survivorship?.personChecked ?? true)))
+    }
+
+    /// The engine's `kin_link_assumption`: what a nearest-degree share assumes about each
+    /// CHILD_OF link of its path.
+    public static func kinLinkAssumption(child: String, parent: String) -> String {
+        "\(child) is treated as a birth child of \(parent): not adopted out, and not born outside"
+            + " the marriage without proof, as entered."
+    }
+
+    /// The engine's `_kin_too_deep`: asked before the relative reads.
+    public static func kinTooDeep(_ name: String) -> Reason {
+        Reason(
+            "descent_too_deep",
+            "\(name) has a relative more than \(descentBound) generations up, or more than"
+                + " \(descentBound) down from a common ancestor, more than the relative reads follow")
     }
 
     /// The engine's `link_assumption`: what a settled share assumes about one child link. The
@@ -298,8 +510,16 @@ public enum Settle {
             reasons.append(
                 Reason("two_lines_of_descent", "\(who) descends from \(name) by \(seen[id]!) lines"))
         }
+        let afterBorn = era.quoteIDs.contains(afterBornQuote)
         for kin in descendants {
             switch kin.status {
+            case "born_after" where kin.depth == 1 && afterBorn:
+                reasons.append(
+                    Reason(
+                        "posthumous_child",
+                        "\(kin.name) was born after \(name) died, and the record does not show the birth"
+                            + " before the ten-month anniversary of the death and a day \(kin.name) was alive"
+                            + " at least seven days after the birth, the engine's test for 120 hours of life"))
             case "born_after" where kin.depth == 1:
                 reasons.append(
                     Reason("posthumous_child", "\(kin.name) was born after \(name) died; not modeled"))
@@ -319,7 +539,9 @@ public enum Settle {
         let spouse = surviving.first
         let children = childrenByParent(descendants)
         let lines = liveLines(decedent, children)
-        if spouse == nil && lines.isEmpty {
+        if spouse == nil && lines.isEmpty && byDegree(era) {
+            // Settled by degree (planByDegree), or refused there.
+        } else if spouse == nil && lines.isEmpty {
             reasons.append(
                 Reason(
                     "no_heirs_in_scope",
@@ -482,6 +704,11 @@ public enum Settle {
 
     /// Python's `sorted()` on strings: by Unicode code point.
     static func codePointSorted(_ items: [String]) -> [String] {
-        items.sorted { $0.unicodeScalars.map(\.value).lexicographicallyPrecedes($1.unicodeScalars.map(\.value)) }
+        items.sorted(by: codePointLess)
+    }
+
+    /// Python's `<` on strings: by Unicode code point.
+    static func codePointLess(_ a: String, _ b: String) -> Bool {
+        a.unicodeScalars.map(\.value).lexicographicallyPrecedes(b.unicodeScalars.map(\.value))
     }
 }

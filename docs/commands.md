@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -189,7 +189,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -285,7 +285,7 @@ Stdout
 hypothetical: jj-reed settled under ga-1969-widow-takes
 hypothetical: rachel-norman-reed receives 1/2 [spouse-and-descendants] https://dlg.usg.edu/record/dlg_zlgl_294876715/fulltext.text
 hypothetical: jc-reed receives 1/2 [children-first-degree] https://archive.org/download/codeofgeorgiaof100prep/codeofgeorgiaof100prep_djvu.txt
-hypothetical: graph before 76 nodes 67 relationships, during 76 nodes 70 relationships, after 76 nodes 67 relationships
+hypothetical: graph before 94 nodes 85 relationships, during 94 nodes 88 relationships, after 94 nodes 85 relationships
 hypothetical: the store was not changed.
 ```
 
@@ -617,6 +617,7 @@ Stdout
 data/export is current
 store is current
 rules-only store is current
+court families store is current
 manifest is current
 ```
 
@@ -715,6 +716,59 @@ Stdout
 PASS: data/ matches the commit
 ```
 
+## `scripts/e2e_shards_check.py`
+
+Check that every browser-suite shard in a CI run ran its tests and passed.
+
+```bash
+uv run --frozen python -I -B scripts/e2e_shards_check.py JOBS_JSON SHARD_COUNT
+```
+
+Reads a GitHub Actions run's job list (`gh api .../jobs?filter=latest`). Each shard job must appear once, pass, and pass its browser suite step. public.yml's e2e check runs it.
+
+- Exit `0` means every shard ran its browser suite and passed.
+- Exit `1` means a shard is missing, listed twice, did not pass, or skipped its suite.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it reads a CI run's job list from a file.
+
+## `scripts/facts_freeze.py`
+
+Record the fact values in `facts/FREEZE.json`, and check that they stay the same.
+
+```bash
+uv run --frozen python -I -B scripts/facts_freeze.py --record | --check [--root PATH] [--now ISO-8601]
+```
+
+With `--record`, writes `facts/FREEZE.json` from the committed `facts/FACTS.json`. With `--check`, reads both, and the `facts/FACTS.json` in Git at the commit `facts/FREEZE.json` names.
+
+- Exit `0` means the values were recorded or match `facts/FREEZE.json`, or it isn't written yet.
+- Exit `1` means a value changed, `facts/FREEZE.json` is wrong, or it's missing after the date.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: its answer depends on the date and on `facts/FREEZE.json`.
+
+Help from `uv run --frozen python -I -B scripts/facts_freeze.py --help`.
+
+```text
+usage: facts_freeze.py [-h] (--record | --check) [--root ROOT] [--now NOW]
+
+Record the fact values at a commit and check that they stay the same.
+
+    python3 -I scripts/facts_freeze.py --record
+    python3 -I scripts/facts_freeze.py --check
+
+Commit facts/FREEZE.json alone next, so it names the commit whose facts it holds.
+Checks compare each fact's value and allow changes to its provenance and description.
+
+options:
+  -h, --help   show this help message and exit
+  --record
+  --check
+  --root ROOT
+  --now NOW
+```
+
 ## `scripts/fetch_sources.py`
 
 Fetch source documents and check the extracts against them.
@@ -801,7 +855,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules fa1361e2d294  engine 3f1d0210abd9  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine 7cba63f676c4  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -933,6 +987,53 @@ Rerun with the current engine (not blind): 8 families; figures a court decided: 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
 {"owner":"jc-reed","name":"J. C. Reed","num":"5","den":"8","paths":2,"died_unsettled":false}
 ```
+
+## `scripts/judge_monitor.py`
+
+Check the live page and the README's links the way a judge would open them.
+
+```bash
+uv run --frozen python -I -B scripts/judge_monitor.py
+```
+
+Reads PAGE_URL, or the README's live demo line, and fetches the page and every README link. The project's own links fail on a temporary redirect, a 401 or a 403. Other sites' links are only noted. After 2026-12-18 it checks nothing.
+
+- Exit `0` means every check passed, or the monitor has retired.
+- Exit `1` means the page or one of the project's own links failed.
+
+Not run for this page: it fetches the live page and the README's links.
+
+## `scripts/judge_path_check.py`
+
+Check what the quick start printed against the README.
+
+```bash
+uv run --frozen python -I -B scripts/judge_path_check.py OUTPUT_FILE
+```
+
+Reads the README and the file holding `bash scripts/judge-demo.sh`'s output. With the relate CLI on PATH, the output must end with the README's last lines.
+
+- Exit `0` means the output holds the README's lines.
+- Exit `1` means a README line is missing from the output.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it reads a quick start's output from a file.
+
+## `scripts/loopback_copy.py`
+
+Copy the graph with relate pull and relate push over loopback HTTP, with no Neo4j.
+
+```bash
+uv run --frozen python -I -B scripts/loopback_copy.py
+```
+
+Serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, pulls its passed-to subgraph, dry-runs a push into a second local server, pushes, and reads J. C. Reed's share back. Both servers stop before it exits. Needs the relate CLI 1.5.0.
+
+- Exit `0` means every step passed.
+- Exit `1` means a step failed, or the relate CLI is missing.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it starts two local relate servers.
 
 ## `scripts/main_green.py`
 
@@ -1243,29 +1344,29 @@ Stdout
 ```text
  1 yes embedded open: src/everyheir/engine.py
  2 yes CLI with JSON output: README.md
- 3 yes committed single-file store: scripts/judge-demo.sh
+ 3 yes committed single-file store: cypher/court/eras_across_families.cypher
  4 yes constraints and indexes: cypher/store_constraints.cypher
  5 yes graph types (the ontology, applied): cypher/ontology_apply.cypher
  6 yes multi-hop and quantified paths: cypher/baseline_descendants.cypher
  7 yes path selectors and shortest paths: cypher/guard_add_child.cypher
  8 no  vector search: -
- 9 no  full-text search: -
+ 9 yes full-text search: cypher/quote_text_index.cypher
 10 no  hybrid retrieval: -
 11 no  geospatial: -
 12 yes temporal modelling: cypher/add_person.cypher
 13 yes transactions: src/everyheir/engine.py
 14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx
-16 yes agent skill: README.md
-17 yes Bolt or HTTP: README.md
-18 no  pull and push: -
+16 yes agent skill: docs/try-it.md
+17 yes Bolt or HTTP: docs/try-it.md
+18 yes pull and push: docs/try-it.md
 19 yes WASM in a page: web/src/engine/edit-facts.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -
 23 no  read-only follower: -
 24 no  safe mode used on purpose: -
-14 of 24 capability families on the judged path: 12 in code, 2 only in the README's command lines
+16 of 24 capability families on the judged path: 13 in code, 3 only in command lines in the README or docs/try-it.md
 ```
 
 ## `scripts/relate_forward.sh`
@@ -1294,7 +1395,7 @@ Stdout
 Relate v1.5.0
 relate-db 1.5.0
 data/every-heir.rl
-sha256 29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0
+sha256 30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1392,10 +1493,10 @@ uv run --frozen python -I -B scripts/rollback_check.py
 Stdout
 
 ```text
-committed store data/every-heir.rl: 76 nodes, 79 relationships
-copy opened for writing: 76 nodes, 79 relationships
-after one CREATE inside the transaction: 77 nodes, 79 relationships
-after rollback_transaction: 76 nodes, 79 relationships, no rollback-probe node
+committed store data/every-heir.rl: 94 nodes, 97 relationships
+copy opened for writing: 94 nodes, 97 relationships
+after one CREATE inside the transaction: 95 nodes, 97 relationships
+after rollback_transaction: 94 nodes, 97 relationships, no rollback-probe node
 data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 ```
 
@@ -1486,7 +1587,7 @@ Stdout
 
 ```text
 data/every-heir.rl
-sha256 29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0
+sha256 30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70
 matches data/MANIFEST.sha256
 Relate 1.5.0, opened read-only with no RELATE_PREVIEW
 owners equal data/export/reed-v-norman.json on 2 dates
@@ -1871,6 +1972,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "Laura E. Carter"
+          ],
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -1883,6 +1987,9 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "James T. Carter"
+          ],
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -1902,6 +2009,9 @@ Stdout
       "figures": [
         {
           "label": "claimed, not decided",
+          "owners": [
+            "the widow of J. W. Davis"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1914,6 +2024,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a son of J. W. Davis (grantor to the defendant)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1926,6 +2039,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a son of J. W. Davis (the petitioner)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1938,6 +2054,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 1 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1950,6 +2069,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 2 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1962,6 +2084,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 3 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1974,6 +2099,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of J. W. Davis (not named, 4 of 4)"
+          ],
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -1993,6 +2121,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "his son (the appellant who claimed by inheritance)"
+          ],
           "quote": "owns a one-sixth (1/6) undivided interest in the property",
           "court": "1/6",
           "graph": "1/6",
@@ -2003,6 +2134,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "his widow"
+          ],
           "quote": "the 4/6 undivided interest admittedly owned by Mrs. Frady",
           "court": "2/3",
           "graph": "2/3",
@@ -2020,6 +2154,9 @@ Stdout
       "figures": [
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "her husband (stepfather of her children)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2030,6 +2167,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a son of the decedent (appellant)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2040,6 +2180,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a daughter of the decedent (appellant, 1 of 2)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2050,6 +2193,9 @@ Stdout
         },
         {
           "label": "stated in the facts, not decided",
+          "owners": [
+            "a daughter of the decedent (appellant, 2 of 2)"
+          ],
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2067,6 +2213,9 @@ Stdout
       "figures": [
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a daughter of Tiskie Lindsey (the first-named plaintiff)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2079,6 +2228,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2091,6 +2243,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2103,6 +2258,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2115,6 +2273,9 @@ Stdout
         },
         {
           "label": "claimed, not decided",
+          "owners": [
+            "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)"
+          ],
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2134,6 +2295,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "a daughter of Mollie Nunnally (the wife who died in 1950)"
+          ],
           "quote": "Floyd Dillard had conveyed to Jones his interest, one-fifth of his intestate wife’s one-third.",
           "court": "1/3",
           "graph": "1/3",
@@ -2144,6 +2308,9 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "the husband of that daughter (grantor to B. M. Jones)"
+          ],
           "quote": "Therefore, Jones received an undivided one-fifteenth interest in the land.",
           "court": "1/15",
           "graph": null,
@@ -2164,6 +2331,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "Rena Payton"
+          ],
           "quote": "The controlling question before us is this: Was there evidence to support a finding that Rena Payton during her lifetime evinced an intention to take a child’s part of her husband’s estate, thus making her the fee simple owner of one-third of the estate?",
           "court": "1/3",
           "graph": null,
@@ -2183,6 +2353,9 @@ Stdout
       "figures": [
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "J. B. Norman"
+          ],
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2193,6 +2366,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "a son of Rachel Norman Reed by her first marriage"
+          ],
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2203,6 +2379,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Pranthia Robinson"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2213,6 +2392,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Fannie Middleton"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2223,6 +2405,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Ruth Davis"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2233,6 +2418,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Roland Reed"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2243,6 +2431,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "Norman Reed"
+          ],
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2253,6 +2444,9 @@ Stdout
         },
         {
           "label": "claimed by the heirs and upheld",
+          "owners": [
+            "J. C. Reed"
+          ],
           "quote": "was entitled to an 'undivided five-eighths interest therein",
           "court": "5/8",
           "graph": "5/8",
@@ -2263,6 +2457,15 @@ Stdout
         },
         {
           "label": "the court's own figure",
+          "owners": [
+            "J. B. Norman",
+            "a son of Rachel Norman Reed by her first marriage",
+            "Pranthia Robinson",
+            "Fannie Middleton",
+            "Ruth Davis",
+            "Roland Reed",
+            "Norman Reed"
+          ],
           "quote": "If she did, the plaintiffs in this ease are entitled to recover a three-eighths interest in the land in question.",
           "court": "3/8",
           "graph": "3/8",
@@ -2280,6 +2483,9 @@ Stdout
       "figures": [
         {
           "label": "the court's own figure",
+          "owners": [
+            "his son who signed the December 1993 deed"
+          ],
           "quote": "in the December 1993 deed, Joseph S. Roach III transferred all of his one-sixth interest in the disputed property to E Wayne Roach",
           "court": "1/6",
           "graph": "1/6",
@@ -2582,7 +2788,7 @@ Stdout
 
 ```text
 {
-  "sha256": "29731cea22e610c90e0693155111282cb267e99e3bf921ecf2f056bb207fe7f0",
+  "sha256": "30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70",
   "constraints": 100
 }
 ```

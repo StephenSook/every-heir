@@ -1,0 +1,206 @@
+name: Public
+
+# What a judge's own clone exercises: the browser suite, the README's quick start from a clean
+# Python image with no uv, and the uv path on Windows. They wait for the repo to be public, where
+# Actions minutes are free. To run them on the private repo, start this workflow by hand with
+# run_public_jobs (billed minutes, and Windows minutes count double).
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      run_public_jobs:
+        description: "Run these jobs on the private repo too (billed minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  # The browser suite runs in four shards at once, each on its own runner with its own build and
+  # servers, and the same projects and workers as one run. The e2e job below is the one check.
+  e2e-shard:
+    name: e2e shard ${{ matrix.shard }} of 4
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      - name: Install the relate CLI 1.5.0 (checksum-pinned)
+        run: |
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.14.0"
+
+      - name: Install the page (locked)
+        run: npm --prefix web ci
+
+      - name: Install the test browsers (chromium, webkit, firefox)
+        run: npm --prefix web exec -- playwright install --with-deps chromium webkit firefox
+
+      - name: Build
+        run: npm --prefix web run build
+
+      # The worksheet test reads the PDF's text with pdftotext (poppler-utils), which the runner
+      # image doesn't carry. The test fails, never skips, when it's missing.
+      - name: Install pdftotext for the worksheet PDF check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          command -v pdftotext
+          pdftotext -v 2>&1 || true
+
+      - name: Browser suite (shard ${{ matrix.shard }} of 4)
+        run: npm --prefix web run e2e -- --shard=${{ matrix.shard }}/4
+
+      # A failing run keeps each failed test's trace, screenshot and error context for 7 days. The
+      # pages hold only the demo court families.
+      - name: Keep the failed tests' traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-test-results-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The check the merge gates read, by this name. It runs even when a shard failed or was cancelled
+  # and passes only when every shard passed, so a shard that didn't run can't read as green. It
+  # checks each shard in the run's own job list (each listed once, passed, its suite step passed),
+  # and the shards' combined result as well.
+  e2e:
+    name: e2e
+    needs: e2e-shard
+    if: always() && (github.event.repository.private == false || inputs.run_public_jobs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Each shard ran its browser suite and passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Three tries, so one failed API request doesn't turn a passing suite red.
+          for try in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
+            sleep 10
+          done
+          python3 -I scripts/e2e_shards_check.py "$RUNNER_TEMP/jobs.json" 4
+
+      - name: The shards' combined result is success
+        if: always()
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "The shards' result: $SHARDS"
+          test "$SHARDS" = success
+
+  judge-path:
+    name: judge path (no uv)
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: ubuntu-24.04
+    # A clean Python 3.13 with no uv, as a judge's own machine might be.
+    container: python:3.13-bookworm
+    timeout-minutes: 20
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # The container runs as root and the checkout belongs to the runner's user, so git refuses
+      # it ("dubious ownership") once checkout's own setting is gone. A judge's own clone is
+      # theirs, so this is the container's setup, not a README step.
+      - name: Let git read the checkout inside the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install the relate CLI 1.5.0 (the README's step 3)
+        run: |
+          bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
+          echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
+
+      - name: The quick start with Python alone (the README's step 1)
+        run: bash scripts/judge-demo.sh > "$RUNNER_TEMP/demo.txt"
+
+      - name: What it printed
+        if: always()
+        run: cat "$RUNNER_TEMP/demo.txt"
+
+      - name: It printed the README's lines
+        run: python3 -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
+
+      - name: Verify with Python alone (the README's step 2)
+        run: .venv-pip/bin/python -I scripts/verify.py
+
+  judge-path-windows:
+    name: judge path (Windows, uv)
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: "1"
+      RELATE_TELEMETRY: "off"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The pinned hashes are of the committed bytes, so no line-ending conversion.
+      - name: Keep committed line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: The quick start (the README's step 1)
+        run: bash scripts/judge-demo.sh > "$RUNNER_TEMP/demo.txt"
+
+      - name: What it printed
+        if: always()
+        run: cat "$RUNNER_TEMP/demo.txt"
+
+      - name: It printed the README's expected line
+        run: uv run --frozen python -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
+
+      - name: Verify (the README's step 2)
+        run: uv run --frozen python -I scripts/verify.py

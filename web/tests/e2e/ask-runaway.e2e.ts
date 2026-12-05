@@ -4,12 +4,13 @@ import { expectReady } from './privacy';
 // Two read-only queries that can run for a long time on the land graph: an unbounded
 // variable-length path count, and a four-way cartesian count over every node. The Ask box must
 // either answer or say plainly that it stopped within 10 s, and a simple query must work after.
+// Each with the one alert it may end on instead of an answer: the guard's refusal, or the time limit.
 const heavy = [
-  'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths',
-  'MATCH (a), (b), (c), (d) RETURN count(*) AS rows',
+  { statement: 'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths', alert: 'Add an upper bound, like [*..6].' },
+  { statement: 'MATCH (a), (b), (c), (d) RETURN count(*) AS rows', alert: 'That query took longer than 8 seconds, so I stopped it.' },
 ];
 
-for (const statement of heavy) {
+for (const { statement, alert } of heavy) {
   test(`a heavy query answers or stops within 10 s, then a simple one runs: ${statement}`, async ({ page }) => {
     await page.goto('./#/judge');
     await expectReady(page);
@@ -25,6 +26,14 @@ for (const statement of heavy) {
     const answered = status.filter({ hasText: /rows? shown\.|^No rows\.$/ });
     await expect(answered.or(results.getByRole('alert'))).toBeVisible({ timeout: 10_000 });
     const took = Date.now() - started;
+    // The answer is to the query typed here, not to a question the box loaded over it: the box still
+    // holds it, and a table has the one column the query names.
+    await expect(query).toHaveValue(statement);
+    if (await answered.isVisible()) {
+      await expect(results.getByRole('columnheader')).toHaveText([statement.match(/ AS (\w+)$/)![1]]);
+    } else {
+      await expect(results.getByRole('alert')).toContainText(alert);
+    }
     const said = (await results.innerText()).replace(/\s+/g, ' ').slice(0, 200);
     // The time and what the page said, for the record.
     test.info().annotations.push({ type: 'ask-runaway', description: `${took} ms: ${said}` });
@@ -90,4 +99,43 @@ test('Stop ends a running query and the graph is ready again', async ({ page }) 
   await expect(box.results.getByRole('alert')).toHaveText('You stopped that query. The graph is ready again.', { timeout: 10_000 });
   await expect(box.stop).toHaveCount(0);
   await simpleQueryRuns(box);
+});
+
+test('a query typed before the opening question loads is the one that runs', async ({ page }) => {
+  // The box opens by loading its first question. Text put in the box as soon as it appears, before
+  // that question starts loading, must stay and be what Run sends. A MutationObserver types it the
+  // moment the box is drawn, ahead of anything the page schedules after that.
+  const typed = 'MATCH p = (a)-[*]-(b) RETURN count(p) AS paths';
+  await page.addInitScript((text) => {
+    const observer = new MutationObserver(() => {
+      const box = document.querySelector<HTMLTextAreaElement>('.ask-graph textarea');
+      if (!box) return;
+      observer.disconnect();
+      box.value = text;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  }, typed);
+  const box = await openAsk(page);
+  await expect(box.query).toHaveValue(typed);
+  await box.run.click();
+  await expect(box.results.getByRole('alert')).toContainText('Add an upper bound, like [*..6].', { timeout: 5_000 });
+  await expect(box.query).toHaveValue(typed);
+});
+
+test('a question picked before the opening question loads is the one that loads and runs', async ({ page }) => {
+  // As above, for a preset button clicked the moment the box is drawn.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('.ask-presets button')]
+        .find(({ textContent }) => textContent === 'Which Relate version is the store running on?');
+      if (!button) return;
+      observer.disconnect();
+      button.click();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  const box = await openAsk(page);
+  await expect(box.status).toHaveText('1 row shown.', { timeout: 10_000 });
+  await expect(box.query).toHaveValue(/dbms\.components\(\)/);
 });

@@ -1,17 +1,19 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
-import { answerText, dateText, unclearAnswer } from './answer';
+import { answerText, dateText, notWorkedOutAnswer, unclearAnswer } from './answer';
 
-export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclear, editStopped, chip }: {
+export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclear, stopped = false, editStopped, chip }: {
   title: string; asof?: string; rows: Holding[]; unclear: boolean; editStopped: boolean;
+  // No death could be worked out, so a count of the first holders would read as an answer.
+  stopped?: boolean;
   // Shown on the date line on a desktop and on its own line under the answer on a phone. CSS
   // hides one copy at each width, so a screen reader meets one link.
   chip?: ComponentChildren;
   // The replay's first step: the first holding, before any recorded death, with no date named.
   beforeDeaths?: boolean;
 }) {
-  const answer = unclear ? unclearAnswer : answerText(rows);
+  const answer = unclear ? unclearAnswer : stopped ? notWorkedOutAnswer : answerText(rows);
   const [announced, setAnnounced] = useState('');
   const mounted = useRef(false);
   useEffect(() => {

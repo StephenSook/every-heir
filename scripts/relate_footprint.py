@@ -1,9 +1,9 @@
 """Count the Relate capability families the judged path uses, by grep (plan 7.2, 11.6).
 
 The judged path is the code a judge runs or reads as the product: src/, cypher/, ontology/,
-web/src/, scripts/judge-demo.sh and the README's command lines. Tests are never counted. Each
-family is found by the call or statement that uses it, and every hit is printed with its file
-and line, so a person can check that the use is real.
+web/src/, scripts/judge-demo.sh and the command lines in the README and docs/try-it.md. Tests
+are never counted. Each family is found by the call or statement that uses it, and every hit is
+printed with its file and line, so a person can check that the use is real.
 
     uv run python scripts/relate_footprint.py              # print the count and the hits
     uv run python scripts/relate_footprint.py --min 11     # exit 1 below 11 families
@@ -22,7 +22,8 @@ from pathlib import Path
 
 JUDGED = ("src/", "cypher/", "ontology/", "web/src/", "scripts/judge-demo.sh", "README.md")
 TESTS = re.compile(r"(^|/)(tests?|e2e)/|(^|/)test_[^/]*\.py$|\.(test|spec)\.[a-z]+$")
-# The README is prose except for the command lines a judge runs, so only these count there.
+# Count only commands from the README and the examples it links.
+COMMAND_DOCS = ("README.md", "docs/try-it.md")
 README_FAMILIES = frozenset({2, 15, 16, 17, 18})
 
 
@@ -74,7 +75,9 @@ def judged_files(root: Path) -> list[str]:
         capture_output=True,
         text=True,
     ).stdout.split("\n")
-    return [name for name in listed if name and not TESTS.search(name)]
+    names = set(listed)
+    names.update(name for name in COMMAND_DOCS if (root / name).is_file())
+    return sorted(name for name in names if name and not TESTS.search(name))
 
 
 def footprint(root: Path) -> tuple[dict[int, list[str]], int]:
@@ -94,7 +97,7 @@ def footprint(root: Path) -> tuple[dict[int, list[str]], int]:
         for number, line in enumerate(lines, start=1):
             for family in FAMILIES:
                 match = family.pattern.search(line)
-                if not match or (name == "README.md" and family.number not in README_FAMILIES):
+                if not match or (name in COMMAND_DOCS and family.number not in README_FAMILIES):
                     continue
                 # A store counts only if the file it names is committed.
                 if family.number != 3 or match.group(0) in tracked:
@@ -104,11 +107,11 @@ def footprint(root: Path) -> tuple[dict[int, list[str]], int]:
 
 def in_code(found: dict[int, list[str]]) -> set[int]:
     """The families with a hit outside the README: code a judge runs, not a command line they
-    read. The rest are only in the README's command lines."""
+    read. The rest are only in the command lines of the README and docs/try-it.md."""
     return {
         number
         for number, hits in found.items()
-        if any(not h.startswith("README.md:") for h in hits)
+        if any(hit.split(":", 1)[0] not in COMMAND_DOCS for hit in hits)
     }
 
 
@@ -131,7 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     code = in_code(found)
     print(
         f"{len(found)} of 24 capability families on the judged path (walked {walked} files):"
-        f" {len(code)} in code, {len(found) - len(code)} only in the README's command lines"
+        f" {len(code)} in code, {len(found) - len(code)} only in command lines"
+        " in the README or docs/try-it.md"
     )
     if len(found) < args.min:
         print(f"FAIL fewer than {args.min} families")

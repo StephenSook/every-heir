@@ -1,6 +1,7 @@
-"""Serve a copy of the production build under the static fallback path."""
+"""Serve a copy of the production build under the static fallback path, on the port given."""
 
 import signal
+import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -17,5 +18,5 @@ if __name__ == "__main__":
     with TemporaryDirectory() as root:
         copytree("dist", Path(root, "every-heir"))
         handler = partial(SimpleHTTPRequestHandler, directory=root)
-        with ThreadingHTTPServer(("127.0.0.1", 4175), handler) as server:
+        with ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), handler) as server:
             server.serve_forever()

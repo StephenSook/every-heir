@@ -6,7 +6,7 @@ import type { LandPattern } from './land-layout';
 
 const minChartScale = 0.75;
 
-export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir }: {
+export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, choose, newHeir, looped }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -15,6 +15,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   newHeir?: string;
   highlighted: ReadonlySet<string>;
   replayHighlighted: ReadonlySet<string>;
+  // People on the loop a refused edit would close.
+  looped?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -72,15 +74,17 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                   <button type="button" disabled={!choose} aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
                     data-replay-line={replayHighlighted.has(id) || undefined}
                     data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
+                    data-loop={looped?.has(id) || undefined}
                     data-person={id} onClick={(event) => choose?.(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
-                    {(holding || highlighted.has(id)) && <div class="family-card-value">
+                    {(holding || highlighted.has(id) || looped?.has(id)) && <div class="family-card-value">
                       {holding && <span class="family-share">
                         <span class="land-swatch" data-pattern={patterns.get(id)} aria-hidden="true" />
                         <strong>{`${holding.num}/${holding.den}`}</strong>
                       </span>}
                       {highlighted.has(id) && <small>Line</small>}
+                      {looped?.has(id) && <small>Loop</small>}
                     </div>}
                   </button>
                 </li>;

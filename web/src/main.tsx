@@ -3,13 +3,14 @@ import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';
 import { originalHoldingsDate, type Snapshot } from './engine/protocol';
-import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets } from './engine/verify';
+import { expectedHoldings, holdingsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
 import { readRoute, startHeaderNavigation } from './ui/router';
+import { UnknownFamily } from './ui/UnknownFamily';
 
 startHeaderNavigation();
 
@@ -68,17 +69,49 @@ function setConnection() {
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-type FamilyLoad = { id: string; engine?: ReturnType<typeof connectWorker> };
+type FamilyLoad = { id: string; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
 
+// The engine download, shown from its first byte. The first visit shows it in the intro loader. A
+// repeat visit or reduced motion has no intro, so the download shows only if it is still running
+// after a second, without the dock, and goes when the download ends.
+function engineDownload(load: FamilyLoad) {
+  let shown: { received: number; total: number } | undefined;
+  let slow = false;
+  const renderSlow = () => {
+    if (load === active && slow && shown && !showIntro) {
+      render(<HonestLoader steps={{ download: shown }} dock={false} target={engineCell} done={removeLoader} />, loaderRoot);
+    }
+  };
+  const timer = showIntro ? undefined : window.setTimeout(() => { slow = true; renderSlow(); }, 1000);
+  const end = () => {
+    window.clearTimeout(timer);
+    if (slow && !showIntro && load === active) removeLoader();
+  };
+  const progress: EngineDownload = (received, total) => {
+    if (load !== active) return;
+    // Render again only when the tenth of a megabyte on screen changes.
+    const same = shown && Math.floor(shown.received / 100_000) === Math.floor(received / 100_000);
+    shown = { received, total };
+    // A repeat visit's loader goes when the engine has arrived, not when the family file has.
+    if (received === total && !showIntro) return end();
+    if (same) return;
+    if (showIntro) updateLoader({ download: shown });
+    else renderSlow();
+  };
+  return { progress, end };
+}
+
 async function start(load: FamilyLoad) {
+  const download = engineDownload(load);
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
-    const assets = await verifiedAssets(document.baseURI, sha, load.id);
+    const assets = await verifiedAssets(document.baseURI, sha, load.id, download.progress, load.downloads.signal)
+      .finally(download.end);
     if (load !== active) return;
     if (!assets) {
       status.value = undefined;
-      render(<><p>No court family named {load.id}.</p><p><a href="#/">Back to Reed</a></p></>, landRoot);
+      render(<UnknownFamily id={load.id} />, landRoot);
       return;
     }
     const { family, source, wasm, sha256: exportSha256 } = assets;
@@ -90,6 +123,7 @@ async function start(load: FamilyLoad) {
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
       status.value = { state: 'did-not-start' };
+      removeLoader();
       engine.close();
       return;
     }
@@ -166,6 +200,7 @@ function syncFamily() {
   if (active) {
     showIntro = false;
     removeLoader();
+    active.downloads.abort();
     active.engine?.close();
     window.scrollTo(0, 0);
   }
@@ -175,7 +210,7 @@ function syncFamily() {
     landRoot.replaceChildren();
   }
   status.value = { state: 'checking' };
-  active = { id };
+  active = { id, downloads: new AbortController() };
   void start(active);
 }
 

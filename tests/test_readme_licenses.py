@@ -14,6 +14,7 @@ from importlib import metadata
 from everyheir.rules import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
+LICENSES = REPO_ROOT / "docs/licenses.md"
 OFL = "SIL OPEN FONT LICENSE Version 1.1"
 FONT_LICENSES = {
     "Geist Mono font files": (
@@ -33,7 +34,7 @@ def license_section(text: str) -> str:
 
 def table(text: str) -> dict[str, tuple[str, str]]:
     """Package name to (version, license), the name being the first column's backticked part."""
-    rows = re.findall(r"(?m)^\| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$", license_section(text))
+    rows = re.findall(r"(?m)^\| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$", text)
     found: dict[str, tuple[str, str]] = {}
     for name, version, licence, _ in rows:
         if name == "Package" or set(name) <= {"-", " "}:
@@ -98,12 +99,12 @@ def missing(text: str) -> list[str]:
 
 
 def test_every_direct_dependency_is_listed_at_its_pin_and_license() -> None:
-    assert missing(README.read_text(encoding="utf-8")) == []
+    assert missing(LICENSES.read_text(encoding="utf-8")) == []
     assert len(declared()) >= 15
 
 
 def test_a_dropped_or_stale_row_is_caught() -> None:
-    text = README.read_text(encoding="utf-8")
+    text = LICENSES.read_text(encoding="utf-8")
     dropped = re.sub(r"(?m)^\| `preact` \|.*\n", "", text, count=1)
     stale = text.replace("| `@dagrejs/dagre` | 3.1.4 |", "| `@dagrejs/dagre` | 3.1.3 |", 1)
     relicensed = text.replace("| `preact` | 10.29.8 | MIT |", "| `preact` | 10.29.8 | ISC |", 1)
@@ -117,7 +118,7 @@ def test_a_dropped_or_stale_row_is_caught() -> None:
 
 
 def test_the_relate_rows_carry_the_license_relate_states() -> None:
-    shown = table(README.read_text(encoding="utf-8"))
+    shown = table(LICENSES.read_text(encoding="utf-8"))
     relate = [
         "relate-db",
         "relate",
@@ -139,7 +140,7 @@ def test_the_relate_rows_carry_the_license_relate_states() -> None:
 
 
 def test_the_font_rows_match_the_shipped_license_texts() -> None:
-    shown = table(README.read_text(encoding="utf-8"))
+    shown = table(LICENSES.read_text(encoding="utf-8"))
     for name, paths in FONT_LICENSES.items():
         assert shown[name][1] == "OFL-1.1"
         for path in paths:

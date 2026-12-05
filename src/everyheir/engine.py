@@ -10,6 +10,7 @@ What-if reads use the same settlement checks and always roll back their transact
 
 from __future__ import annotations
 
+import calendar
 import re
 import shutil
 import tempfile
@@ -43,9 +44,65 @@ def link_assumption(child: str, parent: str) -> str:
     )
 
 
+def kin_link_assumption(child: str, parent: str) -> str:
+    """The assumption a nearest-degree share rests on for each CHILD_OF link of its path."""
+    return (
+        f"{child} is treated as a birth child of {parent}: not adopted out, and not born outside"
+        " the marriage without proof, as entered."
+    )
+
+
+def survivorship_lines(rule: SurvivorshipRule, together: list[str], decedent: str) -> list[str]:
+    """How a simultaneous-death rule treats each person who died with the decedent."""
+    return [
+        f"no evidence shows whether {kin} or {decedent} died first, so under {rule.cite} {kin}"
+        f" is treated as dying before {decedent} in {decedent}'s estate:"
+        f' "{rule.quote.text}" ({rule.quote.url})'
+        for kin in together
+    ]
+
+
+# "survived 120 hours or more after birth": with only birth and life dates, a child is shown
+# alive that long when a day it was alive (or its death day) is at least seven days after its
+# latest possible birth day. Six days apart can be 119 hours (born at 23:59, seen at 00:01,
+# across a spring clock change), so seven: at least 143 hours, whatever the hours.
+AFTER_BIRTH_DAYS = 7
+
+
+def _add_months(day: date, months: int) -> date:
+    """The same day `months` calendar months later, or that month's last day when it's shorter."""
+    index = day.month - 1 + months
+    year, month = day.year + index // 12, index % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def _before_anniversary(day: date, start: date, months: int) -> bool:
+    """Is `day` before the `months`-month anniversary of `start`? When the anniversary falls
+    past the last date a date can hold, every date is before it."""
+    try:
+        return day < _add_months(start, months)
+    except ValueError:
+        return True
+
+
 SPOUSE_WITH_DESCENDANTS = "spouse-and-descendants"
 SPOUSE_ALONE = "spouse-alone"
 DESCENDANTS = "children-first-degree"
+# The nearest-degree rule, O.C.G.A. 53-2-1(c)(2) and (c)(4) to (c)(8), with the half-blood rule of
+# (b)(2). An era that quotes nearest-degree settles a death that left no spouse and no line of
+# descent by these classes, in order; an era that doesn't refuses it as no_heirs_in_scope.
+NEAREST_DEGREE = "nearest-degree"
+PARENTS = "parents-second-degree"
+SIBLINGS = "siblings-third-degree"
+NIECES_AND_NEPHEWS = "nieces-and-nephews"
+GRANDPARENTS = "grandparents-fourth-degree"
+UNCLES_AND_AUNTS = "uncles-and-aunts-fifth-degree"
+FIRST_COUSINS = "first-cousins"
+REMOTE_DEGREES = "remote-degrees"
+HALF_BLOOD = "half-blood"
+# O.C.G.A. 53-2-1(b)(1): a child born after the death is a child in being at it, if conceived
+# before it, born within ten months of it and alive 120 hours or more after birth.
+AFTER_BORN = "after-born-children"
 # Relate stores integers as 64-bit. A share whose numerator or denominator is larger cannot be
 # written exactly, so it is refused by name rather than rounded or raised as a crash.
 INT64_MAX = 2**63 - 1
@@ -312,6 +369,314 @@ def spouse_takes(era: RuleEra, election: str | None, has_lines: bool) -> bool:
     return election == "child_part"
 
 
+def by_degree(era: RuleEra) -> bool:
+    """Does this era settle a death with no spouse and no line of descent by degree?"""
+    return NEAREST_DEGREE in {q.id for q in era.quotes}
+
+
+@dataclass(frozen=True)
+class KinRow:
+    """One remote_kin.cypher row: a relative reached by one path up from the decedent to a common
+    ancestor and one path down from that ancestor to the relative."""
+
+    id: str
+    name: str
+    status: str
+    up: tuple[str, ...]
+    down: tuple[str, ...]
+    birth_unrecorded: bool = False
+
+    @property
+    def rise(self) -> int:
+        return len(self.up) - 1
+
+    @property
+    def fall(self) -> int:
+        return len(self.down) - 1
+
+    @property
+    def chain(self) -> tuple[str, ...]:
+        """The people from the decedent up to the common ancestor and down to the relative."""
+        return self.up + self.down[1:]
+
+
+@dataclass(frozen=True)
+class DegreePlan:
+    """Who takes under the nearest-degree rule, and what the shares rest on."""
+
+    shares: tuple[PlannedShare, ...]
+    # The row each heir is reached by: its CHILD_OF links up to the common ancestor and down.
+    paths: dict[str, KinRow]
+    # Each heir who takes through a half-blood sibling, uncle or aunt: that head, and the person
+    # they share one parent with (the decedent, or the decedent's parent).
+    half_blood: dict[str, tuple[str, str]]
+
+
+BLOCKING = ("unclear", "birth_unclear", "born_after")
+
+
+def _blocked(
+    ids: list[str], status: dict[str, str], names: dict[str, str], who: str
+) -> list[Reason]:
+    """Why these relatives can't be counted: the record doesn't show they outlived the
+    decedent, or their birth overlaps or follows the death."""
+    found = []
+    for kin in ids:
+        if status[kin] == "unclear":
+            found.append(_unclear(names[kin], who))
+        elif status[kin] == "birth_unclear":
+            found.append(
+                Reason("birth_unclear", f"{names[kin]}'s birth date range overlaps {who}'s death")
+            )
+        elif status[kin] == "born_after":
+            found.append(Reason("born_after", f"{names[kin]} was born after {who} died"))
+    return found
+
+
+def plan_by_degree(decedent: str, who: str, rows: list[KinRow]) -> DegreePlan | list[Reason]:
+    """Split an estate that no spouse and no line of descent takes, by O.C.G.A. 53-2-1(c):
+    parents, then siblings (the descendants of a dead sibling per stirpes, or, when no sibling
+    survives, the nieces and nephews in equal shares), then grandparents, then uncles and aunts
+    (the children of a dead one per stirpes, or, when none survives, the first cousins), then
+    the surviving relatives with the fewest steps up to a common ancestor and down. The half-blood
+    count as the whole-blood (b)(2). Returns the reasons it can't, or one no_heirs_in_scope when
+    no relative in the record survived."""
+    names = {r.id: r.name for r in rows}
+    status = {r.id: r.status for r in rows}
+    first: dict[str, KinRow] = {}
+    for r in rows:
+        first.setdefault(r.id, r)
+
+    def at(rise: int, fall: int) -> list[str]:
+        return sorted({r.id for r in rows if r.rise == rise and r.fall == fall})
+
+    def equal(ids: list[str], quote: str) -> list[PlannedShare]:
+        return [PlannedShare(kin, Fraction(1, len(ids)), quote) for kin in ids]
+
+    parents = at(1, 0)
+    grandparents = at(2, 0)
+    parents_of = {
+        p: {r.down[0] for r in rows if r.rise == 2 and r.fall == 1 and r.id == p} for p in parents
+    }
+
+    def counted(heir: str) -> KinRow:
+        """The row a share passes down: the first, in the query's order, whose people between
+        the common ancestor and the heir all died first."""
+        lines = (r for r in rows if r.id == heir)
+        through = (r for r in lines if all(status[p] == "predeceased" for p in r.down[1:-1]))
+        return next(through, first[heir])
+
+    def done(shares: list[PlannedShare], half: dict[str, tuple[str, str]]) -> DegreePlan:
+        return DegreePlan(tuple(shares), {s.heir: counted(s.heir) for s in shares}, half)
+
+    # (c)(4) parents.
+    if blocked := _blocked(parents, status, names, who):
+        return blocked
+    alive = [p for p in parents if status[p] == "survives"]
+    if alive:
+        return done(equal(alive, PARENTS), {})
+
+    def tree(
+        rise: int, heads: list[str], deepest: int | None = None
+    ) -> tuple[dict[str, list[Kin]], list[Reason]]:
+        """The heads (siblings, or uncles and aunts) under one root, and the descendants of each
+        dead head who could take, keyed by parent, down to `deepest` steps from the root (None:
+        no limit). A descendant counts only through people who all died first, since below a
+        relative who takes nobody does. Any relative reached by two such lines, a head reached
+        below another head included, is a reason."""
+        children: dict[str, list[Kin]] = {"": [Kin(h, names[h], status[h]) for h in heads]}
+        below: dict[str, set[str]] = {}
+        for r in rows:
+            if (
+                r.rise == rise
+                and r.fall >= 2
+                and r.down[1] in heads
+                and (deepest is None or r.fall <= deepest)
+                and all(status[p] == "predeceased" for p in r.down[1:-1])
+            ):
+                below.setdefault(r.id, set()).add(r.down[-2])
+        for kin, seen in below.items():
+            if kin in heads:
+                seen.add("")
+
+        def reachable(kin: str) -> bool:
+            """Could a share reach kin or pass through them: kin isn't known to have died first,
+            or, where the tree goes on below kin, someone below them through people who all
+            died first isn't either."""
+            if status[kin] != "predeceased":
+                return True
+            if deepest is not None and kin not in heads:
+                return False
+            return any(
+                status[r.id] != "predeceased"
+                and all(status[p] == "predeceased" for p in r.down[r.down.index(kin) : -1])
+                # Where the tree stops at the heads' children, only a head's own child counts.
+                and (deepest is None or r.down[-2] == kin)
+                for r in rows
+                if kin in r.down[1:-1]
+            )
+
+        reasons = [
+            Reason("two_lines_of_descent", f"{names[kin]} descends from {who}'s kin by two lines")
+            for kin, parents_seen in sorted(below.items())
+            if len(parents_seen) > 1 and reachable(kin)
+        ]
+        for kin, (parent,) in ((k, tuple(p)) for k, p in below.items() if len(p) == 1):
+            children.setdefault(parent, []).append(Kin(kin, names[kin], status[kin], parent=parent))
+        for kins in children.values():
+            kins.sort(key=lambda k: k.id)
+        return children, reasons
+
+    def reached(children: dict[str, list[Kin]], parent: str, depth: int | None) -> list[str]:
+        """Everyone under `parent` whose share could matter: each child, and, below a child who
+        died first, that child's own children, down to `depth` levels (None: no limit)."""
+        out: list[str] = []
+        for kin in children.get(parent, []):
+            out.append(kin.id)
+            if kin.status == "predeceased" and (depth is None or depth > 1):
+                out += reached(children, kin.id, None if depth is None else depth - 1)
+        return out
+
+    def half_heads(heads: list[str], rise: int) -> dict[str, str]:
+        """Each head who shares only one parent with the person they're a sibling of."""
+        half: dict[str, str] = {}
+        for head in heads:
+            via = {
+                r.up[-2] if rise == 2 else decedent
+                for r in rows
+                if r.id == head and r.rise == rise and r.fall == 1
+            }
+            shared = {r.down[0] for r in rows if r.id == head and r.rise == rise and r.fall == 1}
+            # In sorted order, so the last one wins whatever Python's hash seed is, as the phones
+            # take it: an uncle can be half-blood through both of the decedent's parents.
+            for person in sorted(via):
+                own = parents_of.get(person, set()) if rise == 2 else set(parents)
+                if len(own) == 2 and len(shared & own) == 1:
+                    half[head] = person
+        return half
+
+    def through(heir: str, heads: list[str], children: dict[str, list[Kin]]) -> str | None:
+        """The head an heir takes through."""
+        for head in heads:
+            if heir == head or heir in reached(children, head, None):
+                return head
+        return None
+
+    # (c)(5) siblings, then nieces and nephews.
+    siblings = at(1, 1)
+    children, reasons = tree(1, siblings)
+    if reasons:
+        return reasons
+    if blocked := _blocked(reached(children, "", None), status, names, who):
+        return blocked
+    lines = live_lines("", children)
+    if lines:
+        shares: list[PlannedShare] = []
+
+        def give(parent: str, amount: Fraction, quote: str) -> None:
+            heirs = live_lines(parent, children)
+            for kin in heirs:
+                if kin.status == "survives":
+                    shares.append(PlannedShare(kin.id, amount / len(heirs), quote))
+                else:
+                    give(kin.id, amount / len(heirs), quote)
+
+        if any(kin.status == "survives" for kin in children[""]):
+            give("", Fraction(1), SIBLINGS)
+        else:
+            nieces = [
+                kin
+                for sibling in children[""]
+                for kin in children.get(sibling.id, [])
+                if kin.status == "survives"
+                or (kin.status == "predeceased" and live_lines(kin.id, children))
+            ]
+            for kin in nieces:
+                part = Fraction(1, len(nieces))
+                if kin.status == "survives":
+                    shares.append(PlannedShare(kin.id, part, NIECES_AND_NEPHEWS))
+                else:
+                    give(kin.id, part, NIECES_AND_NEPHEWS)
+        halves = half_heads(siblings, 1)
+        half = {
+            s.heir: (head, halves[head])
+            for s in shares
+            if (head := through(s.heir, siblings, children)) in halves
+        }
+        return done(shares, half)
+
+    # (c)(6) grandparents.
+    if blocked := _blocked(grandparents, status, names, who):
+        return blocked
+    alive = [g for g in grandparents if status[g] == "survives"]
+    if alive:
+        return done(equal(alive, GRANDPARENTS), {})
+
+    # (c)(7) uncles and aunts, then first cousins.
+    uncles = [u for u in at(2, 1) if u not in parents]
+    children, reasons = tree(2, uncles, 2)
+    if reasons:
+        return reasons
+    if blocked := _blocked(reached(children, "", 2), status, names, who):
+        return blocked
+    halves = half_heads(uncles, 2)
+    if any(status[u] == "survives" for u in uncles):
+        shares = []
+        heads = [
+            u
+            for u in uncles
+            if status[u] == "survives" or any(k.status == "survives" for k in children.get(u, []))
+        ]
+        for head in heads:
+            part = Fraction(1, len(heads))
+            if status[head] == "survives":
+                shares.append(PlannedShare(head, part, UNCLES_AND_AUNTS))
+                continue
+            takers = [k.id for k in children.get(head, []) if k.status == "survives"]
+            shares += [PlannedShare(k, part / len(takers), UNCLES_AND_AUNTS) for k in takers]
+        half = {
+            s.heir: (head, halves[head])
+            for s in shares
+            if (head := through(s.heir, uncles, children)) in halves
+        }
+        return done(shares, half)
+    cousins = sorted({k.id for u in uncles for k in children.get(u, []) if k.status == "survives"})
+    if cousins:
+        shares = equal(cousins, FIRST_COUSINS)
+        half = {
+            s.heir: (head, halves[head])
+            for s in shares
+            if (head := through(s.heir, uncles, children)) in halves
+        }
+        return done(shares, half)
+
+    # (c)(8) the more remote degrees: the fewest steps up to a common ancestor and down.
+    degree: dict[str, int] = {}
+    for r in rows:
+        degree[r.id] = min(degree.get(r.id, r.rise + r.fall), r.rise + r.fall)
+    survivors = [kin for kin in degree if status[kin] == "survives"]
+    nearest = min((degree[kin] for kin in survivors), default=None)
+    doubtful = sorted(
+        kin
+        for kin in degree
+        if status[kin] in BLOCKING and (nearest is None or degree[kin] <= nearest)
+    )
+    if blocked := _blocked(doubtful, status, names, who):
+        return blocked
+    if nearest is None:
+        return [
+            Reason(
+                "no_heirs_in_scope",
+                f"no spouse, descendant or other relative in the record survived {who}",
+            )
+        ]
+    takers = sorted(kin for kin in survivors if degree[kin] == nearest)
+    paths = {
+        kin: min((r for r in rows if r.id == kin), key=lambda r: r.rise + r.fall) for kin in takers
+    }
+    return DegreePlan(tuple(equal(takers, REMOTE_DEGREES)), paths, {})
+
+
 def sums_to_one(plan: list[PlannedShare]) -> bool:
     return sum((p.share for p in plan), Fraction(0)) == 1
 
@@ -428,6 +793,7 @@ class Graph:
             graph._load_era(era)
         for rule in graph.book.survivorship:
             graph._load_survivorship(rule)
+        graph.query(query("quote_text_index"))
         return graph
 
     @classmethod
@@ -819,9 +1185,15 @@ class Graph:
         return self._settle_using(x, self._era_for)
 
     def _settle_using(
-        self, x: str, choose: Callable[[dict[str, Any]], RuleEra | Reason]
+        self,
+        x: str,
+        choose: Callable[[dict[str, Any]], RuleEra | Reason],
+        context: str = "death_context",
+        **params: Any,
     ) -> Settlement | Refusal:
-        rows = self.query(query("death_context"), x=x)
+        """Settle x under the era `choose` picks from the death's context: death_context, or,
+        for a what-if question, what_if_death_context with the era it names."""
+        rows = self.query(query(context), x=x, **params)
         if not rows:
             raise KeyError(x)
         ctx = rows[0]
@@ -875,16 +1247,78 @@ class Graph:
             descendants = [
                 replace(k, status="predeceased") if k.id in together else k for k in descendants
             ]
+        after_born: list[str] = []
+        if AFTER_BORN in {q.id for q in era.quotes}:
+            descendants, after_born = self._after_born(ctx, name, era, descendants)
         spouse, reasons = check_family(era, name, ctx["election"], spouses, descendants, x)
         if reasons:
             return refuse(*reasons)
+        dying_together = [k.name for k in together.values()]
 
         children: dict[str, list[Kin]] = {}
         for kin in descendants:
             children.setdefault(kin.parent or "", []).append(kin)
         has_lines = bool(live_lines(x, children))
+        if spouse is None and not has_lines and by_degree(era):
+            return self._settle_by_degree(x, name, ctx, era, survivorship, dying_together)
         takes = spouse is not None and spouse_takes(era, ctx["election"], has_lines)
         plan = plan_shares(era, x, spouse if takes else None, descendants)
+
+        names = {k.id: k.name for k in [*spouses, *descendants]}
+        unrecorded = {k.id for k in descendants if k.birth_unrecorded}
+        assumptions = [
+            f"{names[p.heir]}'s birth date is not recorded; treated as born before {name} died"
+            for p in plan
+            if p.heir in unrecorded
+        ]
+        parent_of = {k.id: k.parent for k in descendants}
+        linked: list[tuple[str, str]] = []
+        for p in plan:
+            at = p.heir
+            while at in parent_of and at != x:
+                link = (at, parent_of[at] or x)
+                if link not in linked:
+                    linked.append(link)
+                at = link[1]
+        assumptions += [
+            link_assumption(names[child], names.get(parent, name)) for child, parent in linked
+        ]
+        assumptions += after_born
+        if spouse is not None:
+            assumptions.insert(
+                0, f"{spouse.name} is treated as married to {name} at the death, as entered"
+            )
+        if survivorship is not None:
+            assumptions += survivorship_lines(survivorship, dying_together, name)
+        if spouse is not None and not takes:
+            if ctx["election"] == "dower":
+                assumptions.append(
+                    f"{spouse.name} took dower, so she has no share of the fee; the land is"
+                    " subject to her dower"
+                )
+            else:
+                assumptions.append(
+                    f"the record shows {spouse.name} made no election of a child's part, so she"
+                    " has no share of the fee"
+                )
+        checked = era.person_checked and (survivorship is None or survivorship.person_checked)
+        return self._finish(x, name, era, plan, names, assumptions, checked)
+
+    def _finish(
+        self,
+        x: str,
+        name: str,
+        era: RuleEra,
+        plan: list[PlannedShare],
+        names: dict[str, str],
+        assumptions: list[str],
+        person_checked: bool,
+    ) -> Settlement | Refusal:
+        """Check a plan's shares, write them and read them back, and return the settlement."""
+
+        def refuse(reason: Reason) -> Refusal:
+            return Refusal(x, (reason,))
+
         if not sums_to_one(plan):
             return refuse(_not_one(name))
         if not all(0 < p.share <= 1 for p in plan):
@@ -912,50 +1346,7 @@ class Graph:
         too_deep = self._chain_too_deep(name)
         if too_deep is not None:
             return refuse(too_deep)
-
         quotes = {q.id: q for q in era.quotes}
-        names = {k.id: k.name for k in [*spouses, *descendants]}
-        unrecorded = {k.id for k in descendants if k.birth_unrecorded}
-        assumptions = [
-            f"{names[p.heir]}'s birth date is not recorded; treated as born before {name} died"
-            for p in plan
-            if p.heir in unrecorded
-        ]
-        parent_of = {k.id: k.parent for k in descendants}
-        linked: list[tuple[str, str]] = []
-        for p in plan:
-            at = p.heir
-            while at in parent_of and at != x:
-                link = (at, parent_of[at] or x)
-                if link not in linked:
-                    linked.append(link)
-                at = link[1]
-        assumptions += [
-            link_assumption(names[child], names.get(parent, name)) for child, parent in linked
-        ]
-        if spouse is not None:
-            assumptions.insert(
-                0, f"{spouse.name} is treated as married to {name} at the death, as entered"
-            )
-        if survivorship is not None:
-            for kin in together.values():
-                assumptions.append(
-                    f"no evidence shows whether {kin.name} or {name} died first, so under"
-                    f" {survivorship.cite} {kin.name} is treated"
-                    f' as dying before {name} in {name}\'s estate: "{survivorship.quote.text}"'
-                    f" ({survivorship.quote.url})"
-                )
-        if spouse is not None and not takes:
-            if ctx["election"] == "dower":
-                assumptions.append(
-                    f"{spouse.name} took dower, so she has no share of the fee; the land is"
-                    " subject to her dower"
-                )
-            else:
-                assumptions.append(
-                    f"the record shows {spouse.name} made no election of a child's part, so she"
-                    " has no share of the fee"
-                )
         return Settlement(
             decedent=x,
             era_id=era.id,
@@ -973,9 +1364,138 @@ class Graph:
                 for p in plan
             ),
             assumptions=tuple(assumptions),
-            person_checked=era.person_checked
-            and (survivorship is None or survivorship.person_checked),
+            person_checked=person_checked,
         )
+
+    def _after_born(
+        self, ctx: dict[str, Any], name: str, era: RuleEra, descendants: list[Kin]
+    ) -> tuple[list[Kin], list[str]]:
+        """Treat each child born after the death as a child in being at it, under the era's
+        after-born-children quote, when the record shows the birth before the ten-month
+        anniversary of the earliest possible death day (whether the anniversary day itself is
+        within ten months is not settled, so it's refused) and the child alive 120 hours or
+        more after the latest possible birth day. A family has no field for conception before
+        the death, so it's assumed, and the result says so."""
+        quote = next(q for q in era.quotes if q.id == AFTER_BORN)
+        if not any(k.status == "born_after" and k.depth == 1 for k in descendants):
+            return descendants, []
+        # A day the decedent was alive inside the death range moves the earliest death day.
+        (own,) = self.query(query("person_dates"), id=ctx["id"])
+        earliest = max(d for d in (ctx["died_from"], own["alive_on"]) if d is not None)
+        out: list[Kin] = []
+        lines: list[str] = []
+        for kin in descendants:
+            if kin.status != "born_after" or kin.depth != 1:
+                out.append(kin)
+                continue
+            (dates,) = self.query(query("person_dates"), id=kin.id)
+            born_to = dates["born_to"]
+            alive_until = max(
+                (d for d in (dates["died_from"], dates["alive_on"]) if d is not None), default=None
+            )
+            if (
+                born_to is not None
+                and _before_anniversary(born_to, earliest, 10)
+                and alive_until is not None
+                and (alive_until - born_to).days >= AFTER_BIRTH_DAYS
+            ):
+                out.append(replace(kin, status="survives"))
+                lines.append(
+                    f"{kin.name} was born after {name} died. The record shows the birth before the"
+                    f" ten-month anniversary of the death and {kin.name} alive at least seven days"
+                    " after the birth, so 120 hours of life with every date on one clock, and"
+                    " conception before the death is assumed, which a family has no field to"
+                    f" record. So under {quote.cite} {kin.name} is treated as a child in being at"
+                    f' the death: "{quote.text}" ({quote.url})'
+                )
+            else:
+                out.append(kin)
+        return out, lines
+
+    def _settle_by_degree(
+        self,
+        x: str,
+        name: str,
+        ctx: dict[str, Any],
+        era: RuleEra,
+        survivorship: SurvivorshipRule | None,
+        dying_together: list[str],
+    ) -> Settlement | Refusal:
+        """Settle a death that left no spouse and no line of descent by the nearest-degree rule."""
+        if too_deep := self._kin_too_deep(x, name):
+            return Refusal(x, (too_deep,))
+        rows = [
+            KinRow(
+                r["id"],
+                r["name"],
+                r["status"],
+                tuple(r["up_path"]),
+                tuple(r["down_path"]),
+                r["birth_unrecorded"],
+            )
+            for r in self.query(query("remote_kin"), x=x)
+        ]
+        together = sorted({r.id: r.name for r in rows if r.status == "simultaneous"}.items())
+        if together:
+            # Whichever died first, the same shares: then no simultaneous-death rule is needed.
+            first = [
+                replace(r, status="predeceased") if r.status == "simultaneous" else r for r in rows
+            ]
+            after = [
+                replace(r, status="survives") if r.status == "simultaneous" else r for r in rows
+            ]
+            either = plan_by_degree(x, name, first)
+            if either == plan_by_degree(x, name, after):
+                rows, together = first, []
+        if together:
+            if survivorship is None:
+                found = self._survivorship_for(ctx, name, [n for _, n in together])
+                if isinstance(found, Reason):
+                    return Refusal(x, (found,))
+                survivorship = found
+            rows = [
+                replace(r, status="predeceased") if r.status == "simultaneous" else r for r in rows
+            ]
+            dying_together = [*dying_together, *(n for _, n in together)]
+        outcome = plan_by_degree(x, name, rows)
+        if isinstance(outcome, list):
+            return Refusal(x, tuple(outcome))
+        plan = list(outcome.shares)
+        names = {r.id: r.name for r in rows}
+        names[x] = name
+        quotes = {q.id: q for q in era.quotes}
+        assumptions = [
+            f"{names[p.heir]}'s birth date is not recorded; treated as born before {name} died"
+            for p in plan
+            if outcome.paths[p.heir].birth_unrecorded
+        ]
+        linked: list[tuple[str, str]] = []
+        for p in plan:
+            path = outcome.paths[p.heir]
+            links = list(zip(path.up, path.up[1:], strict=False))
+            links += [
+                (child, parent) for parent, child in zip(path.down, path.down[1:], strict=False)
+            ]
+            linked += [link for link in links if link not in linked]
+        assumptions += [kin_link_assumption(names[c], names[p]) for c, p in linked]
+        assumptions += [
+            f"{names[p.heir]} is treated as not having lost the right to inherit from {name} by"
+            f" abandoning {name} as a minor child, which a family has no field to record"
+            for p in plan
+            if p.quote_id == PARENTS
+        ]
+        half = quotes.get(HALF_BLOOD)
+        for head, other in dict.fromkeys(outcome.half_blood.values()):
+            if half is not None:
+                assumptions.append(
+                    f"{names[head]} has one parent in common with {names[other]} in the record;"
+                    f" under {half.cite} the half-blood are treated equally with the whole-blood,"
+                    f' so the share is the same either way: "{half.text}" ({half.url})'
+                )
+        if survivorship is not None:
+            assumptions += survivorship_lines(survivorship, dying_together, name)
+        checked = era.person_checked and (survivorship is None or survivorship.person_checked)
+        return self._finish(x, name, era, plan, names, assumptions, checked)
 
     def _survivorship_for(
         self, ctx: dict[str, Any], name: str, others: list[str]
@@ -1076,6 +1596,17 @@ class Graph:
             " descendant reads follow",
         )
 
+    def _kin_too_deep(self, x: str, name: str) -> Reason | None:
+        """Asked before the relative reads, which follow DESCENT_BOUND generations up from the
+        decedent and DESCENT_BOUND down from each ancestor."""
+        if not self.query(query("kin_over_bound"), x=x)[0]["over"]:
+            return None
+        return Reason(
+            "descent_too_deep",
+            f"{name} has a relative more than {DESCENT_BOUND} generations up, or more than"
+            f" {DESCENT_BOUND} down from a common ancestor, more than the relative reads follow",
+        )
+
     def _chain_too_deep(self, name: str) -> Reason | None:
         """Asked after a death's shares are written, inside its transaction."""
         if not self.query(query("chain_over_bound"))[0]["over"]:
@@ -1106,6 +1637,13 @@ class Graph:
         era = self.book.era(found["id"])
         if era.gap_code is not None:
             return Reason(era.gap_code, f"{span} falls in {era.title}: {era.gap_reason}")
+        stored = sorted((q["id"], q["sha256"], q["text"]) for q in found["quotes"])
+        if stored != sorted((q.id, q.sha256, q.text) for q in era.quotes):
+            return Reason(
+                "unverified_era",
+                f"rule era {era.id} in this store quotes other text than rules/georgia.json, so"
+                " the store has to be rebuilt",
+            )
         if not era.verified or not found["verified"]:
             problems = "; ".join(era.problems) or "not verified"
             return Reason("unverified_era", f"rule era {era.id} is not verified: {problems}")
@@ -1167,12 +1705,11 @@ class Graph:
                 self.query(query("what_if_clear_estates"), ids=[death])
 
                 def named_era(ctx: dict[str, Any]) -> RuleEra | Reason:
-                    rows = self.query(query("what_if_era"), id=era)
-                    if not rows:
+                    if not ctx["eras"]:
                         return Reason("no_era", f"no rule era has the id {era!r}")
-                    return self._checked_era(rows[0], f"the assumed era for {ctx['name']}")
+                    return self._checked_era(ctx["eras"][0], f"the assumed era for {ctx['name']}")
 
-                result = self._settle_using(death, named_era)
+                result = self._settle_using(death, named_era, "what_if_death_context", era=era)
                 scenarios = (_scenario(death, result),)
         finally:
             try:
@@ -1441,8 +1978,18 @@ def check_family(
             reasons.append(
                 Reason("two_lines_of_descent", f"{who} descends from {name} by {count} lines")
             )
+    after_born = AFTER_BORN in {q.id for q in era.quotes}
     for kin in descendants:
-        if kin.status == "born_after" and kin.depth == 1:
+        if kin.status == "born_after" and kin.depth == 1 and after_born:
+            reasons.append(
+                Reason(
+                    "posthumous_child",
+                    f"{kin.name} was born after {name} died, and the record does not show the birth"
+                    f" before the ten-month anniversary of the death and a day {kin.name} was alive"
+                    " at least seven days after the birth, the engine's test for 120 hours of life",
+                )
+            )
+        elif kin.status == "born_after" and kin.depth == 1:
             reasons.append(
                 Reason("posthumous_child", f"{kin.name} was born after {name} died; not modeled")
             )
@@ -1462,7 +2009,10 @@ def check_family(
     for kin in descendants:
         children.setdefault(kin.parent or "", []).append(kin)
     lines = live_lines(decedent, children)
-    if spouse is None and not lines:
+    if spouse is None and not lines and by_degree(era):
+        # Settled by degree (plan_by_degree), or refused there.
+        pass
+    elif spouse is None and not lines:
         reasons.append(
             Reason(
                 "no_heirs_in_scope",

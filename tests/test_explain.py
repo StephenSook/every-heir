@@ -88,7 +88,7 @@ def test_explain_prints_the_profile_and_keeps_the_store_bytes(relate_on_path: No
 def test_readme_matches_the_profile_shape(relate_on_path: None) -> None:
     run = _run_explain()
     assert run.returncode == 0, run.stderr
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     _, heading, remainder = readme.partition("\n### Relate's plan for the holdings query\n")
     assert heading
     section = remainder.split("\n### ", 1)[0]

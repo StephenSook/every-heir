@@ -55,8 +55,10 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expect(cells(/^Stopped where/))
     .toHaveText([of('A', 'open_refused', 'open_total'), of('B', 'open_refused', 'open_total')]);
   await expect(cells(/^Gave a figure/)).toHaveText([fact('A.stated_where_undecided'), fact('B.stated_where_undecided')]);
-  await expect(main.getByText(`On those ${fact('A.stated_where_undecided')}, Claude alone gave the court's own figure`)).toBeVisible();
-  await expect(main.getByText("so the right answer was to stop")).toBeVisible();
+  const printed = `In ${fact('A.stated_where_undecided')} of the ${fact('A.open_total')} runs where the recorded`
+    + " facts don't decide the share, Claude alone still printed a number";
+  await expect(main.getByText(printed)).toBeVisible();
+  await expect(main.getByText("so they don't support any number and the right answer was to stop")).toBeVisible();
   await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);
   await main.getByText('Compare court figures', { exact: true }).click();
@@ -125,10 +127,14 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   const families = readdirSync(exports)
     .filter((file) => file.endsWith('.json') && file !== 'schema.json' && file !== 'rules-only.json')
     .map((file) => JSON.parse(readFileSync(new URL(file, exports), 'utf8')) as {
-      family_id: string; title: string; set: string;
+      family_id: string; title: string; set: string; facts: { people: { id: string; name: string }[] };
     });
   const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
     cases: { cite: string; verdict: string }[];
+  };
+  // The heirs each figure is about, by id, from the committed release check itself.
+  const release = JSON.parse(readFileSync(new URL('../../../results/check-opinions-release.json', import.meta.url), 'utf8')) as {
+    families: { id: string; figures: { owners: string[] }[] }[];
   };
   expect(families).toHaveLength(9);
   expect(cases).toHaveLength(families.length);
@@ -142,7 +148,7 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   await disclosure.getByText('Compare court figures', { exact: true }).click();
   const sections = disclosure.locator('.court-case');
   await expect(sections).toHaveCount(families.length);
-  for (const { family_id, title, set } of families) {
+  for (const { family_id, title, set, facts } of families) {
     const name = title.slice(0, title.lastIndexOf(' ('));
     const courtCase = cases.find(({ cite }) => cite.startsWith(`${name}, `));
     expect(courtCase, name).toBeDefined();
@@ -155,6 +161,12 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
     await expect(section.getByRole('link', { name: 'Open on the land' })).toHaveAttribute('href', `#/?family=${family_id}`);
     await expect(section.getByText('No court figure to check', { exact: true }))
       .toHaveCount(courtCase!.verdict === 'no decided figures' ? 1 : 0);
+    // Each row names its heirs as the land names them.
+    const people = new Map(facts.people.map(({ id, name: person }) => [id, person]));
+    const owners = release.families.find(({ id }) => id === family_id)!.figures
+      .map(({ owners: ids }) => ids.map((id) => people.get(id)!).join(', '));
+    expect(owners.every(Boolean), name).toBe(true);
+    await expect(section.locator('tbody th .court-owners')).toHaveText(owners);
   }
 });
 
@@ -296,4 +308,27 @@ test("the land's court chip gives the sealed check's counts and opens the court 
   await expect(chip).toHaveAttribute('href', '#/check');
   await chip.click();
   await expect(page.getByRole('heading', { name: 'Sealed court check', exact: true })).toBeVisible();
+});
+
+test('the check page serves the store with its SHA-256 and the holdings query', async ({ page }, testInfo) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const section = page.locator('[data-store-downloads]');
+  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Ask the store yourself');
+  const shown = (await section.locator('[data-store-sha]').textContent()) ?? '';
+  const pins = readFileSync(new URL('../../../data/MANIFEST.sha256', import.meta.url), 'utf8');
+  expect(pins).toContain(`${shown}  data/every-heir.rl\n`);
+  const storeHref = await section.getByRole('link', { name: 'data/every-heir.rl' }).getAttribute('href');
+  const digest = await page.evaluate(async (href) => {
+    const response = await fetch(href ?? '', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`${href} answered ${response.status}`);
+    const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+    return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }, storeHref);
+  expect(digest).toBe(shown);
+  const queryHref = await section.getByRole('link', { name: 'cypher/holdings.cypher' }).getAttribute('href');
+  const query = await page.evaluate(async (href) => (await fetch(href ?? '', { cache: 'no-store' })).text(), queryHref);
+  expect(query).toBe(readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8'));
+  await expect(section.locator('pre code')).toHaveText(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher/);
+  await expectAccessible(page, testInfo);
 });

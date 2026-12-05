@@ -49,6 +49,20 @@
   text-underline-offset: 0.2em;
 }
 
+.unknown-families {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unknown-families a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
 .record-disclosure {
   border: 1px solid var(--rule);
   margin-block: var(--s-3);
@@ -355,6 +369,18 @@ body:has(.worksheet) > footer {
 .court-figures thead th:nth-child(3) { width: 24%; }
 .court-figures thead th:nth-child(4) { width: 21%; }
 
+/* The heirs a court figure is about, named as on the land, above the kind of figure. */
+.court-figures .court-owners {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.court-figures th small {
+  display: block;
+  color: var(--quiet);
+}
+
 .model-test {
   margin-block-start: var(--s-5);
 }
@@ -446,4 +472,29 @@ body:has(.worksheet) > footer {
   .court-ledger section {
     padding: var(--s-3);
   }
+}
+
+.worksheet-papers {
+  padding-block: var(--s-5);
+  border-block-end: var(--edge);
+  overflow-wrap: anywhere;
+}
+
+.worksheet-papers ul {
+  padding-inline-start: var(--s-5);
+}
+
+.worksheet-papers li {
+  margin-block-end: var(--s-3);
+  break-inside: avoid;
+}
+
+.worksheet-papers li p {
+  margin-block-end: var(--s-1);
+}
+
+.worksheet-sources > summary {
+  align-content: center;
+  min-height: var(--tap);
+  cursor: pointer;
 }

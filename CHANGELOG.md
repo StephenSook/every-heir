@@ -5642,6 +5642,645 @@ One entry per change: what changed, why, and how it was checked.
 - Why: rigor item 5. The missing-store cases were covered. These empty inputs weren't, and the MCP one got through.
 - Checked: `tests/test_mcp_blank_ids.py` covers 12 blank values across six tools, a refused person that is never entered, and an empty death list that still settles. 13 of its 14 tests failed before the change. `tests/test_mcp_server.py` still replays every recorded arm B run unchanged. A new case in `tests/test_cli_family_paths.py` covers the empty folder. The CLI already refused an empty, `null`, `[]` or `{}` family file with a named reason and no traceback.
 
+### Fail a skipped test under CI, and name every skip's reason
+
+- What: `tests/conftest.py` turns a skipped test into a failure when `CI` is set. The failure keeps the reason (`skipped under CI: relate CLI is not on PATH. ...`). CI installs every tool the suite uses, so a skip there is a test that never ran under a green check. Locally a skip stays a skip. The three `pytest.importorskip("anthropic")` calls now give a reason.
+- Why: rigor item 6, the optional-tool audit. The suite has 8 skips, each waiting on a tool: uv, the relate CLI, Docker or the anthropic package. CI's last green main run skipped none of them, and this keeps it that way.
+- Checked: `tests/test_ci_skips.py` walks every test file and requires a named reason on each `pytest.skip`, `importorskip`, `mark.skip` and `mark.skipif`. It also runs a skipping test in a scratch folder with this conftest: under `CI=true` it fails with the reason, without it it skips. Two of its four tests failed before the change. Every file with a skip passes under `CI=true` locally.
+
+### Offer the store, its SHA-256 and the holdings query on the court check
+
+- What: the page's court check (`#/check`) ends with "Ask the store yourself". It links `data/every-heir.rl` with the SHA-256 that `data/MANIFEST.sha256` pins beside it, links `cypher/holdings.cypher`, and shows the README's relate line that reads them.
+  - `web/plugins/build-json.ts` copies both files to `downloads/` beside the page, after its existing check that the store matches its pin. The dev server serves them too.
+  - One list, `web/src/ui/download-paths.ts`, feeds both the links and the copies.
+  - Workbox never precaches `downloads/`, and `web/scripts/size-check.mjs` counts it as on demand and fails if it is ever precached. The 156 KB store stays out of the offline budget.
+- Why: rigor item 6. A judge on the page can take the exact store to the relate CLI and check its hash without cloning.
+- Checked: `web/src/ui/store-downloads.test.ts` checks that the shown hash is the manifest's pin and the hash of the committed bytes, and that each download is a committed file. The e2e test in `web/tests/e2e/check.e2e.ts` fetches both downloads from the built page. The store's SHA-256, computed in the browser, must equal the hash shown and the manifest line, the query must be byte for byte `cypher/holdings.cypher`, and the section must pass axe. Node is blocked on this machine, so vitest, the build and the e2e suite run in CI and in the orchestrator's web checks.
+
+### Add the legal design and the practice-of-law note
+
+- What: `docs/LEGAL_DESIGN.md` and `docs/UPL-NOTE.md`, drafts for review dated 2026-12-04, move into the repo on Stephen's go-ahead.
+  - `LEGAL_DESIGN.md` lists the rules that keep Every Heir to information, not advice, each with the code that does it and the test that fails if it stops.
+  - `UPL-NOTE.md` lines each design choice up with the words of O.C.G.A. 15-19-50 to 15-19-52 and says where the line is closest. It is not a legal opinion.
+  - Their substance is unchanged. The note drops one citation of a private planning file, and both say "in this repo" where they said "on origin/main". Every Justia link stays labelled unofficial.
+- The README's Georgia line links both.
+- Seven rows in `claims/claims.yml` tie the docs' strongest code claims to their code and tests. Those claims are the CLI and MCP disclaimers, the lawyer-question prefix, the privacy notice, `connect-src 'self'`, the open-law refusal and the worksheet's owners line. The fact sheet's ledger count moves from 122 to 129.
+- Why: the docs name code and tests as evidence, so they need checks that keep those names from rotting.
+- Checked: `tests/test_legal_docs.py` checks that every path the docs cite exists, that every test they name (in either list form) is in the file named, and that every refusal code they cite is in `docs/refusals.json`. It also checks the 53 codes and their split by stage, the sealed 3 of 7, 0 and 4 against `facts/FACTS.json`, that every Justia line says unofficial, and that the README links both. `claims_grep` passes all seven new rows.
+
+### Run the tests in parallel, and give the CI jobs 30 minutes
+
+- What:
+  - CI's tests step runs `uv run pytest -n auto`, with `pytest-xdist==3.8.0` added as a pinned dev dependency. `scripts/ci_local.sh` runs the same command, as `tests/test_ci_config.py` requires.
+  - The `checks` and `web` jobs' `timeout-minutes` go from 15 to 30.
+  - `requirements.txt`, the pip quick start's runtime list, doesn't change.
+- Why: main's last four CI runs took 11.5 to 14.5 minutes, and PR #88's checks job was cancelled at exactly 15 minutes with every test passing (run 47415462756). The suite keeps growing.
+- Checked:
+  - Locally the full suite passes with 4 workers (1769 passed in 212 s) and with 8 (1769 passed in 161 s), against about 440 s on one, and `scripts/data_unchanged.sh` passes after each.
+  - `tests/test_ci_config.py` checks both 30-minute caps, the parallel command and the pinned plugin.
+
+### Add the Every Heir skill, and one real session with it
+
+- What:
+  - `skills/every-heir/SKILL.md` tells an agent how to say who owns a court family's land on a date. It runs `uv run everyheir holdings --family <id> --asof <date>` and reports every share with its statute line, the rule era and the assumptions it prints, or each refusal word for word. It says Georgia only and not legal advice, never works a share out itself, and never opens the sealed held-out answers.
+  - `.claude-plugin/plugin.json` makes the repo a Claude Code plugin, so `claude --plugin-dir .` loads the skill for one session.
+  - `docs/skill-session-real.md` is one real headless run with it, like `docs/mcp-session-real.md`:
+    - The run was Claude Code 2.1.337 with `claude-sonnet-5-5` on my plan (`apiKeySource: none`), with only the skill and Bash, Bash allowed only `uv run everyheir holdings`, and no MCP server.
+    - It asked about Roach v. Roach on 1998-09-13 and Bell v. Carter on 2026-12-04, and answered with Roach's six 1/6 shares and Bell's five `survivorship_unclear` refusals.
+    - One extra `ls` call was refused by the permission check and never ran. The page says so.
+    - Local paths are shortened, and nothing else changed.
+  - The README's agent section links both.
+- Why: queue item 8.
+- Checked: `tests/test_skill_session_real.py` checks the skill's name, command and held-out rule, and the plugin name. From the raw stream it checks the model, no API key, the tools, no MCP and only built-in plugins beside this one, that the skill came first, and that Bash ran only the two holdings commands. It also checks that the answer shown is the stream's last message, that Roach's shares equal the export's owners on 1998-09-13, that Bell's refusal codes equal the export's, and that no local path is left.
+
+### Copy the graph with relate pull and relate push, over loopback
+
+- What: `scripts/loopback_copy.py` runs a pull and push round trip on this machine, with no Neo4j server. `relate serve --http` speaks the HTTP Query API v2 that both commands use.
+  - It serves a copy of `data/every-heir.rl` read-only on 127.0.0.1, and `relate pull` copies its passed-to subgraph into a new store.
+  - It serves an empty store writable on 127.0.0.1. `relate push --dry-run` sends nothing, so the target still holds 0 nodes.
+  - `relate push` copies the pulled store in, and J. C. Reed's 1/2 from J. J. Reed is read back and compared with the export.
+  - Both servers use `--auth none` on 127.0.0.1 only, and both stop before it exits. The committed store is only copied.
+- Found on the way: in Relate 1.5.0, `relate push` from `data/every-heir.rl` stops with `a SHOW CONSTRAINTS row is missing list column "properties"`. The ontology's 16 relationship endpoint constraints carry no properties. Pull skips that kind of constraint, so the script pushes the pulled copy. A test pins the failure, so it flips when Relate fixes it.
+- The README has a section for it, and `docs/commands.md` an entry.
+- `scripts/relate_footprint.py` now finds pull and push in the README's commands, so the README and `docs/relate-notes.md` say 15 of Relate's 24 capability families are used: 12 in the code, and 3 only in README commands a test runs. The fact `relate.capability_families` moves from 14 to 15, and the README no longer gives "nothing to sync" as the reason pull and push go unused.
+- Why: queue item 7.
+- Checked: `tests/test_loopback_copy.py` runs the round trip. It checks every step's line against the README's block, that the committed store's bytes are unchanged, and that a push from a copy of the store fails with Relate's message. No `relate serve` process is left after the tests.
+
+### Put all nine court families in one store, and ask across them
+
+- What: `data/court-families.rl` holds all nine court families in one Relate store.
+  - Built by `src/everyheir/court_store.py`: every family's people, links and holdings go into one graph, then each family's deaths settle in its file's order, as its own export settles them. No person or tract id is shared between two families.
+  - `cypher/court/eras_across_families.cypher` asks which rule eras divided an estate across all of them, on how many tracts and how many deaths. The README's new "Ask across the court families" section gives the read-only relate line and what it prints.
+  - `scripts/build_store.py` builds and checks the store like the other two: each family's owners at every as-of date against its export, and what it holds against a rebuild. `data/MANIFEST.sha256` pins it as built.
+  - `data/every-heir.rl` and `data/rules-only.rl` are untouched.
+- The engine digest doesn't move. `court_store.py` and `cypher/court/` sit outside it, since no settlement reads them, so the phones' bundles stay current. `tests/test_ontology.py` now also checks the labels and properties in `cypher/court/`.
+- Why: queue item 6. A store holding every family lets one query answer across the court cases.
+- Checked: `tests/test_court_store.py` passes.
+  - `court_store.enter` makes exactly the graph `families.build_graph` makes, for each of the nine families.
+  - The committed store holds all 65 people and every tract, and each family answers the same as its export at every date.
+  - The cross-family query returns what the nine exports add up to: per era, the tracts and deaths reached down each family's chain of settled shares. Its rows come in era start order.
+  - The README's relate line prints the README's block.
+  - `build_store.py --check` reports the new store current.
+
+### Refuse a shared id, and check every family's refusals in the court store
+
+- What:
+  - `court_store.build_folder` refuses to start when two families share a person or tract id, naming the id and both families. In one graph a shared tract would merge, and a shared person is refused as `duplicate_person`.
+  - The court store's check now compares each family's replayed deaths, refusal codes included, with its export, as well as its owners at every as-of date. A refusal leaves the graph as it was, and four families have no as-of dates, so owners alone couldn't show a skipped refusal.
+  - `tests/test_changes_after_seal.py` counts a commit as an engine change by the files the engine digest covers (`cypher/*.cypher`, not folders under `cypher/`). Before, it counted `cypher/court/` too.
+- Why: a Codex review of the court store found both gaps by planting a shared tract id and by dropping Brittain's `election_unknown` death from the replay. Both passed the old check. The full gate found the digest mismatch.
+- Checked: new tests in `tests/test_court_store.py`.
+  - The combined graph settles all nine families exactly as their exports do, refusals included.
+  - A rebuild that settles a family differently is named.
+  - A shared tract or person id is refused before any store is written.
+  - Over the history before this branch, the glob finds the same 17 engine commits as the folder pathspec did.
+
+### Require one export per family, and write no court store that settles a family differently
+
+- What:
+  - The court store's check names a family with no export, an export with no family, and an export given twice, as well as a family whose deaths differ. Before, leaving a family's export out skipped its comparison.
+  - `court_store.build` compares the build's replayed deaths with the exports before `relate clone`, and writes nothing when they differ. A detected mismatch could still be staged before.
+  - `shared_ids` refuses a family id used twice, which would have merged two families' tracts and kept one death list.
+- Why: round 2 of the Codex review found all three, each with a planted input.
+- Checked: new tests in `tests/test_court_store.py` cover a family whose export is left out (named), a build whose replay differs from an export (refused, with no store written), and a family id used twice (refused before any store is written).
+
+### Refuse an empty court store
+
+- What: `court_store.replay_problems` reports "holds no court family" when it is given no family, so `court_store.build` writes nothing for an empty list instead of a store holding only the rules.
+- Why: round 3 of the Codex review found that `replay_problems({}, [], [])` returned no problem.
+- Checked: a new test in `tests/test_court_store.py` covers it, and `build` with no families raises before any store is written.
+
+### Watch the judge's links every day through judging
+
+- What: `.github/workflows/judge-monitor.yml` runs `scripts/judge_monitor.py` daily. The live page must open with its title. Every README link to this project's own page, repo, raw files or app listing must answer without a temporary redirect, a 401 or a 403, which is what a login wall or a private repo looks like. A permanent redirect is followed. Other sites' links are reported, never failed, since some refuse CI runners and archive.org answers a 302 to its mirrors. The monitor retires after 2026-12-18.
+  - It checks nothing while the repo is private, unless it's started by hand with a `page_url`. A wrong URL must fail, which proves it can.
+- Why: the CI-for-public item. A login wall or a private link would otherwise sit unnoticed through judging.
+- Checked: `tests/test_judge_monitor.py` covers link extraction, which links are ours, a 301 followed, 302, 401, 403, 404 and a redirect loop, the page title, a wrong URL failing the run, another site's 403 only noted, and retirement. All without the network. One run by hand today failed exactly as expected while the repo is private: the page's 302 to Vercel's login, and 404s on the repo and both raw links.
+
+### Run the browser suite and the judge's path once the repo is public
+
+- What: `.github/workflows/public.yml` has three jobs that run on every push once the repo is public, where Actions minutes are free. Started by hand with `run_public_jobs`, they also run on the private repo, at billed minutes.
+  - **e2e** builds the page and runs the Playwright suite in chromium, webkit and firefox.
+  - **judge path (no uv)** runs the README's steps in a clean `python:3.13-bookworm` container: the quick start with Python alone, then `verify.py` from `.venv-pip`, with the relate CLI installed for step 3. `scripts/judge_path_check.py` checks that the output holds the README's expected line and ends with its "The last lines it prints" block.
+  - **judge path (Windows, uv)** runs the quick start and `verify.py` with uv on `windows-2025`. Line-ending conversion is off, so the pinned hashes see the committed bytes, and output is UTF-8.
+- `tests/test_ci_config.py` now allows `windows-2025` in this workflow only, and never a `-latest` image.
+- Why: the CI-for-public item. A judge's own clone is the path that has to work.
+- Checked: `tests/test_public_workflows.py` checks the three jobs, their gate, the by-hand input, every browser `playwright.config.ts` names, the judge path's order on its clean image, and the Windows settings. `tests/test_judge_path_check.py` covers the checker, and it passed on a real quick start run here. Both workflows parse as YAML. The jobs haven't run on GitHub yet: they wait for the repo to go public.
+
+### Say how to report a security problem
+
+- What: `SECURITY.md` asks for private reports through the repo's Report a vulnerability button, not a public issue. It names what counts (the page, the `everyheir` package and its MCP server, the phone apps) and says a wrong share is a rules bug for an issue. It holds no email address.
+- Why: the CI-for-public item. A public repo needs a private way in.
+- Checked: `tests/test_public_workflows.py` checks the button's name and that the file holds no address.
+
+### Document the judge scripts in the command guide
+
+- What: `docs/commands.md` has a section for `scripts/judge_monitor.py` and one for `scripts/judge_path_check.py`. Each gives its exit codes and why the guide doesn't run it: one fetches the network, the other reads a file. `tests/test_env_parity.py` names `PAGE_URL` as a variable only the monitor's workflow sets, not one the product reads.
+- Why: the full gate found both scripts missing from the guide and `PAGE_URL` missing from `.env.example`.
+- Checked: `tests/test_commands_doc.py` and `tests/test_env_parity.py` pass.
+
+### Let the container judge path read its checkout, and call a git failure what it is
+
+- What: two changes.
+  - The `judge path (no uv)` job runs in `python:3.13-bookworm` as root, but the checkout belongs to the runner's user. Once `actions/checkout`'s own setting was gone, git refused it ("dubious ownership"). A new step marks `$GITHUB_WORKSPACE` safe before the README's steps run. A judge's own clone is theirs, so this is container setup, not a README step.
+  - `scripts/claims_grep.py` `_in_repo` now raises when `git check-ignore` exits with anything other than 0 or 1. Before, git's failure read as "not ignored = no", so every claim printed "surface README.md is not in the repo".
+- Why: the first public run of `public.yml` on main (run 47433717560, 38c086c) failed "Verify with Python alone" with 131 such lines. The Windows judge path passed.
+- Checked: `tests/test_claims_ledger.py` gains a test that a folder git can't read raises "git check-ignore failed for 'README.md'". It failed before the fix (`DID NOT RAISE`). `tests/test_public_workflows.py` and `tests/test_verify.py` pass.
+
+### Install pdftotext for the public e2e job
+
+- What: `public.yml`'s e2e job installs `poppler-utils` before the browser suite, checks `pdftotext` is on PATH and prints its version. `web/tests/e2e/worksheet.e2e.ts` reads the worksheet PDF's text with it.
+- Why: main's first public push run (47434058218) failed the e2e job with 2 failures, both `Error: spawnSync pdftotext ENOENT`. The runner image has no poppler-utils, and the job never ran while the repo was private. The test keeps failing, not skipping, when the tool is missing.
+- Checked: `tests/test_public_workflows.py` and `tests/test_ci_config.py` pass. This PR's own public run shows the e2e job.
+
+### Quote the nearest-degree rule in the 1998 and 2022 eras
+
+- What: nine quotes from O.C.G.A. 53-2-1 go into `ga-ocga-53-2-1` (from Code release 85) and `ga-ocga-53-2-1-2022` (from release 86): half-blood (b)(2), nearest-degree (c)(2), parents-second-degree (c)(4), siblings-third-degree and nieces-and-nephews (c)(5), grandparents-fourth-degree (c)(6), uncles-and-aunts-fifth-degree and first-cousins (c)(7), and remote-degrees (c)(8). Each text appears exactly once in its file, and every old quote object is unchanged. `rules/current.json` records the new rules hash.
+- Both eras' recorded checks bind the era's digest, so they no longer count until the new checks are recorded in the next commits. Release mode refuses these eras' deaths in between, on this branch only.
+- Why: remote heirs need the statute text each share rests on.
+- Checked: both eras still verify against their sources. The orchestrator's delegated cross-check of all nine texts passed (exact and once in r85, r86 and an independent r70 copy, with cites confirmed against a numbered copy).
+
+### Record the checks of the nearest-degree quotes
+
+- What: both eras that now quote the nearest-degree rule carry new recorded checks, bound to their new rule digests.
+  - Stephen's own check of the nine new quotes, his word relayed verbatim by the orchestrator: "checked".
+  - The orchestrator's delegated check of every quote in each era (14 in `ga-ocga-53-2-1`, 19 in `ga-ocga-53-2-1-2022`), under Stephen's delegation words of 2026-12-02.
+  - The earlier checks named the old digests, so they no longer counted and are replaced. Git history and `rules/current.json` keep them.
+- Why: an era settles in release mode only when a recorded check covers every quote, and adding quotes changed both digests.
+- Checked: `load_rules()` reads both eras as verified and checked with no problems. Replayed in release mode, Roach v. Roach, Gigger v. White and Frady v. Irvin settle exactly as their committed exports do.
+
+### Keep the earlier checks as superseded records
+
+- What:
+  - The checks the nearest-degree quotes made stale go back into `person_checks`, unchanged except for `"superseded": "2026-12-04"`: the 1998 era's delegated check and Stephen's own read of the 53-2-1(c)(1), (c)(3) and (b)(1) quotes, both of 2026-12-02, and the 2022 era's delegated check of 2026-12-03.
+  - `rules.check_people` skips a superseded check, so it neither counts nor blocks, and the rule digest doesn't bind `person_checks`, so the new checks still hold.
+  - `docs/law.md`'s status line adds a sentence saying who read or cross-checked which quotes before the quotes changed. The page stays true about Stephen's own reads: four 53-2-1 quotes on 2026-12-02, and the nine nearest-degree quotes on 2026-12-04.
+  - Stephen's new check gives the time from the orchestrator's log stamp, about 16:15 EST, with the relay at 16:20 and the record at 16:21.
+- Why: the previous commit dropped those checks, and the law page builds its line from checks, so it would have lost his first read.
+- Checked: `tests/test_rules.py` shows that a superseded check neither counts nor blocks (dropping them changes nothing, and alone they cover nothing). It also checks that the law page names the earlier reads with their dates. Both eras still read as verified and checked.
+
+### Settle remote heirs by degree, and a child born after the death under the after-born rule
+
+- What: the engine (`src/everyheir/engine.py`, `cypher/remote_kin.cypher`) settles a death that left no surviving spouse and no line of descent, in an era that quotes the nearest-degree rule (the 1998 and 2022 eras), by O.C.G.A. 53-2-1(c). The classes go in order, and each share names its quote:
+  - the parents equally (`parents-second-degree`);
+  - else the siblings equally, with a dead sibling's descendants taking its share per stirpes (`siblings-third-degree`), or, when no sibling survives, the nieces and nephews in equal shares, with a dead niece's or nephew's descendants per stirpes (`nieces-and-nephews`);
+  - else the grandparents equally (`grandparents-fourth-degree`);
+  - else the uncles and aunts equally, with only a dead uncle's or aunt's children taking his or her share (`uncles-and-aunts-fifth-degree`), or, when none survives, the first cousins equally (`first-cousins`);
+  - else the surviving relatives with the fewest steps up to a common ancestor and down (`remote-degrees`).
+  - The half-blood count as the whole-blood, and the line says so and quotes (b)(2). A relative the record can't place, or one reached by two lines, refuses with the existing codes. A relative who died with the decedent follows the simultaneous-death rule.
+  - Every CHILD_OF link a share uses, and each parent's not having abandoned the decedent as a minor, is printed as an assumption.
+- With no relative at all, the refusal stays `no_heirs_in_scope`, worded "no spouse, descendant or other relative in the record survived" in those two eras. Older eras keep "other relatives are not covered".
+- A child born after the death, in an era that quotes `after-born-children`, settles as a child in being at the death when the record shows the birth within ten months of the earliest possible death day and the child alive at least six days after its latest possible birth day (so 120 hours or more, whatever the hours). Conception before the death is taken as entered, and said so. Outside those terms it stays `posthumous_child`, with a message saying what the record doesn't show. Older eras keep "not modeled".
+- The settle path's checks and write now sit in one `_finish` that both paths use, unchanged.
+- Why: queue item 10, before submit.
+- Checked: `tests/test_remote_heirs.py` (19 tests) covers each class, the per stirpes and per capita splits, half-blood, the remote degree, survivorship, two lines, an older era, a spouse still taking alone, and the shares written and read back as holdings. `tests/test_engine.py` covers the after-born terms and the two no-heirs wordings, and the existing engine tests pass unchanged.
+
+### Add the remote heirs vectors and one spec page per rule
+
+- What:
+  - `vectors/remote-heirs.json`, written by `python -m everyheir.remote_vectors` (with `--check`), holds 20 made-up families built by hand in the export format, with the Python engine's outcomes in release mode. The page's worker and both phones replay them to prove they settle these deaths the same way. They cover:
+    - both parents, one parent, a parent the record can't place;
+    - siblings per stirpes, nieces and nephews per capita, a dead niece's descendants, a half-blood sibling;
+    - grandparents, uncles and aunts (only a dead one's children take), first cousins;
+    - the fewest steps up and down, and a tie at a remote degree;
+    - two lines, a parent who died with the decedent, no relative at all;
+    - an older era that doesn't quote the rule, the 2022 era;
+    - a later death that passes the inherited share by descent;
+    - a child born within ten months and alive after, and one born eleven months after.
+  - `docs/remote-heirs/` has one page per rule (nearest-degree, parents, siblings, nieces and nephews, half-blood, grandparents, uncles and aunts, first cousins, remote degrees, after-born children). Each holds the quote word for word, exactly what the engine does with it for a port to match, the refusals, and the families that exercise it, plus an index page.
+- Why: the web builder ports this to `settle.ts` and the mobile lane to `Settle.kt` and `Settle.swift` for build 12, and each proves parity on these families.
+- Checked: `tests/test_remote_vectors.py` checks that the file is a fresh build, every share rule is exercised and so are the refusals, the half-blood, after-born and simultaneous-death lines appear, each page quotes its rule word for word from `rules/georgia.json`, every family a page names exists, every family is named by a page whose rule it settles by, and every vector is marked test data.
+
+### Reword the refusals the nearest-degree rule changed, and keep the model test's prompts as sent
+
+- What:
+  - The refusal catalog (`src/everyheir/refusals.py`, written to `docs/refusals.json` and `docs/refusals.md`) now says what four codes mean after this change:
+    - `no_heirs_in_scope`: no spouse, descendant or other relative in the record survived, and before 1998 only a spouse and descendants are covered. The fix is to add a surviving relative from 1998 on.
+    - `posthumous_child`: from 1998 a child born after the death counts within the quoted terms, and before 1998 it isn't built. The fix is to check the birth date and add a day the child was alive.
+    - `born_after` now names other relatives too, and `two_lines_of_descent` names the relatives who would inherit.
+  - Still 53 codes.
+  - The model test was registered with the old words, so `REGISTERED_WORDING` keeps them for those four codes, as it does for `not_person_checked`.
+  - `modeltest/facts.py` leaves the nine new quotes out of the prompts (`LATER_QUOTES`), as `LATER_CODES` does for a later code, so every registered prompt stays byte for byte as sent.
+- Why: the catalog said other relatives and posthumous children weren't covered, which is no longer true for the 1998 and 2022 eras.
+- Checked: `tests/test_refusals.py`, `tests/test_refusals_page.py`, `tests/test_mcp_server.py` (every recorded arm B run replays unchanged), `tests/test_modeltest_offline.py` (the committed prompts are the ones the code sends) and `tests/test_check_wording.py` pass.
+
+### Fix the remote heirs findings from the first Codex review
+
+- What:
+  - **Uncles and aunts:** a dead uncle's or aunt's child whose survival the record can't show now stops the answer (`survivorship_unclear`). Before, the aunt took everything.
+  - **Two lines:** they count only through people who all died first, and a sibling, uncle or aunt who is also a dead one's child counts as two lines. So a half-sibling who is also a dead sibling's child is refused instead of taking twice, and two lines below siblings who take don't stop the split. The uncle tree stops at the first cousins, since only they can take there.
+  - **After-born children:**
+    - A child must live seven days past the latest possible birth day, not six. Six can be 119 hours across a spring clock change.
+    - A birth on the ten-month anniversary day refuses, since whether that day is within ten months isn't settled. The edge-case catalog already recorded that.
+    - Conception before the death is now an assumption the result names ("a family has no field to record"), not "as entered".
+  - **Parents:** the abandonment line is now worded as an assumption too.
+  - **Half-blood:** the line says the parent in common is "in the record" and that the share is the same either way.
+  - **30-generation bound:** a death whose record reaches past the relative reads refuses as `descent_too_deep` (`cypher/kin_over_bound.cypher`), so no relative at an equal degree is cut off. The catalog reason now says above or below; the model test keeps the registered words.
+  - **Store quotes:** a store whose era quotes other text than `rules/georgia.json` is refused (`unverified_era`), for the era a death falls in and for a what-if era (`cypher/what_if_era.cypher` now returns the quotes).
+  - **Superseded checks:** each must still name who, when, which known quotes and in whose words, or the era isn't person-checked.
+  - **Law page:** it now says which eras settle a death on the nearest relatives, and per era what the engine does.
+  - **Vectors:** `vectors/remote-heirs.json` gains 8 families, one per fixed case, and the spec pages name them.
+- Why: Codex (gpt-6.2-astra, max effort) found 4 high and 8 medium issues in the remote heirs engine, each reproduced against the code.
+  - Two were narrowed. The after-born child keeps settling, on an assumption the result names: refusing it would make the rule unreachable, since a family has no conception field.
+  - A collateral relative born after the death still refuses (`born_after`). No quote covers that relative, and one conceived before the death may count.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py` (the clock change), `tests/test_rules.py`, `tests/test_law.py` and `tests/test_descent_bound.py`. Each failed before the fix.
+  - `tests/test_edge_cases.py` was updated: the twin alive later now counts, and the twin who died within four days still refuses.
+  - `tests/test_death_context.py` now scans `survivorship_lines` as well.
+
+### Rebuild everything the remote heirs engine digest moves
+
+- What:
+  - The engine digest moved from `3f1d0210` to `db240a5b`, and the rules hash to `71a55025`, so everything that records them is rebuilt: the three stores and the manifest, the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files, the own-family vectors, the web store evidence and rule checks, the MCP session page, and the README's rollback and what-if output.
+  - The stores each gain the 18 new quote nodes (nine quotes in each of two eras) and their QUOTES links: 94 nodes and 97 relationships in `data/every-heir.rl`.
+  - `sources/pages.json` gains a readable page row for each new quote.
+  - `docs/CHANGES-AFTER-SEAL.md` names 85783bf, 7933ff7, d5e63c6 and 2c008be with the digest each leaves.
+- Results:
+  - No court family's deaths changed: each export differs only in its two digests.
+  - The core vector `1998-posthumous-child` now settles, half to each child, under the after-born rule.
+  - In `vectors/from-empty.json`, c4's death refuses `survivorship_unclear`, since the record doesn't show the sibling c3 outlived c4.
+  - The README's dies-tomorrow example for J. C. Reed (2022 era) now refuses `survivorship_unclear`: the record gives seven of the relatives who'd take no date after his death. `docs/mobile.md` says 29 settle and 31 refuse across 22 codes, with 221 settled shares.
+- Checked:
+  - The full suite, except the FACTS checks, which the next commit rebuilds.
+  - `scripts/build_store.py --check` passes.
+
+### Rebuild FACTS and the command guide for the remote heirs engine
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 9106b8a: the store now holds 94 nodes and 97 relationships. `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Fix the remote heirs findings from the second Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a person known to have died before the decedent, or seen alive on a day before the death, is placed by that fact, not held up as `birth_unclear` by a birth range that overlaps the death. Every client reads these statuses from the same files.
+  - **Depth guard** (`cypher/kin_over_bound.cypher`): asks by the shortest route. An ancestor 31 steps up by its shortest route, or a descendant 31 steps below an ancestor in reach. A long route to someone a short one reaches no longer refuses, and a family with many routes to one person stays fast (15 ms at 32 generations of shared parents).
+  - **Store quotes:** compared by text too, since a quote's SHA-256 is its source file's. `cypher/what_if_era.cypher` returns the text.
+  - **Two lines:** refuse only when a share could reach the relative.
+  - **Assumptions:** a share's assumptions name the links of the line it passes down, not the first path the query returned.
+  - **After-born:**
+    - The ten months count from a day the decedent was known alive when the record has one.
+    - The refusal and the assumption line now state the actual test: before the ten-month anniversary, and alive at least seven days after the birth, read on one clock. The decedent's dates are read only when an after-born child exists.
+    - A date past the last a date can hold refuses instead of raising.
+  - **Superseded checks:** one whose `superseded` isn't a YYYY-MM-DD date, or any check whose `quotes` isn't a list of ids, is a problem, not a crash.
+  - **Law page:** says "an earlier era that settles deaths".
+- Why:
+  - Codex round 2 (gpt-6.2-astra, max effort) reported 13 findings. Ten are fixed here.
+  - Its first high finding, the starter store refusing, was the stores at 2c008be before 9106b8a rebuilt them.
+  - Its web mismatch is the pending web port.
+  - Its time-zone case (born in American Samoa, died in Samoa) is outside the engine's one-clock reading of dates, which the after-born page now states.
+- Checked:
+  - New tests in `tests/test_remote_heirs.py`, `tests/test_engine.py`, `tests/test_rules.py` and `tests/test_law.py`, each from a Codex reproduction. Each failed before its fix.
+  - The depth guard was timed on 12, 20, 31 and 32 generations of shared parents.
+
+### Rebuild the outputs for the second round's engine digest
+
+- What: the engine digest moved to `c84545bc`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The three stores are unchanged.
+- Results: no court family's deaths changed. `core-vectors.json` changes only the after-born assumption line's wording, and every other file only its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 40dcdd9
+
+- What: `facts/FACTS.json`, `docs/FACTS.md` and `docs/fact-sheet.md` are rebuilt on 40dcdd9, and `docs/commands.md` is written fresh on that tree.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Search the law by its own words with a Relate full-text index
+
+- What:
+  - **The index:** every store holds the full-text index `quote_text` over each Quote node's text, from the statutes and the court opinions the rules quote. Relate's English analyzer stems words, so "widow" finds Seymour v. Presley's "widows". `Graph.new` creates it (`cypher/quote_text_index.cypher`).
+  - **The query:** `cypher/search_quotes.cypher` takes `$q` and returns `quote`, `era`, `cite` and `source` for each era or survivorship rule that quotes a match, best match first.
+  - **Input rule:** `src/everyheir/search.py` cuts a person's text to runs of letters and digits two or more long before it's sent, since Relate's parser refuses an empty query, parentheses and an escaped hyphen, and a lone "s" matches nearly every quote.
+  - **Stale check:** `store.indexes` (`cypher/store_indexes.cypher`) makes `scripts/build_store.py --check` find a store without the index stale.
+  - **README:** a "Search the law" section with a relate CLI line and its output, a Relate primitives row, and the footprint line at 16 of 24 families (13 in the code).
+  - **Claims:** three rows in `claims/claims.yml`.
+- Why: full-text search was a Relate primitive this project listed as unused, and the law is the one place a person looks things up by words, not by family links. The web page can add a search box on this query.
+- Checked: `tests/test_search_quotes.py`. It failed before the index existed.
+  - The index is in every committed store, with the English analyzer.
+  - "half-blood" finds O.C.G.A. 53-2-1(b)(2) in the 1998 and 2022 eras, and "widow" finds the Seymour quote in the 1968 and 1969 eras.
+  - A word no quote holds finds nothing, and text with parentheses and apostrophes still searches cleanly.
+  - A store copy with the index dropped is stale.
+  - The README line prints what the README shows.
+
+### Rebuild the outputs for the search engine digest
+
+- What:
+  - The three stores now hold the `quote_text` index, and the manifest pins them as built.
+  - The engine digest moved to `e8c86e5a`, so the ten exports, both court results, the random, from-empty and remote heirs vectors, both iOS vector files and the web store evidence are rebuilt.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on b72f96e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on b72f96e. `relate.capability_families` is now 16 (13 in code).
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Read a named-era what-if from one death-context query, and pin it in a vector
+
+- What:
+  - `cypher/what_if_death_context.cypher` is `death_context.cypher` with the era chosen by id: the era `everyheir what-if --death X --era E` names. It returns the same fields, so a client settles a named-era question with the same code as a real death. An unknown id gives no era, refused `no_era`.
+  - `Graph.what_if` reads the named era from it (`_settle_using` takes the context query to read), in place of `cypher/what_if_era.cypher`, which is removed.
+  - `vectors/what-if-era.json`, written by `python -m everyheir.what_if_vectors` (with `--check`), pins the query's row and the Python engine's answer for J. J. Reed's death in Reed v. Norman under three eras:
+    - `ga-1969-widow-takes`: Rachel Norman Reed and J. C. Reed take 1/2 each;
+    - `ga-1968-gap`: `rule_date_disputed`;
+    - `no-such-era`: `no_era`.
+- Why: the web page can port a named-era settle mode against one query and one vector.
+- Checked:
+  - `tests/test_what_if_context.py`: the named era comes back whatever the death date, with the same fields as `death_context`; an unknown id gives none; `what_if` answers from it; the vector file is a fresh build covering a settle, a refusal and an unknown era.
+  - `tests/test_what_if.py` and the README what-if blocks pass unchanged.
+
+### Fix the remote heirs findings from the third Codex review
+
+- What:
+  - **Depth guard:** `cypher/kin_over_bound.cypher` refuses on any route of 31 steps again. The round-two shortest-route guard let a 31-link line of people who died first go unread when a short route through a living sibling reached the same heir, and gave that sibling everything. Its exact count makes a long route to someone a short one reaches refuse, the safe side.
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day alive that comes before the earliest possible birth contradicts the birth range and no longer shows the birth came before the death.
+  - **Death together:** when the shares come out the same whichever died first, no simultaneous-death rule is needed and none is cited.
+  - **Uncle tree:** only a head's own child counts as a second line, since an uncle's grandchild can't take under (c)(7).
+  - **Vectors:** `vectors/remote-heirs.json` gains 5 families, one per fix, and the spec page says each rule.
+- Why: Codex round 3 (gpt-6.2-astra, max effort), the last round, found 2 high and 5 medium issues, each reproduced.
+  - The two highs were wrong shares and are fixed, with two of the mediums.
+  - Three mediums are left as limits, each a refusal, never a wrong share: the path count `remote_kin.cypher` reads grows fast on a family where many generations share the same parents, and a sighting of the decedent or of an after-born child doesn't yet narrow the other's dates.
+- Checked: new tests in `tests/test_remote_heirs.py` from the Codex reproductions, each failing before its fix. The round-two depth test now expects the refusal.
+
+### Pin the search word rule in a vector the page can import
+
+- What: `vectors/search-terms.json`, written by `python -m everyheir.search` (with `--check`), lists 11 inputs a person might type, with the words `src/everyheir/search.py` sends and the quotes each finds on `data/every-heir.rl`.
+  - "half-blood" sends `half blood` and finds (b)(2) in both eras.
+  - "widow's" and "(widow's)" send `widow`.
+  - "blood:x" sends `blood`, where raw it reads as a field query that finds nothing.
+  - "+ -", "a" and an empty box send nothing.
+- Why: the web builder's probe found Relate's parser (Python and WASM alike) refuses an escaped hyphen, quoted phrases, parentheses and the `+` and `-` modifiers, and reads `word:x` as a field. The rule keeps runs of letters and digits two or more long. An apostrophe ends a word, because "widow's" sent whole matches the "s" in nearly every quote.
+- Checked: `tests/test_search_quotes.py` checks the vector file is a fresh build, and that "half-blood", "blood:x" and "+ -" search as described.
+
+### Rebuild the outputs for the what-if and third-round engine digest
+
+- What: the engine digest moved to `86ca4f64`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt. The stores are unchanged.
+- Results: no share, refusal or holding changed. Every export's deaths and every vector's outcomes are the same, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f5fe85e
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f5fe85e.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Try the newest relate-db daily, without gating anything
+
+- What: `.github/workflows/relate-next.yml` runs daily (08:23 UTC) and by hand.
+  - It installs the newest relate-db from PyPI over the lock, prints its version, and opens every committed store: `scripts/store_opens.py` on `data/every-heir.rl`, and a read-only node count on each `data/*.rl`.
+  - It runs the suite through `.venv/bin/python`, so uv doesn't sync it back to the lock.
+  - The job has `continue-on-error`, so it never fails a run. It keeps the pinned relate CLI 1.5.0 (`relate-forward.yml` already tries the newest CLI), and it retires after 2026-12-17 by checking the date itself.
+  - The judge path and `scripts/relate_version_assert.py` stay pinned to 1.5.0.
+- Why: the organizers said judges use the stable version at judging time unless the README pins one. The README pins 1.5.0, and this shows early whether a newer release, such as one with our upstream fixes, still opens the stores and passes the suite.
+- Checked:
+  - `tests/test_relate_next_workflow.py` checks the triggers, the offset minute, the retire check on every later step, `continue-on-error`, the install order, the pinned CLI, the suite command, and the store opening.
+  - The store-opening step, run as bash receives it, opened all three stores locally (156, 94 and 82 nodes).
+
+### Fix the remote heirs findings from the fourth Codex review
+
+- What:
+  - **Status order** (`cypher/descendants.cypher`, `cypher/baseline_descendants.cypher`, `cypher/remote_kin.cypher`): a day seen alive no longer proves a birth came before the death. It still could contradict the family: a child "seen" in 1965, five years before the parent who died was born, took half the estate. A death before the decedent's still places a person, since a birth comes before its own death. A relative whose birth range overlaps the death and who was only seen alive before it is refused (`birth_unclear`) again.
+  - **Depth guard:** `cypher/kin_over_bound.cypher` walks down in its own MATCH, as `remote_kin.cypher` does, so a 31-link route that comes back down links the walk up used counts toward the bound.
+  - **Vectors:** `vectors/remote-heirs.json`'s death-together family gives the sibling an exact birth, so it still exercises the same-either-way rule.
+- Why: Codex round 4, scoped to round three's two high fixes, found one high (a wrong share from a contradictory sighting) and one medium. This is the last review round: the fixes only refuse more.
+- Checked: new tests in `tests/test_remote_heirs.py` for the sighting before a parent's birth and the route back down the line, each failing before the fix. The round-two cousin test now expects the refusal for the sighting case.
+
+### Rebuild the outputs for the fourth round's engine digest
+
+- What: the engine digest moved to `a8dcf003`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 18a64139
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on 18a64139.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Keep the page's from-empty test on its own rule until it ports remote heirs
+
+- What: `web/src/engine/own-family.test.ts` replays `vectors/from-empty.json` through the page's worker. On the one step the engine now settles by degree (step 24, `settle_all`, which refuses c4), it expects the page's old code, `no_heirs_in_scope`, instead of the engine's `survivorship_unclear`. Every other step is still expected exactly as the vector has it.
+  - The test also checks that the vector itself says `survivorship_unclear` there.
+  - A named check, "the page now settles remote heirs: remove PRE_REMOTE_HEIRS", fails once the web port lands, so the pin is removed then.
+  - The page itself doesn't change.
+- Why: #100's web job (run 47444966778) failed on that step. The page's port of remote heirs is the web lane's next batch, and #100 stays engine-only until then.
+- Checked: the vector on main differs from this one only at that step, and only by the refusal code. Node can't run in this workspace, so the web job in CI is the check.
+
+### Name the same parent in a half-blood line whatever the hash seed
+
+- What: when an uncle or aunt shares one parent with each of the decedent's parents, `plan_by_degree` walked those parents as a Python set, so the half-blood line named one parent or the other depending on `PYTHONHASHSEED`. It now walks them in sorted order and names the last, which is how the phones take it. The shares never differed. `vectors/remote-heirs.json` gains the family `remote-half-uncle-both-parents`, and the half-blood spec page says the rule.
+- Why: the phone lane's Codex pass reproduced the line naming one parent with seed 1 and the other with seed 0, so the vectors and the phones could disagree on the text.
+- Checked: `tests/test_remote_heirs.py` runs the family in three processes with hash seeds 0, 1 and 2 and requires one line naming q. It failed before the fix with two different lines.
+
+### Rebuild the outputs for the half-blood fix's engine digest
+
+- What: the engine digest moved to `3339f051`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on f542be90
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on f542be90.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Catch a search port whose word rule is ASCII
+
+- What: `vectors/search-terms.json` gains three inputs, with the words `src/everyheir/search.py` sends for each and the quotes they find:
+  - "half_blood" sends `half blood`;
+  - "née" sends `née`;
+  - "naïve widow" sends `naïve widow` and finds the Seymour quote.
+- Why: the word rule is Unicode letters and digits two or more long, with no underscore (`[^\W_]{2,}`). A port written as ASCII `\w{2,}` passed all 11 earlier inputs, but keeps "half_blood" whole and drops or splits accented letters ("née" sends nothing, "année" sends `ann`).
+- Checked: `tests/test_search_quotes.py` requires the three inputs, with the words and quotes above, and that an ASCII `\w{2,}` rule sends other words for each of them. The vector file is a fresh build.
+
+### Put the model test with the graph story, add earlier work and porting to the README
+
+- What:
+  - **Limits:** the first screen points at them.
+  - **Model test:** "The model test" moves up beside J. C. Reed's two paths.
+  - **Repetition:** two bullets under "Where Relate runs" that repeated "Why this mode" are cut.
+  - **AI use and earlier work:** "How I used AI" becomes the organizers' template heading and moves before the phone apps, as the template orders it. The approved paragraph is unchanged. A second paragraph gives the contest window from the Official Rules, says the repository starts with commit `81dc777` on December 2, 2026 with no history before it, and points at what I didn't write: the packages, the sources and the idea.
+  - **Porting:** a short "Port it to another state" section names the rules file, the quote ids the engine keys on, the scripts that fetch sources and record checks, and the court check.
+- Why: the rules ask entries to disclose earlier work, and the template has a heading for it. The template's order also keeps Limits near the end, so the first screen links to them.
+- Checked:
+  - `tests/test_contest_window.py` checks the window against the Official Rules' dates, and that the history has one first commit, the one the README names, dated as it says, with no commit before the window.
+  - `tests/test_readme_porting.py` checks every file, function, quote id and script the porting steps name against the code.
+  - `tests/test_readme.py` and `tests/test_readme_ai_use.py` follow the renamed section.
+  - The full suite, `claims_grep.py` and `verify.py` pass.
+
+### Name the remote heirs limits in the README
+
+- What: three Limits lines, and one widened.
+  - A day seen alive doesn't place a birth: a relative whose birth range overlaps the death is refused as `birth_unclear` even when seen alive before it, and a death before the decedent's does place them.
+  - A relative born after the death, other than the decedent's own child, is refused as `born_after`.
+  - Dates carry no time zone, and the after-born rule counts seven days for 120 hours.
+  - The every-path line now covers the relative reads too.
+- Why: the Codex reviews of remote heirs left these as limits (each a refusal, never a wrong share), and the README didn't say so.
+- Checked: `tests/test_readme.py` checks each line against the code. `descendants.cypher` and `remote_kin.cypher` test a death before the decedent's and no sighting for `birth_unclear`, `_blocked` refuses `born_after`, and `AFTER_BIRTH_DAYS` is 7.
+
+### Say in the UPL note that the phone worksheets ask the same questions
+
+- What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
+- Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
+- Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
+
+### Guard the facts freeze
+
+- What: `scripts/facts_freeze.py`.
+  - `--record` writes `facts/FREEZE.json` from the committed `facts/FACTS.json`: the commit it froze, the key count, every fact's value, and a SHA-256 over those values. It refuses when the working copy differs from HEAD.
+  - `--check` fails, naming each key, on a removed, added or changed value. It also fails on fewer keys than recorded or none at all, on a freeze file whose hash or count doesn't match its values, and when the named commit's own `facts/FACTS.json` holds other values or can't be read.
+  - Provenance (`built_at_commit`, `built_on`, `note`) and each fact's tag, wording and source never count, so a rebuild that moves only those passes.
+  - Before 2026-12-08T15:00Z (10:00 AM ET) a missing freeze file prints "not frozen yet" and passes. From then on it fails.
+  - The record step becomes its own "Freeze facts" commit at T7, so the file names its parent.
+- Why: after the T7 freeze, any number the README, the film or the Devpost page quotes can't drift without a deliberate re-record that shows up in review.
+- How: Codex CLI built it to a written spec, on its own branch, and I reviewed the diff. On top of its 18 tests I added a record and check on a copy of the real 165-value fact sheet, switched bad arguments to exit 2 like the other scripts, and listed the script in `docs/commands.md`. `tests/test_freeze_wording.py` now accepts a freeze sentence that names `facts/FREEZE.json` or the script, since that's the facts freeze and not a rules hash.
+- Checked: `tests/test_facts_freeze.py` (19 tests) covers each failure above, the deadline to the second, the record's refusals, and the real repository (not frozen yet before T7).
+
+### Cite the same chain in any entry order
+
+- What: `cypher/remote_kin.cypher` now orders by `up, down, id, ancestor, up_path, down_path`. The old order stopped at the ancestor, so two equally short chains to the same relative through the same ancestor came back in the order the links were entered. Python and the page enter them in different orders, so the "birth child" assumption lines could cite different chains, both real. The shares never differed.
+  - `vectors/remote-heirs.json` gains `remote-equal-chains`, whose q links are entered before its p links, so only the sorted path lists pick the chain through p.
+  - The remote-degrees spec page says the rule.
+- Why: the web lane's port review reproduced it on both engines (links X to Q, X to P, P to A, Q to B, A to G, B to G, U to G).
+- Checked: `tests/test_remote_heirs.py` settles that family with its links entered in both orders, and both cite the chain through p. It failed before the fix, citing the chain through q.
+
+### Rebuild the outputs for the chain-order engine digest
+
+- What: the engine digest moved to `7cba63f6`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed. `core-vectors.json` gains the `remote-equal-chains` family, and lists `remote_kin` rows in the new order for `remote-two-lines` and `remote-cousins-two-lines-below`: the same rows, sorted. Every other file moved only in its digests.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
+
+### Rebuild FACTS and the command guide on 31cc4dc3
+
+- What: FACTS, the fact sheet and the command guide are rebuilt on 31cc4dc3.
+- Checked: `make_facts.py --check`, `write_fact_sheet.py --check`, `write_commands_md.py --check` and `scripts/verify.py` pass.
+
+### Count the equal-chains family in docs/mobile.md
+
+- What: `docs/mobile.md` says 35 remote heirs families (36 deaths, 24 settled, owners at 24 dates), and the core vectors 96 deaths in 89 families, 53 settled, with 265 settled shares.
+- Checked: `tests/test_mobile_doc_counts.py` recounts each from the files and passes.
+
+### Move the README's deep sections into docs/
+
+- What: the README goes from 810 to 487 lines. Sections move into four new pages with their text unchanged, each replaced by a link:
+  - `docs/engine.md`: what Relate decides and what Python decides, the questions the graph answers, the rollback check, and the test-data commands;
+  - `docs/try-it.md`: the court-family query, what-if, entering a family with MCP, pull and push over loopback, the holdings plan, the CSV seed, and the deep half of "Ask the store yourself" (no-clone loading, tract ids, the MCP checks, the recorded agent session, the skills, Bolt);
+  - `docs/porting.md`: porting to another state;
+  - `docs/licenses.md`: the third-party package and font table.
+  The README keeps the first screen, every generated block, the template headings and the Relate lines a judge runs, and lists the try-it pages in one place. The relate-notes bullet points at `docs/relate-notes.md` for the issues filed.
+- Readers follow the text: 23 tests, 20 claims rows (`surface` only), the page's build-time reader of the questions table (`web/plugins/readme-facts.ts`, with the Dockerfile copying `docs/engine.md`), the judge monitor's link check, and the Relate footprint, which counts command lines in the README and `docs/try-it.md`. Its sentence says so in the README and `docs/relate-notes.md`.
+- Why: the README was 810 lines, and judges skim. About 450 is the floor, since the generated blocks, the CLAIMS block and the template must stay in the README and the run-it lines carry the Relate criterion.
+- How: Codex CLI moved the text to a written spec, and I reviewed the diff. A line-by-line check finds every old README line in the README or a new page, apart from headings one level down, links given `../` for their new folder, and two lines I replaced on purpose. On review I also gathered the scattered link lines into one list, wrote the relate-notes bullet in the README's first person, and corrected the footprint sentence, which still said "only in README commands".
+- Checked: the full suite (1967 passed locally; Codex's sandbox couldn't open loopback sockets or git hardlinks for 16 of them), `claims_grep.py`, `verify.py`, the results, court families, FACTS and fact sheet checks. Node can't run here, so CI's web job and e2e check the page's reader.
+
+### Say at the top that no model works out a share, and gloss the blind test in plain words
+
+- What: a cold read of the first screen found two things that misled.
+  - The Claude Opus 5.5 table sat right under the court results, so it read as if a model runs the app. The README now says near the top that no AI model works out a share and that Claude runs only in the optional model test. The model test's table moves into "The model test" section, below the judge itinerary, as its own generated block between `MODEL-RESULTS` markers.
+  - "3 matched, 0 mismatched, 4 refused" read as failure. A plain sentence under the court table, written from FACTS, now says the engine answered 3 of 7 and none was wrong, and names why it refused each of the other 4, in the words of `docs/refusals.json`. It also says one figure carries two reasons.
+  - Each `court.sealed.refused.<code>` fact now says it counts figures with that code among their reasons. A figure counts under each of its reasons, so the reasons add up to 5 against 4 refusals. Only the wording changes, no value.
+- How: `scripts/write_readme_results.py` writes two blocks, the court block with the gloss and the model block. The gloss stops on a refusal code with no plain words, and on reasons that count fewer figures than were refused. `scripts/make_facts.py` rewords the reason facts. "The model test above" becomes "below" in the README and `scripts/verify.py`.
+- Tests:
+  - the model table sits in its own section below the itinerary, and the top block holds none of it;
+  - the no-model line sits above the results, and neither phone app names Anthropic (the engine, scripts and page were already checked). I proved it red by planting `api.anthropic.com` in a Swift file;
+  - the gloss's exact words, how it follows the facts, and its two refusals;
+  - every plain reason is a code `docs/refusals.json` explains;
+  - the reason facts add up to the refusals plus one for each extra reason in the sealed result, and say so. I watched it fail on the old wording first.
+  The claims ledger gains `top-no-model-works-out-a-share`.
+
+### Check both README results blocks in verify.py
+
+- What: `scripts/verify.py` re-rendered only the court block after the model table moved into its own block, so a drifted number in the model table would have passed. It now renders both blocks and compares the page to them. The registered-model test counted `claude-opus-5-5` exactly once in "The model test", and the section now names it twice (the table and the API line), so it checks that every model named there is the registered one.
+- Checked: `tests/test_verify.py::test_the_pages_fail_when_a_published_number_drifts` changes a cell in the model table and failed until verify read both blocks. Then the full suite.
+
+### Answer five points from a judge's cold read of the README
+
+- What, each from a cold read of the README at e39d04e and checked against the files:
+  - The first screen didn't say why 8 held-out cases give 7 figures, or why the model test uses 5. The court block now says 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5, and those 5 are the model test's families. `scripts/write_readme_results.py` writes it only while FACTS agrees: the model test's families are the cases minus those with no decided figure, and its targets are the decided figures. A test checks the family names against the sealed recompute and `eval/scoring.json`.
+  - The model test's sentence about the 15 read as a contradiction. It now says that in 15 of the 20 runs where the facts don't decide the share, Claude alone still printed a number, and that number matched the court's. The facts it was given don't say who died first, so they support no number. The graph stopped on all 20. The page's model-test card says the same (`web/src/ui/ModelTestTable.tsx`), with `tests/test_web_copy.py` and `web/tests/e2e/check.e2e.ts` following it.
+  - The primitives table cut the descendants predicate off partway. It now shows the whole predicate as two literals, one per line of `cypher/descendants.cypher`, because `claims_grep` finds each literal on one source line. A test checks that the two together are the predicate in the file. The ledger gains `primitive-or-exists-died-with`, and the row's purpose now names people who died together.
+  - The phone rows in "What leaves this device" now say why nothing leaves. Relate runs inside each app, from the official Relate Swift package 1.5.0 (`ios/project.yml`) or the official relate-android library (`android/app/build.gradle.kts`). A test reads both build files.
+  - Trimmed for skimming. The footprint paragraph becomes one sentence and a link. Its list of the 8 unused families and why moves, unchanged, under the table in `docs/relate-notes.md`. The `ci_local` paragraph moves below the keyless quick start.
+- Checked: the touched tests and the claims ledger first, then the full gate. Each new test failed before its change.
+
+### Run the browser suite in four shards
+
+- What: `public.yml`'s browser suite runs as `e2e-shard`, a matrix of four jobs (`fail-fast: false`), each running `npm --prefix web run e2e -- --shard=N/4` with its own install, build and servers. Each keeps its failed tests' traces under its own artifact name. A job still named `e2e` needs the shards, runs even when one failed or was cancelled, and passes only when their combined result is `success`. The project list, workers (2) and retries (none) are unchanged.
+- Why: the suite ran all eight Playwright projects in one job, 45.7 min of a ~47 min run (run 47488121040). The merge gates read the `e2e` check by name, so it stays one check.
+- Checked: `tests/test_public_workflows.py` pins the four shards, the shard run command, the per-shard artifact, and the `e2e` check's `needs`, `if` and success test. With the old workflow, 4 of its tests fail. The PR's own CI run gives each shard's counts and times, and a throwaway branch with one test forced to fail shows `e2e` going red.
+
+### Check each shard from the run's job list in the e2e check
+
+- What: `public.yml`'s `e2e` check reads the run's own job list (`gh api .../jobs?filter=latest`, with `actions: read`) and runs `scripts/e2e_shards_check.py`. Each of the four shard jobs must be listed once, have passed, and have passed its "Browser suite" step. The shards' combined `needs` result is still checked as well.
+- Why: Codex's review of the sharding change raised two gaps. GitHub has been reported to cancel a matrix leg that never got a runner while a job that needs it still passed. And the workflow test still passed if a shard was dropped from the matrix or its suite step was skipped. Either way a quarter of the suite could go untested while `e2e` read green. The job list shows each shard on its own.
+- Checked: `tests/test_e2e_shards_check.py` covers four green shards (pass), and fails for a cancelled, failed, skipped or missing shard, one listed twice, a shard whose suite step was skipped or is missing, another shard count, and a truncated job list. `tests/test_public_workflows.py` ties the checker's shard count to the matrix and to `--shard=N/4`. With the previous workflow it fails, and with a three-leg matrix it fails too. The full suite passes (2004), and `docs/commands.md` gains the script's section.
+
+### Retry the shard check's job list, and require it to be whole
+
+- What: the `e2e` check fetches the run's job list up to three times, 10 s apart, before failing. `scripts/e2e_shards_check.py` fails a job list with no `total_count`. The workflow test requires the checker step to have no `if:` of its own and the combined-result step to keep `if: always()`. The offline reload in `web/tests/e2e/offline.e2e.ts` keeps the 5 s default wait.
+- Why: Codex's second review found no false green, and three low items. One failed API request turned a passing suite red. A job list without `total_count` skipped the completeness check. The workflow test still passed with `if: false` on the checker step. And the 20 s wait also covered a reload in a browser already running, where the cold-start reason doesn't apply.
+- Checked: with `if: false` on the checker step the workflow test fails, and with the previous checker the new `total_count` test fails. Full pytest; offline e2e.
+
+### Make main_green.py read every workflow that runs on push to main
+
+- What: `scripts/main_green.py` read only `ci.yml` and `e2e.yml`, and `e2e.yml` is now `public.yml`. So a main SHA could read GREEN while Public's e2e was red or still running. Codex found this while reviewing the e2e sharding PR. The script now:
+  - reads every workflow file committed at the SHA, ci.yml first;
+  - requires each one whose push trigger covers the branch: today `ci.yml` and `public.yml`, while `time-first-answer.yml` pushes only on `bench/**`;
+  - floors each workflow on its jobs as the file defines them. A matrix job counts once per combination, named the way GitHub names its check-run, so the sharded Public (#114) floors at 7: four shards, the `e2e` aggregator and the two judge paths;
+  - counts a job with no `name:` under its id. Before, it was skipped, which lowered the floor;
+  - stops the verdict on a matrix built with include, exclude or an expression, on a push filtered by path, and on a branch pattern it can't match, rather than guessing a floor.
+- Checked: new tests for a green CI and Public, a red Public, a missing Public run, a cancelled shard, a shard with no check-run, matrix counting and naming, unnamed jobs, push branch filters, and the real workflows. The end-to-end test fails once Public's run is red. Live and read-only: f0e12b4 read NOT GREEN while its Public e2e was still running, which the old script read as green. e39d04e read GREEN on all five jobs.
+
+### Close the false greens a review found in main_green.py
+
+- What, from a Codex adversarial review of #115 (round 1). I reproduced all six against the code first.
+  1. The hand-written workflow parser missed valid YAML: a block event list with `push`, a branches list at its key's own indent, and `- main # comment`. Each made a required workflow silently not required, and with none left the verdict read GREEN on nothing. Workflow files are now parsed with `yaml.safe_load`. The `on` key is read as `"on"` or as YAML 1.1's `true`, and a file with neither, or both, stops the verdict. A trigger, push key, filter or branch pattern it can't read stops the verdict too, and so does an empty set of required workflows.
+  2. Runs were matched by display name, so two files sharing a name shared one run. Each required file now finds its runs by its workflow path, the exact SHA, the push event and the branch.
+  3. Any check-run with a matching name counted toward the floor, even one from another workflow. Now:
+     - each expected job in a green push run is joined to its own check-run by id, read from the job's `check_run_url`, and each id counts once;
+     - slots are distinct push runs (a dispatch run fills none), read from each run's latest attempt;
+     - jobs that share a name need that many jobs.
+  4. `timing: # comment` dropped an unnamed job, and a quoted second matrix axis shrank the legs. Jobs and legs now come from the parsed YAML. A matrix with include, exclude, an expression, a list or map value, a float, no values, or a name using a key it doesn't list stops the verdict, and so does a job that calls a reusable workflow.
+  5. All three API reads stopped at 100 records. Each list is now read page by page. A page without its list or total, a total the pages don't reach, or a page that adds nothing stops the verdict. That last one also ends a read that would otherwise loop.
+  6. `--runs 0` or a negative value passed an empty record. The CLI refuses values below 1 (exit 2), and so does the verdict.
+- Dependency: PyYAML 6.0.3 joins the dev group only, pinned with hashes in `uv.lock`, and the script uses only `yaml.safe_load`. All 39 locked files come from files.pythonhosted.org, and their sha256 hashes match PyPI's published digests for 6.0.3. `requirements.txt`, the judge's pip path, is unchanged, and `uv export --no-dev` still matches it. A mypy override covers PyYAML's missing type hints.
+- Checked: the rewritten tests (68) cover each finding, a red job on a second page, a green 101-job run, and the real workflows. Run against the old script, 51 of them fail. Live and read-only: e39d04e reads GREEN, 5c3eee2 reads NOT GREEN while Public runs, and `--runs 2` on e39d04e finds one push run per workflow, since GitHub's merge commit had no lane push.
+
+### Read workflow file names whole in main_green.py
+
+- What, from a Gemini review of #115 (round 2), confirmed in the code: `git ls-tree --name-only` split on whitespace and C-quoted non-ASCII names. So `deploy ci.yml` broke into tokens, and `café.yml` came back as `"caf\303\251.yml"` and failed the suffix check. Either way a required workflow dropped out and the verdict could read GREEN. The listing is now `git ls-tree -z`, split on NUL, with each entry's mode and type. A `.yml` or `.yaml` entry that isn't a regular file, an entry it can't read, or a file `git show` can't read stops the verdict. Git output is decoded as strict UTF-8.
+- Checked: a repo with `deploy ci.yml` and `café.yml` beside ci.yml requires all three. A failing job in either reads NOT GREEN, and so does a missing run of either. A directory named `nested.yml` stops the verdict by name. 70 main_green tests, then the full gate.
+
+### Give the README's first lines one thing to do and say Relate does the sum
+
+- What: right under the live demo link, before the pitch and the results block, the README gives one action, "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it." Next it says Relate works out that 5/8 itself: the Georgia rule at each death gives that death's split, and `cypher/holdings.cypher` multiplies the fractions along each `PASSED_TO` line and adds the lines up. A cold read of a rival's README showed it reaches one action within five lines. Ours opened with statistics.
+- How it's checked:
+  - The page's own e2e tests already pin every string in the action. `path.e2e.ts` taps J. C. Reed on the default page and expects line products `1/2` and `1/8` and the sum `1/2 + 1/8 = 5/8`, and `land.e2e.ts` expects two `§ 2452(4)` citation links in that view. A README test checks those assertions are still there.
+  - `tests/test_holdings.py` runs holdings.cypher through the engine on Reed v. Norman and gets 5/8 over 2 lines.
+  - The pitch test now expects the live demo, the action, the Relate line, then the pitch.
+  - Two claims rows join the ledger.
+- New guard: `tests/test_export_quotes.py`. Every share in the committed exports (26 across 10 families) cites a clause of the era that settled its death, and the clause fits the share: the spouse line exactly for a spouse, the children line for a descendant. It failed on a planted wrong quote id.
+
+### Say in the README that the worksheet lists papers to gather
+
+- What: one line under Use case: the worksheet lists a death certificate for each death on an owner's path and a marriage record for each share to a spouse, each naming the owners whose paths use it and the Georgia office to ask. The claims ledger row `worksheet-papers-to-gather` ties it to "Papers to gather" in `web/src/ui/PapersToGather.tsx` and to `web/tests/e2e/worksheet-papers.e2e.ts::worksheet_lists_papers_to_gather_with_their_owners`. `docs/fact-sheet.md` counts the new row.
+- Why: the worksheet's papers list is new on the web, and each judge-facing claim has a ledger row checked against the code.
+- Checked: `scripts/claims_grep.py` passes with the row; `scripts/write_fact_sheet.py --check`.
+
+### Say what a table could do too, and what the graph adds
+
+- What: `docs/engine.md` gains "Could a table do this?", and the README's "How it uses Relate" points at it in one sentence. The section says plainly that a table with recursive SQL can walk a family and list who could inherit, since that's a closure over parent links. Then it names what the graph does here that a table wouldn't do as plainly:
+  - J. C. Reed's two paths multiplied and added in `holdings.cypher` along `PASSED_TO`, 1/2 + 1/8 = 5/8;
+  - the rule era and quote stored on each `PASSED_TO` edge, so the path is the reason;
+  - the `ANY SHORTEST` guards against loops and same-line marriages;
+  - each death settled in its own transaction, with a what-if that always rolls back and checks the node and edge counts;
+  - the same `cypher/` files run by the page, both phone apps and the CLI.
+  It ends with what the graph isn't needed for: Python takes the rule era and applies the statute to each death. A cold read of a rival's README showed it answers "could recursive SQL do this?" honestly, and ours had no such section.
+- Checked: `tests/test_why_a_graph.py` pins every claim to the file that does it: the holdings pattern, product and grouping, the edge fields, both guards, the what-if's rollback and count check, the iPhone bundle path, Android's asset copy, the web build's folder, and the engine table's era row. Each test failed before the section existed. The claims ledger gains `why-a-graph-two-paths`.
+- Swept the README, every `docs/` page and AGENTS.md for TODO, FIXME, "draft" and agent-to-user phrasing. The one hit is the README calling `docs/UPL-NOTE.md` "a draft for a Georgia lawyer to review", which is an accurate label, so it stays.
+
+### See J. C. Reed's paths in Neo4j Browser
+
+- What: a "See the paths in Neo4j Browser" section in `docs/try-it.md`, with a 2x screenshot at `docs/img/neo4j-browser-jc-reed.png` and one README link. With the Bolt server already in that file running, it serves Neo4j's own Browser build (`neo4j-browser` 5.26.2 from npm, packed and unpacked in a temporary folder) on 127.0.0.1:8095 and connects with `bolt://127.0.0.1:7687` and no authentication. It then runs `cypher/owner_paths.cypher` for J. C. Reed on 1920-12-31, returning the paths, so Browser draws both lines from the Reed premises.
+- Why the local build: the hosted Browser at browser.neo4j.io offers only `bolt+s://`, `neo4j+s://` and `https://`, and `http://browser.neo4j.io` redirects to HTTPS. `relate serve` has no TLS, so the hosted Browser can't reach it. Served from loopback, Browser offers `bolt://`, and Relate's default WebSocket origins already admit loopback with `--auth none`, so the server command is unchanged. Adding `--ws-allow-origin https://browser.neo4j.io` replaces that default and refuses the loopback Browser with a 403.
+- Checked: every command was run on a fresh clone of main (21c4471): the Bolt command as written, the npm pack and server line as written, then the steps and the Cypher block in Playwright's Chromium. The screenshot is that run. `npm pack` verified the tarball's sha512 against the registry. `tests/test_browser_door.py` runs the section's query read-only on the committed store and checks its paths match `cypher/owner_paths.cypher` for J. C. Reed, each from the Reed premises over HELD then PASSED_TO. It also pins the Browser line, the steps, the image and the README link. It fails with the query's date set to 1899-12-31 and with a wrong image path.
+- Review (Codex, one round, 2 mediums, both fixed): `cd "$(mktemp -d)"` carried on in the current folder when mktemp failed, so npm pack and tar could write into the checkout. The line is now `d="$(mktemp -d)" && cd "$d"`, which stops; a stubbed failing mktemp proved both forms in bash and zsh. The test pinned only the line's start and end, so a wrong tarball name passed. It now pins the whole line and fails on `tar -xzf wrong.tgz`. The fixed line was run again on the fresh clone and served Browser on 127.0.0.1:8095.
+
 ### Show every possible death order with everyheir worlds
 
 - What: `everyheir worlds --family ID [--tract ID]` lists every death order the recorded date ranges allow, settles each order in its own in-memory graph through the engine's own settle path, and prints each world's owners with their exact shares and statute lines, then which shares are the same in every world and which differ. One world when the order is known; O.C.G.A. 53-10-2 is respected where the engine already applies it; more than six deaths with an unclear order refuse as `too_many_worlds` (new catalog row).

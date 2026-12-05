@@ -6,7 +6,10 @@ import { gzipSync } from 'node:zlib';
 const budget = 300_000;
 // Deployed but never precached: a file name, or a pattern for hashed names.
 const onDemand = ['source-pages.json', 'og.png', /^assets\/[^/]+\.woff$/];
-const onDemandMatch = (path) => onDemand.some((rule) => typeof rule === 'string' ? path === rule : rule.test(path));
+// The court check's downloads: deployed, never precached, and only fetched when someone saves one.
+const downloads = /^downloads[/\\]/;
+const onDemandMatch = (path) => downloads.test(path)
+  || onDemand.some((rule) => typeof rule === 'string' ? path === rule : rule.test(path));
 const dist = process.argv[2] ?? fileURLToPath(new URL('../dist/', import.meta.url));
 const files = (await readdir(dist, { recursive: true, withFileTypes: true })).filter((file) => file.isFile());
 const paths = files.map((file) => relative(dist, join(file.parentPath, file.name)));

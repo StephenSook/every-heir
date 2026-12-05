@@ -59,11 +59,11 @@ Everything runs on your phone, with no account and no sign-in. It works with no 
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## What's New in This Version (495 characters)
+## What's New in This Version (525 characters)
 
-New: start your own family. Enter who first held the land, the heirs, their marriages and their child links, and the app works out each share under Georgia law. If the law at that death needs a widow's election, the form asks for it. The worksheet says which child links it takes as you entered them. Each worksheet step now shows who died, when they died, and which rule era applies. The app writes a worksheet PDF only when you tap Share or Print.
+New: when an heir dies from 1998 on with no surviving spouse or descendants, their share now goes to their nearest relatives in the family you entered: a surviving parent first, then brothers and sisters and their children. Half brothers and sisters take the same as whole ones.
 
-Buttons you can't press yet now look dimmed.
+The worksheet now ends with questions to ask your lawyer. Tap an owner in the land screen's list, or their own section of the bar, to open the worksheet at that owner. Very small shares are grouped together in the bar, so use the list for those.
 
 ## Review notes (3203 characters)
 

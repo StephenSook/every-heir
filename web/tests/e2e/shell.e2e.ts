@@ -94,6 +94,26 @@ test('header_nav_tracks_routes_and_browser_history', async ({ page }) => {
   await expect(current).toHaveCSS('text-decoration-line', 'underline');
 });
 
+// Two address changes set in one step end on the last one: the router reads the address when it
+// handles each change, so nothing in between can win. Once across views, once across dates.
+test('two_address_changes_in_one_step_end_on_the_last', async ({ page }) => {
+  const main = page.getByRole('main');
+  const current = page.locator('.site-header nav a[aria-current="page"]');
+  await page.goto('./');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/check'; location.hash = '#/judge'; });
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
+  await expect(current).toHaveText('Judge');
+
+  await page.goto('./#/');
+  await expectReady(page);
+  const slider = main.getByRole('slider', { name: 'Year' });
+  await expect(slider).toHaveValue('1920');
+  await page.evaluate(() => { location.hash = '#/?asof=1921-06-01'; location.hash = '#/?asof=1919-12-31'; });
+  await expect(slider).toHaveValue('1919');
+  await expect(current).toHaveText('Land');
+});
+
 test('header_nav_marks_a_direct_route_before_engine_verification', async ({ page }) => {
   await page.route('**/build.json', (route) => route.abort());
   await page.goto('./#/check');

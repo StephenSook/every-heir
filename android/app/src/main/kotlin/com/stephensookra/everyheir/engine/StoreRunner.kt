@@ -37,7 +37,6 @@ class StoreRunner(assets: AssetManager) {
     /** Settles a newly entered family in the order of the deaths query. */
     internal fun settleAll(db: Database, tract: String): List<Death> = db.connect().use { conn ->
         val deaths = deaths(conn)
-        check(deaths.none { it.settled })
         val holders = queries.run(conn, "tract_holders", mapOf("tract" to tract))
             .mapTo(mutableSetOf()) { it.text("person") }
         buildList {
@@ -47,6 +46,8 @@ class StoreRunner(assets: AssetManager) {
             // Someone who died before inheriting never gets one, so their death is left out.
             val waiting = mutableListOf<String>()
             deaths@ for (death in deaths) {
+                // A death already settled is skipped, as on the iPhone and in the engine's settle_all.
+                if (death.settled) continue
                 if (death.id !in holders) {
                     waiting += death.id
                     continue
@@ -182,13 +183,25 @@ class StoreRunner(assets: AssetManager) {
         }
         val spouses = queries.run(conn, "spouses", who).map { it.spouse() }
         val descendants = queries.run(conn, "descendants", who).map { it.descendant() }
-        val rules = if ((spouses + descendants).any { it.status == "simultaneous" }) {
-            queries.run(
-                conn, "survivorship_rule",
-                mapOf("died_from" to context.diedFrom.toString(), "died_to" to context.diedTo.toString()),
-            ).map { it.survivorship() }
-        } else emptyList()
-        val plan = when (val outcome = Settle.plan(context, era, spouses, descendants, rules, development)) {
+        // The later reads, each run only where the core asks for it, on this connection.
+        val reads = Settle.Reads(
+            survivorship = {
+                queries.run(
+                    conn, "survivorship_rule",
+                    mapOf("died_from" to context.diedFrom.toString(), "died_to" to context.diedTo.toString()),
+                ).map { it.survivorship() }
+            },
+            personDates = { id -> queries.run(conn, "person_dates", mapOf("id" to id)).single().settleDates() },
+            kinOverBound = { queries.run(conn, "kin_over_bound", who).single().flag("over") },
+            remoteKin = { queries.run(conn, "remote_kin", who).map { it.remoteKin() } },
+            quote = { id ->
+                val cited = listOf(mapOf("era" to era.id, "quote" to id))
+                queries.run(conn, "quotes_cited", mapOf("cited" to cited)).single().let {
+                    QuoteText(it.text("cite"), it.text("text"), it.text("url"))
+                }
+            },
+        )
+        val plan = when (val outcome = Settle.plan(context, era, spouses, descendants, development, reads)) {
             is Outcome.Refused -> return outcome
             is Outcome.Ok -> outcome.value
         }

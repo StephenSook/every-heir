@@ -8,7 +8,10 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
   await expect(main.locator('ol > li')).toHaveCount(4);
   await expectAccessible(page, testInfo);
-  const links = await main.getByRole('link').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+  // The steps' links. Ask the graph opens with its first question run, and its person links are
+  // tested in ask.e2e.ts.
+  const steps = main.locator('a:not(.ask-graph a)');
+  const links = await steps.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
   const targets = new Map([
     ['#/?asof=1919-12-31', '[data-holdings-asof="1919-12-31"]'],
     ['#/owner/jc-reed?asof=1920-12-31', '[data-share-path]'],
@@ -18,7 +21,7 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
   ]);
   expect(new Set(links)).toEqual(new Set(targets.keys()));
   for (const [hash, selector] of targets) {
-    await main.locator(`a[href="${hash}"]`).first().click();
+    await steps.and(main.locator(`a[href="${hash}"]`)).first().click();
     await expect(page.locator(selector).first()).toBeVisible();
     await page.goBack();
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
