@@ -6405,3 +6405,8 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: the Mac timing record was from 2026-12-03 at `4c0df86`, with a one-minute load of 10.4 to 11.0 while other work ran. `scripts/time_first_answer.py` ran again on 2026-12-05 at `dd9867f`, once the one- and five-minute load were both under 8. Warm: median 1.5 s to the first answer (runs 1.6, 1.5, 1.1; load 4.3 to 5.0). Cold: median 2.1 s (runs 2.1, 2.4, 2.1; load 5.7 to 6.1). Warm is slower than the 1.0 s from 2026-12-03 and cold is faster than 2.4 s, so the record keeps what was measured.
 - Rebuilt: `facts/FACTS.json`, `docs/FACTS.md` and the fact sheet with `make_facts.py` and `write_fact_sheet.py`, and `docs/benchmarks.md` and the README timing block with `write_benchmarks_md.py`. The GitHub Actions record is unchanged.
+
+### Show the README timing to one decimal
+
+- What: `scripts/write_benchmarks_md.py` rounded the first-answer median to whole seconds, so the new 1.5 s warm and 2.1 s cold both read "about 2 s". It now prints the FACTS value to one decimal (half up): "about 1.5 s with a warm uv cache and about 2.1 s with an empty one", and "about 2.2 s cold and about 1.0 s warm" for the GitHub Actions runner.
+- Checked: `tests/test_benchmarks_doc.py` expects one decimal (a 0.45 value prints 0.5). It failed before the change (5 tests) and passes after.

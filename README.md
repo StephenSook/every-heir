@@ -206,8 +206,8 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
 ```
 <!-- JUDGE-EXPECTED:END -->
 <!-- TIMING:START -->
-On a fresh clone the first answer prints in about 2 s with a warm uv cache and about 2 s with an empty one, measured on an Apple M5 Pro on 2026-12-05: [docs/benchmarks.md](docs/benchmarks.md).
-On a GitHub Actions ubuntu-24.04 runner it took about 2 s cold and about 1 s warm.
+On a fresh clone the first answer prints in about 1.5 s with a warm uv cache and about 2.1 s with an empty one, measured on an Apple M5 Pro on 2026-12-05: [docs/benchmarks.md](docs/benchmarks.md).
+On a GitHub Actions ubuntu-24.04 runner it took about 2.2 s cold and about 1.0 s warm.
 <!-- TIMING:END -->
 
 The last lines it prints:

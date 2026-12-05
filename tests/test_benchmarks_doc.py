@@ -106,7 +106,9 @@ def test_timing_numbers_match_facts_and_the_record() -> None:
         ]
         assert rows[-1] == ["Median", *(facts[prefix + key]["value"] for key in TIMES), "-"]
 
-    assert re.search(r"about \d+ s with a warm uv cache and about \d+ s with an empty one", readme)
+    assert re.search(
+        r"about \d+\.\d s with a warm uv cache and about \d+\.\d s with an empty one", readme
+    )
     assert "[docs/benchmarks.md](docs/benchmarks.md)" in readme
     assert "`everyheir check-opinions` prints when it finishes" in page
     for key, label in (("held_out", "Held-out"), ("development", "Development")):
@@ -118,12 +120,13 @@ def test_timing_numbers_match_facts_and_the_record() -> None:
     ("cpus", "warm_load", "cold_load", "busy"),
     [(None, 4.0, 4.0, False), (8, 4.0, 4.0, True), (8, 4.0, 3.9, False)],
 )
-def test_readme_rounds_fact_values_and_checks_every_run(
+def test_readme_shows_fact_values_to_one_decimal_and_checks_every_run(
     cpus: int | None, warm_load: float, cold_load: float, busy: bool
 ) -> None:
     modes = json.loads((ROOT / MAC_RECORD).read_text(encoding="utf-8"))["cache"]
     facts = {}
-    for mode, load, seconds in (("warm", warm_load, "0.4"), ("cold", cold_load, "2.5")):
+    # 0.45 rounds half up to 0.5, so a two-decimal value still prints one decimal.
+    for mode, load, seconds in (("warm", warm_load, "0.45"), ("cold", cold_load, "2.5")):
         entry = modes[mode]
         entry["machine"].pop("cpus", None)
         if cpus is not None:
@@ -137,7 +140,7 @@ def test_readme_rounds_fact_values_and_checks_every_run(
     block = writer.render_block(facts, {MAC_RECORD: modes})
     machine = modes["warm"]["machine"]["chip"]
     date = modes["warm"]["measured_on"]
-    assert "about 1 s with a warm uv cache and about 3 s with an empty one" in block
+    assert "about 0.5 s with a warm uv cache and about 2.5 s with an empty one" in block
     qualifier = "a busy" if busy else "an"
     assert f"measured on {qualifier} {machine} on {date}" in block
 
@@ -188,7 +191,7 @@ def test_github_runner_timing_is_added_to_both_outputs(
     assert writer.main(["--check"]) == 0
     block = timing_block(readme.read_text(encoding="utf-8"))
     assert (
-        "On a GitHub Actions ubuntu-24.04 runner it took about 6 s cold and about 4 s warm."
+        "On a GitHub Actions ubuntu-24.04 runner it took about 5.5 s cold and about 3.5 s warm."
         in block
     )
     page = (tmp_path / "docs/benchmarks.md").read_text(encoding="utf-8")
