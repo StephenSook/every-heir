@@ -14,6 +14,20 @@
       "quote": "The method estimated 444,172 heirs’ parcels for the U.S., not including territories.",
       "where": "abstract, page 1",
       "checked": "2026-12-02"
+    },
+    {
+      "id": "pippin-jones-johnson-gaither-2017",
+      "authors": "Scott Pippin, Shana Jones and Cassandra Johnson Gaither",
+      "title": "Identifying Potential Heirs Properties in the Southeastern United States: A New GIS Methodology Utilizing Mass Appraisal Data",
+      "published": "e-General Technical Report SRS-225, September 2017",
+      "publisher": "USDA Forest Service, Southern Research Station (Treesearch 55263)",
+      "url": "https://research.fs.usda.gov/treesearch/55263",
+      "pdf_url": "https://research.fs.usda.gov/download/treesearch/55263.pdf",
+      "pdf_sha256": "790295d5bfa26dde574a60a8f087e62a6570f1898e65d627bb3131045c56df9d",
+      "pdf_bytes": 14480163,
+      "quote": "On average, 19 percent of all parcels were identified as potential heirs property.",
+      "where": "page 2, County-Level Results: Five-County Georgia Analysis (Calhoun, Taliaferro, Clay, Dougherty and Telfair counties)",
+      "checked": "2026-12-05"
     }
   ]
 }
