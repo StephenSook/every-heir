@@ -570,9 +570,6 @@ LIMIT_LINES = (
     " first holder's death. An heir's death before April 8, 1968 that leaves a widow and a child"
     " line is refused as `election_unknown` and named, and the land still opens on the deaths"
     " before it.",
-    "iPhone version 1.1 on the App Store marries every spouse to the first holder, so enter only"
-    ' the first holder\'s spouse there. The phone code in this repository has the "Married to"'
-    " picker.",
 )
 
 
