@@ -271,24 +271,43 @@ def workflows(folder: Path = WORKFLOWS) -> list[Workflow]:
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, encoding="utf-8", errors="strict"
+    )
 
 
 def workflows_at(sha: str, repo: Path = ROOT) -> list[Workflow]:
     """The workflows as committed at `sha`, ci.yml first. ci.yml must exist there. A SHA git
     can't read is an error, never an empty list."""
-    listed = _git(repo, "ls-tree", "--name-only", f"{sha}:.github/workflows")
+    # NUL-terminated entries, so a name with a space or a non-ASCII letter comes back whole
+    # and unquoted, with each entry's mode and type.
+    listed = _git(repo, "ls-tree", "-z", f"{sha}:.github/workflows")
     if listed.returncode != 0:
         if _git(repo, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
             raise ValueError(f"can't read commit {sha}: {listed.stderr.strip()}")
         raise ValueError(f"{sha[:12]} has no .github/workflows/{FIRST}")
-    files = _ordered(listed.stdout.split())
+    names = []
+    for entry in (e for e in listed.stdout.split("\0") if e):
+        meta, tab, name = entry.partition("\t")
+        fields = meta.split(" ")
+        if not tab or len(fields) != 3 or not name:
+            raise ValueError(f"{sha[:12]}: can't read the .github/workflows entry {entry!r}")
+        if not name.endswith(SUFFIXES):
+            continue
+        if fields[1] != "blob" or fields[0] not in ("100644", "100755"):
+            raise ValueError(f"{sha[:12]}: .github/workflows/{name} isn't a file")
+        names.append(name)
+    files = _ordered(names)
     if not files or files[0] != FIRST:
         raise ValueError(f"{sha[:12]} has no .github/workflows/{FIRST}")
-    # An unreadable or empty file fails in workflow_info: it has no top-level name.
-    return [
-        workflow_info(_git(repo, "show", f"{sha}:.github/workflows/{f}").stdout, f) for f in files
-    ]
+    found = []
+    for f in files:
+        shown = _git(repo, "show", f"{sha}:.github/workflows/{f}")
+        if shown.returncode != 0:
+            raise ValueError(f"can't read .github/workflows/{f} at {sha[:12]}: {shown.stderr}")
+        # An empty file fails in workflow_info: it isn't a YAML map.
+        found.append(workflow_info(shown.stdout, f))
+    return found
 
 
 def notes(found: list[Workflow], branch: str = "main") -> list[str]:

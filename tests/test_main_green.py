@@ -746,3 +746,49 @@ def test_main_says_not_green_when_github_cannot_be_read(
 
     assert run_main(monkeypatch, broken, "HEAD") == 1  # type: ignore[arg-type]
     assert "NOT GREEN" in capsys.readouterr().out
+
+
+def committed(tmp_path: Path, files: dict[str, str]) -> tuple[Path, str]:
+    """A repo with these files under .github/workflows, committed; returns it and the SHA."""
+    repo = tmp_path / "repo"
+    folder = repo / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    git(tmp_path, "init", "-q", str(repo))
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "workflows")
+    return repo, git(repo, "rev-parse", "HEAD")
+
+
+ODD_NAMES = ("deploy ci.yml", "café.yml")
+
+
+def test_a_workflow_named_with_a_space_or_a_non_ascii_letter_is_required(tmp_path: Path) -> None:
+    """git ls-tree splits on whitespace and C-quotes non-ASCII names unless it writes NUL
+    terminated names, so both files would vanish from the required set."""
+    deploy = ONE_JOB.replace("name: CI", "name: Deploy")
+    cafe = ONE_JOB.replace("name: CI", "name: Cafe")
+    repo, sha = committed(tmp_path, {"ci.yml": ONE_JOB, ODD_NAMES[0]: deploy, ODD_NAMES[1]: cafe})
+    found = mg.workflows_at(sha, repo)
+    assert [w.file for w in found] == ["ci.yml", *sorted(ODD_NAMES)]
+    assert all(w.runs_on_push_to("main") for w in found)
+    pieces = [ran(w, 1 + n) for n, w in enumerate(found)]
+    assert judge(found, *pieces) == []
+    for n, name in enumerate(found[1:], start=1):
+        red = [ran(w, 1 + i) for i, w in enumerate(found)]
+        red[n][1][0]["conclusion"] = "failure"
+        problems = judge(found, *red)
+        assert f"push run {1 + n} job checks: completed/failure" in problems, name.file
+        assert judge(found, *[p for i, p in enumerate(pieces) if i != n]), name.file
+
+
+def test_a_workflows_entry_that_is_not_a_file_stops_the_verdict(tmp_path: Path) -> None:
+    repo, _ = committed(tmp_path, {"ci.yml": ONE_JOB})
+    nested = repo / ".github" / "workflows" / "nested.yml"
+    nested.mkdir()
+    (nested / "inner.yml").write_text(ONE_JOB, encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "nested")
+    with pytest.raises(ValueError, match=r"nested\.yml isn't a file"):
+        mg.workflows_at(git(repo, "rev-parse", "HEAD"), repo)
