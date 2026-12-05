@@ -121,6 +121,45 @@ def test_each_simultaneous_spouse_names_the_rule_from_a_read_only_store(tmp_path
             )
 
 
+def test_someone_born_after_the_death_is_not_listed() -> None:
+    """A grandchild known to be born after the death was no relative at it, so the list leaves
+    them out (the web's land chart drops them the same way)."""
+    with closing(Graph.new()) as graph:
+        graph.add_person("x", "decedent", died=DIED)
+        graph.add_person("c", "child", alive_on=LATER)
+        graph.add_person("g", "grandchild", born=(date(2012, 3, 1), date(2012, 3, 1)))
+        graph.add_person("g0", "older grandchild", born=(date(2005, 1, 1), date(2005, 1, 1)))
+        graph.add_child("c", "x")
+        graph.add_child("g", "c")
+        graph.add_child("g0", "c")
+        result = graph.settle("x")
+        assert isinstance(result, Settlement)
+        assert [s.heir for s in result.shares] == ["c"]
+        left = graph.left_out("x")
+        assert [(p.person, p.reason, p.detail) for p in left] == [
+            ("g0", "line_taken_by_closer", "child")
+        ]
+
+
+def test_a_parent_who_died_with_the_decedent_names_the_rule() -> None:
+    """With no spouse or descendant, the parents' class takes, and a parent in the same
+    disaster is treated as dying first: the reason names the rule, not 'does not explain'."""
+    with closing(Graph.new()) as graph:
+        graph.add_person("x", "decedent", died=DIED)
+        graph.add_person("father", "father", died=DIED)
+        graph.add_person("mother", "mother", alive_on=LATER)
+        graph.add_child("x", "father")
+        graph.add_child("x", "mother")
+        graph.add_simultaneous_death("father", "x")
+        result = graph.settle("x")
+        assert isinstance(result, Settlement)
+        assert [s.heir for s in result.shares] == ["mother"]
+        left = graph.left_out("x")
+        assert [(p.person, p.reason, p.detail) for p in left] == [
+            ("father", "treated_as_died_before", "O.C.G.A. 53-10-2")
+        ]
+
+
 def test_every_linked_reed_relative_has_a_share_or_an_explanation() -> None:
     raw = load_family(REPO_ROOT / "families" / "reed-v-norman.json")
     linked = {
