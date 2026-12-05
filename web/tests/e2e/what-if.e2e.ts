@@ -68,6 +68,12 @@ test("the what-if's first try with its own choices answers, and a changed share 
   await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
   const arriving = result.locator('[data-what-if-owner="jc-reed"] td').last();
   await expect.poll(() => arriving.evaluate((cell) => getComputedStyle(cell).animationName)).toBe('what-if-arrive');
+  // The what-if value wipes in from nothing to its whole cell, inside the cell.
+  const wipe = await arriving.evaluate((cell) => cell.getAnimations()
+    .map((animation) => (animation.effect as KeyframeEffect).getKeyframes().map(({ clipPath }) => String(clipPath))));
+  expect(wipe).toHaveLength(1);
+  expect(wipe[0][0]).toMatch(/^inset\(0(px)? 100% 0(px)? 0(px)?\)$/);
+  expect(wipe[0].at(-1)).toMatch(/^inset\(0(px)?\)$/);
   await expect(result.locator('[data-what-if-owner="jc-reed"] td').first()).toHaveCSS('color', 'rgb(79, 87, 84)');
 
   // The newest law answers for her too, with the same shares, and says so.
@@ -261,6 +267,34 @@ test('a death the record refused for its law can be tried under another law only
   await person.selectOption({ label: 'Mollie Nunnally (1924)' });
   await expect(change.locator('option')).toHaveText(['No recorded death', 'Died on another date', 'Under another law']);
   await expect(result).toHaveCount(0);
+});
+
+// The Jones panel opens on the 1950 death only another law can change. Until the worker sends the
+// laws, Try it can't answer, so it says the laws are loading and does nothing when pressed.
+test('a death only another law can change waits for the laws, and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+      if ((message as { kind?: string })?.kind !== 'rule_eras') return post.call(this, message, ...rest);
+      setTimeout(() => post.call(this, message, ...rest), 1500);
+    } as Worker['postMessage'];
+  });
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  const panel = whatIf(page);
+  await panel.locator('summary').click();
+  const tryIt = panel.getByRole('button', { name: 'Try it' });
+  await expect(panel.getByRole('status')).toHaveText('Loading the laws.');
+  await expect(tryIt).toHaveAttribute('aria-disabled', 'true');
+  await tryIt.click();
+  await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(0);
+
+  await expect(panel.getByRole('combobox', { name: 'Law for deaths' }).locator('option:checked')).toHaveText('2022 to today');
+  await expect(panel.getByRole('status')).toHaveCount(0);
+  await expect(tryIt).toHaveAttribute('aria-disabled', 'false');
+  await tryIt.click();
+  await expect(panel.getByRole('region', { name: 'What-if result' }).getByRole('heading', { level: 3 }))
+    .toHaveText('If the law for deaths 2022 to today applied to a daughter of Mollie Nunnally (the wife who died in 1950)');
 });
 
 // Brittain Bros. Co. v. Davis: the record refuses J. W. Davis's 1920 estate, because his widow's

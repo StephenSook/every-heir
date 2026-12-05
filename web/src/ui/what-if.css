@@ -31,8 +31,9 @@
 }
 /* A changed owner is marked in words under its name; the bar at its start repeats it by shape. */
 .what-if-result tr[data-changed] th { box-shadow: inset 4px 0 var(--ink); }
-/* A changed share moves: its before value steps back and its what-if value slides in, row after
-   row. Only position and background move, so the text keeps its contrast at every frame. */
+/* A changed share moves: its before value steps back and its what-if value wipes in from the
+   left, row after row. The wipe stays inside its own cell, so it never covers the before value,
+   and what shows of the text keeps its contrast at every frame. */
 .what-if-result tr[data-changed] td:first-of-type { color: var(--quiet); }
 @media (prefers-reduced-motion: no-preference) {
   .what-if-result tr[data-changed] td:last-child {
@@ -41,8 +42,8 @@
   }
 }
 @keyframes what-if-arrive {
-  from { transform: translateX(-1.5em); background-color: var(--soft); }
-  to { transform: none; background-color: transparent; }
+  from { clip-path: inset(0 100% 0 0); background-color: var(--soft); }
+  to { clip-path: inset(0); background-color: transparent; }
 }
 .what-if-tag {
   display: block;

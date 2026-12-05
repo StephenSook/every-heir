@@ -61,6 +61,7 @@ export function WhatIf({ facts, deaths, names, send }: {
   const [change, setChange] = useState<Change>('remove');
   const [chosen, setChosen] = useState<string>();
   const [eras, setEras] = useState<RuleEraChoice[]>();
+  const [erasFailed, setErasFailed] = useState(false);
   const settled = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
   // A death refused only for its law's reasons can be tried under another law.
   const lawRefused = new Set(deaths.filter(({ settled, codes }) => !settled && codes.length > 0
@@ -83,6 +84,7 @@ export function WhatIf({ facts, deaths, names, send }: {
     .sort((a, b) => Number(a.unused !== null) - Number(b.unused !== null) || b.from.localeCompare(a.from));
   // A refused death has no worked-out estate to move or take away: only another law can change it.
   const asking: Change = person && !settled.has(person.id) ? 'era' : change;
+  const lawsMissing = asking === 'era' && laws.length === 0;
   // A result belongs to the family and the person it was read for; an edit to the family clears it.
   const shown = outcome?.asked.deaths === deaths && outcome.asked.person === person?.id ? outcome : undefined;
   function moveOn() {
@@ -92,15 +94,19 @@ export function WhatIf({ facts, deaths, names, send }: {
 
   // The rule book's eras, read from the worker the first time the panel opens. The worker takes one
   // request at a time, so a busy worker is asked again a few times; until then the panel offers only
-  // the date changes.
+  // the date changes, and a death only another law can change says the laws are loading. If they
+  // never load, it says so, and opening the panel again asks again.
   async function loadEras(attempt = 0) {
     if (eras) return;
+    setErasFailed(false);
     try {
       const reply = await send({ kind: 'rule_eras' });
-      if (reply.kind === 'rule_eras') setEras(reply.eras);
+      if (reply.kind === 'rule_eras') return setEras(reply.eras);
     } catch {
-      if (attempt < 3) setTimeout(() => void loadEras(attempt + 1), 300);
+      // Asked again below.
     }
+    if (attempt < 3) setTimeout(() => void loadEras(attempt + 1), 300);
+    else setErasFailed(true);
   }
 
   async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
@@ -158,11 +164,13 @@ export function WhatIf({ facts, deaths, names, send }: {
         {laws.map(({ id, years, unused }) => <option key={id} value={id}>
           {unused ? `${years} (${unusedLaw[unused] ?? "can't answer"})` : years}</option>)}
       </select></label>}
+      {lawsMissing && <p class="what-if-note" role="status">
+        {erasFailed ? 'The laws did not load. Close this panel and open it again.' : 'Loading the laws.'}</p>}
       {asking === 'move' && <div class="what-if-dates">
         <label>Date of death <input type="date" name="date" required max="9999-12-31" onInput={moveOn} /></label>
         <label>End of range (optional) <input type="date" name="end" max="9999-12-31" onInput={moveOn} /></label>
       </div>}
-      <button class="what-if-try" type="submit" aria-disabled={pending}>{pending ? 'Working it out' : 'Try it'}</button>
+      <button class="what-if-try" type="submit" aria-disabled={pending || lawsMissing}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
     {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} dismiss={() => setOutcome(undefined)} />}
   </details>;
