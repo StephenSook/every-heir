@@ -29,7 +29,7 @@ final class LawSearchTests: XCTestCase {
             "the test bundle has no vectors folder"
         ).appendingPathComponent("search-terms.json")
         let all = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url)).vectors
-        XCTAssertEqual(all.count, 14)
+        XCTAssertEqual(all.count, 18)
         return all
     }
 

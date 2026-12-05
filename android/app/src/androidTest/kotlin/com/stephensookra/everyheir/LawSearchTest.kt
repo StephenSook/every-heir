@@ -21,7 +21,7 @@ class LawSearchTest {
         val nodes = store.objects("nodes").associateBy { it.getJSONObject("properties").getString("id") }
         val edges = store.objects("relationships")
         val search = LawSearch(app.assets, app.cacheDir)
-        assertEquals(14, cases.size)
+        assertEquals(18, cases.size)
         for (case in cases) {
             val text = case.getString("text")
             val result = search.search(text)

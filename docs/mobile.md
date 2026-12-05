@@ -340,7 +340,9 @@ death is worked out.
 
 **Search the law** finds the statute and court quotes in the rule book by their own words, as
 the web page does. The text is cut to its runs of two or more letters or digits, read code point
-by code point (`LawWords.terms`, `terms()`). The shared `search_quotes` statement runs on the
+by code point, and lowercased (`LawWords.terms`, `terms()`), as the engine and the web do since #126:
+the parser reads an uppercase AND, OR or NOT as an operator, so "WIDOW AND" would not run and
+"NOT widow" would find nothing. The shared `search_quotes` statement runs on the
 shipped `rules-only.rl`, opened read-only, through the store's full-text index `quote_text`. Each
 match shows the deaths its rule covers ("For deaths on or after April 8, 1968 and before July 1,
 1969"), the reason the engine does not settle under it when it doesn't (the gap code, then
@@ -349,7 +351,7 @@ match shows the deaths its rule covers ("For deaths on or after April 8, 1968 an
 the same store, through `store_nodes` and `store_relationships`. A row whose cite or source page
 differs from the stored quote fails the search. The status line is the web's: "Type a word of two
 or more letters.", "No match for <words>.", "<n> matches for <words>." or "The search did not
-run." Both phones replay all 14 vectors of `vectors/search-terms.json` (written by
+run." Both phones replay all 18 vectors of `vectors/search-terms.json` (written by
 `src/everyheir/search.py`), words and quotes in order, with a control that a wrong order is
 caught. No new Cypher: each statement is a bundled `cypher/` file.
 

@@ -15,7 +15,8 @@
 - Search the law. The shipped rules-only store's full-text index through the shared
   search_quotes statement, with the web's words, status line and covers wording. Each match shows
   its rule's dates, why the engine doesn't settle under it if it doesn't, and its section linked
-  to the source. LawSearchTest replays all 14 vectors of vectors/search-terms.json in order.
+  to the source. LawSearchTest replays all 18 vectors of vectors/search-terms.json in order. Words are
+  lowercased, so an uppercase AND, OR or NOT stays a plain word (#126).
 - The will notice on the own-family form and an entered family's land screen.
 - versionName 1.4.0, versionCode 2.
 - Codex built the first version from the mobile lane's brief. Its sandbox could not start Gradle,

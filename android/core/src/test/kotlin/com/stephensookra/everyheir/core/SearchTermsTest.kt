@@ -5,9 +5,9 @@ import org.junit.Test
 
 class SearchTermsTest {
     @Test
-    fun sharedTermsMatchAllFourteenVectors() {
+    fun sharedTermsMatchEveryVector() {
         val cases = mapper.readTree(repo.resolve("vectors/search-terms.json")).fieldsOf("vectors")
-        assertEquals(14, cases.size)
+        assertEquals(18, cases.size)
         for (case in cases) {
             val text = case.text("text")
             assertEquals(text, case.optionalText("sent"), terms(text))
@@ -17,6 +17,7 @@ class SearchTermsTest {
     @Test
     fun countsCodePointsAndAcceptsEveryLetterAndNumberCategory() {
         assertEquals(null, terms("𐐀 a\u0301"))
-        assertEquals("𐐀𐐁 Ⅳ²", terms("𐐀𐐁_Ⅳ²"))
+        // Lowercased as Python's str.lower() does: Deseret 𐐀𐐁 to 𐐨𐐩, the Roman numeral Ⅳ to ⅳ.
+        assertEquals("𐐨𐐩 ⅳ²", terms("𐐀𐐁_Ⅳ²"))
     }
 }
