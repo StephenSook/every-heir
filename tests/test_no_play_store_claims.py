@@ -125,21 +125,21 @@ def fact_sheet() -> Any:
 
 
 def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
-    """docs/mobile.md's newest read-back names 1.2 with build 11, which Apple approved on
+    """docs/mobile.md's newest read-back names 1.3 with build 12, which Apple approved on
     December 5, 2026. A planted later read-back becomes the release, so the README line has to
     follow it."""
     sheet = fact_sheet()
-    assert sheet.app_store_release() == ("1.2", "11", "December 5, 2026", "December 5, 2026")
+    assert sheet.app_store_release() == ("1.3", "12", "December 5, 2026", "December 5, 2026")
     (tmp_path / "docs").mkdir()
     planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
-        "\nApple approved build 12 on December 7, 2026.\n"
-        "App Store Connect read back on December 7, 2026 at 09:00 EST: App Store version 1.3,"
-        " with build 12 attached.\n"
+        "\nApple approved build 13 on December 7, 2026.\n"
+        "App Store Connect read back on December 7, 2026 at 09:00 EST: App Store version 1.4,"
+        " with build 13 attached.\n"
     )
     (tmp_path / "docs" / "mobile.md").write_text(planted, encoding="utf-8")
     assert sheet.app_store_release(tmp_path) == (
-        "1.3",
-        "12",
+        "1.4",
+        "13",
         "December 7, 2026",
         "December 7, 2026",
     )
