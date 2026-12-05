@@ -7,7 +7,12 @@ import { DataError } from './trap';
 export type Death = import('./export-types').FamilyExport['deaths'][number];
 
 export function query<Row>(db: RelateDb, name: string, params: Record<string, Param> = {}): Row[] {
-  const result = parseExactJson(db.execute(loadCypher(name), bind(params))) as { rows: Row[]; error: string | null };
+  return queryStatement<Row>(db, loadCypher(name), params);
+}
+
+// For a statement built from a committed Cypher file, such as holdings.cypher at one hop.
+export function queryStatement<Row>(db: RelateDb, statement: string, params: Record<string, Param> = {}): Row[] {
+  const result = parseExactJson(db.execute(statement, bind(params))) as { rows: Row[]; error: string | null };
   if (result.error) throw new DataError(result.error);
   return result.rows;
 }

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
+import { dateText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
@@ -18,6 +20,7 @@ import { LandBar } from './LandBar';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
 import { ModelTestTable } from './ModelTestTable';
+import { OneHopCompare } from './OneHopCompare';
 import { PathView } from './PathView';
 import { RefusalCatalog } from './RefusalCatalog';
 import { RefusalToast } from './RefusalToast';
@@ -27,6 +30,7 @@ import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
+import { WhatIf } from './WhatIf';
 import { Worksheet } from './Worksheet';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
@@ -110,6 +114,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
+  // One hop only: what holdings.cypher finds at {0,1}, read for the snapshot on screen.
+  const [oneHopOn, setOneHopOn] = useState(false);
+  // Each read keeps the family it was read on and whether its date was the first holding.
+  const [oneHopRead, setOneHopRead] = useState<{ snapshot: Snapshot; rows?: Holding[]; facts: Facts; start: boolean }>();
   const [crossing, setCrossing] = useState<LandCrossing>();
   const [joining, setJoining] = useState<string[]>([]);
   const finishCrossing = useCallback((finished: LandCrossing) => {
@@ -153,6 +161,25 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
+  // One hop only belongs to a court family with recorded deaths. It stays in place on every step of
+  // the timeline, so the bar does not move as the replay or the slider goes; a date the land refuses
+  // has no shares to compare, so it shows no comparison.
+  const canSwitch = !privateFamily && !stoppedFamily && firstYear !== undefined;
+  const canCompare = canSwitch && !unclear && rows.length > 0;
+  useEffect(() => {
+    if (!oneHopOn || !canCompare) return;
+    let live = true;
+    const asked = { snapshot, facts, start: atStart };
+    send({ kind: 'one_hop', asof: asked.snapshot.asof }).then((reply) => {
+      if (!live) return;
+      setOneHopRead({ ...asked, rows: reply.kind === 'one_hop' && reply.asof === asked.snapshot.asof ? reply.rows : undefined });
+    }, () => { if (live) setOneHopRead(asked); });
+    return () => { live = false; };
+  }, [oneHopOn, canCompare, snapshot, facts, atStart, send]);
+  // Until the snapshot on screen has its own read, the last read stays, marked busy and named by its
+  // own date, so the comparison does not blink out at every step. A read from before an edit is dropped.
+  const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
+  const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
   const worksheetHref = familyRoute('/worksheet', routeFamilyId);
   const reedExamples = !privateFamily && !routeFamilyId;
@@ -449,6 +476,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         restoreFocusLater(() => lateHeirOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
+    {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
+      rows={canCompare ? oneHopShown?.rows : undefined} busy={oneHopPending}
+      date={oneHopShown && !oneHopShown.start ? dateText(oneHopShown.snapshot.asof) : undefined}
+      owners={oneHopShown?.snapshot.rows.length ?? 0} names={names}
+      failed={canCompare && !!oneHopShown && !oneHopPending && !oneHopShown.rows} />}
     {!unclear && comparison && !comparison.before.unclear.length && <LateHeirReplay before={comparison.before.rows} after={rows} names={names}
       newHeir={comparison.newHeir} dismiss={() => setComparison(undefined)} />}
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
@@ -469,6 +501,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
+    {canSwitch && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

@@ -17,3 +17,14 @@ export async function expectAccessible(page: Page, testInfo: TestInfo) {
   expect(results.violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('app.png') });
 }
+
+// axe reads a control that sits partly under the sticky header as too small, so where a check
+// would otherwise run with the page scrolled part-way, it runs from the top of the page once the
+// page stays there, and reads the page's own layout.
+export async function expectAccessibleFromTop(page: Page, testInfo: TestInfo) {
+  await page.waitForFunction(() => new Promise((resolve) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTimeout(() => resolve(window.scrollY === 0), 200);
+  }));
+  await expectAccessible(page, testInfo);
+}

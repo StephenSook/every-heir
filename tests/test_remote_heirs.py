@@ -611,3 +611,41 @@ def test_a_route_back_down_the_line_it_went_up_counts_toward_the_bound() -> None
     dead(g, "s", "a1")
     alive(g, "n", "s")
     assert refused(g) == {"descent_too_deep"}
+
+
+HALF_UNCLE = r"""
+from datetime import date
+from everyheir.engine import Graph
+g = Graph.new()
+died, before, later = (date(2010, 5, 1),) * 2, (date(2001, 3, 1),) * 2, date(2015, 1, 1)
+g.add_person("x", "decedent", died=died, sex="M")
+for pid in ("p", "q", "gp1", "gp2", "gq1", "gq2"):
+    g.add_person(pid, pid, died=before)
+for child, parents in (("x", "pq"), ("p", ("gp1", "gp2")), ("q", ("gq1", "gq2"))):
+    for parent in parents:
+        g.add_child(child, parent)
+g.add_person("u", "u", alive_on=later)
+g.add_child("u", "gp1")
+g.add_child("u", "gq1")
+result = g.settle("x")
+print([a for a in result.assumptions if "half-blood" in a])
+"""
+
+
+def test_the_half_blood_line_names_the_same_parent_whatever_the_hash_seed() -> None:
+    """u is a half-sibling of both of the decedent's parents, p and q. The line names one of
+    them. Which one must not depend on Python's hash seed: it's the last in sorted order, q, as
+    the phones take it."""
+    import os
+    import subprocess
+    import sys
+
+    lines = set()
+    for seed in ("0", "1", "2"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        run = subprocess.run(
+            [sys.executable, "-c", HALF_UNCLE], capture_output=True, text=True, env=env, check=True
+        )
+        lines.add(run.stdout)
+    (line,) = lines
+    assert line.startswith("['u has one parent in common with q in the record;"), line

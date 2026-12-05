@@ -61,6 +61,15 @@ jobs:
       - name: Build
         run: npm --prefix web run build
 
+      # The worksheet test reads the PDF's text with pdftotext (poppler-utils), which the runner
+      # image doesn't carry. The test fails, never skips, when it's missing.
+      - name: Install pdftotext for the worksheet PDF check
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          command -v pdftotext
+          pdftotext -v 2>&1 || true
+
       - name: Browser suite
         run: npm --prefix web run e2e
 
@@ -78,6 +87,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+
+      # The container runs as root and the checkout belongs to the runner's user, so git refuses
+      # it ("dubious ownership") once checkout's own setting is gone. A judge's own clone is
+      # theirs, so this is the container's setup, not a README step.
+      - name: Let git read the checkout inside the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install the relate CLI 1.5.0 (the README's step 3)
         run: |
