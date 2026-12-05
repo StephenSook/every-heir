@@ -6118,3 +6118,11 @@ One entry per change: what changed, why, and how it was checked.
 - What: `docs/UPL-NOTE.md`'s "Ask your lawyer" row now says the web worksheet and the phone worksheets end with the same questions for a lawyer, and that the App Store builds up to 1.2 (11) predate them, matching the README line build 12 shipped. It used to say the phone worksheets have no questions.
 - Why: build 12 (#102) put the web worksheet's questions on both phone worksheets, and `tests/test_web_copy.py` checks them byte for byte across the three.
 - Checked: `tests/test_legal_docs.py` passes, with every path the note names present.
+
+### Cite the same chain in any entry order
+
+- What: `cypher/remote_kin.cypher` now orders by `up, down, id, ancestor, up_path, down_path`. The old order stopped at the ancestor, so two equally short chains to the same relative through the same ancestor came back in the order the links were entered. Python and the page enter them in different orders, so the "birth child" assumption lines could cite different chains, both real. The shares never differed.
+  - `vectors/remote-heirs.json` gains `remote-equal-chains`, whose q links are entered before its p links, so only the sorted path lists pick the chain through p.
+  - The remote-degrees spec page says the rule.
+- Why: the web lane's port review reproduced it on both engines (links X to Q, X to P, P to A, Q to B, A to G, B to G, U to G).
+- Checked: `tests/test_remote_heirs.py` settles that family with its links entered in both orders, and both cite the chain through p. It failed before the fix, citing the chain through q.

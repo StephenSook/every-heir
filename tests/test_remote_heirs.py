@@ -649,3 +649,32 @@ def test_the_half_blood_line_names_the_same_parent_whatever_the_hash_seed() -> N
         lines.add(run.stdout)
     (line,) = lines
     assert line.startswith("['u has one parent in common with q in the record;"), line
+
+
+@pytest.mark.parametrize("q_first", [True, False], ids=["q-then-p", "p-then-q"])
+def test_two_equally_short_chains_cite_the_same_one_in_any_entry_order(q_first: bool) -> None:
+    """u is reached from x through p, a and g, and through q, b and g: both four steps. Which
+    chain the "birth child" lines cite must not depend on the order the links were entered,
+    since the page and the phones enter them in another order. The path lists sort the tie, so
+    it's the chain through p."""
+    g = graph()
+    for pid in ("p", "q", "a", "b", "g"):
+        dead(g, pid)
+    link(g, "x", *(("q", "p") if q_first else ("p", "q")))
+    if q_first:
+        link(g, "q", "b")
+        link(g, "p", "a")
+    else:
+        link(g, "p", "a")
+        link(g, "q", "b")
+    link(g, "a", "g")
+    link(g, "b", "g")
+    alive(g, "u", "g")
+    result = settled(g)
+    assert split(result) == {"u": (Fraction(1), REMOTE_DEGREES)}
+    cited = [
+        a.split(" is treated as a birth child of ")[1].split(":")[0]
+        for a in result.assumptions
+        if " is treated as a birth child of " in a
+    ]
+    assert cited == ["p", "a", "g", "g"], cited
