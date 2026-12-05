@@ -3,6 +3,7 @@ import type { EditChange } from './edit-facts';
 import type { HoldingPaths, Statute } from './paths';
 import type { Holding } from './verify';
 import type { Loop } from './loop';
+import type { LeftOut } from './left-out';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 
 export const originalHoldingsDate = '0001-01-01';
@@ -30,6 +31,8 @@ export type WorkerRequest =
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
   | { kind: 'own_view'; asof: string; commit?: true }
   | { kind: 'hood'; asof: string; privateFamily: boolean }
+  // The relatives who took no share at each of these settled deaths (cypher/left_out.cypher).
+  | { kind: 'left_out'; persons: string[]; privateFamily: boolean }
   | { kind: 'holdings'; asof: string }
   | { kind: 'one_hop'; asof: string }
   // One hypothetical change to one death, tried on a copy of the graph: died null takes the death
@@ -94,6 +97,7 @@ export type WorkerResponse =
   | AskResponse
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
+  | { kind: 'left_out'; persons: Record<string, LeftOut[]> }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
   | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
   // stopped: each death the what-if did not work out, with the codes it stopped on. A death the

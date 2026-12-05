@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { holdingsCommand } from 'virtual:readme-facts';
 import store from '../evidence/store.json';
 import { downloads } from './download-paths';
@@ -18,8 +19,8 @@ export function StoreDownloads() {
       </li>
       <li><a class="text-target" href={queryFile.to} download="holdings.cypher">{queryFile.from}</a></li>
     </ul>
-    <div class="store-command" tabIndex={0} role="group" aria-label="The README's relate line">
-      <pre><code>{holdingsCommand}</code></pre>
-    </div>
+    {/* Each word stays whole, so the line breaks only at its spaces, never inside --read-only. */}
+    <pre class="store-command" data-store-command><code>{holdingsCommand.split(' ').map((word, index) => <Fragment key={index}>
+      {index > 0 && ' '}<span>{word}</span></Fragment>)}</code></pre>
   </section>;
 }

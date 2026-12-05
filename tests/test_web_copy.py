@@ -95,3 +95,45 @@ def test_a_phone_worksheet_missing_a_question_is_caught() -> None:
     sign = next(q for q in questions if "who must sign" in q)
     assert missing_from(questions, text.replace(sign, "")) == [sign]
     assert missing_from(questions, text.replace("owner listed here sold", "owner listed here sole"))
+
+
+# The will notice: the web's sentence, and the two phone sources that show it.
+# The will notice as each platform declares it: the web's constant, the iOS worksheet's and the
+# Android screens'. Each pattern takes the whole string literal, so text added to one fails.
+WILL_NOTICE_DECLARATIONS = {
+    UI / "WillNotice.tsx": r'export const WILL_NOTICE = "([^"\\]*)";',
+    REPO_ROOT
+    / "ios/EveryHeir/Engine/Worksheet.swift": r'static let willNotice =\s*"([^"\\]*)"\s*$',
+    REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt": (
+        r'internal const val willNotice = "([^"\\]*)"\s*$'
+    ),
+}
+
+
+def will_notices(texts: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Each source's will notice literals, read from the files or from the texts given."""
+    found: dict[str, list[str]] = {}
+    for path, pattern in WILL_NOTICE_DECLARATIONS.items():
+        text = texts[path.name] if texts else path.read_text(encoding="utf-8")
+        # The literal must end its line: text joined on after it fails the match.
+        found[path.name] = re.findall(pattern, text, re.MULTILINE)
+    return found
+
+
+def test_the_web_and_both_phones_show_the_same_will_notice() -> None:
+    """The web, iOS and Android each declare the will notice once, and the three strings are the
+    same, word for word. A read that finds fewer than the three sources fails."""
+    found = will_notices()
+    assert len(found) == 3 and all(len(values) == 1 for values in found.values()), found
+    notices = {values[0] for values in found.values()}
+    assert len(notices) == 1, found
+    assert notices.pop().startswith("Stop if the person who died signed a will.")
+
+
+def test_a_will_notice_with_a_word_changed_or_added_is_caught() -> None:
+    """Control: a phone string with one word changed, or a sentence added, no longer matches."""
+    texts = {path.name: path.read_text(encoding="utf-8") for path in WILL_NOTICE_DECLARATIONS}
+    for changed in ("Ask a friend.", "Ask a lawyer. Call today.", 'Ask a lawyer." + " Call today.'):
+        for platform in ("Screens.kt", "Worksheet.swift"):
+            edited = dict(texts, **{platform: texts[platform].replace("Ask a lawyer.", changed)})
+            assert will_notices(edited)[platform] != will_notices()[platform], (platform, changed)

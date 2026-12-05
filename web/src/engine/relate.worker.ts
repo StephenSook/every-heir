@@ -12,6 +12,7 @@ import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
 import { readHood } from './hood';
+import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
 import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
@@ -195,6 +196,12 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     }
     if (!current || courtConstraints === undefined) throw new Error('Replay a family before reading its graph.');
     return readHood(current['db'], current.family.facts.tracts, data.asof, courtConstraints);
+  }
+
+  if (data.kind === 'left_out') {
+    const db = data.privateFamily ? own?.['db'] : current?.['db'];
+    if (!db) throw new Error('Replay a family before reading who took nothing.');
+    return { kind: 'left_out', persons: Object.fromEntries(data.persons.map((person) => [person, readLeftOut(db, person)])) };
   }
 
   if (data.kind === 'load_family') {

@@ -335,6 +335,11 @@ test('the check page serves the store with its SHA-256 and the holdings query', 
   const queryHref = await section.getByRole('link', { name: 'cypher/holdings.cypher' }).getAttribute('href');
   const query = await page.evaluate(async (href) => (await fetch(href ?? '', { cache: 'no-store' })).text(), queryHref);
   expect(query).toBe(readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8'));
-  await expect(section.locator('pre code')).toHaveText(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher/);
+  const command = section.locator('[data-store-command]');
+  await expect(command.locator('code')).toHaveText(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher/);
+  // All of the line shows, wrapped at its spaces, and a copy is still one line.
+  expect(await command.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await command.textContent()).not.toContain('\n');
   await expectAccessible(page, testInfo);
 });

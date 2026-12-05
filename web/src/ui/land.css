@@ -296,6 +296,9 @@ main p.land-stopped-band {
 }
 @keyframes family-pass { to { stroke-dashoffset: 0; } }
 .family-edge-key { margin: var(--s-2) 0 0; font: 500 var(--fs-micro) / 1.3 var(--mono); }
+.family-took-nothing { margin-block-start: var(--s-3); }
+.family-took-nothing p { margin: 0; font-weight: 600; }
+.family-took-nothing ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); }
 .family ul { margin: 0; padding: 0; list-style: none; }
 .family-chart li { position: absolute; }
 .family button {

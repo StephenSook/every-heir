@@ -240,6 +240,11 @@ export class Replay {
       for (const person of mustSettle) {
         if (!settled.has(person)) throw new ReplayRefusal(person, ['no_death_date']);
       }
+      // left_out.cypher names the survivorship rule a death treated as earlier fell under, so a
+      // family with a simultaneous death loads those rules too, as an edited replay does.
+      if (this.family.facts.died_with.length) {
+        for (const rule of editRuleParameters(this.family.rules_sha256).survivorship) query(db, 'load_survivorship', rule);
+      }
       return this.family.deaths;
   }
 

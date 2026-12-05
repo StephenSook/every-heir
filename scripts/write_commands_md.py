@@ -782,6 +782,16 @@ COMMANDS = (
         example="--check",
     ),
     python_script(
+        "web/scripts/left-out-lines.py",
+        "[--check]",
+        "Print the CLI's took-nothing lines for each settled court death, for the web's test.",
+        "Prints JSON to stdout. Redirect it to `web/tests/fixtures/left-out.json` to update "
+        "the fixture. With `--check`, it compares that file.",
+        ((0, "The lines were printed or matched."), (1, "The fixture is stale."), BAD_ARGS),
+        example="--check",
+        has_help=True,
+    ),
+    python_script(
         "web/scripts/model-test-evidence.py",
         "[--facts FILE]",
         "Print the model test's scores and costs as JSON for the web app.",

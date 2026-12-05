@@ -2662,6 +2662,40 @@ uv run --frozen python -I -B web/scripts/generate-rule-checks.py --check
 
 Stdout was empty.
 
+## `web/scripts/left-out-lines.py`
+
+Print the CLI's took-nothing lines for each settled court death, for the web's test.
+
+```bash
+uv run --frozen python -I -B web/scripts/left-out-lines.py [--check]
+```
+
+Prints JSON to stdout. Redirect it to `web/tests/fixtures/left-out.json` to update the fixture. With `--check`, it compares that file.
+
+- Exit `0` means the lines were printed or matched.
+- Exit `1` means the fixture is stale.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B web/scripts/left-out-lines.py --help`.
+
+```text
+usage: left-out-lines.py [-h] [--check]
+
+Print the CLI's took-nothing lines for every settled court death as JSON.
+
+options:
+  -h, --help  show this help message and exit
+  --check     fail if the committed fixture differs
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B web/scripts/left-out-lines.py --check
+```
+
+Stdout was empty.
+
 ## `web/scripts/model-test-evidence.py`
 
 Print the model test's scores and costs as JSON for the web app.

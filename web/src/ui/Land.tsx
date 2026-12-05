@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
+import type { LeftOut } from '../engine/left-out';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId, type Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
@@ -198,6 +199,37 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   }, [oneHopOn, canCompare, snapshot, facts, atStart, send]);
   // Until the snapshot on screen has its own read, the last read stays, marked busy and named by its
   // own date, so the comparison does not blink out at every step. A read from before an edit is dropped.
+  // The deaths on the slider's step: those in the year shown, on or before its date. The family
+  // chart marks each relative who took nothing at them, in the CLI's words (cypher/left_out.cypher).
+  const stepKey = atStart || unclear ? '' : dates.filter(({ died_to }) => died_to!.slice(0, 4) === snapshot.asof.slice(0, 4)
+    && died_to! <= snapshot.asof).map(({ id }) => id).join(' ');
+  const [leftOutRead, setLeftOutRead] = useState<{ facts: Facts; deaths: Deaths; key: string; persons: Record<string, LeftOut[]> }>();
+  useEffect(() => {
+    if (!stepKey) return;
+    let live = true;
+    const asked = { facts, deaths, key: stepKey };
+    send({ kind: 'left_out', persons: stepKey.split(' '), privateFamily: !!privateFamily }).then((reply) => {
+      if (live && reply.kind === 'left_out') setLeftOutRead({ ...asked, persons: reply.persons });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [stepKey, facts, deaths, privateFamily, send]);
+  // Someone known to be born after a death was no relative at it. left_out.cypher, which the CLI
+  // shares, does not check birth dates yet, so the land leaves them out.
+  const bornAfter = (person: string, death: string) => {
+    const born = people.get(person)?.born_from;
+    const died = people.get(death)?.died_to;
+    return !!born && !!died && born > died;
+  };
+  // A read for another step, or from before an edit, is not shown.
+  const tookNothing = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey
+    ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
+      rows: (leftOutRead.persons[person] ?? []).filter((row) => !bornAfter(row.person, person)) }))
+      .filter(({ rows: left }) => left.length > 0) : [];
+  // A card is marked only on a step with one death, so the mark names no other death, and never
+  // next to a share: a widow who took dower took something, and so does an owner.
+  const tookNothingMarks = new Set(stepKey && !stepKey.includes(' ') ? tookNothing.flatMap(({ rows: left }) => left
+    .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
+    .map(({ person }) => person)) : []);
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
@@ -451,7 +483,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <RefusalCatalog />
     <StoreDownloads />
   </article></>;
-  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths} married={facts.married}
+  if (routePath === '/worksheet') return <>{menu}<Worksheet family={family} people={people} deaths={deaths} married={facts.married} childLinks={facts.child_of}
     ownStore={privateFamily?.sha256} exportSha256={exportSha256}
     asof={worksheetToday ? today : displayDate} edited={edited}
     snapshot={worksheetToday ? todayResult?.snapshot : snapshot} failed={!!todayResult && !todayResult.snapshot} /></>;
@@ -539,7 +571,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
-        passed={selected ? passedSteps(snapshot.paths, selected) : undefined}
+        passed={selected ? passedSteps(snapshot.paths, selected) : undefined} tookNothing={tookNothing}
+        tookNothingMarks={tookNothingMarks}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}

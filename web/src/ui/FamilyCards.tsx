@@ -1,6 +1,7 @@
 import type { Point } from '@dagrejs/dagre';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
+import { leftOutLine, type LeftOut } from '../engine/left-out';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
 import type { LandPattern } from './land-layout';
@@ -60,7 +61,11 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
   });
 }
 
-export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped }: {
+// The CLI's line starts lower case ("took nothing: ..."); on the page a line starts with a capital.
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
+  tookNothing = [], tookNothingMarks = new Set() }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -73,6 +78,9 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   passed?: readonly PassedStep[];
   // People on the loop a refused edit would close.
   looped?: ReadonlySet<string>;
+  // Each death on the slider's step with the relatives who took no share at it, and the cards to mark.
+  tookNothing?: readonly { person: string; name: string; rows: readonly LeftOut[] }[];
+  tookNothingMarks?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -142,13 +150,14 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                     data-person={id} onClick={(event) => choose?.(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
-                    {(holding || highlighted.has(id) || looped?.has(id)) && <div class="family-card-value">
+                    {(holding || highlighted.has(id) || looped?.has(id) || tookNothingMarks.has(id)) && <div class="family-card-value">
                       {holding && <span class="family-share">
                         <span class="land-swatch" data-pattern={patterns.get(id)} aria-hidden="true" />
                         <strong>{`${holding.num}/${holding.den}`}</strong>
                       </span>}
                       {highlighted.has(id) && <small>Line</small>}
                       {looped?.has(id) && <small>Loop</small>}
+                      {tookNothingMarks.has(id) && <small data-took-nothing-mark>Took nothing</small>}
                     </div>}
                   </button>
                 </li>;
@@ -175,6 +184,10 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
         })}
       </div>
     </div>
+    {tookNothing.map(({ person, name, rows: left }) => <div class="family-took-nothing" key={person} data-took-nothing-at={person}>
+      <p>At {name}'s death</p>
+      <ul role="list">{left.map((row) => <li key={row.person} data-took-nothing={row.person}>{sentence(leftOutLine(row))}</li>)}</ul>
+    </div>)}
     {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
       <p class="family-edge-key">Dashed line: the record names only this parent.</p>}
   </section>;
