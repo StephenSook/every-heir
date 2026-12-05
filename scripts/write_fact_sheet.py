@@ -52,7 +52,7 @@ FACT_ROWS: list[tuple[str, list[tuple[str, str]]]] = [
                 "{court.sealed.commit}",
             ),
             (
-                "Figures an equal split among the descendants matches (a rerun, not blind)",
+                "Figures an equal split among the descendants matches (a rerun after the seal)",
                 "{court.rerun.equal_split_matched} of {court.rerun.figures}",
             ),
             (

@@ -68,7 +68,7 @@ def test_every_command_is_one_the_readme_runs() -> None:
         path.read_text(encoding="utf-8") for path in (README, DOC.parent / "try-it.md")
     )
     commands = [line for block in fences(text()) for line in block.splitlines() if line]
-    commands = [c for c in commands if not c.startswith("Sealed blind result")]
+    commands = [c for c in commands if not c.startswith("Held-out test (")]
     assert f"git clone {REPO} && cd every-heir" in commands
     commands.remove(f"git clone {REPO} && cd every-heir")
     assert len(commands) >= 3
@@ -79,7 +79,7 @@ def test_every_command_is_one_the_readme_runs() -> None:
 def test_the_expected_line_is_the_readmes() -> None:
     readme = README.read_text(encoding="utf-8")
     expected = readme.split("<!-- JUDGE-EXPECTED:START -->", 1)[1].split("<!-- JUDGE-EXPECTED")[0]
-    (line,) = [x for x in expected.splitlines() if x.startswith("Sealed blind result")]
+    (line,) = [x for x in expected.splitlines() if x.startswith("Held-out test (")]
     assert line in text()
 
 

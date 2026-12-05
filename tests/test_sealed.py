@@ -1,4 +1,4 @@
-"""The sealed blind result is recomputed every time from results/held-out-sealed.json and the
+"""The held-out test is recomputed every time from results/held-out-sealed.json and the
 revealed answers, and refused when the sealed record is not the one committed at the seal."""
 
 from __future__ import annotations
@@ -116,7 +116,7 @@ def test_both_blocks_print_numbers_equal_to_a_recomputation(
     out = capsys.readouterr().out
     s = sealed.recompute(REPO_ROOT).summary
     assert (
-        "Sealed blind result (engine 552ba1d7, commit 2da54fc): "
+        "Held-out test (engine 552ba1d7, sealed in 2da54fc): "
         f"{s.decided_matched} of {s.decided_total} court-decided figures matched, "
         f"{s.decided_mismatched} mismatched, {s.decided_refused} refused\n"
     ) in out
@@ -127,11 +127,11 @@ def test_both_blocks_print_numbers_equal_to_a_recomputation(
     ]
     r = cc.summarize(reruns, "held-out")
     assert (
-        f"Rerun with the current engine (not blind): {r.families} families; figures a court"
+        f"Rerun with the current engine (after the seal): {r.families} families; figures a court"
         f" decided: {r.decided_matched} of {r.decided_total} matched,"
         f" {r.decided_mismatched} mismatched, {r.decided_refused} refused"
     ) in out
-    assert out.index("Sealed blind result") < out.index("Rerun with the current engine")
+    assert out.index("Held-out test (") < out.index("Rerun with the current engine")
     assert "held-out set: 0 families" not in out
 
 
@@ -154,7 +154,7 @@ def test_a_planted_edit_to_the_sealed_record_stops_the_command(
     assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 1
     captured = capsys.readouterr()
     assert "sealed record changed since 2da54fc" in captured.out + captured.err
-    assert "Sealed blind result" not in captured.out
+    assert "Held-out test (" not in captured.out
 
 
 def test_a_one_byte_edit_is_caught_even_when_the_json_is_equal(tmp_path: Path) -> None:
@@ -206,6 +206,6 @@ def test_the_sealed_block_reads_the_same_without_git_history(
     assert sealed.record_problems(root, sealed.PIN) == ([], "the pinned blob id")
     assert cli.check_opinions(False, False, False, root=root, pin=sealed.PIN) == 0
     shallow = capsys.readouterr().out
-    start = "Sealed blind result"
+    start = "Held-out test ("
     assert shallow[shallow.index(start) :] == full[full.index(start) :]
     assert f"committed at 2da54fc (git blob {sealed.PIN.blob[:12]})" in full

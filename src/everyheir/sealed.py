@@ -1,4 +1,4 @@
-"""The sealed blind result, recomputed from the sealed record every time it is printed.
+"""The held-out test, recomputed from the sealed record every time it is printed.
 
 The held-out families were replayed and their predictions written to
 results/held-out-sealed.json (commit 2da54fc, engine 552ba1d7) before the court's answers were

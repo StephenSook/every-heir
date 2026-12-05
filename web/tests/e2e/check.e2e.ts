@@ -10,7 +10,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   const cli = execFileSync('uv', ['run', '--frozen', 'everyheir', 'check-opinions'], { cwd, encoding: 'utf8' });
   const development = cli.indexOf('\ndevelopment set:') + 1;
   const summary = cli.slice(development);
-  const sealed = summary.match(/Sealed blind result[^\n]+: (\d+) of (\d+) court-decided figures matched, (\d+) mismatched, (\d+) refused/);
+  const sealed = summary.match(/Held-out test \([^\n]+: (\d+) of (\d+) court-decided figures matched, (\d+) mismatched, (\d+) refused/);
   const rerun = summary.match(/Rerun with the current engine[^\n]+the equal split matched (\d+) of (\d+)/);
   expect(development).toBeGreaterThan(0);
   expect(sealed).not.toBeNull();

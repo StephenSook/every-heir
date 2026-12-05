@@ -32,7 +32,7 @@ def test_check_opinions_prints_each_family_and_the_summary(
     out = capsys.readouterr().out
     assert out.splitlines()[0] == "Every Heir court check. Georgia only. Not legal advice."
     # A held-out case was predicted at the seal, before its answers came in. "Not seen before"
-    # read as a contradiction of the rerun's "not blind" line below it.
+    # read as a contradiction of the rerun's "after the seal" line below it.
     assert "Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's" in out
     assert "not seen before" not in out
     assert "Reed v. Norman, 157 Ga. 183 (1924), development set" in out
@@ -122,7 +122,7 @@ def test_the_documented_reveal_exits_cleanly(
     assert cli.main(["check-opinions"], root=root) == 0
     captured = capsys.readouterr()
     assert "refused by the loader" not in captured.err
-    assert "answers revealed; blind\n" in captured.out
+    assert "answers revealed; unchanged since the seal\n" in captured.out
     assert "held-out set: 1 family; figures a court decided: 9 of 9 matched" in captured.out
 
 
@@ -153,11 +153,12 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     capsys.readouterr()
     assert cli.main(["check-opinions"], root=root) == 0
     out = capsys.readouterr().out
-    assert "answers revealed; rerun, not blind" in out
+    assert "answers revealed; rerun after the seal" in out
     assert "held-out set:" not in out
-    assert "Rerun with the current engine (not blind): 1 family; figures a court decided" in out
-    assert "  not blind: the engine changed since sealing" in out
-    assert "Sealed blind result" not in out  # a copied root carries no seal pin
+    rerun = "Rerun with the current engine (after the seal): 1 family; figures a court decided"
+    assert rerun in out
+    assert "  after the seal: the engine changed since sealing" in out
+    assert "Held-out test (engine" not in out  # a copied root carries no seal pin
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
     assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 

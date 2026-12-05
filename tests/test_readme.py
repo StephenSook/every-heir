@@ -63,7 +63,7 @@ def test_the_expected_text_and_the_pasted_output_come_from_a_run(
     assert cli.main(["check-opinions"]) == 0
     out = capsys.readouterr().out
     expected = field(text(), "JUDGE-EXPECTED", "text")
-    assert expected.startswith("Sealed blind result (engine 552ba1d7, commit 2da54fc): ")
+    assert expected.startswith("Held-out test (engine 552ba1d7, sealed in 2da54fc): ")
     assert expected in out.splitlines()
     pasted = fence_after(text(), "The last lines it prints:")
     assert len(pasted.splitlines()) >= 8
@@ -499,12 +499,12 @@ def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
     (sealed,) = [
         p
         for p in text().split("\n\n")
-        if p.startswith("The `Sealed blind result` line is the held-out test")
+        if p.startswith("The `Held-out test` line is the result at the top of this page")
     ]
     for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`", "`2da54fc`"):
         assert needed in sealed, needed
-    # The CLI still prints "blind", so the README says how little that word claims.
-    assert '"Blind" here means only that' in sealed
+    # The opinions were in the repo before the seal, so the README says the test isn't blind.
+    assert "so this isn't a blind test" in sealed
 
 
 def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
@@ -651,10 +651,11 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert "iPhone version 1.1 on the App Store" not in limits
 
 
-def test_the_readme_keeps_five_limits_and_links_the_rest() -> None:
+def test_the_readme_keeps_six_limits_and_links_the_rest() -> None:
     section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
     bullets = [line for line in section.splitlines() if line.startswith("- ")]
-    assert len(bullets) == 5
+    # The sixth names the quoted clauses the engine doesn't apply (rules/coverage.json).
+    assert len(bullets) == 6
     assert "[docs/limits.md](docs/limits.md)" in section
     page = LIMITS.read_text(encoding="utf-8")
     moved = [line for line in page.splitlines() if line.startswith("- ")]

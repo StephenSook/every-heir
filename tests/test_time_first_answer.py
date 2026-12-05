@@ -33,7 +33,7 @@ FIGURE = (
     "- refused   [the court's own figure] (survivorship_unclear)"
 )
 SEALED = (
-    "Sealed blind result (engine 552ba1d7, commit 2da54fc): "
+    "Held-out test (engine 552ba1d7, sealed in 2da54fc): "
     "3 of 7 court-decided figures matched, 0 mismatched, 4 refused"
 )
 SHA = "a" * 40
@@ -51,7 +51,7 @@ def test_markers_match_the_real_cli(capsys: pytest.CaptureFixture[str]) -> None:
 def test_markers_reject_lookalikes() -> None:
     assert timer.first_answer([(0.1, FIGURE)]) is None
     assert timer.first_answer([(0.1, HEADER), (0.2, "  family: refused"), (0.3, FIGURE)]) is None
-    assert timer.sealed_line([(0.1, "Sealed blind result (engine something else)")]) is None
+    assert timer.sealed_line([(0.1, "Held-out test (engine something else)")]) is None
 
 
 def test_time_lines_records_output_as_it_arrives(tmp_path: Path) -> None:
@@ -106,7 +106,7 @@ def cloned_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Path]:
     [
         ('printf "%s\\n" "$1" "$2" "$3"; echo failed >&2; exit 1', "exited 1: failed"),
         ('printf "%s\\n" "$1" "$3"', "first figure row"),
-        ('printf "%s\\n" "$1" "$2"', "Sealed blind result"),
+        ('printf "%s\\n" "$1" "$2"', "Held-out test line"),
     ],
 )
 def test_failed_run_writes_no_record(

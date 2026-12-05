@@ -5,7 +5,7 @@
 
 Each fact is computed by the repo's own code from committed files: the sealed held-out record
 (recomputed the way `everyheir check-opinions` prints it), a rerun with the current engine
-(labelled not blind), the committed store data/every-heir.rl, the rules file and the Relate
+(labelled after the seal), the committed store data/every-heir.rl, the rules file and the Relate
 footprint script. Every fact carries a tag, what it counts and the command or file it came
 from. The sheet names the day it was built and the commit it was built on.
 That commit must be HEAD or an ancestor. `--check` fails when a fact changes.
@@ -106,7 +106,7 @@ def _sealed(root: Path) -> list[Fact]:
         raise FactsError("; ".join(problems))
     found = sealed.recompute(root)
     s = found.summary
-    src = f"{CHECK} (the sealed blind result, recomputed from {cc.SEALED_RECORD})"
+    src = f"{CHECK} (the held-out test, recomputed from {cc.SEALED_RECORD})"
     decided = [f for c in found.families for f in c.figures if f.figure_kind in cc.DECIDED]
 
     def matched(kind: str) -> int:
@@ -164,7 +164,7 @@ def _rerun(result: cc.Run) -> list[Fact]:
         replace(c, blind=None) for c in result.families if c.set == "held-out" and c.blind is False
     ]
     r = cc.summarize(reruns, "held-out")
-    src = f"{CHECK} (the rerun with the current engine, labelled not blind)"
+    src = f"{CHECK} (the rerun with the current engine, labelled after the seal)"
     dev = cc.summarize(result.families, "development")
     dsrc = f"{CHECK} (the development set)"
     return [
@@ -172,7 +172,7 @@ def _rerun(result: cc.Run) -> list[Fact]:
             "court.rerun.equal_split_matched",
             r.baseline_matched,
             "court-decided held-out figures an equal split among descendants matches"
-            " (rerun, not blind)",
+            " (rerun after the seal)",
             src,
         ),
         Fact("court.rerun.figures", r.decided_total, "court-decided held-out figures", src),
@@ -558,7 +558,7 @@ def _timing_record(root: Path, record: Path) -> list[Fact]:
     )
     events = {
         "first_answer_seconds": "its first figure row",
-        "sealed_line_seconds": 'its "Sealed blind result" line',
+        "sealed_line_seconds": 'its "Held-out test" line',
         "total_seconds": "the end of the run",
     }
     try:
