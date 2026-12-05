@@ -522,7 +522,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       }} />}
     {failed && <p role="alert">The date did not update.</p>}
     {canSwitch && <OneHopCompare on={oneHopOn} toggle={() => setOneHopOn(!oneHopOn)}
-      rows={canCompare ? oneHopShown?.rows : undefined} busy={oneHopPending}
+      rows={canCompare ? oneHopShown?.rows : undefined} every={oneHopShown?.snapshot.rows} busy={oneHopPending}
       date={oneHopShown && !oneHopShown.start ? dateText(oneHopShown.snapshot.asof) : undefined}
       owners={oneHopShown?.snapshot.rows.length ?? 0} names={names}
       failed={canCompare && !!oneHopShown && !oneHopPending && !oneHopShown.rows} />}
