@@ -6417,3 +6417,13 @@ One entry per change: what changed, why, and how it was checked.
 - Not used: the 2023 national paper's Georgia row (22,779 heirs' parcels, 0.48 percent). The same paper says its "heirs of" label "is rarely used in Georgia", and it found only three heirs' parcels in Taliaferro County.
 - Recorded: `docs/cited.json` gets the report's URL, PDF URL, SHA-256 and size. `claims/claims.yml` gets a row. `check_cited.py --fetch` downloaded both PDFs and found each quote in its text.
 - Checked: `test_the_georgia_figure_names_its_five_counties` failed before the change and passes after it.
+
+### List relate#1331, the size-cap error that reports used below the limit
+
+- What: relatedb/relate#1331 is filed: a `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). `scripts/relate_issues.py --write` read 9 issues from GitHub into `docs/relate-issues.json`. docs/relate-notes.md gets the row (Open), its count reads "Five of the nine are merged upstream", and the size-cap section points to the issue. The README says "the nine issues I filed on Relate".
+- Checked: `tests/test_relate_notes.py` pins #1331 as open. It and `scripts/relate_issues.py` failed before the docs changed and pass after.
+
+### List relate#1332, the push that stops on the graph type's endpoint constraints
+
+- What: relatedb/relate#1332 is filed: `relate push` stops on a store whose graph type declares which labels a relationship joins, even with `--dry-run`. `scripts/relate_issues.py --write` read 10 issues into `docs/relate-issues.json`. docs/relate-notes.md gets the row (Open), "Five of the ten are merged upstream", and a section on the limit: the store's 8 `RELATIONSHIP_SOURCE_LABEL` and 8 `RELATIONSHIP_TARGET_LABEL` constraints with `properties: null`, the push error, the drop that's refused, and the copy that works because `relate pull` skips them. The README says "the ten issues I filed on Relate".
+- Checked: `tests/test_relate_notes.py` pins #1332 as open and runs the section on the committed store: 16 null-property endpoint constraints, and `push --dry-run` exiting 1 with that message. It failed before the docs changed and passes after.
