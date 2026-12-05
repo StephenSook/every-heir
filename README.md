@@ -393,7 +393,7 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 - Deeds aren't read, so a sale or gift by an heir after a death doesn't change who the engine says owns the land. A year's support isn't modeled either. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
-- The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule's text isn't encoded yet.
+- The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule is quoted for deaths from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths isn't encoded.
 - Georgia's 2022 rules on a child born outside a marriage (HB 327) aren't applied: each entered child link is treated as able to inherit, and every result says so. A death before July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.

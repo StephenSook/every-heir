@@ -6396,6 +6396,11 @@ One entry per change: what changed, why, and how it was checked.
 - Rules coverage: each engine function `rules/coverage.json` pins must have a call site in `engine.py` outside its own body, so a quote checked only in dead code fails the check and `--write` instead of counting as applied. The docstring tells a reviewer to still read the pinned names, since a call site doesn't prove the call runs for a given family.
 - Checked: the renamed assertions in test_cli, test_sealed, test_readme, test_judges and test_time_first_answer, and the new dead-code test, failed before the change and pass after it. `court-evidence.py` regenerated `web/src/evidence/court.json`. The engine digest is still 7cba63f6.
 
+### Say exactly where the mother-side rule stands
+
+- What: the README Limits and docs/family-format.md said the rule letting a child born outside a marriage inherit from the mother "isn't encoded yet". Its 2022 text (HB 327) is quoted in `rules/georgia.json`, and `rules/coverage.json` marks it `not_applied`. Both now say: "That rule is quoted for deaths from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths isn't encoded."
+- Checked: `test_the_mother_link_over_refusal_is_stated_in_both_docs` failed on the old wording, then passed. A new test ties the sentence to the rules file (only the era from 2022-07-01 quotes the clause) and to its `not_applied` row.
+
 ### Re-time the first answer on a quieter machine
 
 - What: the Mac timing record was from 2026-12-03 at `4c0df86`, with a one-minute load of 10.4 to 11.0 while other work ran. `scripts/time_first_answer.py` ran again on 2026-12-05 at `dd9867f`, once the one- and five-minute load were both under 8. Warm: median 1.5 s to the first answer (runs 1.6, 1.5, 1.1; load 4.3 to 5.0). Cold: median 2.1 s (runs 2.1, 2.4, 2.1; load 5.7 to 6.1). Warm is slower than the 1.0 s from 2026-12-03 and cold is faster than 2.4 s, so the record keeps what was measured.
