@@ -9,7 +9,8 @@ WITH *, [h IN heirs WHERE EXISTS { MATCH ANY SHORTEST (h)-[:CHILD_OF]->{1,30}(x)
 WITH *, size(heirs) > 0 AND all(h IN heirs WHERE h IN line_heirs OR
   EXISTS { MATCH (x)-[:MARRIED]-(h) }) AS spouse_or_descendants_took
 MATCH (p:Person)
-WHERE p <> x AND NOT (p IN heirs)
+// Someone known to be born after the death was no relative at it.
+WHERE p <> x AND NOT (p IN heirs) AND (p.born_from IS NULL OR p.born_from <= x.died_to)
 WITH *,
   EXISTS { MATCH (x)-[:MARRIED]-(p) } AS spouse,
   EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(x) } AS descendant,
@@ -24,8 +25,9 @@ WITH p, heirs, rules, closer,
   CASE
     WHEN p.died_to < x.died_from THEN 'died_before'
     WHEN EXISTS { MATCH (p)-[:DIED_WITH]-(x) } AND size(rules) = 1
-      // Settle checks a descendant if at least one line reaches them through earlier deaths.
-      AND (spouse OR EXISTS {
+      // Settle checks a descendant if at least one line reaches them through earlier deaths,
+      // and a parent or sibling when no spouse or descendant took.
+      AND (spouse OR (parent_or_sibling AND NOT spouse_or_descendants_took) OR EXISTS {
         MATCH ANY SHORTEST (p)(()-[:CHILD_OF]->(a)
           WHERE a = x OR a.died_to < x.died_from OR EXISTS { MATCH (a)-[:DIED_WITH]-(x) }
         ){1,30}(x)
