@@ -330,16 +330,19 @@ emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 ins
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
 
-## Build 12 (1.3): pre-submission audit, prepared
+## Build 12 (1.3): pre-submission audit
 
-Build 12 waits for 1.2 (11) to clear App Review. If 1.2 (11) is released, build 12 ships as 1.3
-(12), which `ios/project.yml` now sets. If it is rejected, the fix ships as 1.2 (12) instead. The
-items that need the archive are marked pending: they run on the archive that is sent, the day it
-is made. The rest were checked on the source on 2026-12-05, after build 12 merged (#102).
+Apple approved 1.2 (11) and it was released on December 5, 2026, so build 12 is 1.3 (12). It was
+archived from `82acbf03` (main `c140c43d`, with #108's total order in `remote_kin.cypher`, plus the
+1.3 (12) bump) on 2026-12-05 with Xcode 27.2 (27B52) and the iOS 27.2 SDK. Archive and IPA
+executable UUID `51BFE7D2`, IPA SHA-256
+`8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. Uploaded at 01:46:44 EST, then
+read back from App Store Connect as `processingState` VALID at 01:49:02 EST. The source items were
+checked on 2026-12-05 after build 12 merged (#102), and again after #108.
 
 | Item | Result | Evidence |
 |---|---|---|
-| The binary that is sent | Pending | Archive, check-ipa, `scan-binary.sh`, upload with a matching UUID, then `processingState` VALID |
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.3, build 12, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `scan-binary.sh`: no crypto, TLS or hash library, no network import, one Mach-O. `upload-ios.sh`: the IPA's UUID is the archive's, and check-ipa passed on the file it sent. App Store Connect: VALID |
 | The new features on a real iPhone | Pending | The remote-heirs, lawyer-question and bar-tap flows on Stephen's iPhone against the archived build |
 | First minute: the smallest supported iPhone | PASS | `ThreeScreensUITests` and `OwnFamilyUITests` on the iPhone SE Simulator, iOS 26.5: 15 of 15 passed, the bar tap test among them |
 | iPad (an iPhone-only app runs there in a phone-sized window) | PASS | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, the element-tap XCUITest ran the court example to "2 owners", and the bar tap opened the worksheet at Norman Reed's lines |
@@ -357,7 +360,7 @@ is made. The rest were checked on the source on 2026-12-05, after build 12 merge
 | AI features | N/A | The app sends nothing to an AI |
 | Purchases | N/A | The app is free with no purchases |
 | Age rating and content rights | PASS | Unchanged, `ios/app-store/privacy-and-review-answers.md` |
-| App Store Connect | Pending | `asc_version.py survey`, then `prepare 12 --path A --dry-run` once 1.2 (11) is released |
+| App Store Connect | PASS | 1.2 is READY_FOR_DISTRIBUTION, so 1.3 is a new version. `prepare 12 --path A --replace-screenshots --plan-submit --dry-run` completes with no writes: it creates 1.3, sets the listing and What's New, replaces the four screenshots and attaches build 12. Price, categories and availability already match |
 
 ## Build 11 (1.2): pre-submission audit
 
