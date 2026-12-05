@@ -30,25 +30,46 @@ def test_the_model_test_card_claims_answers_not_reasons() -> None:
     assert "assum" not in page.lower()
 
 
-def test_only_the_web_worksheet_lists_questions_for_a_lawyer() -> None:
-    """The web worksheet ends with questions for a lawyer. The phones run the App Store build,
-    which has none, and the README says so."""
-    marker = "Ask your lawyer: "
-    assert marker in (UI / "lawyer-questions.ts").read_text(encoding="utf-8")
+PHONE_WORKSHEETS = (
+    REPO_ROOT / "ios/EveryHeir/Engine/Worksheet.swift",
+    REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/WorksheetExport.kt",
+)
+# The three fixed questions and the stem of the one that names owners.
+QUESTION_COUNT = 4
+
+
+def lawyer_questions() -> list[str]:
+    """Each question lawyer-questions.ts can ask, as written there: the fixed sentences in quotes,
+    and the stem of the template that names the owners with facts still missing."""
+    source = (UI / "lawyer-questions.ts").read_text(encoding="utf-8")
+    fixed = re.findall(r"\"(Ask your lawyer: [^\"]*)\"|'(Ask your lawyer: [^']*)'", source)
+    stems = re.findall(r"`(Ask your lawyer: [^`$]*)\$\{", source)
+    return [a or b for a, b in fixed] + stems
+
+
+def missing_from(questions: list[str], text: str) -> list[str]:
+    """The questions a phone source does not hold word for word, a quote inside one written either
+    plain or escaped as a string literal writes it."""
+    return [q for q in questions if q not in text and q.replace('"', '\\"') not in text]
+
+
+def test_the_phone_worksheets_ask_the_web_worksheets_questions() -> None:
+    """The web worksheet and both phone worksheets end with the same questions for a lawyer, word
+    for word, and the README says so. A read that finds fewer questions than the web asks fails."""
+    questions = lawyer_questions()
+    assert len(questions) == QUESTION_COUNT, questions
     assert "lawyerQuestions(" in (UI / "Worksheet.tsx").read_text(encoding="utf-8")
-    phones = [
-        path
-        for root in (
-            "ios/EveryHeir",
-            "ios/EveryHeirCore",
-            "android/app/src/main",
-            "android/core/src/main",
-        )
-        for path in (REPO_ROOT / root).rglob("*")
-        if path.suffix in (".swift", ".kt", ".xml", ".json", ".strings")
-    ]
-    assert len(phones) > 20
-    assert not [p for p in phones if marker in p.read_text(encoding="utf-8", errors="replace")]
+    for path in PHONE_WORKSHEETS:
+        assert missing_from(questions, path.read_text(encoding="utf-8")) == [], path
     readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
-    said = "The web worksheet ends with questions for a lawyer, and the phone worksheets don't."
+    said = "The web worksheet and the phone worksheets end with the same questions for a lawyer."
     assert said in readme
+
+
+def test_a_phone_worksheet_missing_a_question_is_caught() -> None:
+    """Control: a phone source with one question dropped, or one word changed, fails the check."""
+    questions = lawyer_questions()
+    text = PHONE_WORKSHEETS[0].read_text(encoding="utf-8")
+    sign = next(q for q in questions if "who must sign" in q)
+    assert missing_from(questions, text.replace(sign, "")) == [sign]
+    assert missing_from(questions, text.replace("owner listed here sold", "owner listed here sole"))

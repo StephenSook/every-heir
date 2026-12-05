@@ -29,7 +29,7 @@ The web worksheet ends with two or three questions for a lawyer, built from what
 
 - Code: `web/src/ui/lawyer-questions.ts`, shown last in `web/src/ui/Worksheet.tsx` under "Questions for your lawyer".
 - Tests: `web/src/ui/lawyer-questions.test.ts` (each question starts "Ask your lawyer: ", and none says should, must not, you must, we recommend, file or sue), `web/tests/e2e/worksheet-questions.e2e.ts` (two or three questions, after every owner).
-- Web only. `tests/test_web_copy.py` (`test_only_the_web_worksheet_lists_questions_for_a_lawyer`) fails if a phone file holds the questions, and checks the README says the phone worksheets don't have them.
+- Phones too. `tests/test_web_copy.py` (`test_the_phone_worksheets_ask_the_web_worksheets_questions`) fails unless both phone worksheets hold each question word for word, and checks the README says so. The phones port the web's tests case for case (`LawyerQuestionsTests`, `LawyerQuestionsTest`).
 
 ## 4. Nothing typed is sent
 
