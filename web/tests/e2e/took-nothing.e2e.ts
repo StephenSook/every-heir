@@ -7,13 +7,37 @@ import { expectAccessible, expectReady } from './privacy';
 const cli = JSON.parse(readFileSync(new URL('../fixtures/left-out.json', import.meta.url), 'utf8')) as Record<string, Record<string, string[]>>;
 const shown = (line: string) => line.charAt(0).toUpperCase() + line.slice(1);
 const family = (page: Page) => page.getByRole('region', { name: 'Family', exact: true });
+// Reed's recorded settlements: what each death writes to the graph, by name.
+const reed = JSON.parse(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8')) as {
+  facts: { people: { id: string; name: string }[] };
+  deaths: { person: string; era: string; shares: { heir: string; num: string; den: string }[] }[];
+};
+const reedName = (id: string) => reed.facts.people.find((person) => person.id === id)!.name;
+const summary = (person: string) => {
+  const { shares } = reed.deaths.find((death) => death.person === person)!;
+  return `Written in this tab's replay: 1 SETTLED_UNDER, ${shares.length} PASSED_TO. Shares add to 1/1.`;
+};
+const receipt = (person: string) => {
+  const { era, shares } = reed.deaths.find((death) => death.person === person)!;
+  return [`(${reedName(person)})-[:SETTLED_UNDER]->(${era})`,
+    ...shares.map(({ heir, num, den }) => `(${reedName(person)})-[:PASSED_TO ${num}/${den}]->(${reedName(heir)})`)].join('\n');
+};
 
 test("the family chart marks who took nothing at the step's death, in the CLI's words", async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
-  // Reed opens on 1920, Rachel Norman Reed's death.
+  // Reed opens on 1920, Rachel Norman Reed's death: what it wrote to the graph, then who took nothing.
+  const step = family(page).locator('[data-step-death="rachel-norman-reed"]');
+  await expect(step.locator('> p').first()).toHaveText("At Rachel Norman Reed's death");
+  await expect(step.locator('[data-write-summary]')).toHaveText(summary('rachel-norman-reed'));
+  // The writes themselves wait one press deeper.
+  const writes = step.locator('details.write-receipt-details');
+  await expect(writes).not.toHaveAttribute('open');
+  await writes.locator('summary').click();
+  // Shown, one write to a line, as written.
+  await expect(step.locator('[data-write-receipt]')).toBeVisible();
+  expect(await step.locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('rachel-norman-reed'));
   const at = family(page).locator('[data-took-nothing-at="rachel-norman-reed"]');
-  await expect(at.locator('p')).toHaveText("At Rachel Norman Reed's death");
   await expect(at.locator('li')).toHaveText(cli['reed-v-norman']['rachel-norman-reed'].map(shown));
   for (const person of ['elizabeth-norman-reed', 'jj-reed']) {
     await expect(family(page).locator(`[data-person="${person}"] [data-took-nothing-mark]`)).toHaveText('Took nothing');
@@ -27,6 +51,9 @@ test("the family chart marks who took nothing at the step's death, in the CLI's 
   expect(cli['reed-v-norman']['jj-reed']).toEqual([]);
   await expect(family(page).locator('[data-took-nothing-at]')).toHaveCount(0);
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(0);
+  // Its write is still shown: J. J. Reed's rule and the two shares it passed.
+  await expect(family(page).locator('[data-write-summary]')).toHaveText([summary('jj-reed')]);
+  expect(await family(page).locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('jj-reed'));
 });
 
 test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter took", async ({ page }) => {
@@ -35,6 +62,14 @@ test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter too
   const at = family(page).locator('[data-took-nothing-at="mollie-nunnally"]');
   await expect(at.locator('li')).toHaveText(cli['jones-v-alexander']['mollie-nunnally'].map(shown));
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(4);
+  // Two children share one recorded name, so each write carries the child's id and stays distinct.
+  const writes = family(page).locator('[data-write-receipt="mollie-nunnally"]');
+  const lines = (await writes.evaluate((element) => element.textContent ?? '')).split('\n');
+  const child = 'another child of Mollie Nunnally (not named)';
+  expect(lines.filter((line) => line.includes(child))).toEqual([
+    `(Mollie Nunnally)-[:PASSED_TO 1/3]->(${child} [nunnally-child-2])`,
+    `(Mollie Nunnally)-[:PASSED_TO 1/3]->(${child} [nunnally-child-3])`,
+  ]);
 });
 
 test('a heir added by an edit, born after the death, is not listed as taking nothing at it', async ({ page }) => {

@@ -2,8 +2,10 @@ import type { Point } from '@dagrejs/dagre';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import { leftOutLine, type LeftOut } from '../engine/left-out';
+import type { Share } from '../engine/rational';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
+import { fraction } from './path-text';
 import type { LandPattern } from './land-layout';
 
 const minChartScale = 0.75;
@@ -65,7 +67,7 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
-  tookNothing = [], tookNothingMarks = new Set() }: {
+  stepDeaths = [], tookNothingMarks = new Set() }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -78,8 +80,10 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   passed?: readonly PassedStep[];
   // People on the loop a refused edit would close.
   looped?: ReadonlySet<string>;
-  // Each death on the slider's step with the relatives who took no share at it, and the cards to mark.
-  tookNothing?: readonly { person: string; name: string; rows: readonly LeftOut[] }[];
+  // Each death on the slider's step: what it wrote to the graph, the relatives who took no share at
+  // it, and the cards to mark.
+  stepDeaths?: readonly { person: string; name: string; rows: readonly LeftOut[];
+    written?: { passed: number; sum: Share; lines: readonly string[] } }[];
   tookNothingMarks?: ReadonlySet<string>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
 }) {
@@ -184,9 +188,18 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
         })}
       </div>
     </div>
-    {tookNothing.map(({ person, name, rows: left }) => <div class="family-took-nothing" key={person} data-took-nothing-at={person}>
+    {stepDeaths.map(({ person, name, written, rows: left }) => <div class="family-step-death" key={person} data-step-death={person}>
       <p>At {name}'s death</p>
-      <ul role="list">{left.map((row) => <li key={row.person} data-took-nothing={row.person}>{sentence(leftOutLine(row))}</li>)}</ul>
+      {written && <>
+        <p class="write-receipt-label" data-write-summary={person}>Written in this tab's replay: 1 SETTLED_UNDER,
+          {' '}{written.passed} PASSED_TO. Shares add to {fraction(written.sum)}.</p>
+        <details class="write-receipt-details">
+          <summary>The writes</summary>
+          <pre class="write-receipt" data-write-receipt={person}><code>{written.lines.join('\n')}</code></pre>
+        </details>
+      </>}
+      {left.length > 0 && <ul role="list" data-took-nothing-at={person}>{left.map((row) =>
+        <li key={row.person} data-took-nothing={row.person}>{sentence(leftOutLine(row))}</li>)}</ul>}
     </div>)}
     {diagram && chart.edges.some(({ kind }) => kind === 'parent-only') &&
       <p class="family-edge-key">Dashed line: the record names only this parent.</p>}

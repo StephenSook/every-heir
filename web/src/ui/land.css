@@ -296,9 +296,13 @@ main p.land-stopped-band {
 }
 @keyframes family-pass { to { stroke-dashoffset: 0; } }
 .family-edge-key { margin: var(--s-2) 0 0; font: 500 var(--fs-micro) / 1.3 var(--mono); }
-.family-took-nothing { margin-block-start: var(--s-3); }
-.family-took-nothing p { margin: 0; font-weight: 600; }
-.family-took-nothing ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); }
+.family-step-death { margin-block-start: var(--s-3); }
+.family-step-death > p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.family-step-death > .write-receipt-label { margin-block-start: var(--s-2); font: 500 var(--fs-micro) / 1.3 var(--mono); }
+.family-step-death ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); }
+.write-receipt-details > summary { min-block-size: 24px; align-content: center; cursor: pointer; }
+/* Each written relationship on its own line, wrapped rather than pushing the page sideways. */
+.write-receipt { margin: var(--s-1) 0 0; font: 500 var(--fs-micro) / 1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .family ul { margin: 0; padding: 0; list-style: none; }
 .family-chart li { position: absolute; }
 .family button {
@@ -444,6 +448,8 @@ main p.land-stopped-band {
   .date-slider { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
   .date-track { grid-column: 1 / -1; }
   .land-details { grid-template-columns: 1fr; grid-template-areas: "owners" "family"; }
+  /* The desktop 24 px floor above outranks base.css's phone tap rule, so restate it here. */
+  .write-receipt-details > summary { min-block-size: var(--tap); }
   .path-view:modal {
     position: fixed;
     inset: 0 0 0 auto;

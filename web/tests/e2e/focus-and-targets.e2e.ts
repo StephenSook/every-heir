@@ -8,6 +8,8 @@ const routes = ['./', './#/owner/jc-reed?asof=1920-12-31', './#/check', './#/jud
 // 2.4.11): the sticky header, the phone's sticky land bar, or a fixed loader. Points off screen don't
 // count; the browser scrolls a focused control at least partly into view.
 async function hiddenFocus(page: Page): Promise<string | null> {
+  // The browser scrolls a newly focused control into view; measure once it has drawn twice.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   return page.evaluate(() => {
     const element = document.activeElement;
     if (!(element instanceof HTMLElement) || element === document.body) return null;
@@ -16,6 +18,8 @@ async function hiddenFocus(page: Page): Promise<string | null> {
     const points = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]
       .map(([x, y]) => [rect.left + rect.width * x, rect.top + rect.height * y])
       .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
+    // No point on screen means nothing covers it: the walk measured before the scroll finished.
+    if (!points.length) return null;
     const covers = points.map(([x, y]) => document.elementFromPoint(x, y));
     if (covers.some((top) => top && (element.contains(top) || top.contains(element)))) return null;
     const describe = (node: Element | null) => node ? `${node.tagName.toLowerCase()}${node.className ? `.${String(node.className).split(' ')[0]}` : ''}` : 'nothing';
