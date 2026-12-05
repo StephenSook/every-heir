@@ -83,7 +83,7 @@
   test: "tests/test_search_quotes.py::test_half_blood_finds_the_half_blood_quote_in_both_eras_that_quote_it"
   status: WIRED
 - id: search-the-law-plural
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The index uses Relate's English analyzer, so a word also finds its plural."
   technology: "Relate full-text search, English analyzer"
   proof: "`fulltext.analyzer`: 'english'"
@@ -675,7 +675,7 @@
   test: "tests/test_cited.py::test_the_pdf_check_needs_the_bytes_the_hash_and_the_quote"
   status: WIRED
 - id: relate-cli-read-only-refusal
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`)"
   technology: "relate CLI read-only open"
   proof: "assert result.returncode == 6"
@@ -683,7 +683,7 @@
   test: "tests/test_relate_cli_block.py::test_the_refused_write_exits_6_and_says_why"
   status: WIRED
 - id: relate-cli-writable-control
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "The same statement works on a copy opened for writing"
   technology: "relate CLI read-only open"
   proof: "def test_the_same_write_works_on_a_copy_opened_for_writing"
@@ -691,7 +691,7 @@
   test: "tests/test_relate_cli_block.py::test_the_same_write_works_on_a_copy_opened_for_writing"
   status: WIRED
 - id: relate-cli-block-output
-  surface: "README.md"
+  surface: "docs/try-it.md"
   says: "These lines open the committed store read-only and pass values in as parameters."
   technology: "relate CLI parameters"
   proof: "assert \"\".join(out) == shown"
@@ -804,7 +804,7 @@
   status: WIRED
 - id: troubleshooting-read-only-example
   surface: "README.md"
-  says: "The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only."
+  says: "The [CLI example](docs/try-it.md#check-it-yourself-with-the-relate-cli) opens the store read-only."
   technology: "relate CLI read-only open"
   proof: "assert len(lines) == 3 and all(\"--read-only\" in line for line in lines)"
   in: ["tests/test_relate_cli_block.py"]

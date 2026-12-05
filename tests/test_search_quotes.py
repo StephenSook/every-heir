@@ -1,8 +1,8 @@
 """Search the law: the full-text index quote_text over every Quote node's text, with Relate's
 English analyzer so a word also finds its plural, and cypher/search_quotes.cypher, which returns
 each matching quote with the era or survivorship rule that quotes it, its cite and its source.
-Every committed store holds the index, a store without it is stale, and the README's "Search the
-law" line prints what the README shows."""
+Every committed store holds the index, a store without it is stale, and the "Search the law"
+line in docs/try-it.md prints what that page shows."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ INDEX = {
         "indexConfig": {"fulltext.analyzer": "english", "fulltext.eventually_consistent": False}
     },
 }
-README = REPO_ROOT / "README.md"
+README = REPO_ROOT / "docs" / "try-it.md"
 HEADING = "### Search the law"
 
 

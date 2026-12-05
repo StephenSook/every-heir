@@ -170,7 +170,7 @@ The questions and their Cypher files are in [docs/engine.md](docs/engine.md#ques
 | `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
 | `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
-| `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](#search-the-law). |
+| `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](docs/try-it.md#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
 | `(x)<-[:CHILD_OF]-{1,30}(d:Person)`, `all(k IN nodes(p)[1..-1] WHERE (k.died_to IS NOT NULL AND k.died_to < x.died_from)`, `OR EXISTS { (k)-[:DIED_WITH]-(x) })` | [descendants.cypher](cypher/descendants.cypher) | Finds every descendant who could take a share through people who died first or died together with the person, so a grandchild steps into a dead parent's place. |
 | `(g)-[:PASSED_TO]->{0,30}(o:Person)`, `relationships(p)`, `date($as_of)` | [holdings.cypher](cypher/holdings.cypher) | Follows each share from the first holder through every death by a date, multiplies the fractions along each path, and adds up the paths that end at the same person. |
@@ -296,7 +296,7 @@ License: Apache 2.0 (binary)
 ### Troubleshooting
 
 - The shell says `relate: command not found`, or the demo ends with `relate CLI is not on PATH. Run bash scripts/install-relate.sh (see README section 'Install the relate CLI').` Run `bash scripts/install-relate.sh`. The script installs into `~/.local/bin` unless you give it another folder as its argument. See [Install the relate CLI](#install-the-relate-cli).
-- Relate refuses the write on the committed store with exit code 6. This is expected. The [CLI example](#check-it-yourself-with-the-relate-cli) opens the store read-only. The file stays byte for byte the same. To try the write on a copy, run `dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" && cp data/every-heir.rl "$dir/every-heir.rl" && DO_NOT_TRACK=1 relate --database "$dir/every-heir.rl" "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'"`.
+- Relate refuses the write on the committed store with exit code 6. This is expected. The [CLI example](docs/try-it.md#check-it-yourself-with-the-relate-cli) opens the store read-only. The file stays byte for byte the same. To try the write on a copy, run `dir="$(mktemp -d "${TMPDIR:-/tmp}/every-heir.XXXXXX")" && cp data/every-heir.rl "$dir/every-heir.rl" && DO_NOT_TRACK=1 relate --database "$dir/every-heir.rl" "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'"`.
 - In a shallow clone, `uv run everyheir model-test --check` stops with `PROBLEM: --check needs the full git history, and this clone is shallow: run git fetch --unshallow`. Run `git fetch --unshallow`, then run the check again.
 - If you run `docker compose up --build` without `EVERY_HEIR_BUILD_SHA`, Compose stops with `Set EVERY_HEIR_BUILD_SHA to the full Git commit SHA as shown in the README`. Run `EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build`. The [keyless quick start](#keyless-quick-start-without-docker) runs without Docker.
 - If you use python3 older than 3.12 without uv, `bash scripts/judge-demo.sh` exits 2 with `judge-demo: needs uv, or Python 3.12 or later as python3`. Install uv or set `PYTHON` to Python 3.12 or later. For example, run `PYTHON=python3.12 bash scripts/judge-demo.sh`.
@@ -382,47 +382,6 @@ More ways in, each with its command and what it prints, are in [docs/try-it.md](
 - [copy the graph with pull and push, over loopback](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)
 - [Relate's plan for the holdings query](docs/try-it.md#relates-plan-for-the-holdings-query)
 - [seed a store from CSV](docs/try-it.md#seed-a-store-from-csv)
-
-### Check it yourself with the relate CLI
-
-These lines open the committed store read-only and pass values in as parameters. The last one tries a write. Each needs the relate CLI 1.5.0 and runs from the repo root.
-
-```bash
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param id=jc-reed 'MATCH (c:Person {id: $id})-[:CHILD_OF]->(p:Person) RETURN p.name AS parent ORDER BY parent'
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl 'MATCH (d:Person)-[:SETTLED_UNDER]->(r:Rule) RETURN d.name AS died, toString(d.died_from) AS on, r.id AS rule ORDER BY on'
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only "MATCH (p:Person {id: 'jc-reed'}) SET p.name = 'Someone else'" > /dev/null 2>&1 || echo "refused, exit $?"
-```
-
-They print:
-
-```text
-{"parent":"J. J. Reed"}
-{"parent":"Rachel Norman Reed"}
-{"died":"J. J. Reed","on":"1898-01-01","rule":"ga-1863-widow-elects"}
-{"died":"Rachel Norman Reed","on":"1920-01-01","rule":"ga-1863-widow-elects"}
-refused, exit 6
-```
-
-- The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
-- The second line lists each death the store settled and the rule era it was settled under.
-- The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
-
-### Search the law
-
-Every store keeps a full-text index over the text of every quote it holds, from the statutes and from the court opinions the rules quote. So you can look a rule up by its own words. The index uses Relate's English analyzer, so a word also finds its plural. This line needs the relate CLI 1.5.0 and runs from the repo root:
-
-```bash
-DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=widow "$(cat cypher/search_quotes.cypher)"
-```
-
-It prints:
-
-```text
-{"quote":"seymour-date","era":"ga-1968-gap","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
-{"quote":"seymour-date","era":"ga-1969-widow-takes","cite":"Seymour v. Presley, 239 Ga. 572 (1977)","source":"https://static.case.law/ga/239/cases/0572-01.json"}
-```
-
-No quote says "widow". Seymour v. Presley says "widows", and the two eras that quote it come back, each with its cite and source page. The query is `cypher/search_quotes.cypher`, and `q=half-blood` finds the O.C.G.A. 53-2-1(b)(2) quote in the 1998 and 2022 eras.
 
 ### Rebuild the data
 

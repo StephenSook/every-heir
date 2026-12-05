@@ -6321,3 +6321,9 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: the README said `scripts/relate_footprint.py` "finds 16 of Relate's 24 capability families", which reads like an official Neo4j list. The 24 are the script's own grouping. The sentence now says so, and names the 3 families found only in command lines (agent skill, Bolt or HTTP, and pull and push). The fact `relate.capability_families_in_code` and the fact sheet said those 3 were "only in README commands". All 3 are in `docs/try-it.md`, so both now say "the README or docs/try-it.md", as the script itself prints.
 - Checked: `make_facts.py --check`, `write_fact_sheet.py --check` and `verify.py` pass, with 16 and 13 unchanged. `tests/test_readme.py` builds the sentence from the footprint, names the command-only families from it, and checks each of their hits is in one of those two pages.
+
+### Move the CLI checks and the law search out of the README, into docs/try-it.md
+
+- What: "Check it yourself with the relate CLI" and "Search the law" move, word for word, to the end of `docs/try-it.md`. The README's primitives table and troubleshooting list now link there. Their tests (`tests/test_relate_cli_block.py`, `tests/test_search_quotes.py`) and four claims rows now read `docs/try-it.md`.
+- Why: the README was 507 lines, and these two blocks are extra ways in, not the steps a judge runs first. `docs/try-it.md` already holds the other extra ways.
+- Checked: both tests still run every line on the committed store and compare the printed output. `claims_grep.py` passes. `relate_footprint.py` still finds 16 of 24, 13 in code, because both pages count as command lines.
