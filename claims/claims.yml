@@ -138,6 +138,14 @@
   in: ["cypher/holdings.cypher"]
   test: "tests/test_holdings.py::test_relate_works_out_j_c_reeds_five_eighths_from_two_lines"
   status: WIRED
+- id: why-a-graph-two-paths
+  surface: "README.md"
+  says: "one owner's paths multiplied and added in one query"
+  technology: "Relate holdings query"
+  proof: "MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_why_a_graph.py::test_two_paths_to_one_owner_are_multiplied_and_added_by_holdings_cypher"
+  status: WIRED
 - id: primitive-g-passed-to-0-30-o-person
   surface: "README.md"
   says: "`(g)-[:PASSED_TO]->{0,30}(o:Person)`"
