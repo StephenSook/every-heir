@@ -491,6 +491,70 @@ options:
   --label LABEL         records folder name
 ```
 
+## `scripts/aura_proof.sh`
+
+Push a copy of the court store to Neo4j or Aura, pull it back and check the answers.
+
+```bash
+bash scripts/aura_proof.sh CREDS_FILE [--log FILE]
+```
+
+Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file and deletes its temp copies.
+
+- Exit `0` means the pulled data and the holdings query on it match the committed store.
+- Exit `1` means a relate step failed, or the pulled data or its answers differ.
+- Exit `2` means the file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the arguments are invalid.
+
+Not run for this page: it writes to a Neo4j or Aura instance with that instance's own credentials.
+
+Help from `bash scripts/aura_proof.sh --help`.
+
+```text
+usage: aura_proof.sh [-h] [--log LOG] creds
+
+Push the court store's data to a Neo4j or Aura instance, pull it back, and
+check the answers.
+
+positional arguments:
+  creds       the env file Aura gives you to download
+
+options:
+  -h, --help  show this help message and exit
+  --log LOG   where to write the log (default: a temp file)
+```
+
+## `scripts/aura_proof.py`
+
+The steps behind `scripts/aura_proof.sh`: copy, push, pull back and compare.
+
+```bash
+uv run --frozen python -I -B scripts/aura_proof.py CREDS_FILE [--log FILE]
+```
+
+Reads `data/every-heir.rl`, the env file Aura gives you, `cypher/holdings.cypher` and `facts/FACTS.json`. Leaves the pushed graph on the instance, writes a log to a temp file and deletes its temp copies.
+
+- Exit `0` means the pulled data and the holdings query on it match the committed store.
+- Exit `1` means a relate step failed, or the pulled data or its answers differ.
+- Exit `2` means the file is missing or has no `NEO4J_URI`, the relate CLI isn't on PATH, or the arguments are invalid.
+
+Not run for this page: it writes to a Neo4j or Aura instance with that instance's own credentials.
+
+Help from `uv run --frozen python -I -B scripts/aura_proof.py --help`.
+
+```text
+usage: aura_proof.sh [-h] [--log LOG] creds
+
+Push the court store's data to a Neo4j or Aura instance, pull it back, and
+check the answers.
+
+positional arguments:
+  creds       the env file Aura gives you to download
+
+options:
+  -h, --help  show this help message and exit
+  --log LOG   where to write the log (default: a temp file)
+```
+
 ## `scripts/build_store.py`
 
 Build the family exports, Relate stores and hash manifest.
