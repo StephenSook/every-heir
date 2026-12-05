@@ -143,6 +143,25 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });
 
+// The owners come before the family in the reading order, so they sit on the left on a desktop and
+// Tab moves from the last owner to the family's first card.
+test('on a desktop the owners sit left of the family, in the order Tab takes them', async ({ page, viewport, browserName }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop layout only');
+  await page.goto('./');
+  await expectReady(page);
+  const owners = page.locator('.land-owners');
+  const family = page.getByRole('region', { name: 'Family' });
+  const [left, right] = await Promise.all([owners.boundingBox(), family.boundingBox()]);
+  expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
+  expect(await owners.evaluate((list) => !!(list.compareDocumentPosition(document.querySelector('.family')!)
+    & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // WebKit's Tab skips buttons unless the system setting says otherwise; the order above holds there too.
+  if (browserName === 'webkit') return;
+  await owners.getByRole('button').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(family.getByRole('button').first()).toBeFocused();
+});
+
 // J. B. Norman's 1/8 came down one line: J. J. Reed's 1899 death to his widow, then her 1920 death
 // to her son by her first marriage, along the dashed line the record names only her for.
 test("the family chart sweeps the owner's PASSED_TO steps in the order the deaths happened", async ({ page, viewport }) => {

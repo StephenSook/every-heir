@@ -236,8 +236,9 @@ main p.land-stopped-band {
 
 .land-details {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 31%);
-  grid-template-areas: "family owners";
+  /* The owners come first on the left, as they do in the reading order and on a phone. */
+  grid-template-columns: minmax(300px, 31%) minmax(0, 1fr);
+  grid-template-areas: "owners family";
   gap: var(--s-5);
   margin-block-start: var(--s-5);
   align-items: start;
