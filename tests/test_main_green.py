@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -168,26 +169,29 @@ def test_e2e_joins_the_verdict_and_the_floor_once_it_runs_on_push() -> None:
 def test_a_workflow_not_run_on_push_is_noted_and_not_required() -> None:
     quiet = mg.Workflow("E2E", ["e2e", "judge-path"], False, "e2e.yml")
     assert mg.verdict_all([check()], [push()], [CI, quiet], 1, "main", GREEN_JOBS) == []
-    assert mg.notes([CI, quiet]) == [
-        "E2E (e2e.yml) does not run on push: check e2e, judge-path on this SHA by name"
-    ]
+    assert mg.notes([CI, quiet]) == ["E2E (e2e.yml) doesn't run on push to main: not required"]
 
 
 def test_the_real_workflows_are_read_from_the_folder() -> None:
-    found = mg.workflows(ROOT / ".github" / "workflows")
+    folder = ROOT / ".github" / "workflows"
+    found = mg.workflows(folder)
     assert found[0] == mg.Workflow("CI", REAL_JOBS, True, "ci.yml")
-    assert all(w.file in mg.FILES for w in found)
+    assert sorted(w.file for w in found) == sorted(p.name for p in folder.glob("*.yml"))
 
 
-def test_a_committed_e2e_workflow_is_read_beside_ci(tmp_path: Path) -> None:
+def test_every_workflow_file_is_read_beside_ci(tmp_path: Path) -> None:
+    """Not only ci.yml and e2e.yml: a workflow under any file name that runs on push is read,
+    so a red run of it can't hide behind a green CI."""
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     (tmp_path / "ci.yml").write_text(ci, encoding="utf-8")
-    (tmp_path / "e2e.yml").write_text(E2E_PUBLIC, encoding="utf-8")
-    (tmp_path / "judge-monitor.yml").write_text(E2E_PUBLIC, encoding="utf-8")
+    (tmp_path / "public.yml").write_text(E2E_PUBLIC, encoding="utf-8")
+    (tmp_path / "judge-monitor.yaml").write_text(E2E_PRIVATE, encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("not a workflow\n", encoding="utf-8")
     found = mg.workflows(tmp_path)
-    assert [(w.file, w.name, w.on_push) for w in found] == [
+    assert [(w.file, w.name, w.runs_on_push_to("main")) for w in found] == [
         ("ci.yml", "CI", True),
-        ("e2e.yml", "E2E", True),
+        ("judge-monitor.yaml", "E2E", False),
+        ("public.yml", "E2E", True),
     ]
 
 
@@ -329,19 +333,28 @@ def test_main_finds_a_push_run_the_runs_by_sha_list_has_not_indexed_yet(
     """GitHub's runs-by-SHA list can lag minutes behind a run that has already finished, while
     the check-runs name their run. Each named run is fetched by id, so a finished run counts."""
     sha = git(ROOT, "rev-parse", "HEAD")
-    url = "https://github.com/StephenSook/every-heir/actions/runs/5/job/6"
-    (ci,) = [w for w in mg.workflows_at(sha) if w.file == "ci.yml"]
-    run = push(run_id=5) | {"head_sha": sha}
+    required = [w for w in mg.workflows_at(sha) if w.runs_on_push_to("main")]
+    assert [w.file for w in required][:1] == ["ci.yml"] and len(required) >= 2
+    base = "https://github.com/StephenSook/every-heir/actions/runs"
+    ids = {w.name: 5 + n for n, w in enumerate(required)}
+    runs = {i: push(run_id=i) | {"name": name, "head_sha": sha} for name, i in ids.items()}
+    jobs = {ids[w.name]: jobs_of(*w.jobs) for w in required}
+    checks = [
+        check(job) | {"details_url": f"{base}/{ids[w.name]}/job/{n}"}
+        for w in required
+        for n, job in enumerate(w.jobs)
+    ]
 
     def github(path: str) -> dict[str, Any]:
         if "/check-runs" in path:
-            return {"check_runs": [check(name) | {"details_url": url} for name in ci.jobs]}
+            return {"check_runs": checks}
         if path.endswith("/jobs?per_page=100"):
-            return {"jobs": jobs_of(*ci.jobs)}
+            return {"jobs": jobs[int(path.split("/runs/")[1].split("/")[0])]}
         if "head_sha=" in path:
             return {"workflow_runs": []}
-        assert path == f"repos/{mg.REPO}/actions/runs/5", path
-        return run
+        run = int(path.rsplit("/", 1)[1])
+        assert path == f"repos/{mg.REPO}/actions/runs/{run}", path
+        return runs[run]
 
     monkeypatch.setattr(mg, "gh_json", github)
     monkeypatch.chdir(ROOT)
@@ -350,9 +363,178 @@ def test_main_finds_a_push_run_the_runs_by_sha_list_has_not_indexed_yet(
 
     def indexed(path: str) -> dict[str, Any]:
         if "head_sha=" in path:
-            return {"workflow_runs": [run]}
-        assert not path.endswith("/actions/runs/5"), "a listed run is fetched again"
+            return {"workflow_runs": list(runs.values())}
+        assert not re.search(r"/actions/runs/\d+$", path), f"a listed run is fetched again: {path}"
         return github(path)
 
     monkeypatch.setattr(mg, "gh_json", indexed)
     assert mg.main() == 0, capsys.readouterr().out
+    # The same record with Public's run red is not green, whatever CI says.
+    public = ids[required[1].name]
+    runs[public] = runs[public] | {"conclusion": "failure"}
+    assert mg.main() == 1
+    assert f"push run {public}: completed/failure" in capsys.readouterr().out
+
+
+# Public as #114 shards it: four matrix jobs and the `e2e` aggregator that needs them.
+PUBLIC_SHARDED = """name: Public
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  e2e-shard:
+    name: e2e shard ${{ matrix.shard }} of 4
+    if: github.event.repository.private == false || inputs.run_public_jobs
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Browser suite (shard ${{ matrix.shard }} of 4)
+        run: npm --prefix web run e2e -- --shard=${{ matrix.shard }}/4
+  e2e:
+    name: e2e
+    needs: e2e-shard
+    runs-on: ubuntu-24.04
+  judge-path:
+    name: judge path (no uv)
+    runs-on: ubuntu-24.04
+"""
+SHARDS = [f"e2e shard {n} of 4" for n in (1, 2, 3, 4)]
+PUBLIC_JOBS = [*SHARDS, "e2e", "judge path (no uv)"]
+
+
+def public_push(conclusion: str = "success", run_id: int = 2) -> dict[str, Any]:
+    return push(conclusion, run_id=run_id) | {"name": "Public"}
+
+
+def test_a_matrix_job_counts_once_per_combination_from_the_file() -> None:
+    public = mg.workflow_info(PUBLIC_SHARDED, "public.yml")
+    assert public.jobs == PUBLIC_JOBS
+    eight = PUBLIC_SHARDED.replace("shard: [1, 2, 3, 4]", "shard: [1, 2, 3, 4, 5, 6, 7, 8]")
+    assert len(mg.workflow_info(eight, "public.yml").jobs) == 10
+    block = PUBLIC_SHARDED.replace(
+        "        shard: [1, 2, 3, 4]\n",
+        "        shard:\n          - 1\n          - 2\n",
+    )
+    assert mg.workflow_info(block, "public.yml").jobs[:2] == [
+        "e2e shard 1 of 4",
+        "e2e shard 2 of 4",
+    ]
+
+
+def test_a_matrix_name_without_the_values_gets_them_in_parentheses() -> None:
+    unnamed = PUBLIC_SHARDED.replace("    name: e2e shard ${{ matrix.shard }} of 4\n", "")
+    assert mg.workflow_info(unnamed, "public.yml").jobs[:2] == ["e2e-shard (1)", "e2e-shard (2)"]
+    plain = PUBLIC_SHARDED.replace("e2e shard ${{ matrix.shard }} of 4", "browser")
+    assert mg.workflow_info(plain, "public.yml").jobs[:2] == ["browser (1)", "browser (2)"]
+
+
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        "        shard: [1, 2]\n        include:\n          - shard: 3\n",
+        "        shard: [1, 2]\n        exclude:\n          - shard: 2\n",
+        "        shard: ${{ fromJSON(needs.plan.outputs.shards) }}\n",
+    ],
+)
+def test_a_matrix_it_cannot_count_stops_the_verdict(matrix: str) -> None:
+    text = PUBLIC_SHARDED.replace("        shard: [1, 2, 3, 4]\n", matrix)
+    with pytest.raises(ValueError, match="can't count"):
+        mg.workflow_info(text, "public.yml")
+
+
+def test_a_job_with_no_name_counts_under_its_id() -> None:
+    text = ONE_JOB + "  timing:\n    runs-on: ubuntu-24.04\n"
+    assert mg.workflow_info(text, "ci.yml").jobs == ["checks", "timing"]
+
+
+def test_a_push_branch_filter_decides_which_branches_need_the_workflow() -> None:
+    bench = ONE_JOB.replace("  push:\n", '  push:\n    branches:\n      - "bench/**"\n')
+    w = mg.workflow_info(bench, "time-first-answer.yml")
+    assert w.on_push and not w.runs_on_push_to("main")
+    assert w.runs_on_push_to("bench/a/b")
+    inline = ONE_JOB.replace("  push:\n", "  push:\n    branches: [main, 'lane/*']\n")
+    w = mg.workflow_info(inline, "ci.yml")
+    assert w.runs_on_push_to("main") and w.runs_on_push_to("lane/x")
+    assert not w.runs_on_push_to("lane/x/y") and not w.runs_on_push_to("other")
+    ignore = ONE_JOB.replace("  push:\n", "  push:\n    branches-ignore:\n      - main\n")
+    w = mg.workflow_info(ignore, "ci.yml")
+    assert not w.runs_on_push_to("main") and w.runs_on_push_to("lane/x")
+    tags = ONE_JOB.replace("  push:\n", "  push:\n    tags:\n      - v*\n")
+    assert not mg.workflow_info(tags, "ci.yml").runs_on_push_to("main")
+    assert mg.workflow_info(ONE_JOB, "ci.yml").runs_on_push_to("anything/at/all")
+
+
+def test_a_paths_filter_stops_the_verdict() -> None:
+    paths = ONE_JOB.replace("  push:\n", "  push:\n    paths:\n      - web/**\n")
+    with pytest.raises(ValueError, match="paths"):
+        mg.workflow_info(paths, "ci.yml")
+
+
+SHARDED = mg.workflow_info(PUBLIC_SHARDED, "public.yml")
+PUBLIC_CHECKS = [check(), *(check(name) for name in PUBLIC_JOBS)]
+PUBLIC_GREEN = {1: jobs_of("checks"), 2: jobs_of(*PUBLIC_JOBS)}
+
+
+def test_a_green_ci_and_a_green_public_pass() -> None:
+    record = [push(), public_push()]
+    assert mg.verdict_all(PUBLIC_CHECKS, record, [CI, SHARDED], 1, "main", PUBLIC_GREEN) == []
+
+
+def test_a_red_public_is_not_green_even_when_ci_is() -> None:
+    failed = {1: jobs_of("checks"), 2: jobs_of(*SHARDS, "judge path (no uv)")}
+    failed[2].append(check("e2e", "failure"))
+    checks = [*PUBLIC_CHECKS[:-2], check("e2e", "failure"), check("judge path (no uv)")]
+    problems = mg.verdict_all(
+        checks, [push(), public_push("failure")], [CI, SHARDED], 1, "main", failed
+    )
+    assert any("push run 2: completed/failure" in p for p in problems)
+    assert any("job e2e: completed/failure" in p for p in problems)
+    assert any("check e2e: completed/failure" in p for p in problems)
+
+
+def test_a_missing_public_run_is_not_green() -> None:
+    problems = mg.verdict_all([check()], [push()], [CI, SHARDED], 1, "main", {1: jobs_of("checks")})
+    assert "no push-event Public run on main exists for this SHA" in problems
+    assert "0 Public check-runs, floor is 6" in problems
+
+
+def test_a_cancelled_shard_is_not_green() -> None:
+    jobs = jobs_of("e2e shard 1 of 4", "e2e shard 2 of 4", "e2e shard 4 of 4", "e2e")
+    jobs += [check("e2e shard 3 of 4", "cancelled"), check("judge path (no uv)")]
+    checks = [c for c in PUBLIC_CHECKS if c["name"] != "e2e shard 3 of 4"]
+    checks.append(check("e2e shard 3 of 4", "cancelled"))
+    problems = mg.verdict_all(
+        checks,
+        [push(), public_push("cancelled")],
+        [CI, SHARDED],
+        1,
+        "main",
+        {1: jobs_of("checks"), 2: jobs},
+    )
+    assert any("job e2e shard 3 of 4: completed/cancelled" in p for p in problems)
+    assert any("check e2e shard 3 of 4: completed/cancelled" in p for p in problems)
+
+
+def test_a_shard_with_no_check_run_falls_below_the_floor() -> None:
+    checks = [c for c in PUBLIC_CHECKS if c["name"] != "e2e shard 2 of 4"]
+    jobs = {
+        1: jobs_of("checks"),
+        2: [j for j in jobs_of(*PUBLIC_JOBS) if j["name"] != "e2e shard 2 of 4"],
+    }
+    problems = mg.verdict_all(checks, [push(), public_push()], [CI, SHARDED], 1, "main", jobs)
+    assert "5 Public check-runs, floor is 6" in problems
+    assert "push run 2 has no job e2e shard 2 of 4" in problems
+
+
+def test_every_workflow_that_runs_on_push_to_main_is_required() -> None:
+    found = mg.workflows(ROOT / ".github" / "workflows")
+    required = sorted(w.file for w in found if w.runs_on_push_to("main"))
+    assert required == ["ci.yml", "public.yml"]
+    assert found[0].file == "ci.yml"
+    public = next(w for w in found if w.file == "public.yml")
+    assert "e2e" in public.jobs and "judge path (no uv)" in public.jobs

@@ -6187,3 +6187,13 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `scripts/verify.py` re-rendered only the court block after the model table moved into its own block, so a drifted number in the model table would have passed. It now renders both blocks and compares the page to them. The registered-model test counted `claude-opus-5-5` exactly once in "The model test", and the section now names it twice (the table and the API line), so it checks that every model named there is the registered one.
 - Checked: `tests/test_verify.py::test_the_pages_fail_when_a_published_number_drifts` changes a cell in the model table and failed until verify read both blocks. Then the full suite.
+
+### Make main_green.py read every workflow that runs on push to main
+
+- What: `scripts/main_green.py` read only `ci.yml` and `e2e.yml`, and `e2e.yml` is now `public.yml`. So a main SHA could read GREEN while Public's e2e was red or still running. Codex found this while reviewing the e2e sharding PR. The script now:
+  - reads every workflow file committed at the SHA, ci.yml first;
+  - requires each one whose push trigger covers the branch: today `ci.yml` and `public.yml`, while `time-first-answer.yml` pushes only on `bench/**`;
+  - floors each workflow on its jobs as the file defines them. A matrix job counts once per combination, named the way GitHub names its check-run, so the sharded Public (#114) floors at 7: four shards, the `e2e` aggregator and the two judge paths;
+  - counts a job with no `name:` under its id. Before, it was skipped, which lowered the floor;
+  - stops the verdict on a matrix built with include, exclude or an expression, on a push filtered by path, and on a branch pattern it can't match, rather than guessing a floor.
+- Checked: new tests for a green CI and Public, a red Public, a missing Public run, a cancelled shard, a shard with no check-run, matrix counting and naming, unnamed jobs, push branch filters, and the real workflows. The end-to-end test fails once Public's run is red. Live and read-only: f0e12b4 read NOT GREEN while its Public e2e was still running, which the old script read as green. e39d04e read GREEN on all five jobs.
