@@ -179,21 +179,27 @@ def test_the_primitives_table_is_the_claims_block() -> None:
     assert not re.search(r"(?m)^- `", rest)
 
 
+PERSON = (
+    "Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece,"
+    " and nobody can say who owns how much."
+)
 PITCH = (
-    "Families who inherited land with no will add each relative and watch the land split: who"
-    " owns a piece today, how small each piece is, and whose signature it may need."
+    "Every Heir lets you add each relative and watch the land split, death by death: who owns a"
+    " piece today, how small each piece is, and whose signature it may need."
 )
 
 
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
-    """The live demo link comes first, then one thing to do on it and where its answer comes
-    from, then the pitch. Each promise in the pitch's first sentence points at the page code
-    that keeps it."""
-    parts = text().split("\n\n", 5)
-    assert parts[1] == "Live demo (no install): https://every-heir.vercel.app"
-    assert (parts[2], parts[3]) == (ACTION, RELATE_SUMS)
+    """The person and their problem come first, then the live demo link and one thing to do on
+    it, then the pitch, then the worksheet-not-advice line. Each promise in the pitch's first
+    sentence points at the page code that keeps it."""
+    parts = text().split("\n\n", 6)
+    assert parts[1] == PERSON
+    assert parts[2] == "Live demo (no install): https://every-heir.vercel.app"
+    assert parts[3] == ACTION
     first = parts[4]
     assert " ".join(first.split()).startswith(PITCH)
+    assert parts[5].startswith("Georgia only. A worksheet to bring to a lawyer, not legal advice.")
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
     # add each relative: the edit sheet's first tab and the own-family form both add people
@@ -491,10 +497,14 @@ def test_only_the_answer_file_came_after_the_sealed_commit() -> None:
         ):
             assert phrase not in body, (name, phrase)
     (sealed,) = [
-        p for p in text().split("\n\n") if p.startswith("The sealed block is the blind test.")
+        p
+        for p in text().split("\n\n")
+        if p.startswith("The `Sealed blind result` line is the held-out test")
     ]
-    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`"):
+    for needed in ("`families/held-out-answers.json`", "`0d6fec7`", "`sources/`", "`2da54fc`"):
         assert needed in sealed, needed
+    # The CLI still prints "blind", so the README says how little that word claims.
+    assert '"Blind" here means only that' in sealed
 
 
 def test_the_mcp_screen_sentence_claims_shapes_not_every_instruction() -> None:
@@ -803,20 +813,24 @@ ACTION = (
     " behind it."
 )
 RELATE_SUMS = (
-    "Relate works out that 5/8 itself. The Georgia rule in force at each death gives that"
-    " death's split, and [cypher/holdings.cypher](cypher/holdings.cypher) multiplies the"
-    " fractions along each `PASSED_TO` line and adds the lines up."
+    "Relate works out that 5/8 itself. One Cypher query,"
+    " [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each"
+    " `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads"
+    " the Georgia rule for each death, works out that one death's split, and refuses when the"
+    " record can't settle it."
 )
 
 
 def test_the_first_lines_give_one_action_and_say_relate_does_the_sum() -> None:
-    """Within the first five lines a skimming judge gets one thing to do, and the README says
-    the 5/8 is Relate's arithmetic. The page's own e2e tests pin every string the action names,
+    """The first line says whose problem this is, and right after it a skimming judge gets the
+    live demo and one thing to do on it. Before the results, the README says the 5/8 is Relate's
+    arithmetic and what Python does. The page's own e2e tests pin every string the action names,
     and tests/test_holdings.py pins the sum."""
     lines = text().splitlines()
-    assert lines[2].startswith("Live demo (no install): ")
-    assert lines[4] == ACTION
-    assert lines[6] == RELATE_SUMS
+    assert lines[2] == PERSON
+    assert lines[4].startswith("Live demo (no install): ")
+    assert lines[6] == ACTION
+    assert RELATE_SUMS in lines
     assert text().index(RELATE_SUMS) < text().index("<!-- RESULTS:START -->")
     e2e = REPO_ROOT / "web" / "tests" / "e2e"
     path = (e2e / "path.e2e.ts").read_text(encoding="utf-8")

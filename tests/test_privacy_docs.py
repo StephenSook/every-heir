@@ -94,11 +94,15 @@ def test_the_phone_rows_say_relate_runs_inside_the_app() -> None:
         " the app makes no network call. |"
     ) in rows["iPhone app"]
     assert (
-        "| Nothing. Relate runs inside the app, from the official relate-android library, so the"
-        " app makes no network call, and the release check fails an APK that asks for the"
-        " internet permission. |"
+        "| Nothing. Relate runs inside the app, from relate-android 1.5.1 built from the"
+        " relatedb/relate source, so the app makes no network call, and the release check fails"
+        " an APK that asks for the internet permission. |"
     ) in rows["Android app"]
     project = (ROOT / "ios" / "project.yml").read_text(encoding="utf-8")
     assert "url: https://github.com/relatedb/relate\n    exactVersion: 1.5.0" in project
     gradle = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     assert 'implementation("ai.relatedb:relate-android:$relateLockVersion")' in gradle
+    lock = (ROOT / "android" / "relate-android.lock").read_text(encoding="utf-8")
+    assert (
+        "\nversion=1.5.1\n" in lock and "\nsource_repo=https://github.com/relatedb/relate\n" in lock
+    )

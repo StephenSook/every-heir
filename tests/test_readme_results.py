@@ -94,7 +94,7 @@ def test_the_top_says_no_model_works_out_a_share() -> None:
     this checks the two phone apps it doesn't walk."""
     text = readme()
     line = (
-        "No AI model works out a share. The graph and the Georgia rules do. Claude runs only in"
+        "No AI model works out a share. Relate and the Georgia rules do. Claude runs only in"
         " the optional [model test](#the-model-test), with your own API key."
     )
     assert line in text and text.index(line) < text.index("<!-- RESULTS:START -->")
