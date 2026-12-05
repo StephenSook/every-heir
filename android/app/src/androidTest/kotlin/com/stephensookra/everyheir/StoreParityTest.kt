@@ -84,7 +84,7 @@ class StoreParityTest {
         val corpus = fixture("vectors/remote-heirs.json")
         val vectors = corpus.objects("vectors")
         assertEquals(corpus.getInt("count"), vectors.size)
-        assertEquals(33, vectors.size)
+        assertEquals(34, vectors.size)
         assertTrue(vectors.all { it.text("set") == "test-vector" })
         compareExports(vectors, "remote heirs")
         // Every class of the nearest-degree rule settles at least one family.

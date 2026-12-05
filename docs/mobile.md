@@ -58,17 +58,17 @@ Its tests compare it with the Python engine's own output, never with a number ty
 
 - `ios/EveryHeirCore/Tests/Vectors/make_core_vectors.py` runs the engine on every committed
   family in `families/` (Reed v. Norman and the eight held-out court opinions, committed after
-  the reveal), on small test families with role names, and on the engine's 33 remote-heirs
+  the reveal), on small test families with role names, and on the engine's 34 remote-heirs
   families (`everyheir.remote_vectors`), across the real rule eras, and writes
   what the engine's reads returned and what it decided for each death. It also writes rational
   cases from Python's `fractions.Fraction`.
 - `ios/EveryHeirCore/Tests/Vectors/core-vectors.json` is that output, committed. It records the
-  engine's SHA-256 and the rules' SHA-256 it came from. It holds 94 deaths in 87 families: 51
+  engine's SHA-256 and the rules' SHA-256 it came from. It holds 95 deaths in 88 families: 52
   settle and 43 refuse, across 23 refusal codes. A line 30 generations deep settles. A line 31
   generations deep is refused. Each settled share carries its line of child links from the
   person who died. The generator checks that the lines in share order give the same sentences
   as the engine. The core tests compare each phone line with the engine's.
-  There are 263 settled shares, 216 with a line and 144 through two links or more. A share
+  There are 264 settled shares, 216 with a line and 144 through two links or more. A share
   settled by degree has no line of descent: its links are in its assumption lines. A planted control
   that gives the son's line to the daughter and hers to the son fails on both phones. Count them:
 
@@ -181,16 +181,16 @@ after the SHA-256 check:
 - The 500 test families in `vectors/random.json` (seed 20261204),
   the same way: 967 deaths, 544 settled and 423 refused across 11 refusal codes, owners at 544
   dates.
-- The 33 made-up families in `vectors/remote-heirs.json` for the nearest-degree and after-born
-  rules. Of their 34 deaths, 22 settle and 12 are refused across 6 refusal codes, with owners
-  at 22 dates. Every class of the rule settles at least one family, from parents to the more
+- The 34 made-up families in `vectors/remote-heirs.json` for the nearest-degree and after-born
+  rules. Of their 35 deaths, 23 settle and 12 are refused across 6 refusal codes, with owners
+  at 23 dates. Every class of the rule settles at least one family, from parents to the more
   remote degrees.
 - A control: a changed share, a settled death shown as refused, a changed assumption line, a
   changed owner row, a missing date and a missing death are each reported as one difference.
 
 Android does the same in `StoreRunner` (`android/app/src/main/kotlin/com/stephensookra/everyheir/engine/StoreRunner.kt`)
 with the Kotlin core's `Settle.Reads` and `Degree.planByDegree`. `StoreParityTest` replays the
-same nine exports, the 500 seeded families and the 33 remote-heirs families on the emulator, with
+same nine exports, the 500 seeded families and the 34 remote-heirs families on the emulator, with
 the same comparisons, plus the quotes each settled share cites.
 
 Count the deaths:

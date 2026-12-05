@@ -199,7 +199,7 @@ final class ExportParityTests: XCTestCase {
     func testEveryRemoteHeirsVectorMatches() async throws {
         let remote = try Export.remoteHeirs()
         XCTAssertEqual(remote.vectors.count, remote.count)
-        XCTAssertEqual(remote.count, 33)
+        XCTAssertEqual(remote.count, 34)
         var failed: [String] = []
         var settled = 0
         var refusals: [String: Int] = [:]

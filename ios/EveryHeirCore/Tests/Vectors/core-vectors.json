@@ -29617,6 +29617,343 @@
       "settled": false
      },
      "decedent": "a",
+     "descendants": [],
+     "descent_over_bound": false,
+     "development": false,
+     "eras": [
+      {
+       "applies_to": "either",
+       "descendants": "per_stirpes",
+       "end_before": "2022-07-01",
+       "floor_den": 3,
+       "floor_num": 1,
+       "floor_quote": null,
+       "gap_code": null,
+       "gap_reason": "",
+       "id": "ga-ocga-53-2-1",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote_ids": [
+        "after-born-children",
+        "children-first-degree",
+        "effective-date",
+        "first-cousins",
+        "grandparents-fourth-degree",
+        "half-blood",
+        "nearest-degree",
+        "nieces-and-nephews",
+        "parents-second-degree",
+        "remote-degrees",
+        "siblings-third-degree",
+        "spouse-alone",
+        "spouse-and-descendants",
+        "uncles-and-aunts-fifth-degree"
+       ],
+       "requires_election": false,
+       "spouse_mode": "share_with_child_lines",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. § 53-2-1 (Revised Probate Code of 1998), text as of Code release 85 (2022.07)",
+       "unsettled_line_counts": [],
+       "verified": true
+      }
+     ],
+     "kin_over_bound": false,
+     "person_dates": [],
+     "quotes": [
+      {
+       "cite": "O.C.G.A. 53-2-1(b)(1)",
+       "era": "ga-ocga-53-2-1",
+       "id": "after-born-children",
+       "text": "Children of the decedent who are born after the decedent’s death are considered children in being at the decedent’s death, provided they were conceived prior to the decedent’s death, were born within ten months of the decedent’s death, and survived 120 hours or more after birth;",
+       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+      },
+      {
+       "cite": "O.C.G.A. 53-2-1(b)(2)",
+       "era": "ga-ocga-53-2-1",
+       "id": "half-blood",
+       "text": "The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.",
+       "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+      }
+     ],
+     "remote_kin": [
+      {
+       "ancestor": "p",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "p"
+       ],
+       "id": "p",
+       "name": "p",
+       "status": "predeceased",
+       "up": 1,
+       "up_path": [
+        "a",
+        "p"
+       ]
+      },
+      {
+       "ancestor": "q",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "q"
+       ],
+       "id": "q",
+       "name": "q",
+       "status": "predeceased",
+       "up": 1,
+       "up_path": [
+        "a",
+        "q"
+       ]
+      },
+      {
+       "ancestor": "gp1",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "gp1"
+       ],
+       "id": "gp1",
+       "name": "gp1",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "p",
+        "gp1"
+       ]
+      },
+      {
+       "ancestor": "gp2",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "gp2"
+       ],
+       "id": "gp2",
+       "name": "gp2",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "p",
+        "gp2"
+       ]
+      },
+      {
+       "ancestor": "gq1",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "gq1"
+       ],
+       "id": "gq1",
+       "name": "gq1",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "q",
+        "gq1"
+       ]
+      },
+      {
+       "ancestor": "gq2",
+       "birth_unrecorded": true,
+       "down": 0,
+       "down_path": [
+        "gq2"
+       ],
+       "id": "gq2",
+       "name": "gq2",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "q",
+        "gq2"
+       ]
+      },
+      {
+       "ancestor": "gp1",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gp1",
+        "p"
+       ],
+       "id": "p",
+       "name": "p",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "p",
+        "gp1"
+       ]
+      },
+      {
+       "ancestor": "gp2",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gp2",
+        "p"
+       ],
+       "id": "p",
+       "name": "p",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "p",
+        "gp2"
+       ]
+      },
+      {
+       "ancestor": "gq1",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gq1",
+        "q"
+       ],
+       "id": "q",
+       "name": "q",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "q",
+        "gq1"
+       ]
+      },
+      {
+       "ancestor": "gq2",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gq2",
+        "q"
+       ],
+       "id": "q",
+       "name": "q",
+       "status": "predeceased",
+       "up": 2,
+       "up_path": [
+        "a",
+        "q",
+        "gq2"
+       ]
+      },
+      {
+       "ancestor": "gp1",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gp1",
+        "u"
+       ],
+       "id": "u",
+       "name": "u",
+       "status": "survives",
+       "up": 2,
+       "up_path": [
+        "a",
+        "p",
+        "gp1"
+       ]
+      },
+      {
+       "ancestor": "gq1",
+       "birth_unrecorded": true,
+       "down": 1,
+       "down_path": [
+        "gq1",
+        "u"
+       ],
+       "id": "u",
+       "name": "u",
+       "status": "survives",
+       "up": 2,
+       "up_path": [
+        "a",
+        "q",
+        "gq1"
+       ]
+      }
+     ],
+     "settled": {
+      "assumptions": [
+       "u's birth date is not recorded; treated as born before the person who held the land died",
+       "the person who held the land is treated as a birth child of p: not adopted out, and not born outside the marriage without proof, as entered.",
+       "p is treated as a birth child of gp1: not adopted out, and not born outside the marriage without proof, as entered.",
+       "u is treated as a birth child of gp1: not adopted out, and not born outside the marriage without proof, as entered.",
+       "u has one parent in common with q in the record; under O.C.G.A. 53-2-1(b)(2) the half-blood are treated equally with the whole-blood, so the share is the same either way: \"The half-blood, whether on the maternal or paternal side, are considered equally with the whole-blood, so that the children of any common parent are treated as brothers and sisters to each other.\" (https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html)"
+      ],
+      "era_id": "ga-ocga-53-2-1",
+      "person_checked": true,
+      "shares": [
+       {
+        "den": "1",
+        "heir": "u",
+        "line": [],
+        "num": "1",
+        "quote": "uncles-and-aunts-fifth-degree"
+       }
+      ]
+     },
+     "spouses": [],
+     "survivorship": [
+      {
+       "cite": "O.C.G.A. 53-10-2",
+       "end_before": null,
+       "id": "ga-ocga-53-10-2",
+       "person_checked": true,
+       "person_problems": [],
+       "problems": [],
+       "quote": {
+        "id": "simultaneous-death",
+        "text": "When the title to property or the devolution of property depends upon priority of death and there is no sufficient evidence that the individuals have died other than simultaneously, the property of each individual shall be disposed of as if that individual had survived, except as provided otherwise in this chapter.",
+        "url": "https://unicourt.github.io/cic-code-ga/transforms/ga/ocga/r85/gov.ga.ocga.title.53.html"
+       },
+       "rule": "each_as_if_survived",
+       "start": "1998-01-01",
+       "title": "O.C.G.A. 53-10-2 (Uniform Simultaneous Death Act in Georgia, Revised Probate Code of 1998), text as of Code release 85 (2022)",
+       "verified": true
+      }
+     ],
+     "written": [
+      {
+       "den": "1",
+       "heir": "u",
+       "num": "1",
+       "quote": "uncles-and-aunts-fifth-degree"
+      }
+     ]
+    }
+   ],
+   "family": "remote-half-uncle-both-parents"
+  },
+  {
+   "committed": false,
+   "deaths": [
+    {
+     "context": {
+      "died_from": "2010-05-01",
+      "died_to": "2010-05-01",
+      "election": null,
+      "era_ids": [
+       "ga-ocga-53-2-1"
+      ],
+      "id": "a",
+      "name": "the person who held the land",
+      "settled": false
+     },
+     "decedent": "a",
      "descendants": [
       {
        "birth_unrecorded": true,
