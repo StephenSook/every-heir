@@ -43,11 +43,13 @@ UTILITIES
 
 Free
 
-## Description (1219 characters)
+## Description (1326 characters)
 
 See who owns a family's land after each death, under Georgia law, and how each share got there. When someone dies without a will, the law splits their land among the heirs. When an heir dies, their share splits again.
 
 It opens on a real family from a 1924 Georgia court case, Reed v. Norman. By the end of 1920, the land had 8 owners, and the smallest share was 1/40.
+
+Eight more families from Georgia court cases are a tap away, and you can search the law by its own words.
 
 Add a relative the record left out, and every death settles again under the law of its own date. You see who got smaller and who's new, and Undo puts it all back. If a fact can't settle, the app says why and nothing is saved.
 
@@ -59,13 +61,15 @@ Everything runs on your phone, with no account and no sign-in. It works with no 
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## What's New in This Version (525 characters)
+## What's New in This Version (581 characters)
 
-New: when an heir dies from 1998 on with no surviving spouse or descendants, their share now goes to their nearest relatives in the family you entered: a surviving parent first, then brothers and sisters and their children. Half brothers and sisters take the same as whole ones.
+New: the nine Georgia court families from the web page. Tap "Court families" on the first screen to open any of them. When a court record leaves a death unclear, the app says the shares are not worked out and shows a card for each death that stopped.
 
-The worksheet now ends with questions to ask your lawyer. Tap an owner in the land screen's list, or their own section of the bar, to open the worksheet at that owner. Very small shares are grouped together in the bar, so use the list for those.
+New: Search the law. Type a word such as widow to find the statute and court quotes that use it, each with the deaths its rule covers and a link to its source.
 
-## Review notes (3203 characters)
+New: the form for your own family opens with a notice to stop if the person who died signed a will. The shares follow Georgia's rules for a person who died without one.
+
+## Review notes (3679 characters)
 
 The same text is in `review-notes.txt`.
 

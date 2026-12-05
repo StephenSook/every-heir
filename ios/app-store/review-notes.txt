@@ -16,8 +16,12 @@ The app covers Georgia law only. Every worksheet says "A worksheet to bring to a
 
 5. Tap "Start your own family", then "Try the 1899 court death". In "Widow's election", choose "Child's part". Tap "Work out shares". The owner list appears on the first screen.
 
-6. Tap "Start another family" to open a blank form. For a test family, enter "a first holder" in "First holder" and "the home place" in "Tract name". Enter 1/1 in "First holder share". Enter 2010-05-01 in "Date of death or range". Tap "Add an heir" and enter "a child" in "Name or role". Choose "Known alive on" and enter 2015-01-01 in "Evidence date". Tap "Add a child link". Choose "a child" for "Child" and "a first holder" for "Parent". To include a surviving spouse, also add them as an heir, tap "Add a marriage", then choose them in "Surviving spouse" and set "Spouse's sex". Answer "Yes", then tap "Work out shares". Answering "No" instead stops under "Shares stopped" with child_not_eligible. Leaving it on "Choose yes or no" stops with inheritance_unconfirmed, and either way the facts stay in the form. Check that "a child" appears in the owner list. Tap "Back to court family" to return to the court case.
+6. Tap "Start another family" to open a blank form. For a test family, enter "a first holder" in "First holder" and "the home place" in "Tract name". Enter 1/1 in "First holder share". Enter 2010-05-01 in "Date of death or range". Tap "Add an heir" and enter "a child" in "Name or role". Choose "Known alive on" and enter 2015-01-01 in "Evidence date". Tap "Add a child link". Choose "a child" for "Child" and "a first holder" for "Parent". To include a surviving spouse, also add them as an heir, tap "Add a marriage", then choose them in "Surviving spouse" and set "Spouse's sex". Answer "Yes", then tap "Work out shares". Answering "No" instead stops under "Shares stopped" with child_not_eligible. Leaving it on "Choose yes or no" stops with inheritance_unconfirmed, and either way the facts stay in the form. Check that "a child" appears in the owner list. Tap "Court families", then "Reed v. Norman (Ga. 1924)", to return to the court case.
 
 7. Tap "Worksheet". Each step shows the words of the law, with a link to the source. Open "Text as scanned" where it appears. Tap a statute citation to open its source. Return to "Worksheet" and tap "Share" or "Print" for the PDF.
 
-8. Return to the first screen and tap "About". Tap "Privacy policy".
+8. Tap "Search the law", enter widow in "Words" and tap "Search". Two matches appear, each with the deaths its rule covers and a link to its source. Tap "Close".
+
+9. Tap "Court families" and choose "Bell v. Carter (Ga. 1912)". The court record leaves its death unclear, so the first screen reads "Shares are not worked out." and a card names survivorship_unclear. Open "Court families" again and choose "Reed v. Norman (Ga. 1924)" to come back.
+
+10. Return to the first screen and tap "About". Tap "Privacy policy".
