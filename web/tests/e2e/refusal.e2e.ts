@@ -49,8 +49,10 @@ test('a loop refusal prints the loop Relate found and frames its cards', async (
     .resolves.toEqual(['jc-reed', 'jj-reed']);
   await expect(framed.first().getByText('Loop', { exact: true })).toBeVisible();
   // The frame is drawn inside the card, not with the outline, which stays the focus ring.
-  expect(await framed.first().evaluate((card) => [getComputedStyle(card).outlineStyle,
-    getComputedStyle(card, '::before').borderTopStyle])).toEqual(['none', 'dashed']);
+  expect(await framed.first().evaluate((card) => {
+    const frame = getComputedStyle(card, '::before');
+    return [getComputedStyle(card).outlineStyle, frame.content !== 'none', frame.borderTopStyle, frame.borderTopWidth];
+  })).toEqual(['none', true, 'dashed', '3px']);
 
   await sheet.getByRole('button', { name: 'Marry a parent', exact: true }).click();
   toast = sheet.getByRole('alert').first();
