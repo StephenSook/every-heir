@@ -2,8 +2,8 @@
   "note": "Timing record written by scripts/time_first_answer.py, don't edit by hand",
   "cache": {
     "warm": {
-      "commit": "4c0df86bd30dbb5dbe1ab8f1d89935968900b1d7",
-      "measured_on": "2026-12-03",
+      "commit": "dd9867fdc162e91bdbc2d116539587e5d4fca6be",
+      "measured_on": "2026-12-05",
       "machine": {
         "chip": "Apple M5 Pro",
         "cpus": 15,
@@ -16,34 +16,34 @@
       "command": "bash scripts/judge-demo.sh",
       "runs": [
         {
+          "first_answer_seconds": 1.6,
+          "sealed_line_seconds": 1.6,
+          "total_seconds": 1.6,
+          "load_1m_at_start": 4.3
+        },
+        {
           "first_answer_seconds": 1.5,
           "sealed_line_seconds": 1.5,
-          "total_seconds": 1.5,
-          "load_1m_at_start": 10.4
+          "total_seconds": 1.6,
+          "load_1m_at_start": 5.0
         },
         {
-          "first_answer_seconds": 1.0,
-          "sealed_line_seconds": 1.0,
-          "total_seconds": 1.1,
-          "load_1m_at_start": 10.4
-        },
-        {
-          "first_answer_seconds": 1.0,
-          "sealed_line_seconds": 1.0,
-          "total_seconds": 1.0,
-          "load_1m_at_start": 10.4
+          "first_answer_seconds": 1.1,
+          "sealed_line_seconds": 1.1,
+          "total_seconds": 1.2,
+          "load_1m_at_start": 5.0
         }
       ],
       "median": {
-        "first_answer_seconds": 1.0,
-        "sealed_line_seconds": 1.0,
-        "total_seconds": 1.1
+        "first_answer_seconds": 1.5,
+        "sealed_line_seconds": 1.5,
+        "total_seconds": 1.6
       },
       "first_answer_line": "    1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)"
     },
     "cold": {
-      "commit": "4c0df86bd30dbb5dbe1ab8f1d89935968900b1d7",
-      "measured_on": "2026-12-03",
+      "commit": "dd9867fdc162e91bdbc2d116539587e5d4fca6be",
+      "measured_on": "2026-12-05",
       "machine": {
         "chip": "Apple M5 Pro",
         "cpus": 15,
@@ -56,28 +56,28 @@
       "command": "bash scripts/judge-demo.sh",
       "runs": [
         {
-          "first_answer_seconds": 2.4,
-          "sealed_line_seconds": 2.4,
-          "total_seconds": 2.5,
-          "load_1m_at_start": 11.0
-        },
-        {
-          "first_answer_seconds": 2.3,
-          "sealed_line_seconds": 2.3,
-          "total_seconds": 2.3,
-          "load_1m_at_start": 11.0
+          "first_answer_seconds": 2.1,
+          "sealed_line_seconds": 2.1,
+          "total_seconds": 2.1,
+          "load_1m_at_start": 5.7
         },
         {
           "first_answer_seconds": 2.4,
           "sealed_line_seconds": 2.4,
-          "total_seconds": 2.5,
-          "load_1m_at_start": 11.0
+          "total_seconds": 2.4,
+          "load_1m_at_start": 5.7
+        },
+        {
+          "first_answer_seconds": 2.1,
+          "sealed_line_seconds": 2.1,
+          "total_seconds": 2.2,
+          "load_1m_at_start": 6.1
         }
       ],
       "median": {
-        "first_answer_seconds": 2.4,
-        "sealed_line_seconds": 2.4,
-        "total_seconds": 2.5
+        "first_answer_seconds": 2.1,
+        "sealed_line_seconds": 2.1,
+        "total_seconds": 2.2
       },
       "first_answer_line": "    1911-09-07 laura-e-carter                    1/6       -   refused         - refused   [the court's own figure] (survivorship_unclear)"
     }
