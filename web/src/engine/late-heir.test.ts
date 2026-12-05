@@ -65,6 +65,18 @@ test('the cards that offer a late heir', () => {
   });
 });
 
+// After an unrelated edit the replay lists Elizabeth's death with no outcome and no reasons; her
+// children still take through her, so her card still offers a late heir.
+test('a death left out by an edit replay still offers a late heir through its children', () => {
+  const reed = load('reed-v-norman');
+  const deaths = [...reed.deaths, { person: 'elizabeth-norman-reed', settled: false, codes: [] }];
+  expect([...lateHeirParents(reed.facts, deaths, '1920-12-31')].sort())
+    .toEqual(['elizabeth-norman-reed', 'jj-reed', 'rachel-norman-reed']);
+  // A death the replay refused, with reasons, does not.
+  const refused = [...reed.deaths, { person: 'elizabeth-norman-reed', settled: false, codes: ['survivorship_unclear'] }];
+  expect(lateHeirParents(reed.facts, refused, '1920-12-31').has('elizabeth-norman-reed')).toBe(false);
+});
+
 test('only people dead on the date shown, and none once a late heir is in the family', () => {
   const reed = load('reed-v-norman');
   expect([...lateHeirParents(reed.facts, reed.deaths, '1900-12-31')]).toEqual(['jj-reed']);
