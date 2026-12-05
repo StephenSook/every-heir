@@ -106,7 +106,6 @@ TEMPLATE = (
     "### License",
 )
 HELD = {
-    "### AI use and earlier work",
     "### What changed porting to Relate",
     "### Run the page without the host",
     "### Browser support",
@@ -423,9 +422,9 @@ def test_judge_facing_text_makes_no_promise_about_later() -> None:
     assert not found
 
 
-def test_how_i_used_ai_says_who_encoded_the_held_out_families() -> None:
+def test_the_ai_use_section_says_who_encoded_the_held_out_families() -> None:
     """The held-out families' files say a separate agent encoded them, and the README says so."""
-    section = text().split("### How I used AI", 1)[1].split("\n### ", 1)[0]
+    section = text().split("### AI use and earlier work", 1)[1].split("\n### ", 1)[0]
     encoded = [
         p.stem
         for p in sorted((REPO_ROOT / "families").glob("*.json"))
@@ -599,6 +598,38 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
     for line in LIMIT_LINES:
         assert line in limits, line
+
+
+REMOTE_HEIRS_LIMITS = (
+    "A day someone was seen alive doesn't place their birth. A relative whose birth range overlaps"
+    " the death is refused as `birth_unclear` even when they were seen alive before it, because a"
+    " sighting can contradict the family. A death before the decedent's does place them.",
+    "A relative born after the death, other than the decedent's own child, is refused as"
+    " `born_after`. No quote covers that case, and one conceived before the death may count.",
+    "Dates carry no time zone, so every date is read on one clock. A child born after the death"
+    " counts as living 120 hours when a day they were alive is seven or more days after the"
+    " birth.",
+)
+
+
+def test_the_remote_heirs_limits_rest_on_the_code() -> None:
+    """The status queries test a death before a birth range, and no sighting, for birth_unclear;
+    a relative's born_after refuses; the after-born rule counts seven days."""
+    import inspect
+
+    from everyheir import engine
+
+    for name in ("descendants.cypher", "remote_kin.cypher"):
+        lines = (REPO_ROOT / "cypher" / name).read_text(encoding="utf-8").splitlines()
+        (unclear,) = [line for line in lines if "THEN 'birth_unclear'" in line]
+        assert "alive_on" not in unclear, name
+        assert any("THEN 'predeceased'" in line for line in lines), name
+    assert '"born_after"' in inspect.getsource(engine._blocked)
+    assert engine.AFTER_BIRTH_DAYS == 7
+    limits = " ".join(text().split("### Limits", 1)[1].split("\n### ", 1)[0].split())
+    for line in REMOTE_HEIRS_LIMITS:
+        assert line in limits, line
+    assert "The descendant, relative and holdings reads follow every path" in limits
 
 
 TRACT_IDS = (
