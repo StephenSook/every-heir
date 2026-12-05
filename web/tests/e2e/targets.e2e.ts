@@ -1,13 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectReady } from './privacy';
 
+// The controls these checks walk: every one on screen that a person can press or type in.
+const controlSelector = 'a[href], button, summary, select, textarea, input:not([type="hidden"]), [role="tab"]';
+
 // Every control that is not a link inside a sentence must be at least 24px each way (WCAG 2.5.8),
 // measured, so a page cannot pass because one machine's fonts happen to set its text taller.
 // Returns each control it measured and each one under 24px.
 async function measure(page: Page) {
-  return page.evaluate(() => {
-    const controls = document.querySelectorAll<HTMLElement>(
-      'a[href], button, summary, select, textarea, input:not([type="hidden"]), [role="tab"]');
+  return page.evaluate((selector) => {
+    const controls = document.querySelectorAll<HTMLElement>(selector);
     const measured: string[] = [];
     const small: string[] = [];
     for (const control of controls) {
@@ -23,7 +25,59 @@ async function measure(page: Page) {
       if (box.height < 24 || box.width < 24) small.push(`${html.slice(0, 90)} ${box.width.toFixed(1)}x${box.height.toFixed(1)}`);
     }
     return { measured, small };
-  });
+  }, controlSelector);
+}
+
+// With the page at the top, pairs of controls whose boxes overlap (a control inside another, like
+// a link in a summary, does not count).
+async function overlaps(page: Page) {
+  return page.evaluate((selector) => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    // A control inside a closed details is laid out when measured but not drawn: checkVisibility
+    // leaves it out.
+    const controls = [...document.querySelectorAll<HTMLElement>(selector)].filter((control) => {
+      const box = control.getBoundingClientRect();
+      return box.width && box.height && control.checkVisibility({ visibilityProperty: true })
+        && !control.closest('[aria-hidden="true"], [hidden], dialog:not([open])');
+    });
+    const boxes = controls.map((control) => control.getBoundingClientRect());
+    const found: string[] = [];
+    controls.forEach((a, i) => controls.slice(i + 1).forEach((b, k) => {
+      if (a.contains(b) || b.contains(a)) return;
+      const [x, y] = [boxes[i], boxes[i + 1 + k]];
+      const wide = Math.min(x.right, y.right) - Math.max(x.left, y.left);
+      const tall = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+      if (wide > 0.5 && tall > 0.5) found.push(`${a.outerHTML.slice(0, 60)} | ${b.outerHTML.slice(0, 60)}`);
+    }));
+    return found;
+  }, controlSelector);
+}
+
+// Each control in turn scrolled to the top of the view, the worst place a link to it, find in page
+// or the keyboard can bring it (the page's scroll-padding keeps it below the sticky header). At its
+// centre and 2px in from each corner, nothing (the header included) may sit on top of it. Returns
+// how many it scrolled to and each one something covered.
+async function coveredAtTop(page: Page) {
+  return page.evaluate((selector) => {
+    let reached = 0;
+    const covered: string[] = [];
+    for (const control of document.querySelectorAll<HTMLElement>(selector)) {
+      const before = control.getBoundingClientRect();
+      if (!before.width || !before.height || !control.checkVisibility({ visibilityProperty: true })
+        || control.closest('[aria-hidden="true"], [hidden], dialog:not([open])')) continue;
+      control.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+      reached += 1;
+      const box = control.getBoundingClientRect();
+      const inset = Math.min(2, box.width / 2, box.height / 2);
+      const points = [[box.left + box.width / 2, box.top + box.height / 2], [box.left + inset, box.top + inset],
+        [box.right - inset, box.top + inset], [box.left + inset, box.bottom - inset], [box.right - inset, box.bottom - inset]];
+      const over = points.map(([x, y]) => document.elementFromPoint(x, y))
+        .find((top) => top && !control.contains(top));
+      if (over) covered.push(`${control.outerHTML.slice(0, 70)} under ${over.outerHTML.slice(0, 50)}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return { reached, covered };
+  }, controlSelector);
 }
 
 // Each page waits for the controls this test must reach, and names the links it must measure.
@@ -53,4 +107,28 @@ for (const { label, route, ready, required } of pages) {
     for (const part of required) expect(measured.some((html) => html.includes(part)), part).toBe(true);
     expect(small).toEqual([]);
   });
+
+  test(`no two controls on the ${label} page overlap, and none is under the header when scrolled to`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(route);
+    await ready(page);
+    expect(await overlaps(page)).toEqual([]);
+    const { reached, covered } = await coveredAtTop(page);
+    expect(reached).toBeGreaterThan(required.length);
+    expect(covered).toEqual([]);
+  });
 }
+
+// The Judge page as the Ask test leaves it: About this query opened, which scrolls the page. Each
+// control scrolled to from there still lands clear of the sticky header.
+test('the judge page with About this query open keeps every control clear of the header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/judge');
+  await pages[1].ready(page);
+  await page.locator('details.ask-about').getByText('About this query', { exact: true }).click();
+  await expect(page.locator('details.ask-about')).toHaveAttribute('open', '');
+  expect(await overlaps(page)).toEqual([]);
+  const { reached, covered } = await coveredAtTop(page);
+  expect(reached).toBeGreaterThan(10);
+  expect(covered).toEqual([]);
+});
