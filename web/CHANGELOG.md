@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- The page settles remote heirs as the engine does: a death that leaves no spouse and no line of descent goes to the nearest relatives (parents, then brothers and sisters and their children, grandparents, uncles and aunts, first cousins, then the nearest remaining degree, the half-blood counted as the whole-blood) under a law that quotes the nearest-degree rule, and a child born after the death counts when the law quotes the after-born rule and the record shows the birth and 120 hours of life. All 34 families of vectors/remote-heirs.json match the Python engine.
 - A court family with no worked-out death gets the what-if too, when its refused death is one another law can answer: Brittain Bros. Co. v. Davis, refused because the widow's election is unknown, gives her 1/3 and each of six children 1/9 under the 2022 law.
 - The what-if panel drops its result when another person or change is picked, and ignores a late reply to a question the form has moved on from.
 - The law search states each rule's deaths to the day ("For deaths on or after July 1, 1969 and before November 1, 1982"), since a death early in 1969 falls in the disputed 1968 gap, and a long search word now wraps instead of widening the page.
