@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `f542be900145`, on 2026-12-04. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `17afb17f1896`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -21,9 +21,9 @@ Last built on top of commit `f542be900145`, on 2026-12-04. MEASURED means the re
 | `court.sealed.matched_court_own` | 3 | MEASURED | matches against a figure the court itself stated | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.mismatched` | 0 | MEASURED | the graph got wrong | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `court.sealed.refused` | 4 | MEASURED | the graph refused, with a reason | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
-| `court.sealed.refused.election_unknown` | 1 | MEASURED | figures refused as election_unknown | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
-| `court.sealed.refused.spouse_not_covered` | 1 | MEASURED | figures refused as spouse_not_covered | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
-| `court.sealed.refused.survivorship_unclear` | 3 | MEASURED | figures refused as survivorship_unclear | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
+| `court.sealed.refused.election_unknown` | 1 | MEASURED | figures refused with election_unknown among their reasons (a figure can carry more than one) | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
+| `court.sealed.refused.spouse_not_covered` | 1 | MEASURED | figures refused with spouse_not_covered among their reasons (a figure can carry more than one) | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
+| `court.sealed.refused.survivorship_unclear` | 3 | MEASURED | figures refused with survivorship_unclear among their reasons (a figure can carry more than one) | uv run everyheir check-opinions (the sealed blind result, recomputed from results/held-out-sealed.json) |
 | `families.total` | 9 | MEASURED | families encoded from Georgia court opinions | families/*.json |
 | `flat.other_settled_families` | 4 | MEASURED | other settled court families, each with one settled death | data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date |
 | `flat.reed.multi_path_one_level_share` | 1/2 | MEASURED | that owner's share by a one-level lookup | data/export/*.json: a one-level lookup takes the heirs of the first holder's own death; following every death takes the export's owners on its last date |
