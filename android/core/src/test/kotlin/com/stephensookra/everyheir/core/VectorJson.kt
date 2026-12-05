@@ -41,6 +41,7 @@ internal fun JsonNode.era() = Era(
             floorQuote = optionalText("floor_quote"),
         )
     },
+    strings("quote_ids"),
 )
 internal fun JsonNode.kin() = Kin(
     text("id"), text("name"), text("status"), optionalText("parent"), path("depth").asInt(),

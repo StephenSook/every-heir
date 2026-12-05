@@ -47,6 +47,7 @@ private fun Row.era() = Era(
             floorQuote = optionalText("floor_quote"),
         )
     },
+    nested("quotes").map { it.text("id") },
 )
 
 // The birth range names a spouse born after the death in its refusal.
@@ -69,11 +70,19 @@ internal fun Row.survivorship(): SurvivorshipRule {
     )
 }
 
+// A remote_kin row: a relative reached by one path up to a common ancestor and one down.
+internal fun Row.remoteKin() = RemoteKin(
+    text("id"), text("name"), text("status"), strings("up_path"), strings("down_path"), flag("birth_unrecorded"),
+)
+
 internal fun Row.deathRow() = Edit.DeathRow(text("id"), text("name"), flag("settled"))
 
 internal fun Row.personDates() = Edit.PersonDates(
     text("name"), day("born_from"), day("born_to"), day("died_from"), day("died_to"), day("alive_on"),
 )
+
+// The dates the after-born rule reads.
+internal fun Row.settleDates() = PersonDates(day("born_to"), day("died_from"), day("alive_on"))
 
 internal fun Row.datesGuard() = Edit.DatesGuard(
     flag("born_before_parent"),

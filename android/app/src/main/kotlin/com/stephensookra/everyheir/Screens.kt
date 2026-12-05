@@ -312,7 +312,7 @@ private fun OwnersPanel(land: Land, sharePaths: (String) -> Unit) {
             Label("$smallest", color = Palette.ink, size = 24)
         }
     }
-    LandBar(plan, owners.size, measurer) { barWidth = it }
+    LandBar(plan, owners.size, measurer, open = sharePaths) { barWidth = it }
     Text(landLegal, Modifier.testTag("land-legal-line"), fontWeight = FontWeight.Bold)
     Column(Modifier.testTag("owner-list")) {
         for (holding in owners) OwnerRow(holding, plan.patterns[holding.owner.id]) { sharePaths(holding.owner.id) }
@@ -603,6 +603,13 @@ private fun WorksheetScreen(worksheet: OpenWorksheet, share: WorksheetShare, lau
                 AsOfRefusalCard(refusal)
             }
             if (snapshot.own) DeedsLine()
+            val questions = LawyerQuestions.forWorksheet(snapshot, land)
+            if (questions.isNotEmpty()) {
+                Column(Modifier.testTag("lawyer-questions"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MicroLabel(questionsHeading)
+                    for (question in questions) Text(question, Modifier.testTag("lawyer-question"))
+                }
+            }
             Column(Modifier.testTag("store-hash"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Label("Made $made on Relate ${snapshot.version}")
                 Label("Store SHA-256 ${snapshot.storeHash}")
@@ -688,10 +695,14 @@ private fun HoldingPaths(
                     }, Palette.ink, 13)
                     Text(transfer.deathText(), color = Palette.quiet, fontSize = 13.sp)
                     QuoteExcerpt(transfer.quote)
+                    val assumed = assumptions(transfer)
+                    if (noSpouse(transfer) != null || assumed.isNotEmpty()) {
+                        Label(assumptionsHeading.uppercase(), Modifier.testTag("assumptions-heading"))
+                    }
                     noSpouse(transfer)?.let {
                         Text(it, Modifier.testTag("link-no-spouse"), color = Palette.quiet, fontSize = 13.sp)
                     }
-                    for (line in assumptions(transfer)) {
+                    for (line in assumed) {
                         Text(line, Modifier.testTag("link-assumption"), color = Palette.quiet, fontSize = 13.sp)
                     }
                 }

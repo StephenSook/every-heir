@@ -37,6 +37,18 @@ struct LandBarPlan {
         labels = LandLayout.labels(bar, names: names, width: width, measure: measure)
     }
 
+    /// The owner whose segment sits under `x` on a bar `width` wide, as the web's clickable bar
+    /// finds it (web #82). Nil for the folded block of small shares and for land no owner holds:
+    /// those owners are in the list.
+    func owner(at x: Double, width: Double) -> String? {
+        guard let bar else { return nil }
+        for (segment, span) in zip(bar.segments, LandLayout.spans(bar, width: width)) where span.contains(x) {
+            if case .owner(let slice) = segment { return slice.row.owner }
+            return nil
+        }
+        return nil
+    }
+
     /// The segments, each filled with its pattern and closed by a 1-point ink line on its right,
     /// as the web's `box-shadow: inset -1px 0 var(--ink)`.
     func draw(in context: inout GraphicsContext, size: CGSize) {

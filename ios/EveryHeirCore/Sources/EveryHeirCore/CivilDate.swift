@@ -28,6 +28,32 @@ public struct CivilDate: Hashable, Comparable, Sendable, CustomStringConvertible
         (a.year, a.month, a.day) < (b.year, b.month, b.day)
     }
 
+    /// The same day `months` calendar months later, or that month's last day when it is shorter
+    /// (the engine's `_add_months`). Nil past the last day a date can hold (year 9999), where
+    /// Python raises.
+    public func adding(months: Int) -> CivilDate? {
+        let index = month - 1 + months
+        let year = self.year + index / 12
+        let month = index % 12 + 1
+        for last in [31, 30, 29, 28] where CivilDate(year: year, month: month, day: last) != nil {
+            return CivilDate(year: year, month: month, day: min(day, last))
+        }
+        return nil
+    }
+
+    /// Days since 0001-01-01 (Python's `date.toordinal() - 1`), so one date minus another counts
+    /// days as `(a - b).days` does.
+    public var dayNumber: Int {
+        // Howard Hinnant's days_from_civil, shifted to 0001-01-01.
+        let y = month <= 2 ? year - 1 : year
+        let era = y / 400
+        let yoe = y - era * 400
+        let mp = (month + 9) % 12
+        let doy = (153 * mp + 2) / 5 + day - 1
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146_097 + doe - 306
+    }
+
     public var description: String {
         func pad(_ n: Int, _ width: Int) -> String {
             let s = String(n)
