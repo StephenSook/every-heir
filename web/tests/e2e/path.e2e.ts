@@ -636,7 +636,7 @@ test('a path opens its query in Ask the graph, run for the same date', async ({ 
   const panel = page.locator('[data-share-path]');
   await panel.getByText('How the graph worked this out', { exact: true }).click();
   await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
-  await expect(page).toHaveURL(/#\/judge\?asof=1919-12-31&section=ask$/);
+  await expect(page).toHaveURL(/#\/judge\?family=reed-v-norman&asof=1919-12-31&section=ask$/);
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   const heading = ask.getByRole('heading', { name: 'Ask the graph', exact: true });
   await expect(heading).toBeFocused();
@@ -657,6 +657,12 @@ test('a path\'s Ask the graph link runs the same query in a new tab, for its own
   await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
     .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
 
+  // The slider's first stop, the day before the earliest death, opens too.
+  await page.goto('./#/judge?family=reed-v-norman&asof=1897-12-31&section=ask');
+  await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1897-12-31');
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. J. Reed' })).toHaveCount(1);
+
   await page.goto('./#/owner/gigger-son?family=gigger-v-white&asof=1989-06-01');
   await expectReady(page);
   const panel = page.locator('[data-share-path]');
@@ -672,6 +678,18 @@ test('a path\'s Ask the graph link runs the same query in a new tab, for its own
   await expect(rows.filter({ hasText: 'a son of the decedent (appellant)' })).toHaveCount(1);
   await expect(rows.filter({ hasText: 'J. C. Reed' })).toHaveCount(0);
   await fresh.close();
+
+  // Back to Reed's link after switching to Gigger reads Reed again: the link names its family.
+  await page.goto('./#/owner/jc-reed?asof=1919-12-31');
+  await expectReady(page);
+  await panel.getByText('How the graph worked this out', { exact: true }).click();
+  await panel.getByRole('link', { name: 'Run it in Ask the graph', exact: true }).click();
+  await page.evaluate(() => { location.hash = '#/?family=gigger-v-white'; });
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('8 owners. Smallest share 1/40.');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/judge\?family=reed-v-norman&asof=1919-12-31&section=ask$/);
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('row')
+    .filter({ hasText: 'J. C. Reed' })).toHaveCount(1);
 });
 
 test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ page }, testInfo) => {

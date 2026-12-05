@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'preact/compat';
 import type { FamilyExport } from '../engine/export-types';
 import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
-import type { Holding } from '../engine/verify';
+import { reedFamilyId, type Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
 import { dateText } from './answer';
@@ -358,7 +358,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
-    if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    // The slider's first stop is the day before the earliest death, which can fall in the year
+    // before firstYear: a link carrying it opens the start.
+    if (firstYear !== undefined && date !== null && date === startDate) void choose(firstYear);
+    else if (firstYear !== undefined && lastTick && date && /^\d{4}-\d{2}-\d{2}$/.test(date)
       && new Date(date).toJSON()?.slice(0, 10) === date
       && routeYear >= firstYear && routeYear <= lastTick.year + 1) {
       void choose(routeYear, date);
@@ -541,8 +544,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         tracts={facts.tracts} names={names} person={people.get(selected)}
         childLinks={privateFamily ? facts.child_of : undefined}
         courtFamilyId={edited || privateFamily ? undefined : family.family_id}
-        askHref={privateFamily ? undefined : `#/judge?${[routeFamilyId && `family=${encodeURIComponent(routeFamilyId)}`,
-          `asof=${snapshot.asof}`, 'section=ask'].filter(Boolean).join('&')}`}
+        // The family is named even for Reed, so Back to this link after switching family reads Reed.
+        askHref={privateFamily ? undefined
+          : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
