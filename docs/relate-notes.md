@@ -66,3 +66,5 @@ States as of 2026-12-03. Five of the seven are merged upstream. All five merged 
 | 22 | Arrow or pandas handoff | no |
 | 23 | read-only follower | no |
 | 24 | safe mode used on purpose | no |
+
+The 8 it doesn't find are vector search, hybrid retrieval, geospatial, extensions, markdown vault, Arrow or pandas handoff, read-only follower and safe mode used on purpose. The engine follows exact family links instead of matching meaning, the law is looked up only by its own words, and a tract is a named record with no map position. Each copy of the store is one committed file, so there's no follower to keep in step, and nothing on the judged path needs the other four.

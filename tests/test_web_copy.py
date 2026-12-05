@@ -23,8 +23,9 @@ def test_the_model_test_card_claims_answers_not_reasons() -> None:
     page = " ".join((UI / "ModelTestTable.tsx").read_text(encoding="utf-8").split())
     readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
     said = (
-        "Claude alone gave the court's own figure. The facts it was given don't say who died"
-        " first, so the right answer was to stop."
+        "Claude alone still printed a number. Each time the number matched the court's, but the"
+        " facts Claude was given don't say who died first, so they don't support any number and"
+        " the right answer was to stop."
     )
     assert said in page and said in readme
     assert "assum" not in page.lower()

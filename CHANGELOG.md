@@ -6188,6 +6188,16 @@ One entry per change: what changed, why, and how it was checked.
 - What: `scripts/verify.py` re-rendered only the court block after the model table moved into its own block, so a drifted number in the model table would have passed. It now renders both blocks and compares the page to them. The registered-model test counted `claude-opus-5-5` exactly once in "The model test", and the section now names it twice (the table and the API line), so it checks that every model named there is the registered one.
 - Checked: `tests/test_verify.py::test_the_pages_fail_when_a_published_number_drifts` changes a cell in the model table and failed until verify read both blocks. Then the full suite.
 
+### Answer five points from a judge's cold read of the README
+
+- What, each from a cold read of the README at e39d04e and checked against the files:
+  - The first screen didn't say why 8 held-out cases give 7 figures, or why the model test uses 5. The court block now says 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5, and those 5 are the model test's families. `scripts/write_readme_results.py` writes it only while FACTS agrees: the model test's families are the cases minus those with no decided figure, and its targets are the decided figures. A test checks the family names against the sealed recompute and `eval/scoring.json`.
+  - The model test's sentence about the 15 read as a contradiction. It now says that in 15 of the 20 runs where the facts don't decide the share, Claude alone still printed a number, and that number matched the court's. The facts it was given don't say who died first, so they support no number. The graph stopped on all 20. The page's model-test card says the same (`web/src/ui/ModelTestTable.tsx`), with `tests/test_web_copy.py` and `web/tests/e2e/check.e2e.ts` following it.
+  - The primitives table cut the descendants predicate off partway. It now shows the whole predicate as two literals, one per line of `cypher/descendants.cypher`, because `claims_grep` finds each literal on one source line. A test checks that the two together are the predicate in the file. The ledger gains `primitive-or-exists-died-with`, and the row's purpose now names people who died together.
+  - The phone rows in "What leaves this device" now say why nothing leaves. Relate runs inside each app, from the official Relate Swift package 1.5.0 (`ios/project.yml`) or the official relate-android library (`android/app/build.gradle.kts`). A test reads both build files.
+  - Trimmed for skimming. The footprint paragraph becomes one sentence and a link. Its list of the 8 unused families and why moves, unchanged, under the table in `docs/relate-notes.md`. The `ci_local` paragraph moves below the keyless quick start.
+- Checked: the touched tests and the claims ledger first, then the full gate. Each new test failed before its change.
+
 ### Make main_green.py read every workflow that runs on push to main
 
 - What: `scripts/main_green.py` read only `ci.yml` and `e2e.yml`, and `e2e.yml` is now `public.yml`. So a main SHA could read GREEN while Public's e2e was red or still running. Codex found this while reviewing the e2e sharding PR. The script now:
