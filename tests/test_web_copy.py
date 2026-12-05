@@ -95,3 +95,41 @@ def test_a_phone_worksheet_missing_a_question_is_caught() -> None:
     sign = next(q for q in questions if "who must sign" in q)
     assert missing_from(questions, text.replace(sign, "")) == [sign]
     assert missing_from(questions, text.replace("owner listed here sold", "owner listed here sole"))
+
+
+# The will notice: the web's sentence, and the two phone sources that show it.
+WILL_NOTICE_FILES = (
+    UI / "WillNotice.tsx",
+    REPO_ROOT / "ios/EveryHeir/Engine/Worksheet.swift",
+    REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt",
+)
+
+
+def will_notice() -> str:
+    """The will notice as WillNotice.tsx writes it."""
+    found = re.findall(r'export const WILL_NOTICE = "([^"]+)";', (UI / "WillNotice.tsx").read_text(encoding="utf-8"))
+    assert len(found) == 1, found
+    return found[0]
+
+
+def will_notice_counts(sentence: str) -> dict[str, int]:
+    """How many times each source holds the sentence, word for word."""
+    return {path.name: path.read_text(encoding="utf-8").count(sentence) for path in WILL_NOTICE_FILES}
+
+
+def test_the_web_and_both_phones_show_the_same_will_notice() -> None:
+    """The web, iOS and Android each hold the will notice exactly once, word for word. A read that
+    finds fewer than the three sources fails."""
+    sentence = will_notice()
+    assert sentence.startswith("Stop if the person who died signed a will.")
+    counts = will_notice_counts(sentence)
+    assert len(counts) == len(WILL_NOTICE_FILES) == 3, counts
+    assert counts == {"WillNotice.tsx": 1, "Worksheet.swift": 1, "Screens.kt": 1}
+
+
+def test_a_changed_will_notice_word_is_caught() -> None:
+    """Control: the same sentence with one word changed is in none of the three sources."""
+    sentence = will_notice()
+    changed = sentence.replace("Ask a lawyer.", "Ask a friend.")
+    assert changed != sentence
+    assert set(will_notice_counts(changed).values()) == {0}
