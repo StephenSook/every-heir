@@ -6410,3 +6410,8 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `scripts/write_benchmarks_md.py` rounded the first-answer median to whole seconds, so the new 1.5 s warm and 2.1 s cold both read "about 2 s". It now prints the FACTS value to one decimal (half up): "about 1.5 s with a warm uv cache and about 2.1 s with an empty one", and "about 2.2 s cold and about 1.0 s warm" for the GitHub Actions runner.
 - Checked: `tests/test_benchmarks_doc.py` expects one decimal (a 0.45 value prints 0.5). It failed before the change (5 tests) and passes after.
+
+### List relate#1331, the size-cap error that reports used below the limit
+
+- What: relatedb/relate#1331 is filed: a `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). `scripts/relate_issues.py --write` read 9 issues from GitHub into `docs/relate-issues.json`. docs/relate-notes.md gets the row (Open), its count reads "Five of the nine are merged upstream", and the size-cap section points to the issue. The README says "the nine issues I filed on Relate".
+- Checked: `tests/test_relate_notes.py` pins #1331 as open. It and `scripts/relate_issues.py` failed before the docs changed and pass after.

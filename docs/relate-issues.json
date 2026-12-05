@@ -49,6 +49,12 @@
    "title": "Hosted Neo4j Browser can't reach `relate serve` Bolt: serve has no TLS, but the help lists browser.neo4j.io as a default origin",
    "state": "OPEN",
    "state_reason": ""
+  },
+  {
+   "number": 1331,
+   "title": "`--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`)",
+   "state": "OPEN",
+   "state_reason": ""
   }
  ]
 }
