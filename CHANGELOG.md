@@ -6053,3 +6053,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: when an uncle or aunt shares one parent with each of the decedent's parents, `plan_by_degree` walked those parents as a Python set, so the half-blood line named one parent or the other depending on `PYTHONHASHSEED`. It now walks them in sorted order and names the last, which is how the phones take it. The shares never differed. `vectors/remote-heirs.json` gains the family `remote-half-uncle-both-parents`, and the half-blood spec page says the rule.
 - Why: the phone lane's Codex pass reproduced the line naming one parent with seed 1 and the other with seed 0, so the vectors and the phones could disagree on the text.
 - Checked: `tests/test_remote_heirs.py` runs the family in three processes with hash seeds 0, 1 and 2 and requires one line naming q. It failed before the fix with two different lines.
+
+### Rebuild the outputs for the half-blood fix's engine digest
+
+- What: the engine digest moved to `3339f051`, so the ten exports, the manifest, both court results, the random and from-empty vectors and both iOS vector files are rebuilt.
+- Results: no share, refusal or holding changed, and only digests moved.
+- Checked: the full suite and `scripts/build_store.py --check`, except the FACTS checks, which the next commit rebuilds.
