@@ -73,6 +73,17 @@ jobs:
       - name: Browser suite
         run: npm --prefix web run e2e
 
+      # A failing run keeps each failed test's trace, screenshot and error context for 7 days. The
+      # pages hold only the demo court families.
+      - name: Keep the failed tests' traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-test-results-attempt-${{ github.run_attempt }}
+          path: web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   judge-path:
     name: judge path (no uv)
     if: github.event.repository.private == false || inputs.run_public_jobs
