@@ -29,6 +29,7 @@ test('no focused control is hidden under a sticky or fixed bar, on any route', a
   test.setTimeout(120_000);
   const hidden: string[] = [];
   const short: string[] = [];
+  const capped: string[] = [];
   for (const route of routes) {
     await page.goto(route);
     await expectReady(page);
@@ -38,6 +39,7 @@ test('no focused control is hidden under a sticky or fixed bar, on any route', a
     for (const key of ['Tab', 'Shift+Tab']) {
       // Each control is known by identity, so two alike never end the walk early.
       const seen = new Set<number>();
+      let ended = false;
       for (let step = 0; step < 150; step++) {
         await page.keyboard.press(key);
         const at = await page.evaluate(() => {
@@ -48,16 +50,22 @@ test('no focused control is hidden under a sticky or fixed bar, on any route', a
           if (!ids.has(element)) ids.set(element, walk.focusWalkNext = (walk.focusWalkNext ?? 0) + 1);
           return ids.get(element)!;
         });
-        if (at === -1 || seen.has(at)) break;
+        if (at === -1 || seen.has(at)) {
+          ended = true;
+          break;
+        }
         seen.add(at);
         const found = await hiddenFocus(page);
         if (found) hidden.push(`${route} ${key}: ${found}`);
       }
       // The walk reached real controls on this route in this direction, so an empty list means something.
       if (seen.size < 3) short.push(`${route} ${key}: ${seen.size}`);
+      // A walk that stops at the cap has not come back round, so later controls went unchecked.
+      if (!ended) capped.push(`${route} ${key}`);
     }
   }
   expect(short).toEqual([]);
+  expect(capped).toEqual([]);
   expect(hidden).toEqual([]);
 });
 

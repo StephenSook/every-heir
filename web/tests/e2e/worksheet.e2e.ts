@@ -118,7 +118,7 @@ test('the worksheet lists the no-other-heirs lines to confirm and where to get f
     'Children of J. J. Reed on record: J. C. Reed.',
     'Children of Rachel Norman Reed on record: a son of Rachel Norman Reed by her first marriage, Elizabeth Norman Reed, J. B. Norman and J. C. Reed.',
   ]);
-  await expect(heirs.locator('[data-heir-confirm]')).toHaveText(Array(2).fill('☐ No other children, born, adopted, living, or deceased.'));
+  await expect(heirs.locator('[data-heir-confirm]')).toHaveText(Array(2).fill('☐ To confirm: No other children, born, adopted, living, or deceased.'));
   const source = heirs.locator('details');
   await expect(source).not.toHaveAttribute('open');
   await source.locator('summary').click();

@@ -102,9 +102,10 @@ def test_a_phone_worksheet_missing_a_question_is_caught() -> None:
 # Android screens'. Each pattern takes the whole string literal, so text added to one fails.
 WILL_NOTICE_DECLARATIONS = {
     UI / "WillNotice.tsx": r'export const WILL_NOTICE = "([^"\\]*)";',
-    REPO_ROOT / "ios/EveryHeir/Engine/Worksheet.swift": r'static let willNotice =\s*"([^"\\]*)"',
+    REPO_ROOT
+    / "ios/EveryHeir/Engine/Worksheet.swift": r'static let willNotice =\s*"([^"\\]*)"\s*$',
     REPO_ROOT / "android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt": (
-        r'internal const val willNotice = "([^"\\]*)"'
+        r'internal const val willNotice = "([^"\\]*)"\s*$'
     ),
 }
 
@@ -114,7 +115,8 @@ def will_notices(texts: dict[str, str] | None = None) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for path, pattern in WILL_NOTICE_DECLARATIONS.items():
         text = texts[path.name] if texts else path.read_text(encoding="utf-8")
-        found[path.name] = re.findall(pattern, text)
+        # The literal must end its line: text joined on after it fails the match.
+        found[path.name] = re.findall(pattern, text, re.MULTILINE)
     return found
 
 
@@ -131,9 +133,7 @@ def test_the_web_and_both_phones_show_the_same_will_notice() -> None:
 def test_a_will_notice_with_a_word_changed_or_added_is_caught() -> None:
     """Control: a phone string with one word changed, or a sentence added, no longer matches."""
     texts = {path.name: path.read_text(encoding="utf-8") for path in WILL_NOTICE_DECLARATIONS}
-    for changed in ("Ask a friend.", "Ask a lawyer. Call today."):
-        edited = dict(
-            texts, **{"Screens.kt": texts["Screens.kt"].replace("Ask a lawyer.", changed)}
-        )
-        found = will_notices(edited)
-        assert found["Screens.kt"] and found["Screens.kt"] != found["WillNotice.tsx"], found
+    for changed in ("Ask a friend.", "Ask a lawyer. Call today.", 'Ask a lawyer." + " Call today.'):
+        for platform in ("Screens.kt", "Worksheet.swift"):
+            edited = dict(texts, **{platform: texts[platform].replace("Ask a lawyer.", changed)})
+            assert will_notices(edited)[platform] != will_notices()[platform], (platform, changed)

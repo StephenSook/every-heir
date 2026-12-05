@@ -7,10 +7,10 @@ export function NoOtherHeirs({ statements }: { statements: readonly HeirStatemen
   const { publisher, quotes, url } = heirStatementSource;
   return <section class="worksheet-heirs" data-worksheet-heirs>
     <h2>No other heirs</h2>
-    <p>The record holds only who was entered. Check each box once the family confirms it. Not legal advice.</p>
+    <p>The record holds only who was entered. On the printed worksheet, mark each box once the family confirms it. Not legal advice.</p>
     <ul>{statements.map(({ person, kind, record, confirm }) => <li key={`${person}/${kind}`} data-heir-statement={`${person}/${kind}`}>
       <p data-heir-record>{record}</p>
-      <p data-heir-confirm><span class="worksheet-check" aria-hidden="true">☐</span> {confirm}</p>
+      <p data-heir-confirm><span class="worksheet-check" aria-hidden="true">☐</span> To confirm: {confirm}</p>
     </li>)}</ul>
     <details class="worksheet-sources">
       <summary>Source</summary>
