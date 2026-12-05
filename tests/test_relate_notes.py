@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -333,9 +334,14 @@ def test_push_stops_on_the_graph_types_endpoint_constraints(tmp_path: Path) -> N
         encoding="utf-8",
     )
     creds.chmod(0o600)
-    push = relate_run("push", "--to", str(creds), "--database", "data/every-heir.rl", "--dry-run")
+    # Push takes the store's writer lock, a dry run included, so it runs on a copy: on the
+    # committed file it fails with "storage locked" whenever another test has it open.
+    copy = tmp_path / "every-heir.rl"
+    shutil.copyfile(REPO_ROOT / "data" / "every-heir.rl", copy)
+    push = relate_run("push", "--to", str(creds), "--database", str(copy), "--dry-run")
     assert push.returncode == 1
     assert 'a SHOW CONSTRAINTS row is missing list column "properties"' in push.stdout + push.stderr
+    assert "storage locked" not in push.stdout + push.stderr
 
 
 def test_the_rows_recorded_on_aura_are_the_committed_stores() -> None:
