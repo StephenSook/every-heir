@@ -37,6 +37,9 @@ struct LandBar: View {
     let plan: LandBarPlan
     let owners: Int
     @Binding var width: Double
+    /// Called with the owner whose segment was tapped. VoiceOver reaches the same owners through
+    /// the owner list, as on the web, so the bar stays one element.
+    var open: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,6 +48,10 @@ struct LandBar: View {
                 .background(Palette.paper)
                 .overlay(Rectangle().stroke(Palette.ink, lineWidth: 1))
                 .onGeometryChange(for: Double.self) { Double($0.size.width) } action: { width = $0 }
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { location in
+                    if let owner = plan.owner(at: Double(location.x), width: width) { open(owner) }
+                }
                 .accessibilityElement()
                 .accessibilityLabel("Land bar, \(owners) owners")
                 .accessibilityIdentifier("land-bar")

@@ -3,23 +3,27 @@ import UIKit
 
 /// The sheet for a lawyer, on screen, with Share and Print as a PDF.
 struct WorksheetView: View {
+    /// The owner to scroll to when the sheet is ready: one tapped on the land bar or owner list.
+    var focus: String? = nil
     @EnvironmentObject private var session: FamilySession
     @StateObject private var presentation = WorksheetPresentation()
     @State private var sharing = false
     @State private var shareURL: URL?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.s4) {
-                if let sheet = presentation.sheet {
-                    content(sheet)
-                } else if let problem = presentation.problem {
-                    Text(problem).font(Typeface.body()).foregroundStyle(Palette.stop)
-                } else {
-                    Text("Reading the store").font(Typeface.body()).foregroundStyle(Palette.quiet)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.s4) {
+                    if let sheet = presentation.sheet {
+                        content(sheet, proxy)
+                    } else if let problem = presentation.problem {
+                        Text(problem).font(Typeface.body()).foregroundStyle(Palette.stop)
+                    } else {
+                        Text("Reading the store").font(Typeface.body()).foregroundStyle(Palette.quiet)
+                    }
                 }
+                .padding(Space.gutter)
             }
-            .padding(Space.gutter)
         }
         .background(Palette.paper.ignoresSafeArea())
         .navigationTitle("Worksheet")
@@ -40,7 +44,7 @@ struct WorksheetView: View {
         }
     }
 
-    private func content(_ sheet: Worksheet) -> some View {
+    private func content(_ sheet: Worksheet, _ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: Space.s4) {
             if let privacy = sheet.privacyNotice {
                 Text(privacy)
@@ -59,7 +63,14 @@ struct WorksheetView: View {
                 AsOfRefusalView(refusal: refusal)
             } else {
                 MicroLabel(text: "Owners")
-                ForEach(sheet.owners, id: \.id) { owner in ownerBlock(owner) }
+                ForEach(sheet.owners, id: \.id) { owner in
+                    ownerBlock(owner)
+                        .onAppear {
+                            // After this layout pass, so the section is there to scroll to.
+                            guard owner.id == focus else { return }
+                            DispatchQueue.main.async { proxy.scrollTo(owner.id, anchor: .top) }
+                        }
+                }
                 Text(Worksheet.limit).font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
             if sheet.own {
