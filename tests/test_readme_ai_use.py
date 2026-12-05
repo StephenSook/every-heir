@@ -77,7 +77,8 @@ def test_ai_use_opens_with_the_approved_text_before_the_phone_apps(readme: str) 
 def test_readme_names_only_the_registered_model(readme: str) -> None:
     model_test = section(readme, "### The model test")
     with (REPO_ROOT / "eval" / "config.json").open(encoding="utf-8") as config:
-        assert re.findall(MODEL_ID, model_test) == [json.load(config)["model"]] == [runner.MODEL]
+        named = re.findall(MODEL_ID, model_test)
+        assert named and set(named) == {json.load(config)["model"]} == {runner.MODEL}
     # This relate argument names a coding tool.
     examples = (REPO_ROOT / "docs/try-it.md").read_text(encoding="utf-8")
     outside_agent_flag = re.sub(

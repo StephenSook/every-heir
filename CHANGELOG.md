@@ -6146,3 +6146,8 @@ One entry per change: what changed, why, and how it was checked.
   - every plain reason is a code `docs/refusals.json` explains;
   - the reason facts add up to the refusals plus one for each extra reason in the sealed result, and say so. I watched it fail on the old wording first.
   The claims ledger gains `top-no-model-works-out-a-share`.
+
+### Check both README results blocks in verify.py
+
+- What: `scripts/verify.py` re-rendered only the court block after the model table moved into its own block, so a drifted number in the model table would have passed. It now renders both blocks and compares the page to them. The registered-model test counted `claude-opus-5-5` exactly once in "The model test", and the section now names it twice (the table and the API line), so it checks that every model named there is the registered one.
+- Checked: `tests/test_verify.py::test_the_pages_fail_when_a_published_number_drifts` changes a cell in the model table and failed until verify read both blocks. Then the full suite.
