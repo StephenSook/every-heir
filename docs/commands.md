@@ -616,6 +616,22 @@ Stdout
 PASS: data/ matches the commit
 ```
 
+## `scripts/e2e_shards_check.py`
+
+Check that every browser-suite shard in a CI run ran its tests and passed.
+
+```bash
+uv run --frozen python -I -B scripts/e2e_shards_check.py JOBS_JSON SHARD_COUNT
+```
+
+Reads a GitHub Actions run's job list (`gh api .../jobs?filter=latest`). Each shard job must appear once, pass, and pass its browser suite step. public.yml's e2e check runs it.
+
+- Exit `0` means every shard ran its browser suite and passed.
+- Exit `1` means a shard is missing, listed twice, did not pass, or skipped its suite.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it reads a CI run's job list from a file.
+
 ## `scripts/facts_freeze.py`
 
 Record the fact values in `facts/FREEZE.json`, and check that they stay the same.

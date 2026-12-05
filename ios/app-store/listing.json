@@ -615,25 +615,41 @@
   "whats_new": [
     [
       {
-        "text": "New: a \"Married to\" choice on each marriage in your own family.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "\"Married to\", \"marriage-"}]
-      },
-      {
-        "text": "Marry a spouse to the first holder or to any heir, so an heir's widow takes her share from that heir's death.",
+        "text": "New: when an heir dies from 1998 on with no surviving spouse or descendants, their share now goes to their nearest relatives in the family you entered: a surviving parent first, then brothers and sisters and their children.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/OwnFamily.swift", "has": ".marriage(a: $0.partner, b: $0.spouse)"},
-          {"file": "ios/EveryHeirTests/OwnFamilyGenerationTests.swift", "has": "func testAnHeirsWidowTakesFromThatHeirAsTheSharedVectorSays("}
+          {"file": "docs/refusals.json", "has": "For a death from 1998 on"},
+          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "func testAnHeirWithNoSpouseOrChildPassesTheShareToTheSurvivingSibling("},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(4) parents."},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "// (c)(5) siblings, then nieces and nephews."}
         ]
       },
       {
-        "text": "When an heir dies with no spouse entered, the worksheet says the shares assume none survived.",
-        "evidence": [{"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "This assumes none survived."}]
+        "text": "Half brothers and sisters take the same as whole ones.",
+        "evidence": [
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Degree.swift", "has": "with the half-blood counted as the whole-blood"}
+        ]
       }
     ],
     [
       {
-        "text": "A \"Shares stopped\" card now goes away as soon as you change the form.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": ".onChange(of: entry) { _ in card = nil }"}]
+        "text": "The worksheet now ends with questions to ask your lawyer.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "static let questionsHeading = \"Questions for your lawyer\""}
+        ]
+      },
+      {
+        "text": "Tap an owner in the land screen's list, or their own section of the bar, to open the worksheet at that owner.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".accessibilityHint(\"Opens the worksheet at this owner\")"},
+          {"file": "ios/EveryHeir/Design/Components.swift", "has": "if let owner = plan.owner(at: Double(location.x), width: width) { open(owner) }"}
+        ]
+      },
+      {
+        "text": "Very small shares are grouped together in the bar, so use the list for those.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Design/LandBarDrawing.swift", "has": "Nil for the folded block of small shares and for land no owner holds"},
+          {"file": "ios/EveryHeirTests/LandBarPlanTests.swift", "has": "// Owners under 3 points fold into one block, which opens none."}
+        ]
       }
     ]
   ],

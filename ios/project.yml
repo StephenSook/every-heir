@@ -11,8 +11,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "1.3"
+    CURRENT_PROJECT_VERSION: "12"
 packages:
   # The official Relate Swift package, resolved by URL at the exact release.
   Relate:

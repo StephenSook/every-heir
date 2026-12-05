@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.2 (11). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.3 (12). `android/app/build.gradle.kts` sets the Android
 app to 1.0.0 (1). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
@@ -509,6 +509,7 @@ These are the builds recorded on December 2, 2026.
 | 1.1 | 9 | 2026-12-03. Source `cf6a898`. The floor clause cited when a spouse's floor beats a child's part, the spouse step before Work out shares and the inheritance question on the Add a relative sheet. `upload-ios.sh` matched the archive UUID `AC5595F5` and checked the IPA it sent, SHA-256 `76b739b0b0b19f9d073d3acc94a99aff8bf41e676e75f6f0ab1a2bcc20c6cace`. The binary check passed. | `processingState` VALID |
 | 1.1 | 10 | 2026-12-03. Source `919c6b7`. A death that waited for its share settles once it gets one, a definite No gets its own stop card, the worksheet shows assumption lines and owner living status, and the app says what you add stays only on the phone. `upload-ios.sh` matched the archive UUID `10FF703E` and checked the IPA it sent, SHA-256 `66125347ce51667e2b252d8609fa405bb12c7b9fd5f4af45075ee3103ade0c1b`. The binary check passed. | `processingState` VALID |
 | 1.2 | 11 | 2026-12-04. Source `a17ccb1` (main `54d3d0b` with the 1.2 (11) bump, What's New and the retaken stop-card screenshot). "Married to" on each marriage row, an heir's widow taking from that heir's death, the worksheet's no-spouse line, the stop card clearing on a change, and same-day deaths in name order. `upload-ios.sh` matched the archive UUID `A9828938` and checked the IPA it sent, SHA-256 `c1e6f70f4ba02d39ccf9c212bb107f3de6635a226d9dd1d02363ba1d168eb450`. The binary check passed. See [the build 11 audit](mobile-test.md#build-11-12-pre-submission-audit). | `processingState` VALID |
+| 1.3 | 12 | 2026-12-05. Source `82acbf03` (main `c140c43d` with the 1.3 (12) bump, What's New and the retaken screenshots). Remote heirs and after-born children for a death from 1998 on, the worksheet's questions for a lawyer, and a tap on an owner or the land bar opening the worksheet at that owner. `upload-ios.sh` matched the archive UUID `51BFE7D2` and checked the IPA it sent, SHA-256 `8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. The binary check passed. See [the build 12 audit](mobile-test.md#build-12-13-pre-submission-audit). | `processingState` VALID |
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
@@ -527,6 +528,14 @@ Build 11 was submitted to App Review on December 4, 2026 at 4:40 PM ET (review s
 `asc_version.py prepare 11 --path A --submit` created version 1.2 and read every write back before the submit.
 `asc_version.py survey` then read version 1.2 as `WAITING_FOR_REVIEW`, release type `MANUAL`, with the four
 screenshots `COMPLETE` and its app info `WAITING_FOR_REVIEW`.
+Apple approved build 11 on December 5, 2026, and the manual release was requested that night.
+App Store Connect read back on December 5, 2026 at 00:23 EST: App Store version 1.2, with build 11 attached,
+`appVersionState` `READY_FOR_DISTRIBUTION`, `appStoreState` `READY_FOR_SALE`, release type `MANUAL`.
+The build 11 attachment was read from App Store Connect at 01:59 EST the same night.
+
+Build 12 was submitted to App Review on December 5, 2026 at 2:04 AM ET (review submission 2fd0bb26), set for manual release.
+`asc_version.py prepare 12 --path A --replace-screenshots --submit` created version 1.3 from `143b4c7b`. App Store Connect
+read the submission back as `WAITING_FOR_REVIEW`, submitted at 07:04:50 UTC.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
@@ -640,6 +649,12 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 
 ## Known limits
 
+- The own-family form on both phones cannot make the first holder anyone's child, so the
+  holder's own parents, grandparents, aunts, uncles and cousins cannot be entered. The
+  nearest-degree rule still runs for an heir who dies with no spouse or descendants: their share
+  goes to a surviving parent entered as theirs, then brothers and sisters and their children. The
+  form also has no birth-date field, so the after-born rule never applies to a family entered on a
+  phone. Both rules run in full in the parity tests on the engine's vectors.
 - The Swift core compares ids as Swift strings, which count canonically equivalent Unicode
   (a precomposed letter and its decomposed form) as equal. Kotlin and Python do not. Every id
   the phones see is ASCII, the app's own `heir-N` ids and the committed families' ids, so the
