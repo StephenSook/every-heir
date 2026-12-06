@@ -43,9 +43,13 @@ test('a what-if tries one death change on a copy and leaves the family graph as 
     expect(later.after.rows).toEqual(later.before.rows);
 
     // Moved before J. J. Reed's death, he would be the surviving spouse, and the 1863 law covers a
-    // widow only: the engine refuses rather than guess.
+    // widow only: the engine refuses rather than guess, in its own words, which name him.
     expect(await send({ kind: 'what_if', person: rachel.id, died: ['1897-06-01', '1897-06-01'], asof: '1920-12-31' }))
-      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [{ about: 'J. J. Reed' }, { about: 'J. J. Reed' }] });
+      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [
+        { reason: 'This rule era covers widows only; J. J. Reed is not recorded as one.', fix: "Check the spouse's sex in the record." },
+        { reason: "The record does not say whether J. J. Reed took dower or a child's part.",
+          fix: "Add the husband's election if the record states it." },
+      ] });
 
     // Her heirs are known alive only to 1923-01-27, so a death in 1925 cannot be worked out.
     expect(await send({ kind: 'what_if', person: rachel.id, died: ['1925-06-01', '1925-06-01'], asof: '1925-06-01' }))
@@ -108,7 +112,8 @@ test('a what-if under another law works one death out under the era it names, on
 
     // The 1982 law gives a child's part to a widow only: her husband is not covered, so it refuses.
     expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-1982-ocga-53-4-2', asof }))
-      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [{ about: 'her husband (stepfather of her children)' }],
+      .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [
+        { reason: 'This rule era covers widows only; her husband (stepfather of her children) is not recorded as one.' }],
         detail: { death: 'gigger-decedent' } });
     // The 1968 gap and the law before 1863 are refused by name, and an id no era has is no_era.
     expect(await send({ kind: 'what_if_era', person: 'gigger-decedent', era: 'ga-1968-gap', asof }))

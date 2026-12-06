@@ -2,6 +2,10 @@
 
 ## 2026-12-06
 
+- A what-if that stops says why in the engine's own words, which name the people, with the engine's own fix. Tried under the 1863 Code, Jones's daughter's estate reads "The record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part." with "Add the husband's election if the record states it.", where the catalogue's sentence called him a widow. The words name the person, so the alert drops its separate "About ..." line.
+  - The page's settle port writes engine.py's message and to_settle's fix for every refusal, word for word, and a court replay copies them from the export as it copies codes.
+  - The form's own "Shares stopped" alert and an edit's refusal keep the catalogue's words, which the film reads.
+  - Test: parity-settle.test.ts compares every refusal's messages and fixes with random.json's (360 codes over 253 refusals), and parity-remote.test.ts with remote-heirs.json's. Worker tests cover Jones's daughter under the 1863 Code (no "widow"), a typed family's what-if and Reed's and Gigger's what-if stops. The e2e checks the alert on Jones never calls him a widow.
 - Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
 - A stop quotes the statute that decides it, where one rule does, between its reason and its fix. It shows the one sentence the refusal turns on, verbatim, with the quote's cite linking its source, on the form's "Shares stopped" alert and the land's stop card.
   - Codes: the widow's election, an unsettled share count, a posthumous child. Under a widow-only rule a surviving husband gets none, since the quote would be loose.

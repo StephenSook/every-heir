@@ -26,7 +26,9 @@ export type SettledDeath = { person: string; era: string | null; shares: Record<
 
 export type OwnOutcome = { ok: true } | { owners: Record<string, string> }
   | { era: string | null; shares: Record<string, string> }
-  | { refused: string; unchanged: boolean } | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[] }
+  | { refused: string; unchanged: boolean }
+  | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[];
+    refused_messages?: string[]; refused_fixes?: string[] }
   | { settled: SettledDeath[] }
   | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[]; death: string; settled: SettledDeath[] };
 
@@ -60,10 +62,15 @@ export class OwnFamily {
   // The stopped death's laws, each code's statute where one decides it, with their cite and source,
   // which its code_quotes leave out. A what-if that refuses on that death passes them on.
   private stoppedLaws: readonly (RefusalLaw | null)[] = [];
+  // And the port's own sentence and fix for each code, which a what-if's alert gives.
+  private stoppedMessages: readonly string[] = [];
+  private stoppedFixes: readonly string[] = [];
 
   private clearStopped() {
     this.stopped.splice(0, this.stopped.length);
     this.stoppedLaws = [];
+    this.stoppedMessages = [];
+    this.stoppedFixes = [];
   }
 
   electionEras() {
@@ -126,7 +133,8 @@ export class OwnFamily {
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
       return { refused_codes: error.codes, ...(error.about.some(Boolean) ? { refused_about: [...error.about] } : {}),
-        ...(error.laws.some(Boolean) ? { refused_laws: [...error.laws] } : {}) };
+        ...(error.laws.some(Boolean) ? { refused_laws: [...error.laws] } : {}),
+        ...(error.messages.some(Boolean) ? { refused_messages: [...error.messages], refused_fixes: [...error.fixes] } : {}) };
     }
     // WASM has no transactions. Run the writes in a fresh copy and swap on success.
     const next = openRulesStore();
@@ -167,6 +175,8 @@ export class OwnFamily {
           ...(outcome.refused_laws ? { code_quotes: codeQuotes(outcome.refused_laws) } : {}),
         });
         this.stoppedLaws = outcome.refused_laws ?? [];
+        this.stoppedMessages = 'refused_messages' in outcome ? outcome.refused_messages ?? [] : [];
+        this.stoppedFixes = 'refused_fixes' in outcome ? outcome.refused_fixes ?? [] : [];
         return { refused_codes: outcome.refused_codes, ...(outcome.refused_about ? { refused_about: outcome.refused_about } : {}),
           ...(outcome.refused_laws ? { refused_laws: outcome.refused_laws } : {}), death: id, settled };
       }
@@ -220,7 +230,8 @@ export class OwnFamily {
       const [stopped] = next.stopped;
       // As in the court replay, a death being tried again can refuse the question.
       if (stopped && (stopped.person === assumed?.person || this.deaths.some(({ person }) => person === stopped.person))) {
-        throw new ReplayRefusal(stopped.person, stopped.codes, stopped.about, undefined, next.stoppedLaws);
+        throw new ReplayRefusal(stopped.person, stopped.codes, stopped.about, undefined, next.stoppedLaws,
+          next.stoppedMessages, next.stoppedFixes);
       }
       return next;
     } catch (error) {
