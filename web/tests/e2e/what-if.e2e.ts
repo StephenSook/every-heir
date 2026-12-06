@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import copy from '../../../docs/refusals.json' with { type: 'json' };
 import { expectAccessibleFromTop, expectReady } from './privacy';
@@ -141,7 +142,7 @@ test('a what-if that leaves land with someone whose estate the record does not w
     .toHaveText(["The court record does not work out Elizabeth Norman Reed's estate."]);
 });
 
-test("a what-if says why a later death it could not work out was refused, in the refusal catalogue's words", async ({ page }, testInfo) => {
+test("a what-if says why a later death it could not work out was refused, in the engine's own words for this family", async ({ page }, testInfo) => {
   await page.goto('./#/?family=jones-v-alexander');
   await expectReady(page);
   await whatIf(page).locator('summary').click();
@@ -150,12 +151,18 @@ test("a what-if says why a later death it could not work out was refused, in the
   await tryIt(page, 'Mollie Nunnally (1924)', ['1924-01-01', '1924-12-31']);
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
   await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', '1/3 Estate not worked out']);
-  const reason = (code: string) => copy.refusals.find((refusal) => refusal.code === code)!.reason;
+  // The record's refused death keeps its own reasons, which name her husband: the catalogue's
+  // sentence would call him a widow.
+  const jones = JSON.parse(readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8')) as {
+    to_settle: { death: string; codes: string[]; messages: string[] };
+  };
+  expect(jones.to_settle.death).toBe('nunnally-daughter');
+  expect(jones.to_settle.codes).toEqual(['spouse_not_covered', 'election_unknown']);
   const daughter = 'a daughter of Mollie Nunnally (the wife who died in 1950)';
-  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem')).toHaveText([
-    `${daughter}'s death is not worked out: ${reason('spouse_not_covered')}`,
-    `${daughter}'s death is not worked out: ${reason('election_unknown')}`,
-  ]);
+  const reasons = result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem');
+  await expect(reasons).toHaveText(jones.to_settle.messages.map((message) => `${daughter}'s death is not worked out: ${message}.`));
+  expect((await reasons.allInnerTexts()).join(' ')).not.toMatch(/\bwidow(?!s\b)/i);
+  expect(copy.refusals.find(({ code }) => code === 'election_unknown')!.reason).toContain('widow');
   // The codes themselves stay off the main result, in its Details, each once.
   await expect(result.locator('ul.what-if-open code')).toHaveCount(0);
   const listed = result.locator('.what-if-details [data-code-list]');
@@ -190,7 +197,9 @@ test('a what-if the law cannot work out is refused, with its reason', async ({ p
   await expect(whatIf(page).getByRole('heading', { level: 3 })).toHaveText('If Rachel Norman Reed died on June 1, 1897');
   await expect(refusal.locator('strong')).toContainText('What if stopped');
   await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
-  await expect(refusal.getByText('About J. J. Reed').first()).toBeVisible();
+  // The engine's own words, which name him, stand in for the catalogue's and a separate name.
+  await expect(refusal.getByText('This rule era covers widows only; J. J. Reed is not recorded as one.')).toBeVisible();
+  await expect(refusal.getByText('About J. J. Reed')).toHaveCount(0);
   await expect(whatIf(page).getByRole('region', { name: 'What-if result' })).toHaveCount(0);
   await expectAccessibleFromTop(page, testInfo);
   await refusal.getByRole('button', { name: 'Dismiss' }).click();
@@ -261,7 +270,8 @@ test('a law that does not cover the surviving spouse is refused, with its reason
   const refusal = panel.getByRole('alert');
   await expect(refusal.locator('strong')).toContainText('What if stopped');
   await expect(refusal.locator('code').first()).toHaveText('spouse_not_covered');
-  await expect(refusal.getByText('About her husband (stepfather of her children)').first()).toBeVisible();
+  await expect(refusal.getByText('This rule era covers widows only; her husband (stepfather of her children) is not recorded as one.'))
+    .toBeVisible();
   await expect(panel.getByRole('region', { name: 'What-if result' })).toHaveCount(0);
 });
 
@@ -292,6 +302,18 @@ test('a death the record refused for its law can be tried under another law only
   await expect(result.locator('[data-what-if-owner="dillard-child-appellee"] td')).toHaveText(['No share', '1/18']);
   // Mollie Nunnally's own estate is the same in both readings.
   await expect(result.locator('[data-what-if-owner="nunnally-child-2"] td')).toHaveText(['1/3', '1/3']);
+
+  // Under the 1863 Code it stops: her husband is no widow. The alert says so in the engine's own
+  // words, naming him, and never calls him a widow (the catalogue's election sentence would).
+  await law.selectOption({ label: '1863 to 1968' });
+  await panel.getByRole('button', { name: 'Try it' }).click();
+  const stop = panel.getByRole('alert');
+  await expect(stop.locator('strong')).toContainText('What if stopped');
+  const husband = 'the husband of that daughter (grantor to B. M. Jones)';
+  await expect(stop.getByText(`The record does not say whether ${husband} took dower or a child's part.`)).toBeVisible();
+  await expect(stop.getByText("Add the husband's election if the record states it.")).toBeVisible();
+  expect(await stop.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
+  await stop.getByRole('button', { name: 'Dismiss' }).click();
 
   // Back on Mollie Nunnally, the date changes return, and the daughter's result goes.
   await person.selectOption({ label: 'Mollie Nunnally (1924)' });

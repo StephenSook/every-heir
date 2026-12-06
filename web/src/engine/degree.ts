@@ -20,7 +20,8 @@ export type KinRow = {
   birth_unrecorded: boolean;
 };
 
-export type Named = { code: string; about: string | null };
+// A refusal reason: its code, the person it is about where one is, and the engine's own sentence.
+export type Named = { code: string; about: string | null; message: string };
 type Kin = Pick<KinRow, 'id' | 'status'>;
 type PlannedShare = { heir: string; share: Share; quote_id: string };
 type HalfBlood = [head: string, other: string];
@@ -68,7 +69,7 @@ function sameStrings(left: readonly string[], right: readonly string[]): boolean
 export function sameDegreeOutcome(left: DegreeOutcome, right: DegreeOutcome): boolean {
   if (Array.isArray(left) || Array.isArray(right)) {
     return Array.isArray(left) && Array.isArray(right)
-      && arraysEqual(left, right, (a, b) => a.code === b.code && a.about === b.about);
+      && arraysEqual(left, right, (a, b) => a.code === b.code && a.about === b.about && a.message === b.message);
   }
   return arraysEqual(left.shares, right.shares, (a, b) =>
     a.heir === b.heir && a.quote_id === b.quote_id && a.share.num === b.share.num && a.share.den === b.share.den)
@@ -78,17 +79,29 @@ export function sameDegreeOutcome(left: DegreeOutcome, right: DegreeOutcome): bo
     && mapsEqual(left.halfBlood, right.halfBlood, sameStrings);
 }
 
-// Port of _blocked.
-function blocked(ids: string[], status: Map<string, string>, names: Map<string, string>): Named[] {
+// Port of _unclear: the message for a relative the record does not show outlived the decedent.
+export function unclearMessage(who: string, decedent: string): string {
+  return `the record does not show whether ${who} outlived ${decedent}: no date places them alive,`
+    + ` or dead, on a day after ${decedent}'s last possible death day`;
+}
+
+// Port of _blocked. who is the decedent's name.
+function blocked(ids: string[], status: Map<string, string>, names: Map<string, string>, who: string): Named[] {
   return ids.flatMap((id) => {
     const state = status.get(id)!;
-    if (!BLOCKING.has(state)) return [];
-    return [{ code: state === 'unclear' ? 'survivorship_unclear' : state, about: names.get(id)! }];
+    const name = names.get(id)!;
+    if (state === 'unclear') return [{ code: 'survivorship_unclear', about: name, message: unclearMessage(name, who) }];
+    if (state === 'birth_unclear') {
+      return [{ code: state, about: name, message: `${name}'s birth date range overlaps ${who}'s death` }];
+    }
+    if (state === 'born_after') return [{ code: state, about: name, message: `${name} was born after ${who} died` }];
+    return [];
   });
 }
 
-// Port of plan_by_degree. Keep the order of classes, refusals and paths.
-export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
+// Port of plan_by_degree. Keep the order of classes, refusals and paths. who is the decedent's
+// name, which the refusal messages use.
+export function planByDegree(decedent: string, who: string, rows: KinRow[]): DegreeOutcome {
   const names = new Map(rows.map(({ id, name }) => [id, name]));
   const status = new Map(rows.map(({ id, status }) => [id, status]));
   const first = new Map<string, KinRow>();
@@ -120,7 +133,7 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
     return { shares, paths: new Map(shares.map(({ heir }) => [heir, counted(heir)])), halfBlood };
   }
 
-  const blockedParents = blocked(parents, status, names);
+  const blockedParents = blocked(parents, status, names, who);
   if (blockedParents.length) return blockedParents;
   const aliveParents = parents.filter((id) => status.get(id) === 'survives');
   if (aliveParents.length) return done(equal(aliveParents, PARENTS));
@@ -153,7 +166,8 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
 
     const reasons = [...below.keys()].sort(compareCodePoints)
       .filter((kin) => below.get(kin)!.size > 1 && reachable(kin))
-      .map((kin) => ({ code: 'two_lines_of_descent', about: names.get(kin)! }));
+      .map((kin) => ({ code: 'two_lines_of_descent', about: names.get(kin)!,
+        message: `${names.get(kin)!} descends from ${who}'s kin by two lines` }));
     for (const [kin, seen] of below) {
       if (seen.size !== 1) continue;
       const [parent] = seen;
@@ -203,7 +217,7 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
   const siblings = at(1, 1);
   const { children, reasons } = tree(1, siblings);
   if (reasons.length) return reasons;
-  const blockedSiblings = blocked(reached(children, ''), status, names);
+  const blockedSiblings = blocked(reached(children, ''), status, names, who);
   if (blockedSiblings.length) return blockedSiblings;
   if (liveLines('', children).length) {
     const shares: PlannedShare[] = [];
@@ -230,7 +244,7 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
     return done(shares, halfPaths(shares, siblings, children, halfHeads(siblings, 1)));
   }
 
-  const blockedGrandparents = blocked(grandparents, status, names);
+  const blockedGrandparents = blocked(grandparents, status, names, who);
   if (blockedGrandparents.length) return blockedGrandparents;
   const aliveGrandparents = grandparents.filter((id) => status.get(id) === 'survives');
   if (aliveGrandparents.length) return done(equal(aliveGrandparents, GRANDPARENTS));
@@ -238,7 +252,7 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
   const uncles = at(2, 1).filter((id) => !parents.includes(id));
   const { children: cousinTree, reasons: uncleReasons } = tree(2, uncles, 2);
   if (uncleReasons.length) return uncleReasons;
-  const blockedUncles = blocked(reached(cousinTree, '', 2), status, names);
+  const blockedUncles = blocked(reached(cousinTree, '', 2), status, names, who);
   if (blockedUncles.length) return blockedUncles;
   const halves = halfHeads(uncles, 2);
   const survivingChildren = (id: string) => (cousinTree.get(id) ?? []).filter((kin) => kin.status === 'survives');
@@ -274,9 +288,12 @@ export function planByDegree(decedent: string, rows: KinRow[]): DegreeOutcome {
   for (const id of survivors) nearest = Math.min(nearest, distance(shortest.get(id)!));
   const doubtful = [...shortest.keys()].filter((id) =>
     BLOCKING.has(status.get(id)!) && distance(shortest.get(id)!) <= nearest).sort(compareCodePoints);
-  const blockedRemote = blocked(doubtful, status, names);
+  const blockedRemote = blocked(doubtful, status, names, who);
   if (blockedRemote.length) return blockedRemote;
-  if (!survivors.length) return [{ code: 'no_heirs_in_scope', about: null }];
+  if (!survivors.length) {
+    return [{ code: 'no_heirs_in_scope', about: null,
+      message: `no spouse, descendant or other relative in the record survived ${who}` }];
+  }
   const takers = survivors.filter((id) => distance(shortest.get(id)!) === nearest).sort(compareCodePoints);
   return {
     shares: equal(takers, REMOTE_DEGREES),

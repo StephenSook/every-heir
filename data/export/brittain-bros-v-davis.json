@@ -243,6 +243,12 @@
         "election_unknown"
       ],
       "shares": [],
+      "messages": [
+        "the record does not say whether the widow of J. W. Davis took dower or a child's part"
+      ],
+      "fixes": [
+        "Add the widow's election if the record states it."
+      ],
       "code_quotes": [
         {
           "era": "ga-1863-widow-elects",

@@ -35,7 +35,16 @@ async function start(wasm?: ArrayBuffer): Promise<WorkerResponse> {
     ...(wasmBytes === undefined ? {} : { wasmBytes }) };
 }
 
-function reportFailure(error: unknown): WorkerResponse {
+// A message as its own sentence: capital first, closing mark last.
+function sentence(text: string) {
+  const opened = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.?!]$/.test(opened) ? opened : `${opened}.`;
+}
+
+// ownWords: a what-if's refusal, which gives the settle port's own sentence for each code, naming the
+// people, and its fix, in place of the catalogue's. Every other refusal keeps the catalogue's words
+// (the form's alert, which the film reads, among them).
+function reportFailure(error: unknown, ownWords = false): WorkerResponse {
   if (isWasmTrap(error)) {
     return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
   }
@@ -44,13 +53,18 @@ function reportFailure(error: unknown): WorkerResponse {
     : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
   const about = error instanceof ReplayRefusal ? error.about : [];
   const laws = error instanceof ReplayRefusal ? error.laws : [];
+  const messages = ownWords && error instanceof ReplayRefusal ? error.messages : [];
+  const fixes = ownWords && error instanceof ReplayRefusal ? error.fixes : [];
   // Each block keeps the catalogue's reason and fix, names the person it is about, and quotes the
-  // statute that decides it, where one does.
+  // statute that decides it, where one does. Where the port gives its own sentence, that sentence
+  // names the person, so it stands in for the reason and the separate name.
   const reasons = codes.flatMap((code, index) => {
     const wording = wordingByCode.get(code);
-    const who = about[index];
+    const own = messages[index];
+    const who = own ? null : about[index];
     const law = laws[index];
-    return wording ? [{ ...wording, ...(who ? { about: who } : {}),
+    return wording ? [{ ...wording, ...(own ? { reason: sentence(own), fix: fixes[index] || wording.fix } : {}),
+      ...(who ? { about: who } : {}),
       ...(law ? { law: { sentence: law.sentence, cite: law.cite, url: law.url } } : {}) }] : [];
   });
   if (reasons.length && reasons.length === codes.length) {
@@ -272,9 +286,16 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       : 'Replay a family before reading its holdings.');
     const before = graphSize(graph);
     const was = snapshot(graph, data.asof);
-    const next = data.kind === 'what_if_era' ? graph.whatIfEra(data.person, data.era)
-      : graph.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    let next: Replay | OwnFamily;
+    try {
+      next = data.kind === 'what_if_era' ? graph.whatIfEra(data.person, data.era)
+        : graph.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+          ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    } catch (error) {
+      // A what-if that stops says why in the port's own words for this family and law.
+      if (error instanceof ReplayRefusal) return reportFailure(error, true);
+      throw error;
+    }
     try {
       const deaths = next instanceof OwnFamily ? [...next.deaths, ...next.stopped] : next.deaths;
       return {

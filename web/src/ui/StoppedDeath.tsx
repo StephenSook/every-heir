@@ -1,10 +1,11 @@
 import { RefusalCodes } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
 import { deathNotWorkedOut, deathRefusalFix, nextStepText } from './refusal-text';
+import { messageSentence, notWorkedOutFor } from './to-settle-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes }: {
   person: string;
   name: string;
   codes: string[];
@@ -13,6 +14,13 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }:
   // The statute that decides each code, where one does, index for index with codes.
   laws?: readonly (LawLine | null)[];
   typedIn: boolean;
+  // A court family's lines for what would settle the rest and the estates waiting on it (to-settle-text.ts).
+  toSettle?: readonly string[];
+  // A court family's own reasons for each code, naming its people, where its export gives them
+  // (to-settle-text.ts recordedMessages); otherwise the catalog's sentence.
+  messages?: ReadonlyMap<string, readonly string[]>;
+  // And its own fix for each code, where its export gives one; otherwise the catalog's.
+  fixes?: ReadonlyMap<string, string>;
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
   const next = nextStepText(name, codes, typedIn);
@@ -20,15 +28,26 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }:
   return <article class="refusal-toast land-stop" data-stopped-death={person}>
     {[...new Set(codes)].map((code) => {
       const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
-      const fix = deathRefusalFix(code, typedIn);
+      const fix = fixes?.get(code) ?? deathRefusalFix(code, typedIn);
       const law = codes.map((other, index) => other === code ? laws[index] : null).find(Boolean);
       return <div key={code} class="land-stop-reason">
-        <p>{deathNotWorkedOut(name, code, typedIn)}</p>
+        {/* One message reads as one line; several for one code, as a short list. */}
+        {(() => {
+          const said = messages?.get(code);
+          if (!said?.length) return <p>{deathNotWorkedOut(name, code, typedIn)}</p>;
+          if (said.length === 1) return <p>{notWorkedOutFor(name, said)}</p>;
+          return <><p>{name}'s death is not worked out for {said.length} reasons:</p>
+            <ul class="land-stop-messages">{said.map((message, index) => <li key={index}>{messageSentence(message)}</li>)}</ul></>;
+        })()}
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
         {law && <RefusalLawLine law={law} />}
         {fix && <p>{fix}</p>}
       </div>;
     })}
+    {/* The record's state, not the shown date's. */}
+    {toSettle && toSettle.length > 0 && <div class="land-to-settle" data-to-settle>
+      {toSettle.map((line, index) => <p key={index}>{index === 0 && <><strong>In the record:</strong>{' '}</>}{line}</p>)}
+    </div>}
     <RefusalCodes codes={codes} />
   </article>;
 }

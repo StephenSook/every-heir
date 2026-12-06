@@ -110,6 +110,16 @@
             "type": "array",
             "items": { "type": "string" }
           },
+          "messages": {
+            "description": "On a death the engine refused only: index-aligned with codes, the engine's own message for each, which names the people. Absent on a death never replayed (earlier_death_refused).",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "fixes": {
+            "description": "On a death the engine refused only: index-aligned with codes, the fix for each. It's the refusal catalog's, except an unknown election's, which names the surviving spouse's role as the record gives it (widow's, husband's, or spouse's when no sex is recorded).",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
           "code_quotes": {
             "description": "On a refused death only, and only when one statute decides at least one of its codes: index-aligned with codes, the law each code turns on (a row of refusal_quotes, by era and quote_id, and the one sentence of its reading_text the refusal turns on, verbatim: the whole quote where the quote is part of one sentence, as the 1982 Code's are), or null where no single statute decides that code.",
             "type": "array",
