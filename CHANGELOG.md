@@ -6608,12 +6608,12 @@ One entry per change: what changed, why, and how it was checked.
 ### Say what would settle the rest when a death is refused
 
 - What: when a holdings answer stops at a refused death, `everyheir holdings` now ends with what would settle the rest.
-  - Brittain Bros. Co. v. Davis: "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
-  - Jones v. Alexander: "... It is refused for 2 reasons: spouse_not_covered and election_unknown. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
-  - Bell v. Carter: "survivorship_unclear (5 times)".
+  - Brittain Bros. Co. v. Davis: "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason, given above. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+  - Jones v. Alexander: "... It is refused for 2 reasons, given above. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+  - Bell v. Carter: "It is refused for 5 reasons, given above".
   - Every other death the family file lists that is over and unsettled on that date gets "Waiting on the death of <first death>: the estate of <name>, <share>."
-  - The engine's own message for each code, naming the people, is printed just above, as before.
-- Why only the death, its codes and its share: every client stops at the first refused death, so that's the only death whose reasons are known. A count of facts can be wrong either way: once the record shows a widow survived, it needs her election, and one exact death date can answer two reasons. "No fact you can add settles it" was false too: a recorded sex, a sixth surviving child or, from 1998 on, a surviving relative can each settle one. The refusal catalog's sentences are written for any family and can misstate this one: Jones's spouse is a husband, so "the widow took dower" would be wrong. So the line restates no reason.
+  - "Given above" is the death's block, which prints each reason in the engine's own message, naming the people, as before. The line names no code: a test runs all five refused court families and fails on any refusal code in these lines.
+- Why only the death, its codes and its share: every client stops at the first refused death, so that's the only death whose reasons are known. A count of facts can be wrong either way: once the record shows a widow survived, it needs her election, and one exact death date can answer two reasons. "No fact you can add settles it" was false too: a recorded sex, a sixth surviving child or, from 1998 on, a surviving relative can each settle one. The refusal catalog's sentences are written for any family and can misstate this one: Jones's spouse is a husband, so "the widow took dower" would be wrong. So the line restates no reason and names no code.
 - How: `src/everyheir/to_settle.py`.
   - The owners, shares and unsettled flags are `cypher/holdings.cypher`'s rows on the date asked (`Graph.holdings`), so the counts and the waiting owners come from the graph.
   - A death the family file doesn't list is never replayed, so it isn't shown as waiting. It still counts among the owner rows.

@@ -2,8 +2,9 @@
 
 Every client stops at the first refused death, so that's the one death whose reasons are known.
 On the date asked, the owners and their shares are cypher/holdings.cypher's rows
-(Graph.holdings). The line names the refused death and the codes it is refused for, and gives
-the owner rows it holds of all of them, with the share of each tract. It doesn't restate why:
+(Graph.holdings). The line names the refused death and how many reasons it is refused for, and
+gives the owner rows it holds of all of them, with the share of each tract. It names no code and
+doesn't restate why:
 the refusal catalog's sentences are written for any family and can misstate this one (a widow's
 election for a surviving husband), so the export carries the engine's own message for each code,
 which names the people, and the holdings command prints those just above the line. It claims no
@@ -124,15 +125,12 @@ def lines(found: ToSettle) -> list[str]:
         f"It holds {found.owners} of {found.of_owners} owners' shares, {_parts(found.death.parts)}."
     )
     n = len(found.codes)
+    # Plain words, no code: the holdings command prints each reason just above, in the engine's
+    # own message, which names the people.
     count = "1 reason" if n == 1 else f"{n} reasons"
-    distinct = list(dict.fromkeys(found.codes))
-    named = " and ".join(
-        code if found.codes.count(code) == 1 else f"{code} ({found.codes.count(code)} times)"
-        for code in distinct
-    )
     head = (
         f"To settle the rest, settle the death of {_sentence(name)}"
-        f" It is refused for {count}: {named}."
+        f" It is refused for {count}, given above."
     )
     out = [f"{head} {holds}"]
     out += [
