@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ownFamilySteps } from '../../tests/fixtures/own-family-steps';
@@ -24,4 +25,28 @@ test('opens on the last day of a settled heir death the record gives as a range'
   expect(openingAsOf([{ person: 'holder' }, { person: 'rachel' }], holder, [{ id: 'rachel', day: '1920-03-05' }]))
     .toBe('1920-03-05');
   expect(openingAsOf([{ person: 'holder' }], holder, [rachel])).toBe('1899-12-31');
+});
+
+// The cases both phones read too (vectors/opening-and-status.json). The page gives the date. The
+// phones also name the death they show on it (opens_after), which the date check here covers.
+interface SharedDeath { person: string; died_from: string; died_to: string; settled: boolean }
+interface OpeningCase { id: string; holder: string; deaths: SharedDeath[]; opens_on: string; opens_after: string }
+const shared = JSON.parse(readFileSync(new URL('../../../vectors/opening-and-status.json', import.meta.url), 'utf8')) as {
+  opening: { cases: OpeningCase[] };
+};
+
+test('the shared opening file holds the 8 cases the phones read', () => {
+  expect(shared.opening.cases.length).toBe(8);
+  for (const { id, holder, deaths } of shared.opening.cases) {
+    expect(deaths.map(({ person }) => person), id).toContain(holder);
+  }
+});
+
+test.each(shared.opening.cases)('opens on the shared vector date: $id', ({ holder, deaths, opens_on }) => {
+  const first = deaths.find(({ person }) => person === holder);
+  if (!first) throw new Error(`no death for the holder ${holder}`);
+  const heirs = deaths.filter(({ person }) => person !== holder)
+    .map(({ person, died_from, died_to }) => ({ id: person, day: died_from, dayTo: died_to }));
+  const settled = deaths.filter((death) => death.settled).map(({ person }) => ({ person }));
+  expect(openingAsOf(settled, { id: holder, died: [first.died_from, first.died_to] }, heirs)).toBe(opens_on);
 });

@@ -41,3 +41,22 @@ test('an owner recorded alive on the date is living on record even with a later 
   const edited: Person = { ...person('jc-reed'), born_from: '1920-06-01', born_to: '1921-01-01', alive_on: asof };
   expect(ownerStatus(row('jc-reed'), edited, snapshot).status).toBe('Living on record');
 });
+
+// The cases both phones read too (vectors/opening-and-status.json): J. C. Reed's row with each
+// case's dates, on each case's date.
+interface LivingCase { id: string; as_of: string; alive_on: string | null; born_to: string | null; living_on_record: boolean }
+const shared = JSON.parse(readFileSync(new URL('../../../vectors/opening-and-status.json', import.meta.url), 'utf8')) as {
+  living_on_record: { cases: LivingCase[] };
+};
+
+test('the shared living file holds the 10 cases the phones read', () => {
+  expect(shared.living_on_record.cases.length).toBe(10);
+});
+
+test.each(shared.living_on_record.cases)('living on record as the shared vector says: $id',
+  ({ as_of, alive_on, born_to, living_on_record }) => {
+    const onDate: Snapshot = { kind: 'holdings', asof: as_of, rows, unclear: [], paths: [], queryMs: 0 };
+    const edited: Person = { ...person('jc-reed'), alive_on, born_to };
+    const status = ownerStatus({ ...row('jc-reed'), died_unsettled: false }, edited, onDate).status;
+    expect(status === 'Living on record').toBe(living_on_record);
+  });
