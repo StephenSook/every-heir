@@ -47,6 +47,11 @@ test('court_family_param_opens_each_export', async ({ page }) => {
         .toHaveText(latest ? `${owners}. Smallest share ${smallest.num}/${smallest.den}.` : 'Shares are not worked out.');
       const bar = page.locator('.land-stage .land-strip');
       const signatureOpener = page.locator('.signature-opener, .signatures > summary');
+      const context = page.locator('.land-case > .land-context');
+      await expect(context).toBeVisible();
+      if (latest) await expect(context).toContainText(`On ${dateText(latest)} the land has ${owners}.`);
+      else await expect(context).not.toContainText('the land has');
+      expect(await context.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       await expect(bar).toBeVisible();
       await expect(page.locator('.family button[data-person]').first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
@@ -102,6 +107,7 @@ test('court_family_and_asof_params_work_together', async ({ page }) => {
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
   // The address names a date, so the land names it, though the replay's start is the same day.
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1997-12-31');
+  await expect(page.locator('.land-context')).toHaveText('A son of Joseph S. Roach, Sr. (the 1998 decedent) held the land.');
 });
 
 // Its own test: axe's injected stylesheet is a CSP error in WebKit's console, which the test above
@@ -110,6 +116,7 @@ test('a_refused_court_family_shows_an_accessible_stop_card', async ({ page }, te
   await page.goto('./#/?family=brittain-bros-v-davis');
   await expectReady(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shares are not worked out.');
+  await expect(page.locator('.land-context')).toHaveText('J. W. Davis died on February 24, 1920.');
   await expect(page.locator('[data-stopped-death]').first()).toBeVisible();
   await expectAccessible(page, testInfo);
 });
@@ -520,12 +527,16 @@ test('signature_list_shows_its_limit_line', async ({ page, viewport }, testInfo)
 test('the replay start is the original holding, before any recorded death, for every court family', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Frady's first death is April 28, 1971: December 31, 1970 is before anything its file records.
-  for (const [route, startYear] of [['./', 1898], ['./#/?family=frady-v-irvin', 1970]] as const) {
+  for (const [route, startYear, context] of [
+    ['./', 1898, 'J. J. Reed held the land.'],
+    ['./#/?family=frady-v-irvin', 1970, 'The decedent (co-owner of the Bertie Green Place) and his widow held the land.'],
+  ] as const) {
     await page.goto(route);
     await expectReady(page);
     await page.getByRole('button', { name: `Replay from ${startYear}`, exact: true }).click();
     await expect(page.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
     await expect(page.locator('.land-case time')).toHaveCount(0);
+    await expect(page.locator('.land-context')).toHaveText(context);
     await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue(String(startYear));
     await expect(page.getByRole('list', { name: 'Original owners of the tract' })).toBeVisible();
     await expect(page.locator('.signature-table caption')).toHaveText('Original owners');
@@ -538,6 +549,8 @@ test('the replay start is the original holding, before any recorded death, for e
 test('the court chip sits on the date line on a desktop and on its own line under the answer on a phone', async ({ page, viewport }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
+  await expect(page.locator('.land-context')).toHaveText(
+    'J. J. Reed died in 1898 or 1899 with no will. On December 31, 1920 the land has 8 owners.');
   // One copy shows at each width, so a screen reader meets one link.
   const chip = page.getByRole('link', { name: /^Court check: / });
   await expect(chip).toHaveCount(1);

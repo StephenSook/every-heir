@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { expectedHoldings, parseExport } from '../engine/verify';
+import { dateText } from './answer';
+import { landContext } from './land-context';
+
+function readFamily(id: string) {
+  return parseExport(readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8'));
+}
+
+test.each([
+  ['bell-v-carter', 'Mary A. Carter died in 1909.'],
+  ['brittain-bros-v-davis', 'J. W. Davis died on February 24, 1920.'],
+  ['frady-v-irvin', 'The decedent (co-owner of the Bertie Green Place) and his widow held the land.'],
+  ['gigger-v-white', 'The decedent (mother of the appellants) died in 1988.'],
+  ['hughes-v-heard', 'Tiskie Lindsey died on October 25, 1936.'],
+  ['jones-v-alexander', 'Mollie Nunnally died in 1924 with no will.'],
+  ['payton-v-johnson', 'James Payton, Sr. died in 1941 with no will.'],
+  ['reed-v-norman', 'J. J. Reed died in 1898 or 1899 with no will.'],
+  ['roach-v-roach', 'A son of Joseph S. Roach, Sr. (the 1998 decedent) died on September 13, 1998.'],
+])('describes the land in %s', (id, opening) => {
+  const family = readFamily(id);
+  const asof = Object.keys(family.expected).sort().at(-1);
+  const rows = asof ? expectedHoldings(family, asof) : [];
+  const context = landContext(family.facts, { asof, rows, stopped: family.deaths.every(({ settled }) => !settled) });
+  expect(context.includes('with no will')).toBe(/intesta/i.test(family.facts.held[0].quote ?? ''));
+  expect(context).toBe(asof ? `${opening} On ${dateText(asof)} the land has ${rows.length} owners.` : opening);
+});
+
+test('shows only the first holding at the replay start', () => {
+  const { facts } = readFamily('reed-v-norman');
+  expect(landContext(facts, { asof: '1897-12-31', rows: [], beforeDeaths: true })).toBe('J. J. Reed held the land.');
+  expect(landContext(facts, { asof: '1897-12-31', rows: [] })).toBe('J. J. Reed held the land.');
+});
+
+test('leaves out the owner count when the date is refused', () => {
+  const { facts } = readFamily('reed-v-norman');
+  expect(landContext(facts, { asof: '1920-06-01', rows: [], unclear: true }))
+    .toBe('J. J. Reed died in 1898 or 1899 with no will.');
+});

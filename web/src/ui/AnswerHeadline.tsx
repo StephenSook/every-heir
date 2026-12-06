@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
 import { answerText, dateText, notWorkedOutAnswer, unclearAnswer } from './answer';
 
-export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclear, stopped = false, editStopped, chip }: {
-  title: string; asof?: string; rows: Holding[]; unclear: boolean; editStopped: boolean;
+export function AnswerHeadline({ title, context, asof, beforeDeaths = false, rows, unclear, stopped = false, editStopped, chip }: {
+  title: string; context?: string; asof?: string; rows: Holding[]; unclear: boolean; editStopped: boolean;
   // No death could be worked out, so a count of the first holders would read as an answer.
   stopped?: boolean;
   // Shown on the date line on a desktop and on its own line under the answer on a phone. CSS
@@ -35,6 +35,7 @@ export function AnswerHeadline({ title, asof, beforeDeaths = false, rows, unclea
       <p class="case-label">{title}</p>
       <p class="case-label">{asof && !beforeDeaths ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
       {chip && <div class="case-chip-desktop">{chip}</div>}
+      {context && <p class="land-context">{context}</p>}
     </div>
     <h1 class={asof ? 'land-answer' : undefined} tabIndex={-1}>
       {asof && <span class="land-answer-sizer" aria-hidden="true" data-label={unclearAnswer} />}

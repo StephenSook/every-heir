@@ -239,6 +239,7 @@ test("a typed-in family carries the will notice on its form and its land, and a 
   await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
   await expect(page.getByRole('list', { name: /^Owners of the tract on / })).toBeVisible();
   await expect(page.getByRole('note')).toHaveText(`! ${words}`);
+  await expect(page.locator('.land-context')).toHaveCount(0);
   if (desktop) expect(await oneLine()).toBe(true);
   await expectAccessible(page, testInfo);
   await page.getByRole('button', { name: 'Back to court family' }).click();
