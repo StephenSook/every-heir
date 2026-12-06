@@ -76,3 +76,29 @@ test('private what-ifs match entry from scratch and preserve the live family', a
       .toEqual(scratch.snapshot.rows.map(() => ({ from: originalDate, to: originalDate })));
   });
 }, 20000);
+
+test('a family settled one death at a time gets no what-if, since the copy would settle every death', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    const steps: OwnStep[] = [
+      { call: 'add_person', args: { id: 'holder', name: 'Holder', died: ['2000-06-01', '2000-06-01'] } },
+      { call: 'add_person', args: { id: 'child', name: 'Child', died: ['2010-06-01', '2010-06-01'] } },
+      { call: 'add_person', args: { id: 'grandchild', name: 'Grandchild', alive_on: '2020-01-01' } },
+      { call: 'add_child', args: { child: 'child', parent: 'holder' } },
+      { call: 'add_child', args: { child: 'grandchild', parent: 'child' } },
+      { call: 'add_holding', args: { person: 'holder', tract: 'home', tract_name: 'Home', num: 1n, den: 1n } },
+    ];
+    expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+    for (const step of steps) {
+      expect(await send({ kind: 'own_call', step, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
+    }
+    // Only the holder's death is settled, so the child still holds 1/1 with the estate open.
+    expect(await send({ kind: 'own_call', step: { call: 'settle', args: { decedent: 'holder' } } }))
+      .toMatchObject({ outcome: { era: expect.any(String) } });
+    expect(await send({ kind: 'own_view', asof: '2020-01-01', commit: true }))
+      .toMatchObject({ kind: 'own_view', snapshot: { rows: [{ owner: 'child', num: 1n, den: 1n }] } });
+    const question = { person: 'holder', asof: '2020-01-01', privateFamily: true } as const;
+    expect(await send({ ...question, kind: 'what_if', died: ['2000-06-02', '2000-06-02'] })).toEqual({
+      kind: 'fatal', message: 'A what-if needs a family whose deaths were all settled together.',
+    });
+  });
+}, 20000);

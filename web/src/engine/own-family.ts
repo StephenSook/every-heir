@@ -47,6 +47,10 @@ function storeState(db: RelateDb) {
 export class OwnFamily {
   private db = openRulesStore();
   private entries: EntryStep[] = [];
+  // How the deaths were settled. A what-if copy settles every death with settleAll, so it is
+  // offered only for a family settled the same way (the page always is), never one settled death
+  // by death, where the copy would also settle deaths the family left open.
+  private settledBy: 'all' | 'one' | undefined;
   readonly facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
   readonly deaths: Death[] = [];
   // The death settle_all stopped at, with the engine's codes and who each one is about. It holds
@@ -81,8 +85,14 @@ export class OwnFamily {
       const { tract, as_of } = step.args;
       return { owners: Object.fromEntries(this.read(tract, as_of).map((row) => [row.owner, fraction(row)])) };
     }
-    if (step.call === 'settle') return this.settleDeath(step.args.decedent);
-    if (step.call === 'settle_all') return this.settleAll();
+    if (step.call === 'settle') {
+      this.settledBy = 'one';
+      return this.settleDeath(step.args.decedent);
+    }
+    if (step.call === 'settle_all') {
+      this.settledBy ??= 'all';
+      return this.settleAll();
+    }
     const before = storeState(this.db);
     try {
       const unconfirmed = step.call === 'add_child' ? eligibilityRefusal(eligible) : undefined;
@@ -183,6 +193,7 @@ export class OwnFamily {
   }
 
   private replayWhatIf(entries: EntryStep[], assumed?: AssumedEra) {
+    if (this.settledBy !== 'all') throw new Error('A what-if needs a family whose deaths were all settled together.');
     const next = new OwnFamily();
     try {
       for (const step of entries) next.enter(next.db, next.facts, step);
