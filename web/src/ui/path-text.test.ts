@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExport } from '../engine/verify';
-import { formatPathLine, opinionSentences, readReceipt } from './path-text';
+import { formatPathLine, opinionSentences, pathDeathText, readReceipt } from './path-text';
 
 test('the receipt names the live version and says the time covers three reads', () => {
   expect(readReceipt('1.5.0', 8, 3.2))
@@ -42,4 +42,14 @@ test('reads opinion sentences when either source is absent', () => {
   expect(opinionSentences({ quote: sentence })).toEqual([sentence]);
   expect(opinionSentences({ evidence: { alive_on: [sentence] } })).toEqual([sentence]);
   expect(opinionSentences({})).toEqual([]);
+});
+
+test('an era title that ends with its own period gets no second one', () => {
+  const step = (title: string) => ({ from: 'x', to: 'y', share: { num: 1n, den: 1n },
+    statute: { cite: '', url: '', text: '' }, death: { from: '1990-06-01', to: '1990-06-01' }, era: { id: 'e', title } });
+  const names = new Map([['x', 'X']]);
+  expect(pathDeathText(step("1985 amendment. Either surviving spouse takes a child's part.") as never, names))
+    .toBe("X died June 1, 1990. 1985 amendment. Either surviving spouse takes a child's part.");
+  expect(pathDeathText(step('1969 to 1982: the widow takes a child\'s part with no election') as never, names))
+    .toBe("X died June 1, 1990. 1969 to 1982: the widow takes a child's part with no election.");
 });
