@@ -6795,3 +6795,15 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - `tests/test_no_impossible_fix.py` walks every committed export and vector. It fails if a death the rule doesn't cover asks for an election, or if a covered widow isn't asked. It failed on the vectors before they were rebuilt.
   - The to-settle and refusal-message tests pin the new sentence, both fixes, and a husband case.
+
+### Record or forget an election as an edit
+
+- What: `Graph.edit` takes `{"kind": "record_election", "id", "election": "child_part" | "dower"}` and `{"kind": "forget_election", "id"}`.
+  - record_election sets the election recorded at that person's death through the new `cypher/set_spouse_election.cypher`. It refuses an unknown person (`unknown_person`), any other value (`bad_value`), and a second election (`bad_value`, forget it first), so an edit never replaces a recorded fact without saying so.
+  - forget_election clears it through `cypher/clear_spouse_election.cypher`, which the page already ran and the engine now runs too.
+  - The engine digest changes, and `docs/CHANGES-AFTER-SEAL.md` has the row. No court check runs an edit.
+- Why: the UX audit found a court family's stop asking for the widow's election with no way to add one. The page's forget_election also had no engine counterpart, so no vector pinned it.
+- Checked: `vectors/edits.json` has two new cases on a 1920 widow-elects family:
+  - recording on an unknown person, a bad value, then a valid election, a second one, a forget on an unknown person, and a forget;
+  - forgetting a settled death's election, which is refused with `election_unknown` and changes nothing.
+  The vectors now cover both new kinds.

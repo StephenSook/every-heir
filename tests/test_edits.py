@@ -75,7 +75,7 @@ def test_edit_vectors(vector: dict[str, Any]) -> None:
 def test_the_vectors_cover_every_change_kind_and_both_outcomes() -> None:
     kinds = {e["change"]["kind"] for v in VECTORS["vectors"] for e in v["edits"]}
     outcomes = {e["expect"]["committed"] for v in VECTORS["vectors"] for e in v["edits"]}
-    assert kinds >= {"add_person", "add_child", "move_dates"}
+    assert kinds >= {"add_person", "add_child", "move_dates", "record_election", "forget_election"}
     assert set(VECTORS["change_kinds"]) >= kinds
     assert outcomes == {True, False}
     assert VECTORS["note"].startswith("Test fixtures, not evidence.")

@@ -4873,6 +4873,301 @@
   },
   {
    "change": {
+    "election": "dower",
+    "id": "nobody",
+    "kind": "record_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "unknown_person"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "'nobody' has not been entered",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "election": "none",
+    "id": "x",
+    "kind": "record_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "bad_value"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "an election is child_part or dower, not 'none'",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "election": "child_part",
+    "id": "x",
+    "kind": "record_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [],
+    "unsettled": [
+     "x"
+    ]
+   }
+  },
+  {
+   "change": {
+    "election": "dower",
+    "id": "x",
+    "kind": "record_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [
+     "bad_value"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "an election is already recorded for decedent: forget it first",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "id": "nobody",
+    "kind": "forget_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "params": {
+      "id": "nobody"
+     },
+     "read": "person_dates",
+     "rows": []
+    }
+   ],
+   "result": {
+    "codes": [
+     "unknown_person"
+    ],
+    "committed": false,
+    "death": null,
+    "message": "'nobody' has not been entered",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
+    "id": "x",
+    "kind": "forget_election"
+   },
+   "family": "record-and-forget-an-election",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "params": {
+      "id": "x"
+     },
+     "read": "person_dates",
+     "rows": [
+      {
+       "alive_on": null,
+       "born_from": "1860-01-01",
+       "born_to": "1860-12-31",
+       "died_from": "1920-05-01",
+       "died_to": "1920-05-01",
+       "name": "decedent"
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    }
+   ],
+   "result": {
+    "codes": [],
+    "committed": true,
+    "death": null,
+    "message": "",
+    "replayed": [],
+    "unsettled": [
+     "x"
+    ]
+   }
+  },
+  {
+   "change": {
+    "id": "x",
+    "kind": "forget_election"
+   },
+   "family": "forgetting-a-settled-deaths-election-is-refused",
+   "reads": [
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": true
+      }
+     ]
+    },
+    {
+     "params": {
+      "id": "x"
+     },
+     "read": "person_dates",
+     "rows": [
+      {
+       "alive_on": null,
+       "born_from": "1860-01-01",
+       "born_to": "1860-12-31",
+       "died_from": "1920-05-01",
+       "died_to": "1920-05-01",
+       "name": "decedent"
+      }
+     ]
+    },
+    {
+     "params": {},
+     "read": "deaths",
+     "rows": [
+      {
+       "id": "x",
+       "name": "decedent",
+       "settled": false
+      }
+     ]
+    },
+    {
+     "refused": [
+      {
+       "code": "election_unknown",
+       "message": "the record does not say whether widow took dower or a child's part"
+      }
+     ],
+     "settle": "x"
+    }
+   ],
+   "result": {
+    "codes": [
+     "election_unknown"
+    ],
+    "committed": false,
+    "death": "x",
+    "message": "the edit would leave decedent's settled death unsettled: election_unknown: the record does not say whether widow took dower or a child's part",
+    "replayed": [],
+    "unsettled": []
+   }
+  },
+  {
+   "change": {
     "born": [
      "1970-02-01",
      "1970-01-01"
@@ -7432,7 +7727,7 @@
    }
   }
  ],
- "engine_sha256": "02883124c3f1c7ba935b50d82932c5f026cd6659def3f0efc47de2e6781c35d0",
+ "engine_sha256": "54c35f9ab214d34960a659e6d47713928bfa9b86f113b545c1c8aa2be54c4304",
  "generator": "ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py",
  "holdings": [
   {
