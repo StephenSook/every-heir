@@ -239,9 +239,10 @@ test('Previous and Next death stop on each of two deaths in the same year', asyn
   await expect(owners).toHaveAttribute('data-holdings-asof', '2001-03-01');
   expect(await ownersOnScreen(page)).toEqual({ 'child a': '1/2', 'child b': '1/2' });
   await expect(slider).toHaveValue('2001');
-  await expect(slider).toHaveAttribute('aria-valuetext', '2001, first holder died');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'March 1, 2001, first holder died');
   await expect(previous).toBeDisabled();
   await next.click();
   await expect(owners).toHaveAttribute('data-holdings-asof', '2001-09-01');
+  expect(await ownersOnScreen(page)).toEqual({ 'child a': '1/2', 'grandchild c': '1/2' });
   await expect(next).toBeDisabled();
 });

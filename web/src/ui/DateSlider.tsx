@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { dateText } from './answer';
 
 export type DateTick = { year: number; asof: string; deaths: string[] };
 
@@ -32,9 +33,12 @@ export function DateSlider({ ticks, steps, asof, choose }: {
   const max = ticks[ticks.length - 1].year + 1;
   const previous = steps.findLast((step) => step.asof < asof);
   const next = steps.find((step) => step.asof > asof);
-  // A year's mark names every death that year; a day between them names the deaths on that day.
-  const tick = ticks.find((tick) => tick.asof === asof) ?? steps.find((step) => step.asof === asof);
-  const value = tick?.deaths.length ? `${year}, ${tick.deaths.join(' and ')} died` : String(year);
+  // A year's mark names every death that year. A day between marks names its full date and the
+  // deaths on it, so two stops in one year never sound the same.
+  const tick = ticks.find((tick) => tick.asof === asof);
+  const step = tick ? undefined : steps.find((step) => step.asof === asof);
+  const value = tick?.deaths.length ? `${year}, ${tick.deaths.join(' and ')} died`
+    : step ? `${dateText(step.asof)}, ${step.deaths.join(' and ')} died` : String(year);
 
   useLayoutEffect(() => {
     const element = marks.current!;
