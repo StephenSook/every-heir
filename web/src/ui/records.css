@@ -416,9 +416,13 @@ body:has(.worksheet) > footer {
 }
 
 .model-test-score strong {
-  font: 700 var(--fs-d2) / 1 var(--display);
+  font: 700 var(--fs-d3) / 1 var(--display);
   letter-spacing: var(--ls-display);
   white-space: nowrap;
+}
+
+.model-test-score-lead strong {
+  font-size: var(--fs-d2);
 }
 
 @media (max-width: 899px) {
