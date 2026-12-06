@@ -553,8 +553,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setReplayMode(undefined);
     if (lastTick) void choose(lastTick.year, lastTick.asof);
   };
-  // A court family's menu lists all nine court families with their court-check verdict; a typed-in
-  // family lists only itself.
+  // The menu and case picker share the same court-family choices. A typed-in family lists only itself in the menu.
   const menuFamilies = privateFamily ? [{ label: family.title, arrow: true, run: showFamily }]
     : courtFamilies.map(({ title, familyId, verdict, href }) => familyId === family.family_id
       ? { label: title, arrow: true, detail: verdictWord(verdict), current: true, run: showFamily }
@@ -636,6 +635,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
+      families={privateFamily ? undefined : menuFamilies}
       context={privateFamily ? undefined : landContext(facts)}
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
