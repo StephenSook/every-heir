@@ -140,7 +140,7 @@ def test_agent_exit_codes(command: str, exit_code: int) -> None:
 def test_agent_refusal_codes_are_in_the_catalog_or_printed() -> None:
     guide = AGENTS.read_text(encoding="utf-8")
     named = set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", guide))
-    non_refusals = {"as_of", "read_cypher"}
+    non_refusals = {"as_of", "read_cypher", "figure_kind"}
     assert named - non_refusals <= refusal_codes() | CLI_ONLY_CODES.keys()
     for code, args in CLI_ONLY_CODES.items():
         run = run_cli("everyheir holdings", args)
@@ -401,4 +401,27 @@ def test_the_more_questions_section_names_real_files_parameters_columns_and_comm
     ):
         assert f"`{command}`" in section and command in try_it, command
     assert "data/court-families.rl" not in json.dumps(readme_server())
-    assert search.terms("Widow's PART") == "widow part"
+    assert search.terms("Widow's PART") == "widow part" and search.terms("12") == "12"
+    # The instructions an agent acts on, word for word, each tied to the code above or below.
+    for sentence in (
+        "with `q` set to the words to find and `as_of` to a date.",
+        "Send runs of two or more letters or digits, lowercased and joined by spaces.",
+        "If `unclear` names anyone, report `as_of_unclear` and no owners.",
+        "check an early date with `everyheir route` first, since these queries don't know the"
+        " family file's earliest record.",
+        "with `tract` and `as_of`.",
+        "Report the route as written, never as a legal relationship such as step or half blood,"
+        " and never as the reason an owner holds a share.",
+        "An owner with no route of 30 links or fewer has no `steps`.",
+        "A row's `decided` is true only for a figure the court decided (`figure_kind` court or"
+        " claim_upheld).",
+        "Report the verdict with the figure's kind.",
+    ):
+        assert sentence in section, sentence
+    check = (REPO_ROOT / court).read_text(encoding="utf-8")
+    assert "kind IN ['court', 'claim_upheld'] AS decided" in check
+    assert {r["figure_kind"] for r in checked if r["decided"]} <= {"court", "claim_upheld"}
+    table = guide.split("## Exit codes", 1)[1].split(" ## ", 1)[0]
+    for command in ("law-search", "route"):
+        row = re.search(rf"\| `everyheir {command}` \| 3 \| ([^|]+) \|", table)
+        assert row is not None and row[1].startswith("No owners are printed."), command

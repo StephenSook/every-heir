@@ -121,9 +121,13 @@ def test_step_3_points_to_the_three_newer_questions() -> None:
     its command as printed (tests/test_law_walk.py, tests/test_owner_route.py,
     tests/test_court_opinions.py)."""
     step = text().split("## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
-    for anchor in (
-        "try-it.md#walk-from-the-law-to-the-owners",
-        "try-it.md#how-each-owner-is-linked-to-the-first-holder",
-        "try-it.md#check-the-courts-figures-in-cypher",
+    flat = " ".join(step.split())
+    for link in (
+        "[the shares and owners that rest on a statute line]"
+        "(try-it.md#walk-from-the-law-to-the-owners)",
+        "[how the records link each owner to the first holder]"
+        "(try-it.md#how-each-owner-is-linked-to-the-first-holder)",
+        "[every figure the court opinions state beside the engine's share, in Cypher]"
+        "(try-it.md#check-the-courts-figures-in-cypher)",
     ):
-        assert f"]({anchor})" in step, anchor
+        assert link in flat, link

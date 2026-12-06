@@ -327,7 +327,7 @@ uv run --frozen everyheir law-search WORDS [--asof YYYY-MM-DD]
 Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.
 
 - Exit `0` means the lines, shares and owners were printed (none when no line holds the words).
-- Exit `2` means the text holds no word of two letters or more, Relate's full-text parser refused the words, or the arguments are bad.
+- Exit `2` means the text holds no run of two or more letters or digits, Relate's full-text parser refused the words, or the arguments are bad.
 - Exit `3` means a death's date range includes the date (`as_of_unclear`), named for the first tract by id that has one, as in `everyheir holdings`. Any shares still show, and no owners do.
 - Exit `4` means the committed store or its family file can't be read, or Relate failed on the store.
 - Exit `5` means the date is before the family file's earliest record, as in `everyheir holdings`.

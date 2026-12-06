@@ -151,8 +151,8 @@ COMMANDS = (
             (0, "The lines, shares and owners were printed (none when no line holds the words)."),
             (
                 2,
-                "The text holds no word of two letters or more, Relate's full-text parser refused"
-                " the words, or the arguments are bad.",
+                "The text holds no run of two or more letters or digits, Relate's full-text parser"
+                " refused the words, or the arguments are bad.",
             ),
             (
                 3,
