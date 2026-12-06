@@ -33,6 +33,27 @@ function count(page: Page) {
   return page.locator('.one-hop').getByRole('status');
 }
 
+// A labelled button, not a box to tick: a visible border, a full-size target, and a pressed state
+// shown by an underline as well as the fill, so it doesn't rest on color.
+test('the one-hop switch is a labelled button with a pressed state not shown by color alone', async ({ page }, testInfo) => {
+  await page.goto('./#/');
+  await expectReady(page);
+  const toggle = page.getByRole('button', { name: toggleName, exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  const { width, height } = (await toggle.boundingBox())!;
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+  const style = (property: string) => toggle.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  expect(await style('border-top-style')).toBe('solid');
+  expect(await style('text-decoration-line')).toBe('none');
+  // No checkbox square drawn before the label.
+  expect(await toggle.evaluate((element) => getComputedStyle(element, '::before').content)).toMatch(/^(none|normal)$/);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(compare(page)).toBeVisible();
+  expect(await style('text-decoration-line')).toBe('underline');
+  await expectAccessible(page, testInfo);
+});
+
 test('the one-hop count is visible with the comparison closed and agrees with the open comparison', async ({ page }, testInfo) => {
   expect(holdings.split(every)).toHaveLength(2);
   await page.goto('./#/?asof=1920-12-31');
