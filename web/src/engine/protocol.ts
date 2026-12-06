@@ -38,9 +38,9 @@ export type WorkerRequest =
   // One hypothetical change to one death, tried on a copy of the graph: died null takes the death
   // away (alive_on keeps the day the record still shows them alive), a range moves it. The
   // family's own graph stays as it is.
-  | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string }
+  | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string; privateFamily?: boolean }
   // The same death worked out under another rule era, named by id, on a copy of the graph.
-  | { kind: 'what_if_era'; person: string; era: string; asof: string }
+  | { kind: 'what_if_era'; person: string; era: string; asof: string; privateFamily?: boolean }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
   // Search the law by its own words, in the rules store's quote_text index. With asof, each line

@@ -6,11 +6,51 @@ import type { WorkerRequest } from '../../src/engine/protocol';
 import { parseExport } from '../../src/engine/verify';
 import { unclearAnswer } from '../../src/ui/answer';
 import { fillOwnFamily } from './own-family-fixture';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectReady, READY_TIMEOUT } from './privacy';
 import { expectFoldedCode } from './refusal-codes';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const roach = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
+
+test('a typed family can ask what if from a death card and the form', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await eligibility.selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  const owners = page.getByRole('list', { name: /^Owners of the tract on / });
+  await expect(owners.locator('strong')).toHaveText(['1/2', '1/2'], { timeout: READY_TIMEOUT });
+
+  await page.getByRole('button', { name: "What if Parent hadn't died?" }).click();
+  const card = page.locator('.what-if-card').getByRole('region', { name: 'What-if result' });
+  await expect(card.getByRole('heading')).toHaveText('If Parent had no recorded death', { timeout: READY_TIMEOUT });
+  // With no recorded death, Parent's full holding stays with Parent.
+  await expect(card.getByRole('row', { name: /^Parent / }).getByRole('cell')).toHaveText(['No share', '1/1']);
+  for (const name of ['Child', 'Spouse']) {
+    await expect(card.getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell')).toHaveText(['1/2', 'No share']);
+  }
+  await card.getByRole('button', { name: 'Hide what-if result' }).click();
+
+  await page.getByText('What if a death were different', { exact: true }).click();
+  const form = page.locator('details.what-if[open]');
+  await form.getByLabel('Change').selectOption('move');
+  await form.getByLabel('Date of death', { exact: true }).fill('2011-05-01');
+  await form.getByRole('button', { name: 'Try it' }).click();
+  const result = form.getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('heading')).toHaveText('If Parent died on May 1, 2011', { timeout: READY_TIMEOUT });
+  // Both people still outlive Parent under the same law and each takes half.
+  for (const name of ['Child', 'Spouse']) {
+    await expect(result.getByRole('row', { name: new RegExp(`^${name} `) }).getByRole('cell')).toHaveText(['1/2', '1/2']);
+  }
+  const change = form.getByLabel('Change');
+  await expect(change.locator('option[value="era"]')).toHaveCount(1, { timeout: READY_TIMEOUT });
+  await change.selectOption('era');
+  await form.getByLabel('Law for deaths').selectOption('ga-ocga-53-2-1-2022');
+  await form.getByRole('button', { name: 'Try it' }).click();
+  await expect(result.getByRole('status')).toHaveText('Same shares under this law on May 1, 2010.', { timeout: READY_TIMEOUT });
+  await expect(owners).toHaveAttribute('data-holdings-asof', '2010-05-01');
+  await expect(owners.locator('strong')).toHaveText(['1/2', '1/2']);
+});
 
 test("the header's Land link leaves the form for the court family's land", async ({ page, viewport }) => {
   // A phone hides the header links; its menu's Land already does this.
