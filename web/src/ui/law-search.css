@@ -1,13 +1,17 @@
 .law-search { margin-block: var(--s-4); }
 .law-search form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); }
 .law-search label { display: grid; gap: var(--s-1); flex: 1 1 16rem; }
-.law-search input[type="search"] { min-height: var(--tap); max-width: 100%; }
+/* The page's own type: a browser's default field size is 13.3 px in Chromium and 11 px in Safari, and
+   a field under 16 px zooms the page when it takes focus on an iPhone. */
+.law-search input[type="search"] { min-height: var(--tap); max-width: 100%; font: inherit; }
 .law-search button[type="submit"] {
   min-height: var(--tap);
   padding-inline: var(--s-4);
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
+  /* The page's own type: a browser's default button size is 13.3 px in Chromium and 11 px in Safari. */
+  font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
@@ -28,3 +32,8 @@
   font: 500 var(--fs-micro) / 1.3 var(--mono);
   cursor: pointer;
 }
+.law-walk { margin-block-start: var(--s-2); }
+.law-walk p { margin-block: var(--s-1); }
+.law-walk details { margin-block-start: var(--s-1); }
+.law-walk ul { margin-block: var(--s-1); padding-inline-start: var(--s-4); }
+.law-walk-label { font-weight: 600; }

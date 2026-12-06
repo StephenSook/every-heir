@@ -61,6 +61,8 @@ How Claude does on 5 of these held-out cases, alone and entering the facts into 
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
+A property test checks the engine against a second method. [tests/test_properties.py](tests/test_properties.py) makes 60 random family trees, works out each split with a plain recursive walk of the tree in Python, without the graph, and the engine's answer has to match it exactly, share for share. Run it with `uv run pytest tests/test_properties.py`. CI runs the same 60 trees every time.
+
 ### Judging criteria at a glance
 
 | Criterion | Where to look |
@@ -108,6 +110,20 @@ The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with th
 <!-- STORE:END -->
 
 Here's how the work splits. Relate walks the family and keeps every share. Its holdings query matches `(g)-[:PASSED_TO]->{0,30}(o:Person)` from the first holder, keeps only the deaths certainly over by `date($as_of)`, multiplies the fractions along each path and adds up the paths that end at the same person, all in one query. Relate 1.5.0 has no gcd function, so the query runs Euclid's algorithm inside a bounded `reduce` to keep every fraction in lowest terms and inside 64-bit integers. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it. Each share then goes into the graph as a `PASSED_TO` edge, inside one transaction per death. The full split, question by question, is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
+
+Here's the start and end of [cypher/holdings.cypher](cypher/holdings.cypher), with the arithmetic in the middle left out:
+
+```cypher
+MATCH (t:Tract {id: $tract})<-[h:HELD]-(g:Person)
+MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
+WHERE all(e IN relationships(p) WHERE e.died_to <= date($as_of))
+  AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= date($as_of) }
+// ... the fractions multiplied along each path and added up per owner
+RETURN o.id AS owner, o.name AS name, toString(total[0]) AS num, toString(total[1]) AS den,
+       paths,
+       o.died_to IS NOT NULL AND o.died_to <= date($as_of) AS died_unsettled
+ORDER BY owner
+```
 
 A table with recursive SQL could list who might inherit too. What the graph adds on top is in [docs/engine.md](docs/engine.md#could-a-table-do-this): one owner's paths multiplied and added in one query, the rule and quote on every share edge, loop and same-line marriage guards, what-ifs that roll back, and one set of queries on every client.
 
@@ -261,6 +277,7 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
 Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
@@ -417,7 +434,18 @@ The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Apple approved version 1.3 on December 5, 2026. It's on the [App Store](https://apps.apple.com/us/app/id6841860270). The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet. The web worksheet and the phone worksheets end with the same questions for a lawyer. The App Store builds up to 1.2 (11) predate them. Both apps also open all nine court families, as the page does. Both search the law by its own words through Relate's full-text index. Both show the will notice on the own-family form. The App Store builds up to 1.3 (12) predate those.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Version 1.4 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 5, 2026. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet.
+
+| Feature | Web page | iPhone (App Store 1.4) | Android (not published) |
+| --- | --- | --- | --- |
+| Reed v. Norman, the court family | Yes | Yes | Yes |
+| A family you enter yourself | Yes | Yes | Yes |
+| All nine court families | Yes | Yes | Yes |
+| Search the law by its own words | Yes | Yes | Yes |
+| The will notice on the family form | Yes | Yes | Yes |
+| The worksheet's questions for a lawyer | Yes | Yes | Yes |
+
+Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form. The web worksheet and the phone worksheets end with the same questions for a lawyer. App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice.
 
 The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
 

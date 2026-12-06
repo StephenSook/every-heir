@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from everyheir import court_check as cc
+from everyheir import to_settle
 from everyheir.cypher import query
 from everyheir.engine import Graph, Refusal, Settlement
 from everyheir.families import build_graph, check_family, date_range
@@ -50,13 +51,22 @@ def settle_in_order(
 def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
     """Each death's outcome in replay order (settle_in_order); a death not replayed because an
     earlier one was refused is recorded as earlier_death_refused."""
+    return deaths_of(settle_in_order(graph, raw))
+
+
+def deaths_of(results: list[tuple[str, Settlement | Refusal | None]]) -> list[dict[str, Any]]:
+    """The export's deaths for a replay's results, in their order."""
     deaths: list[dict[str, Any]] = []
-    for person, result in settle_in_order(graph, raw):
+    for person, result in results:
         if result is None:
             deaths.append(_death(person, None, ("earlier_death_refused",)))
             continue
         if isinstance(result, Refusal):
-            deaths.append(_death(person, None, tuple(r.code for r in result.reasons)))
+            death = _death(person, None, tuple(r.code for r in result.reasons))
+            laws = code_quotes(result)
+            if laws is not None:
+                death["code_quotes"] = laws
+            deaths.append(death)
             continue
         death = _death(person, result.era_id, ())
         death["person_checked"] = result.person_checked
@@ -68,6 +78,19 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
         death["assumptions"] = list(result.assumptions)
         deaths.append(death)
     return deaths
+
+
+def code_quotes(refusal: Refusal) -> list[dict[str, str] | None] | None:
+    """Index-aligned with the refusal's codes: the law each code turns on, or None where no
+    single statute decides it. None in place of the list when no code has one."""
+    if not any(r.law for r in refusal.reasons):
+        return None
+    return [
+        {"era": r.law.era_id, "quote_id": r.law.quote.id, "sentence": r.law.sentence}
+        if r.law
+        else None
+        for r in refusal.reasons
+    ]
 
 
 def _death(person: str, era: str | None, codes: tuple[str, ...]) -> dict[str, Any]:
@@ -87,6 +110,19 @@ def cited_quotes(graph: Graph, deaths: list[dict[str, Any]]) -> list[dict[str, A
     cited = sorted(
         {(d["era"], s["quote_id"]) for d in deaths for s in d["shares"] if s["quote_id"]}
     )
+    return _quote_rows(graph, cited)
+
+
+def refusal_quotes(graph: Graph, deaths: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every quote a refused code turns on (code_quotes), once, in the same form as quotes.
+    Kept apart from quotes, which holds only what settled shares cite."""
+    cited = sorted(
+        {(c["era"], c["quote_id"]) for d in deaths for c in d.get("code_quotes", []) if c}
+    )
+    return _quote_rows(graph, cited)
+
+
+def _quote_rows(graph: Graph, cited: list[tuple[str, str]]) -> list[dict[str, Any]]:
     rows = graph.query(query("quotes_cited"), cited=[{"era": e, "quote": q} for e, q in cited])
     found = [dict(r) for r in rows]
     if [(r["era"], r["id"]) for r in found] != cited:
@@ -209,8 +245,9 @@ def document(
     has already checked the family: build() for a family file, vectors.py for a test vector."""
     graph = build_graph(raw, book)
     try:
-        deaths = replay(graph, raw)
-        return {
+        results = settle_in_order(graph, raw)
+        deaths = deaths_of(results)
+        doc = {
             "note": note,
             "family_id": family_id,
             "title": title,
@@ -224,6 +261,16 @@ def document(
             "quotes": cited_quotes(graph, deaths),
             "expected": expected(graph, raw, deaths),
         }
+        refused = refusal_quotes(graph, deaths)
+        if refused:
+            doc["refusal_quotes"] = refused
+        # What would settle the rest, read once every listed death is over.
+        spans = [date_range(p.get("died")) for p in raw["people"] if p["id"] in raw["deaths"]]
+        last = max((s[1] for s in spans if s is not None), default=None)
+        found = to_settle.to_settle(graph, raw, results, last) if last else None
+        if found is not None:
+            doc["to_settle"] = to_settle.as_json(found)
+        return doc
     finally:
         graph.close()
 

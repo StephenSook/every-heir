@@ -120,6 +120,11 @@ export type FamilyExport = {
       quote_id: string;
     }>;
     assumptions?: Array<string>;
+    code_quotes?: Array<null | {
+      era: string;
+      quote_id: string;
+      sentence: string;
+    }>;
   }>;
   quotes: Array<{
     era: string;
@@ -129,6 +134,37 @@ export type FamilyExport = {
     reading_text: string;
     url: string;
   }>;
+  refusal_quotes?: Array<{
+    era: string;
+    id: string;
+    cite: string;
+    text: string;
+    reading_text: string;
+    url: string;
+  }>;
+  to_settle?: {
+    as_of: Date;
+    death: Id;
+    codes: Array<Code>;
+    messages: Array<string>;
+    fixes: Array<string>;
+    owners: bigint;
+    of_owners: bigint;
+    holds: Array<{
+      tract: Id;
+      num: Positive;
+      den: Positive;
+    }>;
+    waiting: Array<{
+      person: Id;
+      holds: Array<{
+        tract: Id;
+        num: Positive;
+        den: Positive;
+      }>;
+    }>;
+    lines: Array<string>;
+  };
   expected: Record<Date, Array<{
     tract: Id;
     owner: Id;

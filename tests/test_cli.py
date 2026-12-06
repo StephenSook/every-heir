@@ -159,6 +159,8 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     assert rerun in out
     assert "  after the seal: the engine changed since sealing" in out
     assert "Held-out test (engine" not in out  # a copied root carries no seal pin
+    assert "as the sealed run:" not in out
+    assert "from the sealed run:" not in out
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
     assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 

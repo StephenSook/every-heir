@@ -1,5 +1,7 @@
 import type { RelateDb } from '@relate/relate-wasm';
 import { query } from './graph';
+import type { LawOwner, LawShare, LawTract, LawWalk } from './protocol';
+import { gcd, parseShare } from './rational';
 import { openRulesStore } from './rules-store';
 import { isWasmTrap } from './trap';
 
@@ -24,6 +26,48 @@ export type QuoteMatch = { quote: string; era: string; cite: string; source: str
 export function searchQuotes(db: RelateDb, text: string): { sent: string | null; found: QuoteMatch[] } {
   const sent = terms(text);
   return { sent, found: sent === null ? [] : query<QuoteMatch>(db, 'search_quotes', { q: sent }) };
+}
+
+type LawShareRow = { era: string; quote: string; shares: LawShare[]; owners: LawOwner[]; unclear: { id: string; name: string }[] };
+
+// Each tract's owners, their parts added up exactly, and how many died with the estate not worked
+// out. Parts of different tracts are never added together.
+export function byTract(owners: LawOwner[], names: ReadonlyMap<string, string>): LawTract[] {
+  const tracts = [...new Set(owners.map(({ tract }) => tract))];
+  return tracts.map((tract) => {
+    const held = owners.filter((owner) => owner.tract === tract);
+    return { tract, name: names.get(tract) ?? tract, owners: held.length, total: addedUp(held),
+      unsettled: held.filter(({ died_unsettled }) => died_unsettled).length };
+  });
+}
+
+// One tract's owners' parts added up exactly.
+function addedUp(owners: LawOwner[]) {
+  let num = 0n;
+  let den = 1n;
+  for (const owner of owners) {
+    const part = parseShare(owner);
+    num = num * part.den + part.num * den;
+    den *= part.den;
+    const divisor = gcd(num < 0n ? -num : num, den);
+    num /= divisor;
+    den /= divisor;
+  }
+  return { num: num.toString(), den: den.toString() };
+}
+
+// The family half of the law search, on the family the page holds: for each line the rules store
+// found ({era, quote}, in its order), the shares that cite it at deaths settled under its era and
+// the owners on asof whose land came down through them, from cypher/questions/law_shares.cypher,
+// whose blocks are cypher/questions/law_walk.cypher's.
+export function walkLines(db: RelateDb, lines: { era: string; quote: string }[], asof: string,
+  tractNames: ReadonlyMap<string, string> = new Map()): LawWalk[] {
+  if (!lines.length) return [];
+  const rows = query<LawShareRow>(db, 'questions/law_shares', { lines, as_of: asof });
+  if (rows.length !== lines.length || rows.some(({ era, quote }, i) => era !== lines[i].era || quote !== lines[i].quote)) {
+    throw new Error('The family half of the law search did not give one row per line, in order.');
+  }
+  return rows.map(({ shares, owners, unclear }) => ({ asof, shares, owners, tracts: byTract(owners, tractNames), unclear }));
 }
 
 // The pinned rules-only store with the quote_text full-text index made by the engine's own

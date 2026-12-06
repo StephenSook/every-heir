@@ -109,6 +109,25 @@
             "description": "On a settled death only: what the engine assumed to reach these shares, one line each, in the engine's order. A worksheet prints them.",
             "type": "array",
             "items": { "type": "string" }
+          },
+          "code_quotes": {
+            "description": "On a refused death only, and only when one statute decides at least one of its codes: index-aligned with codes, the law each code turns on (a row of refusal_quotes, by era and quote_id, and the one sentence of its reading_text the refusal turns on, verbatim: the whole quote where the quote is part of one sentence, as the 1982 Code's are), or null where no single statute decides that code.",
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["era", "quote_id", "sentence"],
+                  "properties": {
+                    "era": { "type": "string" },
+                    "quote_id": { "type": "string" },
+                    "sentence": { "type": "string", "minLength": 1 }
+                  }
+                }
+              ]
+            }
           }
         }
       }
@@ -128,6 +147,79 @@
           "reading_text": { "type": "string", "minLength": 1 },
           "url": { "type": "string", "minLength": 1 }
         }
+      }
+    },
+    "refusal_quotes": {
+      "description": "Only when a refused code turns on a statute: every quote a code_quotes entry names (by era and quote_id), once, in the same form as quotes. Kept apart from quotes, which holds only what settled shares cite.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["era", "id", "cite", "text", "reading_text", "url"],
+        "properties": {
+          "era": { "type": "string" },
+          "id": { "type": "string" },
+          "cite": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "reading_text": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "to_settle": {
+      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. messages is the engine's own message for each code, index for index with codes; it names the people, where the refusal catalog's sentences are written for any family. fixes is the fix for each code, index for index: the catalog's, except an unknown election's, which names the surviving spouse's role as the record gives it (widow's, husband's, or spouse's when no sex is recorded). No count of facts is given, and never that no fact settles it: supplying one can uncover another, and an added fact can change the family. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other death the family file lists that is over and unsettled on as_of (its died_unsettled), with its holdings. lines is the holdings command's wording.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "death", "codes", "messages", "fixes", "owners", "of_owners", "holds", "waiting", "lines"],
+      "properties": {
+        "as_of": { "$ref": "#/$defs/date" },
+        "death": { "$ref": "#/$defs/id" },
+        "codes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code" } },
+        "messages": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "fixes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "owners": { "type": "integer", "minimum": 1 },
+        "of_owners": { "type": "integer", "minimum": 1 },
+        "holds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tract", "num", "den"],
+            "properties": {
+              "tract": { "$ref": "#/$defs/id" },
+              "num": { "$ref": "#/$defs/positive" },
+              "den": { "$ref": "#/$defs/positive" }
+            }
+          }
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["person", "holds"],
+            "properties": {
+              "person": { "$ref": "#/$defs/id" },
+              "holds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["tract", "num", "den"],
+                  "properties": {
+                    "tract": { "$ref": "#/$defs/id" },
+                    "num": { "$ref": "#/$defs/positive" },
+                    "den": { "$ref": "#/$defs/positive" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "expected": {

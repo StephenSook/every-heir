@@ -6,9 +6,10 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
 import { lawYears } from './law-years';
+import { RefusalLawLine } from './RefusalLawLine';
 import { RefusalToast } from './RefusalToast';
 import { CodeList } from './RefusalCodes';
-import { deathNotWorkedOut } from './refusal-text';
+import { openReasons } from './what-if-reasons';
 import { landPattern, layoutLandBar, orderLandRows, type LandPattern } from './land-layout';
 import './what-if.css';
 
@@ -23,7 +24,7 @@ type Change = 'remove' | 'move' | 'era';
 const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
   'unverified_era', 'not_person_checked', 'rule_date_disputed']);
 export type Outcome =
-  | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Array<{ person: string; codes: string[] }>;
+  | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Extract<WorkerResponse, { kind: 'what_if' }>['stopped'];
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
   | { asked: Asked; failed: true };
@@ -56,11 +57,12 @@ export function compareDate(facts: Facts, died: [string, string] | null) {
   return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
 }
 
-export function WhatIf({ facts, deaths, names, send }: {
+export function WhatIf({ facts, deaths, names, send, privateFamily }: {
   facts: Facts;
   deaths: Deaths;
   names: ReadonlyMap<string, string>;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  privateFamily: boolean;
 }) {
   const [change, setChange] = useState<Change>('remove');
   const [chosen, setChosen] = useState<string>();
@@ -136,8 +138,8 @@ export function WhatIf({ facts, deaths, names, send }: {
     const ticket = ++question.current;
     setPending(true);
     try {
-      const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof }
-        : { kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof, privateFamily }
+        : { kind: 'what_if', person: person.id, died, asof: asked.asof, privateFamily, ...(alive ? { alive_on: alive } : {}) });
       if (ticket !== question.current) return;
       if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
         setOutcome({ asked, before: reply.before, after: reply.after, stopped: reply.stopped, graph: reply.graph });
@@ -186,7 +188,8 @@ export function WhatIf({ facts, deaths, names, send }: {
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending || lawsMissing}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
-    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} dismiss={() => setOutcome(undefined)} />}
+    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} privateFamily={privateFamily}
+      dismiss={() => setOutcome(undefined)} />}
   </details>;
 }
 
@@ -222,11 +225,12 @@ function askedHeading(level: 2 | 3, heading: string) {
   return level === 2 ? <h2 class="what-if-asked" tabIndex={-1}>{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
 }
 
-export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
+export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, level = 3 }: {
   outcome: Outcome;
   people: Person[];
   names: ReadonlyMap<string, string>;
   dismiss: () => void;
+  privateFamily: boolean;
   // The result's heading level: 3 inside the what-if form, 2 under the land bar.
   level?: 2 | 3;
 }) {
@@ -263,14 +267,8 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
   // The summary counts the what-if's open estates; each share cell marks its own.
   const open = rows.filter(({ b }) => b?.died_unsettled);
   const unsettled = open.length;
-  // Why each is open: the codes the what-if's replay stopped on, or, for a death the court record
-  // never listed (no codes), that the record does not work it out.
-  const reasons = open.flatMap(({ owner }) => {
-    const name = names.get(owner) ?? owner;
-    const codes = stopped.find(({ person }) => person === owner)?.codes ?? [];
-    return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, false) }))
-      : [{ key: owner, text: `The court record does not work out ${name}'s estate.` }];
-  });
+  // Why each is open, each reason with the law that decides it where one rule does.
+  const reasons = openReasons(open.map(({ owner }) => owner), stopped, names, privateFamily);
   const openCodes = open.flatMap(({ owner }) => stopped.find(({ person }) => person === owner)?.codes ?? []);
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
@@ -301,7 +299,8 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
       </tr>)}</tbody>
     </table>
     {reasons.length > 0 && <ul class="what-if-open" role="list" aria-label="Why estates are not worked out">
-      {reasons.map(({ key, text }) => <li key={key} data-what-if-open={key}>{text}</li>)}</ul>}
+      {reasons.map(({ key, text, law }) => <li key={key} data-what-if-open={key}>{text}
+        {law && <RefusalLawLine law={law} />}</li>)}</ul>}
     <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>
     <details class="what-if-details">
       <summary>Details</summary>

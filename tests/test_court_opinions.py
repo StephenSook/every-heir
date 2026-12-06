@@ -552,3 +552,22 @@ def test_the_commands_page_points_check_opinions_at_the_cypher_check() -> None:
     assert (
         "### Check the court's figures in Cypher" in (REPO_ROOT / "docs" / "try-it.md").read_text()
     )
+
+
+def test_facts_carry_the_query_counts_for_every_figure() -> None:
+    """FACTS holds the court graph's counts (scripts/make_facts.py runs this same query), so the
+    write-up can draw "33 figures, 17 matched, 16 refused, none wrong" from FACTS keys."""
+    rows = list(check_rows().values())
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    every = counts(rows)
+    assert (
+        (
+            facts["court.graph.figures"]["value"],
+            facts["court.graph.matched"]["value"],
+            facts["court.graph.refused"]["value"],
+            facts["court.graph.mismatched"]["value"],
+        )
+        == every
+        == (33, 17, 16, 0)
+    )
+    assert facts["court.graph.opinions"]["value"] == len({r["opinion"] for r in rows}) == 9

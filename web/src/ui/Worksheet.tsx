@@ -18,6 +18,8 @@ import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 import { LegalHelp, NoOtherHeirs } from './WorksheetHelp';
 
+const listed = new Intl.ListFormat('en', { type: 'conjunction' });
+
 function decimal({ num, den }: Share) {
   const whole = num / den;
   let remainder = num % den;
@@ -71,6 +73,11 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       status,
     ].filter(Boolean).join(' ');
   }
+  // An owner whose own death isn't worked out keeps the share with that estate, as on the land bar.
+  // The CLI and MCP list no owners on such a date; the worksheet marks the row instead.
+  const open = rows.filter((row) => row.died_unsettled).map((row) => people.get(row.owner)?.name ?? row.owner);
+  const openLine = open.length === 1 ? `The estate of ${open[0]} is not worked out, so that share stays with the estate.`
+    : open.length ? `The estates of ${listed.format(open)} are not worked out, so those shares stay with the estates.` : '';
   const questions = snapshot && rows.length ? lawyerQuestions({
     missingFor: [...new Set(rows.filter((row) => missingFacts(row)).map((row) => people.get(row.owner)?.name ?? row.owner))],
     assumes: assumed.length > 0,
@@ -84,6 +91,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
       <p class="record-label">Relate {family.relate_version} · {ownStore ? 'Rules export' : 'Export'} SHA-256 <code>{ownStore ?? exportSha256}</code></p>
       {ownStore && <p class="own-tract">{family.facts.tracts[0].name}</p>}
       <p data-share-limit>{worksheetLimit}</p>
+      {openLine && <p data-worksheet-unsettled>{openLine}</p>}
       {snapshot && !unclear && <ActionBlock class="record-action" onClick={() => window.print()}>Print worksheet</ActionBlock>}
     </header>
     {!snapshot ? <p>{failed ? 'The shares could not be read.' : 'Reading shares'}</p>
@@ -94,7 +102,8 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
           <caption>Owner shares</caption>
           <thead><tr><th scope="col">Owner</th><th scope="col">Share</th><th scope="col">Decimal</th></tr></thead>
           <tbody>{rows.map((row) => <tr key={`${row.tract}/${row.owner}`}>
-            <th scope="row">{people.get(row.owner)?.name ?? row.owner}</th>
+            <th scope="row">{people.get(row.owner)?.name ?? row.owner}
+              {row.died_unsettled && <>{' '}<small class="worksheet-estate">estate not worked out</small></>}</th>
             <td>{row.num}/{row.den}</td>
             <td>{decimal(row)}</td>
           </tr>)}</tbody>

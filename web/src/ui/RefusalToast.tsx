@@ -1,6 +1,7 @@
 import { loopParts } from '../engine/loop';
 import type { Refusal } from '../engine/protocol';
 import { RefusalCodes } from './RefusalCodes';
+import { RefusalLawLine } from './RefusalLawLine';
 
 export function RefusalToast({ refusal, name, names, dismiss, heading = 'Edit stopped', onFix }: {
   refusal: Refusal; name?: string; names?: ReadonlyMap<string, string>; dismiss: () => void; heading?: string;
@@ -14,9 +15,10 @@ export function RefusalToast({ refusal, name, names, dismiss, heading = 'Edit st
       <button type="button" onClick={dismiss}>Dismiss</button>
     </div>
     {name && <p>Death of {name}</p>}
-    {refusal.reasons.map(({ reason, fix, about }, index) => <div key={index}>
+    {refusal.reasons.map(({ reason, fix, about, law }, index) => <div key={index}>
       {about && <p class="refusal-about">About {about}</p>}
       <p>{reason}</p>
+      {law && <RefusalLawLine law={law} />}
       <p>{fix}</p>
     </div>)}
     {/* One added line, the shared wording above unchanged: the loop Relate found. */}

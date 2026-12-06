@@ -63,6 +63,15 @@
 }
 .own-family :is(input, select):disabled, .own-family button:disabled { opacity: .7; }
 .own-tract { overflow-wrap: anywhere; }
+/* A later death with nothing entered after it yet: the next thing to enter, in the page's own ink,
+   marked by a rule at its start, not in the dark stop card that shows a real refusal. */
+main p.land-next-step {
+  max-width: none;
+  margin-block: var(--s-3) 0;
+  padding-inline-start: var(--s-3);
+  border-inline-start: 3px solid currentColor;
+  overflow-wrap: anywhere;
+}
 
 .gedcom-review {
   inline-size: min(48rem, calc(100% - 2rem));
@@ -74,7 +83,7 @@
   overflow-wrap: anywhere;
 }
 .gedcom-review::backdrop { background: rgb(15 21 19 / 60%); }
-.gedcom-review h2 { margin-block: 0 var(--s-3); }
+.gedcom-review h2 { margin-block: 0 var(--s-3); font: 700 var(--fs-d3) / 1.1 var(--display); }
 .gedcom-review h3 { margin: 0; font-size: var(--fs-body); }
 .gedcom-records :is(ul, p), .gedcom-review details ul { margin-block: var(--s-2) var(--s-3); }
 .gedcom-review summary { min-block-size: var(--tap); align-content: center; cursor: pointer; }

@@ -64,10 +64,20 @@ test('replay_starts_at_the_first_year_and_can_finish', async ({ page }) => {
   // The replay starts before any recorded death: the first holder's whole share, never a date
   // inside J. J. Reed's 1898 to 1899 death range.
   const start = page.locator('.land-case').getByText('Before any recorded death', { exact: true });
+  // With motion the start shows for about 160 ms before the first year, too short to catch by
+  // polling on a busy runner, so a watcher set before the press records that it showed.
+  await page.evaluate(() => {
+    const seen = { start: false };
+    (window as unknown as { replaySeen: typeof seen }).replaySeen = seen;
+    const look = () => {
+      seen.start ||= [...document.querySelectorAll('.land-case *')].some((element) => element.textContent === 'Before any recorded death');
+    };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   await replay.click();
   await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
-  await expect(start).toBeVisible();
   await expect(replay).toBeVisible({ timeout: 8000 });
+  expect(await page.evaluate(() => (window as unknown as { replaySeen: { start: boolean } }).replaySeen.start)).toBe(true);
   await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -132,4 +142,80 @@ test('the_menu_lists_the_nine_court_families_and_opens_one', async ({ page }, te
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(buttons).toHaveCount(9);
   expect((await rows()).filter(([, , current]) => current).map(([title]) => title)).toEqual([bell.title]);
+});
+
+test('the case label opens the same court families as the menu', async ({ page }, testInfo) => {
+  const reed = families.find(({ id }) => id === 'reed-v-norman')!;
+  const bell = families.find(({ id }) => id === 'bell-v-carter')!;
+  await page.goto('./');
+  await expectReady(page);
+  const trigger = page.getByRole('button', { name: reed.title, exact: true });
+  const menuTrigger = page.getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const list = page.getByRole('list', { name: 'Court families' });
+  const choices = list.getByRole('button');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toBeHidden();
+
+  await menuTrigger.click();
+  const menuChoices = menu.locator('section').filter({ has: page.getByRole('heading', { name: 'Families' }) }).getByRole('button');
+  await expect(menuChoices).toHaveCount(9);
+  const menuRows = await menuChoices.evaluateAll((items) => items.map((item) => {
+    const text = item.querySelector(':scope > span')!;
+    return [text.firstChild?.textContent?.trim(), text.querySelector('small')?.textContent, item.getAttribute('aria-current')];
+  }));
+  await page.keyboard.press('Escape');
+
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(choices).toHaveCount(9);
+  expect(await choices.evaluateAll((items) => items.map((item) => [
+    item.firstChild?.textContent?.trim(), item.querySelector('small')?.textContent, item.getAttribute('aria-current'),
+  ]))).toEqual(menuRows);
+  await expect(list.locator('[aria-current="true"]')).toContainText('on screen');
+
+  const viewport = page.viewportSize()!;
+  const minimum = viewport.width <= 899 ? 44 : 24;
+  for (const button of [trigger, ...await choices.all()]) {
+    const bounds = (await button.boundingBox())!;
+    expect(bounds.height).toBeGreaterThanOrEqual(minimum);
+    expect(bounds.width).toBeGreaterThanOrEqual(minimum);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+  }
+  // On a phone the open list sits in the page, above the headline and Replay, never over them.
+  if (viewport.width <= 899) {
+    const listBox = (await list.boundingBox())!;
+    for (const control of [page.getByRole('heading', { level: 1 }), page.getByRole('button', { name: /^Replay from/ })]) {
+      const box = (await control.boundingBox())!;
+      expect(box.y, 'nothing under the open list').toBeGreaterThanOrEqual(listBox.y + listBox.height);
+    }
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(choices.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(choices.nth(1)).toBeFocused();
+  await expectAccessible(page, testInfo);
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await expect(list).toBeVisible();
+  await menuTrigger.click();
+  await expect(list).toBeHidden();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await trigger.click();
+  await choices.filter({ hasText: bell.title }).click();
+  await expect(list).toBeHidden();
+  await expect(page).toHaveURL(/#\/\?family=bell-v-carter$/);
+  await expectReady(page);
+  const bellTrigger = page.getByRole('button', { name: bell.title, exact: true });
+  await expect(bellTrigger).toBeVisible();
+  await bellTrigger.click();
+  await expect(list.locator('[aria-current="true"]')).toContainText(bell.title);
 });

@@ -11,12 +11,13 @@ import { parseExactJson } from './rational';
 import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
+import { readRefusalQuotes, whatIfStopped } from './refusal-law';
 import { readHood } from './hood';
 import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
 import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
-import { openLawStore, searchQuotes } from './search';
+import { openLawStore, searchQuotes, walkLines } from './search';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -42,11 +43,15 @@ function reportFailure(error: unknown): WorkerResponse {
   const codes = error instanceof ReplayRefusal ? error.codes
     : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
   const about = error instanceof ReplayRefusal ? error.about : [];
-  // Each block keeps the catalogue's reason and fix, and names the person it is about.
+  const laws = error instanceof ReplayRefusal ? error.laws : [];
+  // Each block keeps the catalogue's reason and fix, names the person it is about, and quotes the
+  // statute that decides it, where one does.
   const reasons = codes.flatMap((code, index) => {
     const wording = wordingByCode.get(code);
     const who = about[index];
-    return wording ? [who ? { ...wording, about: who } : wording] : [];
+    const law = laws[index];
+    return wording ? [{ ...wording, ...(who ? { about: who } : {}),
+      ...(law ? { law: { sentence: law.sentence, cite: law.cite, url: law.url } } : {}) }] : [];
   });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
@@ -60,6 +65,9 @@ let startup: Promise<WorkerResponse> | undefined;
 let candidate: FamilyExport | undefined;
 let current: Replay | undefined;
 let undo: Replay | undefined;
+// Whether current and undo hold an edited family, as the page's own edited flag runs (Land.tsx).
+let currentEdited = false;
+let undoEdited = false;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
 let courtConstraints: number | undefined;
@@ -80,8 +88,8 @@ function readCourtConstraints(): number {
 }
 
 // The size of a replay's graph, from the same store reads Under the hood counts.
-function graphSize(replay: Replay): GraphSize {
-  const db = replay['db'];
+function graphSize(graph: Replay | OwnFamily): GraphSize {
+  const db = graph instanceof OwnFamily ? graph['db'] : graph['db'];
   return { nodes: query(db, 'store_nodes').length, relationships: query(db, 'store_relationships').length };
 }
 
@@ -177,15 +185,19 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       ownDraft = undefined;
     }
     // A later death that settle_all stopped at is reported unsettled, as a court family's refused death is.
-    return { kind: 'own_view', facts: graph.facts, deaths: [...graph.deaths, ...graph.stopped], snapshot: read, sha256: rulesExportSha };
+    const deaths = [...graph.deaths, ...graph.stopped];
+    // The quotes the stopped death's laws cite, as a court export's refusal_quotes.
+    return { kind: 'own_view', facts: graph.facts, deaths, refusal_quotes: readRefusalQuotes(graph['db'], deaths),
+      snapshot: read, sha256: rulesExportSha };
   }
   if (data.kind === 'own_call') {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
     const about = 'refused_about' in outcome ? outcome.refused_about ?? [] : [];
+    const laws = 'refused_laws' in outcome ? outcome.refused_laws ?? [] : [];
     const refusal = codes.length
-      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about)) : undefined;
+      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about, undefined, laws)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
   if (data.kind === 'hood') {
@@ -225,17 +237,25 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     undo?.close();
     undo = undefined;
     current = next;
+    currentEdited = false;
+    undoEdited = false;
     return { kind: 'replayed', deaths: next.deaths };
   }
   if (data.kind === 'rule_eras') return { kind: 'rule_eras', eras: ruleEraChoices() };
   if (data.kind === 'search_law') {
     lawStore ??= openLawStore();
     const { sent, found } = searchQuotes(lawStore, data.text);
-    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }) => {
+    // The second step: each line found, on the family the page holds, when it holds one. The reply
+    // names that family as it is now, edited or not, so the page labels the walk with the graph it read.
+    const walked = data.asof && current ? current : undefined;
+    const walks = walked ? walkLines(walked['db'], found.map(({ era, quote }) => ({ era, quote })), data.asof!,
+      new Map(walked.family.facts.tracts.map(({ id, name }) => [id, name]))) : [];
+    const family = walked ? { title: walked.family.title, edited: currentEdited } : undefined;
+    return { kind: 'law_found', text: data.text, sent, ...(family ? { family } : {}), found: found.map(({ quote, era, cite, source }, i) => {
       // The page shows the rule book's copy of the quote the store matched, so they must agree.
       const match = ruleQuote(era, quote);
       if (match?.statute.cite !== cite || match.statute.url !== source) throw new Error(`The rule book has no quote ${era}/${quote} as stored.`);
-      return match;
+      return walks.length ? { ...match, walk: walks[i] } : match;
     }) };
   }
   if (data.kind === 'ask_preset') {
@@ -245,6 +265,30 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return statement === undefined
       ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
       : { kind: 'ask_preset', file: data.file, statement };
+  }
+  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
+    const graph = data.privateFamily ? own : current;
+    if (!graph) throw new Error(data.privateFamily ? 'Open a private family before asking what if.'
+      : 'Replay a family before reading its holdings.');
+    const before = graphSize(graph);
+    const was = snapshot(graph, data.asof);
+    const next = data.kind === 'what_if_era' ? graph.whatIfEra(data.person, data.era)
+      : graph.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    try {
+      const deaths = next instanceof OwnFamily ? [...next.deaths, ...next.stopped] : next.deaths;
+      return {
+        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
+        death: deaths.find(({ person }) => person === data.person),
+        // With each code's law, where the what-if worked the death out and one rule decides it. A court
+        // family's store holds only the quotes its shares cite, so its export's rows come first.
+        stopped: whatIfStopped(next instanceof OwnFamily ? next['db'] : next['db'], deaths,
+          graph instanceof Replay ? [...graph.family.refusal_quotes ?? [], ...graph.family.quotes] : []),
+        graph: { before, during: graphSize(next), after: graphSize(graph) },
+      };
+    } finally {
+      next.close();
+    }
   }
   if (!current) throw new Error('Replay a family before reading its holdings.');
   if (data.kind === 'ask') return askGraph(current['db'], data);
@@ -260,6 +304,8 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     undo?.close();
     undo = current;
     current = next;
+    undoEdited = currentEdited;
+    currentEdited = true;
     return result;
   }
   if (data.kind === 'undo') {
@@ -268,27 +314,11 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current.close();
     current = undo;
     undo = undefined;
+    currentEdited = undoEdited;
+    undoEdited = false;
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
-  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
-    // A copy of the graph takes the change and is freed after it is read; current stays live.
-    const before = graphSize(current);
-    const was = snapshot(current, data.asof);
-    const next = data.kind === 'what_if_era' ? current.whatIfEra(data.person, data.era)
-      : current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
-    try {
-      return {
-        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
-        death: next.deaths.find(({ person }) => person === data.person),
-        stopped: next.deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
-        graph: { before, during: graphSize(next), after: graphSize(current) },
-      };
-    } finally {
-      next.close();
-    }
-  }
   if (data.kind === 'one_hop') {
     const before = performance.now();
     return { kind: 'one_hop', asof: data.asof, ...current.oneHop(data.asof), queryMs: performance.now() - before };

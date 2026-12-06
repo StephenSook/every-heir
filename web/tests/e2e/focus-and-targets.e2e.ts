@@ -93,6 +93,10 @@ test('every select on the edit sheet, the what-if and the own-family form is at 
   // The form's court example fills its child links, each with its selects.
   await page.getByRole('button', { name: /^Try the \d{4} court death$/ }).first().click();
   await expect(page.locator('#land .own-family select').first()).toBeVisible();
+  // The court example moves focus to the widow's election, which scrolls the form down. That select
+  // appears once the worker's rule eras arrive, which can be after the form fills, so wait for the
+  // focus here: a late focus after the scroll to the top put a button under the header on CI.
+  await expect(page.locator('#land .own-family').getByLabel("Widow's election")).toBeFocused();
   await measure(page.locator('#land .own-family'));
   // The sheet's Parent, Person and date selects, the what-if's, and the form's child link selects.
   expect(heights.length).toBeGreaterThanOrEqual(6);
@@ -116,4 +120,81 @@ test('with forced colors on, the forms keep the native select and its arrow', as
     expect(await select.evaluate((element) => getComputedStyle(element).appearance)).toBe('auto');
     expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   }
+});
+
+// Every text field and select a reader can reach reads at 16 px or more: under that, an iPhone zooms
+// the page when the field takes focus, and a browser's default field size is 11 px in Safari.
+test('every text field and select reads at 16 px or more', async ({ page }) => {
+  const small: string[] = [];
+  const seen: string[] = [];
+  const sweep = async (where: string) => {
+    const fields = await page.evaluate(() => [...document.querySelectorAll(
+      'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea')]
+      .filter((field) => field.getClientRects().length > 0)
+      .map((field) => ({ name: field.getAttribute('name') || field.id || field.tagName, size: parseFloat(getComputedStyle(field).fontSize) })));
+    seen.push(...fields.map(({ name }) => name));
+    small.push(...fields.filter(({ size }) => size < 16).map(({ name, size }) => `${where} ${name} ${size}px`));
+  };
+  await page.goto('./');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  await sweep('what-if');
+  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await sweep('menu');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  for (const tab of ['Add a person', 'Change a date']) {
+    await sheet.getByRole('tab', { name: tab }).click();
+    await sweep(`edit ${tab}`);
+  }
+  await sheet.getByRole('button', { name: 'Close edit' }).click();
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: /^Try the \d{4} court death$/ }).first().click();
+  await sweep('own family');
+  for (const route of ['#/check', '#/judge']) {
+    await page.goto(`./${route}`);
+    await expectReady(page);
+    await sweep(route);
+  }
+  // The law search box and the menu's search are among them.
+  expect(seen).toEqual(expect.arrayContaining(['words', 'command-search']));
+  expect(seen.length).toBeGreaterThanOrEqual(20);
+  expect(small).toEqual([]);
+});
+
+// "Try it" and "Search" read at the page's own size in every browser, not a browser's default button
+// size (11 px in Safari), and still fit on one line in the window.
+test('the what-if and law search buttons read at the page size', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  const buttons = [page.locator('details.what-if').getByRole('button', { name: 'Try it', exact: true })];
+  const sizes: number[] = [];
+  const check = async () => {
+    const body = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+    for (const button of buttons.splice(0)) {
+      await expect(button).toBeVisible();
+      const { size, right, wrapped } = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        // The label on one line: its text has one line box.
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+        return { size: parseFloat(getComputedStyle(element).fontSize), right: box.right, wrapped: lines.size > 1 };
+      });
+      expect(size).toBe(body);
+      expect(size).toBeGreaterThanOrEqual(13);
+      expect(right).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect(wrapped).toBe(false);
+      sizes.push(size);
+    }
+  };
+  await check();
+  await page.goto('./#/check');
+  await expectReady(page);
+  buttons.push(page.locator('.law-search').getByRole('button', { name: 'Search', exact: true }));
+  await check();
+  expect(sizes).toHaveLength(2);
 });
