@@ -146,8 +146,9 @@ WORDING: dict[str, tuple[str, str]] = {
         "Enter each marriage once.",
     ),
     "unknown_tract": (
-        "No first owner holds this tract, so there's no share of it to read.",
-        "Check the tract's id, or enter its first owner with set_first_owner.",
+        "No first owner was entered for this tract, so there's no share of it to read.",
+        "Check the tract's id against the tracts you gave a first owner. To add a tract, start a"
+        " new connection and enter the facts again.",
     ),
     "child_not_eligible": (
         "You answered No, so this child isn't counted in the shares.",

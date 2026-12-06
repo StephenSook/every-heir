@@ -145,6 +145,14 @@ button[aria-disabled="true"] {
 /* A death the engine could not work out, on the land from the start. */
 .land-stop { max-width: 46rem; }
 .land-stop-reason + .land-stop-reason { margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate); }
+/* A court family's several reasons for one code, each naming whom it is about. */
+.land-stop-messages { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); overflow-wrap: anywhere; }
+.land-stop-messages li + li { margin-block-start: var(--s-1); }
+/* What would settle the rest closes the reasons, set off by the same rule. A long tract name wraps. */
+.land-stop .land-to-settle { margin-block: var(--s-3) 0; padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate);
+  overflow-wrap: anywhere; }
+.land-to-settle p { margin: 0; }
+.land-to-settle p + p { margin-block-start: var(--s-2); }
 .refusal-heading span { margin-inline-end: var(--s-2); }
 
 .replay-change {

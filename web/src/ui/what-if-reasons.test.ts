@@ -26,3 +26,18 @@ test("a family typed in here is worded as the user's, not the court record's", (
   expect(reasons.map(({ text }) => text)).toEqual([deathNotWorkedOut('A', 'no_heirs_in_scope', true), "C's estate is not worked out."]);
   expect(reasons[0].text).not.toBe(deathNotWorkedOut('A', 'no_heirs_in_scope', false));
 });
+
+test("the record's refused death takes the engine's own messages, matched by person and codes", () => {
+  const recorded = { as_of: '1950-12-31', death: 'a', codes: ['spouse_not_covered', 'election_unknown'],
+    messages: ['this rule era covers widows only; the husband of A is not recorded as one', "the record does not say whether the husband of A took dower or a child's part"],
+    fixes: ["Check the spouse's sex in the record.", "Add the husband's election if the record states it."],
+    owners: 1n, of_owners: 1n, holds: [], waiting: [], lines: [] };
+  const stopped = [{ person: 'a', codes: ['spouse_not_covered', 'election_unknown'] }, { person: 'b', codes: ['election_unknown'] }];
+  const [first, second, other] = openReasons(['a', 'b'], stopped, names, false, recorded);
+  expect(first.text).toBe("A's death is not worked out: this rule era covers widows only; the husband of A is not recorded as one.");
+  expect(second.text).toBe("A's death is not worked out: the record does not say whether the husband of A took dower or a child's part.");
+  // Another death keeps the catalogue's sentence, as does the same death stopped on other codes.
+  expect(other.text).toBe(deathNotWorkedOut('B', 'election_unknown', false));
+  const [changed] = openReasons(['a'], [{ person: 'a', codes: ['election_unknown'] }], names, false, recorded);
+  expect(changed.text).toBe(deathNotWorkedOut('A', 'election_unknown', false));
+});

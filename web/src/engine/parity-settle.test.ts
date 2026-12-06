@@ -28,6 +28,7 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
   let settledCount = 0;
   let refusedCount = 0;
   let lawCount = 0;
+  let messageCount = 0;
   for (const vector of vectors) {
     const id = vector.family_id;
     const db = new RelateDb();
@@ -56,12 +57,14 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
         let death: Death | undefined;
         let codes: string[] | undefined;
         let code_quotes: Death['code_quotes'];
+        let words: { messages: readonly string[]; fixes: readonly string[] } | undefined;
         try {
           death = settle(db, recorded.person);
         } catch (error) {
           if (!(error instanceof ReplayRefusal)) throw error;
           codes = error.codes;
           code_quotes = codeQuotes(error.laws);
+          words = error;
         }
         if (recorded.settled) {
           expect(codes, label).toBeUndefined();
@@ -76,6 +79,11 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
           // The law that decides each code, as the web port reads it, is the engine's own.
           expect(code_quotes, label).toEqual(recorded.code_quotes);
           if (recorded.code_quotes) lawCount++;
+          // The engine's own sentence and fix for each code (engine.py Reason.message, to_settle.fixes),
+          // word for word, index for index.
+          expect(words?.messages, label).toEqual(recorded.messages);
+          expect(words?.fixes, label).toEqual(recorded.fixes);
+          messageCount += recorded.messages?.length ?? 0;
           refused = true;
           refusedCount++;
         }
@@ -95,6 +103,10 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
   expect(refusedCount).toBe(recorded.filter(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused').length);
   expect(settledCount).toBeGreaterThan(0);
   expect(refusedCount).toBeGreaterThan(0);
-  // Some refusals carry a law, so the law check above is not vacuous.
+  // Some refusals carry a law, so the law check above is not vacuous; and every refused code's
+  // sentence was compared: 360 codes across random.json's 253 refusals.
   expect(lawCount).toBeGreaterThan(0);
+  expect(messageCount).toBe(recorded.filter(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused')
+    .reduce((sum, { codes }) => sum + codes.length, 0));
+  expect(messageCount).toBe(360);
 }, 120000);

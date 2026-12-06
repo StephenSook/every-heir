@@ -58,6 +58,18 @@ export function ruleEraChoices() {
   });
 }
 
+// The words a refusal about a rule quotes, read from the rule book as engine.py reads them, since a
+// committed store need not hold them: an era's title and gap reason, and the release check's
+// sentences, for an era or a simultaneous-death rule by id.
+export function ruleWording(id: string) {
+  const era = eras.get(id);
+  const rule = era ?? book.survivorship.find((survivorship) => survivorship.id === id);
+  if (!rule) throw new Error(`No rule for ${id}.`);
+  const check = releaseChecks[id];
+  return { title: rule.title, gap_reason: era?.gap?.reason ?? '',
+    problems: check?.problems ?? [], person_problems: check?.person_problems ?? [] };
+}
+
 export function ruleParameters(id: string, check: RuleCheck) {
   const era = eras.get(id);
   if (!era) throw new Error(`No rule for ${id}.`);

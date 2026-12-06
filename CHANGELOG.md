@@ -6650,6 +6650,23 @@ One entry per change: what changed, why, and how it was checked.
   - Each now has a test, or the claim is gone.
   - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.
 
+### Every refused death carries the engine's message and fix for each reason
+
+- What: in every export and in the random and remote-heirs vectors, a death the engine refused now carries `messages` and `fixes`, index for index with its codes.
+  - `messages` is the engine's own message for each reason, which names the people, for example "the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part".
+  - `fixes` is the refusal catalog's fix, except an unknown election's, which names the surviving spouse's role as the record gives it (`to_settle.fixes`).
+  - A death the replay never reached (`earlier_death_refused`) carries neither: no engine reason was given for it.
+- Why: the web's TypeScript port of the engine has the codes but no message text, so its what-if alert fell back to the catalog and called Jones's surviving husband a widow. With the engine's words in the exports and vectors, the port can be checked against them word for word.
+- How: `export.deaths_of` writes both on each refused death. `data/export/schema.json` and the generated `web/src/engine/export-types.ts` describe them. No engine or Cypher file is touched, so the engine digest, the court results, the stores and the FACTS counts are unchanged.
+- Checked: `tests/test_refusal_messages.py` walks every export and all 535 random and remote-heirs vectors.
+  - Every engine refusal carries both, with lengths equal to its codes, and there are more than 50 of them.
+  - Every settled or never-replayed death carries neither, and at least one never-replayed death exists to check.
+  - Every fix except an election's is the catalog's.
+  - Brittain Bros. Co. v. Davis and Jones v. Alexander carry their exact messages and fixes.
+  - The test failed before the export wrote the fields and passes after.
+  - A Codex review found the first version passed with two messages swapped and with an "uncle's election". Now each message must hold a phrase only its own code's message holds, and every refused code must have one. Each election fix must name the widow's, husband's or spouse's election, and never the widow's beside `spouse_not_covered`. Both mutations fail it.
+  - The review's other two findings are the web side: the browser's replay and its remote-heirs parity test don't yet produce these fields. The web lane's port lands on this branch before it merges.
+
 ### Settle 1,000 generated families against a plain recursive split
 
 - What: `src/everyheir/split_check.py` holds the recursive walk the property test used, and `scripts/split_check.py` settles 1,000 families from seed 20261207 through the graph and compares each with the walk.
@@ -6721,3 +6738,37 @@ One entry per change: what changed, why, and how it was checked.
   - `.env.example` says which variables are read from the file and which from the shell.
   - Two new Limits bullets: an absent spouse or child, and an owner with no recorded death.
 - Checked: `claims_grep.py` passes, and the tests that pin each sentence were updated with it.
+
+### The review's fixes to batch 4
+
+- Codex round 1 on the batch found two high and six medium cases. Each was checked against the code first.
+  - The split-check record now pins the rules file and the Relate version. It refuses an impossible matched count, and its settled, shares and refused counts are recounted from the seed. Before, a record could stay current after the rules changed, and a matched of -1 passed.
+  - The split check now refuses an heir named twice and a refusal with more than the walk's one reason. Each family's decedent holds a tract, and `holdings.cypher` must read the walk's owners back from the graph after the settle. So a write that stored a share under the wrong heir fails. All 1,000 families still match, and a run takes a few minutes.
+  - The MCP instructions now ask the eligibility question before each child link, as AGENTS.md does, and say a refused death is listed in an ok reply's deaths.
+  - `unknown_tract` comes only after the session's own answers (settle_all not run, a bad date, a blocked replay), and its fix no longer names a step the frozen session forbids.
+  - The README's who-encoded sentence stops unless every family file names a known set and its encoder, and the held-out count matches. It refuses a linked family file, so it can't reach the answer file through a link.
+  - The README sameness test counts only top-level tests that assert something. It needs each listed sentence to appear once, and its mutation test calls the checks it mutates.
+  - Lows fixed:
+    - `what-if --dies-tomorrow` reports an unknown person the way the other modes do (`unknown_person`, exit 1).
+    - A quote id given twice is refused.
+    - The wording guard catches double spaces and a curly apostrophe.
+    - The macOS job checks relate is on PATH before it checks the printed lines.
+  - Wording fixed:
+    - The split-check facts say which counts are read and which are recounted.
+    - The Compose teardown sets the build SHA.
+    - A Limits line says each settled death lists the child links it assumed. Another says when the page shows "Living status unknown".
+    - The 30-generation limit is described both ways.
+    - The CI docs say a hand-started run needs `run_public_jobs`.
+    - `.env.example` says the values are read from `.env`.
+  - Accepted, not changed: `law-search` and `route` take the earliest date from `families/reed-v-norman.json`, which the store's pin doesn't cover. That check came before this batch, and changing it needs an edited family file.
+- Checked: each fix has a test. The record and encoder tests plant the bad input and watch it fail. The split check reran all 1,000 families.
+- Codex round 2 on those fixes found six medium cases, each checked against the code and fixed:
+  - The split-check record also pins the source files the rules quote. A changed source can make a rule unverified, which the rules hash alone missed.
+  - The README's split-check row stops unless every family matched. The row's "the same shares" and "the same reason" counts hold only then.
+  - The MCP instructions say a No leaves out that link, so no share passes to the child through that parent. A child with two parents can still inherit through the other.
+  - The who-encoded sentence also stops unless the one development case is Reed v. Norman, which it names.
+  - The sameness test counts only assertions in a test's own body, never in a nested function that may not run.
+  - The Limits line names where the assumed child links appear: `everyheir holdings` and the page's worksheet. The MCP replies don't list them.
+  - Also: `tests/test_ci_config.py` allows `macos-15`, the macOS judge path's pinned image.
+- Checked: each case has a test that plants it. The split check reran all 1,000 families: 1,000 matched.
+- Codex round 3 confirmed the five other fixes. It found AGENTS.md still telling an agent that a No leaves the child out of the shares. AGENTS.md and `docs/family-format.md` now say no share passes to the child through that parent, as the MCP instructions do.

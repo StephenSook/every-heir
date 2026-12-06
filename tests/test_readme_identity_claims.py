@@ -18,6 +18,8 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
+
 from everyheir.rules import REPO_ROOT
 
 README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
@@ -39,8 +41,26 @@ def results(path: str) -> object:
 
 
 def has_test(path: str, name: str) -> bool:
+    """A test function at the top of the file, by this name, that asserts something. A nested
+    helper or a body of `pass` isn't a test pytest runs or one that can fail."""
     tree = ast.parse(text(path))
-    return any(isinstance(n, ast.FunctionDef) and n.name == name for n in ast.walk(tree))
+    return any(
+        isinstance(n, ast.FunctionDef) and n.name == name and own_asserts(n) for n in tree.body
+    )
+
+
+def own_asserts(fn: ast.FunctionDef) -> bool:
+    """Whether the function's own body asserts, leaving out functions, lambdas and classes
+    defined inside it, which may never run."""
+    nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+    stack: list[ast.AST] = list(fn.body)
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.Assert):
+            return True
+        if not isinstance(node, nested):
+            stack.extend(ast.iter_child_nodes(node))
+    return False
 
 
 def sentences(readme: str = README) -> list[str]:
@@ -93,8 +113,12 @@ BACKED: dict[str, Callable[[], bool]] = {
         == 20
         and has_test("tests/test_verify.py", "test_the_pages_fail_when_a_published_number_drifts")
     ),
-    "gives the same 8 owners on Neo4j Aura": lambda: has_test(
-        "tests/test_aura_rebuild.py", "test_the_export_rebuilds_the_committed_stores_data"
+    # The run on Aura itself was by hand (docs/relate-notes.md). What CI proves is that the graph
+    # copied back out of Aura gives the same 8 holdings rows as the committed store.
+    "gives the same 8 owners on Neo4j Aura": lambda: (
+        has_test("tests/test_aura_rebuild.py", "test_the_export_rebuilds_the_committed_stores_data")
+        and '"holdings on 1920-12-31: 8 rows, the same on both stores",'
+        in text("tests/test_aura_rebuild.py")
     ),
     "rebuilds a store with the same 94 nodes, 97 relationships": lambda: (
         (e := results("results/aura-export-2026-12-05.json")[0])["node_count"] == 94  # type: ignore[index]
@@ -216,8 +240,9 @@ def test_every_sameness_sentence_is_listed_once_and_every_listing_is_in_the_read
     assert len(said) >= 20, "the walk must find the README's sentences"
     unlisted = [s for s in said if sum(f in s for f in BACKED) != 1]
     assert unlisted == []
-    stale = [f for f in BACKED if not any(f in s for s in said)]
-    assert stale == []
+    # Each listing backs one sentence, so a second copy of a claim must be listed on its own.
+    not_once = [f for f in BACKED if sum(f in s for s in said) != 1]
+    assert not_once == []
 
 
 def test_every_sameness_sentence_in_a_moved_section_is_listed_once() -> None:
@@ -259,12 +284,24 @@ def test_a_new_sameness_sentence_must_be_listed() -> None:
     ]
 
 
-def test_a_backed_result_can_fail() -> None:
-    """The split check's entry reads the committed record, so a record that didn't match fails."""
+def test_backed_checks_fail_when_what_backs_them_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A record that didn't match, a fact that moved, or a test reduced to `pass` each fails
+    the entry that rests on it."""
+    import sys
+
+    here = sys.modules[__name__]
     record = results("results/split-check.json")
     assert isinstance(record, dict)
-    assert record["matched"] == record["families"]
-    assert {**record, "matched": record["families"] - 1}["matched"] != record["families"]
+    missed = {**record, "matched": record["families"] - 1}
+    monkeypatch.setattr(here, "results", lambda path: missed)
+    assert BACKED["prints how many match the walk"]() is False
+    monkeypatch.setattr(here, "fact", lambda key: 19 if key.endswith("open_refused") else 20)
+    assert BACKED["the engine refused all 20 times"]() is False
+    monkeypatch.setattr(here, "text", lambda path: "def test_a():\n    pass\n")
+    assert has_test("tests/x.py", "test_a") is False
+    nested = "def test_a():\n    def never():\n        assert False\n"
+    monkeypatch.setattr(here, "text", lambda path: nested)
+    assert has_test("tests/x.py", "test_a") is False
 
 
 def test_the_test_files_named_here_exist() -> None:

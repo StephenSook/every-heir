@@ -22,9 +22,13 @@ export function queryStatement<Row>(db: RelateDb, statement: string, params: Rec
 export class ReplayRefusal extends DataError {
   // about[i] names the person codes[i] is about, where one person is (null where none is). loop is
   // the loop a refused link would close, read in the trial graph before it is thrown away. laws[i]
-  // is the statute that decides codes[i], where one does (refusal-law.ts).
+  // is the statute that decides codes[i], where one does (refusal-law.ts). messages[i] is the
+  // engine's own sentence for codes[i], which names the people (engine.py Reason.message), and
+  // fixes[i] what could settle it (to_settle.fixes). The settle port fills both; other refusals
+  // leave them empty.
   constructor(readonly death: string | null, readonly codes: string[], readonly about: readonly (string | null)[] = [],
-    readonly loop?: Loop, readonly laws: readonly (RefusalLaw | null)[] = []) {
+    readonly loop?: Loop, readonly laws: readonly (RefusalLaw | null)[] = [],
+    readonly messages: readonly string[] = [], readonly fixes: readonly string[] = []) {
     super(`Replay refused${death ? ` ${death}` : ''}: ${codes.join(', ')}`);
   }
 }

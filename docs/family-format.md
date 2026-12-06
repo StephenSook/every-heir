@@ -165,9 +165,10 @@ A refusal is a result, not an error: the engine never guesses. These codes can a
   `born_after`, `birth_unclear`.
 - `simultaneous_death_rule_unread` (a simultaneous death before 1998), and
   `unverified_survivorship_rule`.
-- `descent_too_deep`: someone in the family sits more than 30 generations from the
-  decedent, below them or above them and down. The reads follow 30 generations, so the engine
-  refuses the death rather than leave someone out.
+- `descent_too_deep`: someone in the family sits more than 30 generations below the
+  decedent, or, when the engine looks for more distant heirs, more than 30 generations up to an
+  ancestor or 30 down from one. The reads follow 30 generations, so the engine refuses the death
+  rather than leave someone out.
 - `chain_too_deep`: settling the death would pass a share through more than 30 deaths in a
   row from its first holder. The holdings reads follow 30 steps, so the engine refuses the
   death rather than let a read cut a path short.
@@ -268,8 +269,8 @@ question, yes or no:
 
 > Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?
 
-If the answer is no, the client doesn't call `add_child`. The child isn't counted, and the
-shares leave them out. The apps won't save a row answered no. They show `child_not_eligible`,
+If the answer is no, the client doesn't call `add_child` for that link, so no share passes to
+the child through that parent. The apps won't save a row answered no. They show `child_not_eligible`,
 which says the child isn't counted and to remove the row, or answer yes, to work out the shares.
 If the person doesn't know, or doesn't answer, the client stops with `inheritance_unconfirmed`.
 Both codes' reasons and fixes are in `docs/refusals.json` (when: entry). The engine never raises

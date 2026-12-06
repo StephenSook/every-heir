@@ -18,8 +18,10 @@ function sortedShares(shares: Death['shares']) {
   return [...shares].sort((a, b) => compareCodePoints(a.heir, b.heir));
 }
 
-function refusedDeath(person: string, codes: string[], code_quotes?: Death['code_quotes']): Death {
-  return { person, settled: false, era: null, person_checked: false, codes, shares: [], ...(code_quotes ? { code_quotes } : {}) };
+function refusedDeath(person: string, codes: string[], code_quotes?: Death['code_quotes'],
+  words?: { messages: readonly string[]; fixes: readonly string[] }): Death {
+  return { person, settled: false, era: null, person_checked: false, codes, shares: [], ...(code_quotes ? { code_quotes } : {}),
+    ...(words?.messages.length ? { messages: [...words.messages], fixes: [...words.fixes] } : {}) };
 }
 
 beforeAll(async () => {
@@ -61,8 +63,9 @@ test.each(vectors)('$family_id matches the Python engine', (vector) => {
           death = settle(db, recorded.person);
         } catch (error) {
           if (!(error instanceof ReplayRefusal) || error.death === null) throw error;
-          // With the law the web port reads for each code, which must be the engine's own.
-          death = refusedDeath(error.death, error.codes, codeQuotes(error.laws));
+          // With the law the web port reads for each code, and its sentence and fix for each, which
+          // must all be the engine's own, word for word.
+          death = refusedDeath(error.death, error.codes, codeQuotes(error.laws), error);
         }
       }
       expect({ ...death, shares: sortedShares(death.shares) }, label)

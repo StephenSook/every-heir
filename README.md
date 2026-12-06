@@ -64,7 +64,7 @@ How Claude does on 5 of these held-out cases, alone and entering the facts into 
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
-A property test checks the engine against a second method: [src/everyheir/split_check.py](src/everyheir/split_check.py) works out each split with a plain recursive walk of the family tree in Python, without the graph. `uv run python scripts/split_check.py` settles 1,000 generated families through the graph and prints how many match the walk, as the results table above shows, in about a minute and a half. [tests/test_properties.py](tests/test_properties.py) draws 60 more trees with Hypothesis on every test run, the same 60 in CI.
+A property test checks the engine against a second method: [src/everyheir/split_check.py](src/everyheir/split_check.py) works out each split with a plain recursive walk of the family tree in Python, without the graph. `uv run python scripts/split_check.py` settles 1,000 generated families through the graph and prints how many match the walk, as the results table above shows. Both the shares the engine returns and the owners `cypher/holdings.cypher` reads back from the graph must equal the walk's, and a run takes a few minutes. [tests/test_properties.py](tests/test_properties.py) draws 60 more trees with Hypothesis on every test run, the same 60 in CI.
 
 ### Judging criteria at a glance
 
@@ -287,7 +287,7 @@ The rerun block replays the same eight cases with today's engine. The engine cha
 EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose up --build
 ```
 
-Compose prints the court check results, then serves the page at http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt. Stop it with Ctrl+C, then run `docker compose down`. The image stays until you remove it with `docker image rm every-heir:local`. The build prints npm deprecation warnings, one of them for `glob`, and a Vite note about imports without a file extension. They come from the build tools, and neither stops the build.
+Compose prints the court check results, then serves the page at http://127.0.0.1:8080/. The commit SHA goes into the page's build receipt. Stop it with Ctrl+C, then run `EVERY_HEIR_BUILD_SHA="$(git rev-parse HEAD)" docker compose down`, since Compose reads that setting for every command. The image stays until you remove it with `docker image rm every-heir:local`. The build prints npm deprecation warnings, one of them for `glob`, and a Vite note about imports without a file extension. They come from the build tools, and neither stops the build.
 
 ### The court cases
 
@@ -423,9 +423,9 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 - Deeds aren't read, so a sale or gift by an heir after a death doesn't change who the engine says owns the land. A year's support isn't modeled either. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
 - The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule, from HB 327 (2025, effective July 1, 2025), is quoted but isn't applied, and its text for earlier deaths isn't encoded.
-- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025) aren't applied: each entered child link is treated as able to inherit, and every result says so. A death before July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only.
+- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025) aren't applied: each entered child link is treated as able to inherit, and `everyheir holdings` and the page's worksheet list, for each settled death, every child link its shares pass through as an assumption. A death before July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
-- The graph holds only who was entered. A spouse or child who isn't entered is treated as not there, so they get no share, and an owner with no recorded death stays an owner on every date. The page marks that owner "Living status unknown".
+- The graph holds only who was entered. A spouse or child who isn't entered is treated as not there, so they get no share, and an owner with no recorded death stays an owner on every date. Unless a date on record shows that owner alive, the page marks them "Living status unknown".
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 
 The rest, from how dates are read to what the own-family forms ask, are in [docs/limits.md](docs/limits.md).

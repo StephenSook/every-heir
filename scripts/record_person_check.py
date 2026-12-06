@@ -47,6 +47,8 @@ def main() -> int:
     ids = [q.strip() for q in args.quotes.split(",") if q.strip()]
     if not ids:
         parser.error("give at least one quote id")
+    if len(set(ids)) != len(ids):
+        parser.error("give each quote id once: the check counts each quote once")
     held = {q["id"] for q in era["quotes"]}
     for quote_id in ids:
         if quote_id not in held:

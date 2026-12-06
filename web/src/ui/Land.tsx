@@ -42,6 +42,7 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
+import { recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -118,7 +119,7 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
 
 export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
   family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>
-    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes'>>;
+    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes' | 'to_settle'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -197,6 +198,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
   const shownDate = firstYear === undefined ? undefined : snapshot.asof;
+  // A court family's line for what would settle the rest, as its export records it. Like the stop card
+  // it goes on, it states the record, not the date: the land's dates follow its worked-out deaths and
+  // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
+  // edited family, whose deaths the export no longer describes.
+  const toSettle = toSettleRecord(privateFamily || edited ? undefined : family.to_settle, facts);
+  // The recorded refused death's own reasons and fixes, naming its people. An edit or a what-if carries
+  // that refusal over unchanged, codes and all, so they stay with it; the line above doesn't, since the
+  // edit can change the shares it counts.
+  const recorded = privateFamily ? undefined : family.to_settle;
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
@@ -673,7 +683,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         return { sentence: law.sentence, ...(row ? { cite: row.cite, url: row.url } : {}) };
       });
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
-        about={about} laws={laws} typedIn={!!privateFamily} />;
+        about={about} laws={laws} typedIn={!!privateFamily} toSettle={person === family.to_settle?.death ? toSettle : undefined}
+        messages={recordedMessages(recorded, person, codes)} fixes={recordedFixes(recorded, person, codes)} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
@@ -718,7 +729,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
           ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}
-            privateFamily={!!privateFamily} level={2} />
+            privateFamily={!!privateFamily} recorded={recorded} level={2} />
           : <p role="status">Working it out on a copy.</p>}
       </div>}
       signatures={stoppedLabel ? <a class="record-action" href={worksheetHref}>Print worksheet</a>
@@ -759,7 +770,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
-    <WhatIf facts={facts} deaths={deaths} names={names} send={send} privateFamily={!!privateFamily} />
+    <WhatIf facts={facts} deaths={deaths} names={names} send={send} privateFamily={!!privateFamily} recorded={recorded} />
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

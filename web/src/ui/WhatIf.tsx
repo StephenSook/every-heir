@@ -57,12 +57,14 @@ export function compareDate(facts: Facts, died: [string, string] | null) {
   return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
 }
 
-export function WhatIf({ facts, deaths, names, send, privateFamily }: {
+export function WhatIf({ facts, deaths, names, send, privateFamily, recorded }: {
   facts: Facts;
   deaths: Deaths;
   names: ReadonlyMap<string, string>;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   privateFamily: boolean;
+  // A court family's recorded refused death, whose own reasons the open-estates list quotes.
+  recorded?: FamilyExport['to_settle'];
 }) {
   const [change, setChange] = useState<Change>('remove');
   const [chosen, setChosen] = useState<string>();
@@ -188,7 +190,7 @@ export function WhatIf({ facts, deaths, names, send, privateFamily }: {
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending || lawsMissing}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
-    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} privateFamily={privateFamily}
+    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} privateFamily={privateFamily} recorded={recorded}
       dismiss={() => setOutcome(undefined)} />}
   </details>;
 }
@@ -225,12 +227,13 @@ function askedHeading(level: 2 | 3, heading: string) {
   return level === 2 ? <h2 class="what-if-asked" tabIndex={-1}>{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
 }
 
-export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, level = 3 }: {
+export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, recorded, level = 3 }: {
   outcome: Outcome;
   people: Person[];
   names: ReadonlyMap<string, string>;
   dismiss: () => void;
   privateFamily: boolean;
+  recorded?: FamilyExport['to_settle'];
   // The result's heading level: 3 inside the what-if form, 2 under the land bar.
   level?: 2 | 3;
 }) {
@@ -268,7 +271,7 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, 
   const open = rows.filter(({ b }) => b?.died_unsettled);
   const unsettled = open.length;
   // Why each is open, each reason with the law that decides it where one rule does.
-  const reasons = openReasons(open.map(({ owner }) => owner), stopped, names, privateFamily);
+  const reasons = openReasons(open.map(({ owner }) => owner), stopped, names, privateFamily, recorded);
   const openCodes = open.flatMap(({ owner }) => stopped.find(({ person }) => person === owner)?.codes ?? []);
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();

@@ -5,10 +5,11 @@ recursive split of its tree, worked out in Python without the graph (everyheir.s
     uv run python scripts/split_check.py --write    # also record it in results/split-check.json
     uv run python scripts/split_check.py --check    # run them and compare with the record
 
-The record pins the seed, the count, the result, and the SHA-256 of the engine and of the walk's
-own module, so FACTS (scripts/make_facts.py) refuses a record either has outgrown. A run of the
-1,000 families takes about a minute and a half; tests/test_split_check.py settles the first
-30 of the same families on every test run.
+The record pins the seed, the count, the result, the Relate version, and the SHA-256 of the
+engine, the rules, the sources they quote and the walk's own module, so FACTS
+(scripts/make_facts.py) refuses a record any of them has outgrown. Its settled, shares and
+refused counts are recounted from the seed.
+tests/test_split_check.py settles the first 30 of the same families on every test run.
 """
 
 from __future__ import annotations
@@ -28,7 +29,8 @@ RECORD = split_check.RECORD
 NOTE = (
     "Written by scripts/split_check.py --write: the families everyheir.split_check generates from"
     " this seed, each settled through the graph and compared with a plain recursive split of its"
-    " tree, worked out in Python without the graph."
+    " tree, worked out in Python without the graph. The shares settle returns and the owners"
+    " holdings.cypher reads back from the graph must both equal the walk's."
 )
 
 
@@ -43,6 +45,8 @@ def record(matched: int, total: int, root: Path = REPO_ROOT) -> dict[str, Any]:
         **split_check.outcomes(),
         "line": split_check.line(matched, total),
         "engine_sha256": cc.engine_sha256(root),
+        "rules_sha256": split_check.rules_sha256(root),
+        "sources_sha256": split_check.sources_sha256(root),
         "split_check_sha256": split_check.module_sha256(root),
         "relate_version": version("relate-db"),
     }

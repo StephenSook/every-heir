@@ -120,6 +120,8 @@ export type FamilyExport = {
       quote_id: string;
     }>;
     assumptions?: Array<string>;
+    messages?: Array<string>;
+    fixes?: Array<string>;
     code_quotes?: Array<null | {
       era: string;
       quote_id: string;
