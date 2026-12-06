@@ -6793,3 +6793,9 @@ One entry per change: what changed, why, and how it was checked.
 - Why: 1.4 (13) is live on the App Store. These two fixes ship as 1.5, with 1.4 staying live until 1.5 is approved and released.
 - Checked: `check_listing.py` finds 0 problems in 93 sentences. `tests/test_mobile_doc_counts.py` and `tests/test_relate_android_version.py` read the versions from the build files and find them in both docs.
 - Also: the README claim that 1.4 (13) was the first App Store build with the nine court families, Search the law and the will notice used `MARKETING_VERSION: "1.4"` in ios/project.yml as its proof, which the bump removed. Its proof is now the 1.4 (13) row of the builds table in docs/mobile.md, the record its untested note already named. `scripts/claims_grep.py` exits 0 and the claims, commands-page, README and verify tests pass.
+
+### Pin the 54th refusal code in the Android catalogue test
+
+- What: `StoreParityTest.bundledRefusalCatalogHasThePinnedStopCopy` now expects 54 entries in the bundled `docs/refusals.json` and checks `unknown_tract`'s reason and fix word for word.
+- Why: #201 added `unknown_tract` for the model tools, and the test still pinned 53, so it failed on the emulator once main was merged into the 1.5 branch. GitHub CI runs no device test, so main didn't show it. The phones never raise this code.
+- Checked: the Android gate's new results check reported the failure on the merge (152 passed, 1 failed). After this change the device tests run again on the emulator (see the next gate record).

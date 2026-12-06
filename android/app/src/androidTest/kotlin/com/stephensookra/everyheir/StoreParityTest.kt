@@ -318,8 +318,14 @@ class StoreParityTest {
     @Test
     fun bundledRefusalCatalogHasThePinnedStopCopy() {
         // A definite No adds child_not_eligible to the entry refusals. A spouse born after the death
-        // adds spouse_born_after to the settle refusals.
-        assertEquals(53, refusalCopy.size)
+        // adds spouse_born_after to the settle refusals. The model tools' unknown_tract (#201) is
+        // in the catalogue too, though the phones never raise it.
+        assertEquals(54, refusalCopy.size)
+        assertEquals(RefusalCopy(
+            "No first owner was entered for this tract, so there's no share of it to read.",
+            "Check the tract's id against the tracts you gave a first owner. To add a tract, start a new connection" +
+                " and enter the facts again.",
+        ), refusalCopy.getValue("unknown_tract"))
         assertEquals(RefusalCopy(
             "A spouse's recorded birth comes after this person died, so they can't have been married at the death." +
                 " The engine does not settle it.",
