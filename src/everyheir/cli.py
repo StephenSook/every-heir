@@ -532,25 +532,38 @@ def _fraction(row: dict[str, Any]) -> str:
     return f"{row['num']}/{row['den']}"
 
 
-def _committed_store(root: Path) -> tuple[Graph, str] | None:
-    """data/every-heir.rl opened read-only, and the line naming it and its court case, or None
-    after saying why it can't be read."""
+def _committed_store(root: Path) -> tuple[Graph, str, list[str]] | None:
+    """data/every-heir.rl opened read-only, the line naming it and its court case, and its
+    tracts as the family file lists them, or None after saying why it can't be read."""
     path = root / store.STORE.relative_to(REPO_ROOT)
     family = root / "families" / f"{store.BUNDLED}.json"
     try:
-        cite = json.loads(family.read_text(encoding="utf-8"))["opinion"]["cite"]
+        raw = json.loads(family.read_text(encoding="utf-8"))
+        cite = raw["opinion"]["cite"]
+        tracts = sorted({h["tract"] for h in raw["holdings"]})
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         print(f"the committed store can't be read: {error}", file=sys.stderr)
         return None
-    return graph, f"the committed store {store.shown(path, root)}: {cite}"
+    return graph, f"the committed store {store.shown(path, root)}: {cite}", tracts
+
+
+def _unclear_reason(graph: Graph, tracts: list[str], as_of: date) -> str | None:
+    """as_of_unclear and its message for the first tract, by id, with a death whose date range
+    holds the date, as `everyheir holdings` gives it (_owner_lines), or None."""
+    for tract in tracts:
+        rows = graph.query(query("holdings_unclear"), tract=tract, as_of=str(as_of))
+        if names := tuple(r["name"] for r in rows):
+            return f"as_of_unclear: {unclear_date_message(names, as_of)}"
+    return None
 
 
 def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     """Each statute line the words find on the committed store, then the shares at deaths
     settled under its era that cite it, and the owners on `as_of` whose land passed through
-    them (cypher/questions/law_walk.cypher)."""
+    them (cypher/questions/law_walk.cypher). On a date inside a death range it names no owners
+    and exits 3, as `everyheir holdings` does."""
     words = search.terms(text)
     if words is None:
         print("nothing to search: the text holds no word of two letters or more", file=sys.stderr)
@@ -558,13 +571,18 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     opened = _committed_store(root)
     if opened is None:
         return EXIT_FAMILY_REFUSED
-    graph, named = opened
+    graph, named, tracts = opened
     try:
+        reason = _unclear_reason(graph, tracts, as_of)
         rows = search.walk(graph, text, as_of)
-    # RuntimeError: relate.RelateNativeError, for words the full-text parser won't take.
+    # RuntimeError: relate.RelateNativeError. Only the full-text parser's own refusal is about
+    # the words; anything else is the store.
     except RuntimeError as error:
-        print(f"Relate refused the search: {error}", file=sys.stderr)
-        return EXIT_USAGE
+        if "Invalid fulltext query" in str(error):
+            print(f"Relate refused the search words: {error}", file=sys.stderr)
+            return EXIT_USAGE
+        print(f"the committed store can't be read: {error}", file=sys.stderr)
+        return EXIT_FAMILY_REFUSED
     finally:
         graph.close()
     print("Every Heir law search. Georgia only. Not legal advice.")
@@ -572,8 +590,6 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     print(f"words sent: {words}")
     walked = [r for r in rows if r["shares"]]
     others = [r for r in rows if not r["shares"]]
-    # The same for every row: whose death range contains the date, on any tract.
-    unclear = tuple(p["name"] or p["id"] for p in rows[0]["unclear"]) if rows else ()
     if not rows:
         print()
         print("no statute line holds those words")
@@ -587,8 +603,8 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
                 f"    {share['decedent']} ({share['decedent_name']}) to"
                 f" {share['heir']} ({share['heir_name']})  {_fraction(share)}"
             )
-        if unclear:
-            print(f"  no owners on {as_of}: as_of_unclear: {unclear_date_message(unclear, as_of)}")
+        if reason:
+            print(f"  no owners on {as_of}: {reason}")
         elif row["owners"]:
             print(f"  owners on {as_of} whose land passed through those shares:")
             for owner in row["owners"]:
@@ -599,6 +615,9 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     if walked:
         print()
         print(f"  assumed: {DEEDS_NOT_READ}")
+    elif reason:
+        print()
+        print(f"no owners on {as_of}: {reason}")
     if others:
         print()
         print(
@@ -609,7 +628,7 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
             print(f"  {row['cite']} [{row['quote']}] in {row['era']}")
     print()
     print("Georgia only. Not legal advice.")
-    return EXIT_DATE_UNCLEAR if walked and unclear else EXIT_OWNERS
+    return EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
 
 
 ROUTE_NOTE = (
@@ -625,25 +644,28 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
     opened = _committed_store(root)
     if opened is None:
         return EXIT_FAMILY_REFUSED
-    graph, named = opened
+    graph, named, _ = opened
     try:
         if not graph.query(query("tract_holders"), tract=tract):
             print(f"no tract {tract} in the committed store", file=sys.stderr)
             return EXIT_USAGE
-        unclear = graph.query(query("holdings_unclear"), tract=tract, as_of=str(as_of))
+        reason = _unclear_reason(graph, [tract], as_of)
         rows = (
             []
-            if unclear
+            if reason
             else graph.query(query("questions/owner_route"), tract=tract, as_of=str(as_of))
         )
+    # RuntimeError: relate.RelateNativeError, for a store Relate opens and then fails on.
+    except RuntimeError as error:
+        print(f"the committed store can't be read: {error}", file=sys.stderr)
+        return EXIT_FAMILY_REFUSED
     finally:
         graph.close()
     print("Every Heir routes. Georgia only. Not legal advice.")
     print(named)
     print()
-    if unclear:
-        names = tuple(r["name"] or r["id"] for r in unclear)
-        print(f"no owners on {as_of}: as_of_unclear: {unclear_date_message(names, as_of)}")
+    if reason:
+        print(f"no owners on {as_of}: {reason}")
         print()
         print("Georgia only. Not legal advice.")
         return EXIT_DATE_UNCLEAR

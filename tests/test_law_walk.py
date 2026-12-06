@@ -212,6 +212,8 @@ def test_a_path_through_two_cited_shares_counts_once(tmp_path: Path) -> None:
         graph.close()
     row = rows[("spouse-and-descendants", ERA)]
     assert len(row["shares"]) == 9
+    ids = [o["owner"] for o in row["owners"]]
+    assert ids == sorted(set(ids)) and len(ids) == 8
     got = {o["owner"]: Fraction(int(o["num"]), int(o["den"])) for o in row["owners"]}
     assert sum(got.values()) == Fraction(1, 2)
     assert got["jc-reed"] == Fraction(1, 8)
@@ -313,7 +315,7 @@ def test_the_cli_names_words_relate_refuses(capsys: pytest.CaptureFixture[str]) 
     """Relate's full-text parser takes at most 1024 words."""
     assert cli.main(["law-search", " ".join(["wife"] * 1025), "--asof", TODAY]) == cli.EXIT_USAGE
     captured = capsys.readouterr()
-    assert captured.err.startswith("Relate refused the search: ")
+    assert captured.err.startswith("Relate refused the search words: ")
     assert "more than 1024 clauses" in captured.err
     assert captured.out == ""
 
@@ -372,3 +374,48 @@ def test_the_try_it_section_runs_as_printed(capsys: pytest.CaptureFixture[str]) 
     assert run.returncode == 0, run.stderr
     rows = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
     assert rows == walk("wife", "2026-12-05")
+
+
+@pytest.mark.parametrize(
+    ("words", "as_of", "who"),
+    [
+        ("wife", "1898-06-01", "J. J. Reed"),
+        ("half-blood", "1920-06-01", "Rachel Norman Reed"),
+        ("telephone", "1920-06-01", "Rachel Norman Reed"),
+    ],
+)
+def test_the_cli_refuses_the_date_even_when_no_share_is_walked(
+    words: str, as_of: str, who: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """J. J. Reed died between 1898 and 1899, so on 1898-06-01 no share cites "wife" at a death
+    certainly over, and yet the date has no answer, as in holdings. "telephone" finds no line
+    at all, and the date still has no answer."""
+    assert cli.main(["law-search", words, "--asof", as_of]) == cli.EXIT_DATE_UNCLEAR
+    lines = capsys.readouterr().out.splitlines()
+    assert (
+        f"no owners on {as_of}: as_of_unclear: {who} died in a date range that includes {as_of},"
+        " so it is not known whether the share had passed on that date"
+    ) in lines
+
+
+def test_the_cli_names_a_store_fault_as_the_store_not_the_words(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A store Relate opens but whose full-text index is gone exits 4, not 2."""
+    (tmp_path / "families").mkdir()
+    (tmp_path / "data").mkdir()
+    family = f"families/{store.BUNDLED}.json"
+    (tmp_path / family).write_bytes((REPO_ROOT / family).read_bytes())
+    path = tmp_path / "data" / "every-heir.rl"
+    shutil.copyfile(store.STORE, path)
+    db = relate.Database(str(path))
+    try:
+        db.execute("DROP INDEX quote_text")
+    finally:
+        db.close()
+    code = cli.main(["law-search", "wife", "--asof", TODAY], root=tmp_path)
+    assert code == cli.EXIT_FAMILY_REFUSED
+    captured = capsys.readouterr()
+    assert captured.err.startswith("the committed store can't be read: ")
+    assert "IndexDoesNotExist" in captured.err
+    assert captured.out == ""
