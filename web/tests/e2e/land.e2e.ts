@@ -593,3 +593,12 @@ test('the court chip sits on the date line on a desktop and on its own line unde
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+// A family link that names no court family says so, and never opens Reed's land in its place.
+test('an unknown family id says no court family has that name', async ({ page }) => {
+  await page.goto('./#/?family=no-such-family');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No court family named no-such-family.');
+  await expect(page.getByRole('link', { name: 'Back to Reed' })).toBeVisible();
+  await expect(page.locator('.unknown-families li')).toHaveCount(9);
+  await expect(page.locator('.land-owners')).toHaveCount(0);
+});

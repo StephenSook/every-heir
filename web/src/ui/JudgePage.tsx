@@ -16,6 +16,8 @@ type AskContext = {
   // The family and date the graph holds. A change clears the box's last result, so no rows read
   // from another family or date stay on the page.
   family: string;
+  // Its title, which an empty answer names.
+  title: string;
   asof: string;
   // A death's date range covers asof, so the land shows no shares on it.
   unclear: boolean;
@@ -67,7 +69,7 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
       </li>
     </ol>
     {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
-      family={ask.family === reedFamilyId ? undefined : ask.family} years={ask.years} unclearDate={ask.unclear} defaults={{
+      family={ask.family === reedFamilyId ? undefined : ask.family} familyTitle={ask.title} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,
       x: ask.facts.people.some(({ id }) => id === reedDecedent) ? reedDecedent : undefined,

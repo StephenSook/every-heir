@@ -718,8 +718,8 @@
   surface: "docs/mobile.md"
   says: "App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice."
   technology: "App Store release"
-  proof: "MARKETING_VERSION: \"1.4\""
-  in: ["ios/project.yml"]
+  proof: "| 1.4 | 13 | 2026-12-05. Source `528ac7cc` (main with #132). The nine court families, Search the law and the will notice."
+  in: ["docs/mobile.md"]
   untested: "An App Store state. The builds table in docs/mobile.md shows that the nine court families, law search and will notice first reached the App Store in 1.4 (13), the live App Store build. No offline test can read which build a phone installs."
   status: WIRED
 - id: phone-ios-device
