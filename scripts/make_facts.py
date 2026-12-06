@@ -273,10 +273,16 @@ def _court_graph(root: Path) -> list[Fact]:
         Fact(
             "court.graph.figures",
             len(rows),
-            "figures those opinions state, decided or not",
+            "figures those opinions state: ones a court decided, ones a party claimed, and ones"
+            " it recounts",
             src,
         ),
-        Fact("court.graph.matched", verdicts["matched"], "of those, the engine matched", src),
+        Fact(
+            "court.graph.matched",
+            verdicts["matched"],
+            "of those, the engine's share matches the figure",
+            src,
+        ),
         Fact(
             "court.graph.refused",
             verdicts["refused"],
@@ -286,7 +292,8 @@ def _court_graph(root: Path) -> list[Fact]:
         Fact(
             "court.graph.mismatched",
             verdicts["mismatched"],
-            "of those, the engine got wrong",
+            "of those, the engine's share differs from the figure (for a claimed or recounted"
+            " figure, a difference is not an engine error)",
             src,
         ),
     ]

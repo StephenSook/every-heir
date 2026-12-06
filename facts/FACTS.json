@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "19d912f8fcff5c5183da7c4c3d75959340f540cf",
+  "built_at_commit": "fd615c2dd6eb6c59ff3404c0dcd1768a4da02767",
   "built_on": "2026-12-06",
   "facts": {
     "court.development.figures": {
@@ -18,19 +18,19 @@
     "court.graph.figures": {
       "value": 33,
       "tag": "MEASURED",
-      "what": "figures those opinions state, decided or not",
+      "what": "figures those opinions state: ones a court decided, ones a party claimed, and ones it recounts",
       "source": "cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only)"
     },
     "court.graph.matched": {
       "value": 17,
       "tag": "MEASURED",
-      "what": "of those, the engine matched",
+      "what": "of those, the engine's share matches the figure",
       "source": "cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only)"
     },
     "court.graph.mismatched": {
       "value": 0,
       "tag": "MEASURED",
-      "what": "of those, the engine got wrong",
+      "what": "of those, the engine's share differs from the figure (for a claimed or recounted figure, a difference is not an engine error)",
       "source": "cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only)"
     },
     "court.graph.opinions": {
