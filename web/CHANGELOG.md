@@ -2,6 +2,7 @@
 
 ## 2026-12-06
 
+- Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
 - Use the death card or what-if form on a family you typed in. Try removing a death, moving its date, or using another law. The page compares shares on a copy of your family.
 
 ## 2026-12-05

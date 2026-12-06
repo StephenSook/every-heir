@@ -6546,6 +6546,13 @@ One entry per change: what changed, why, and how it was checked.
 - How: verify.py's docstring, the `docs/commands.md` entry (written by `scripts/write_commands_md.py`, whose exit 1 now also names a missing or changed store) and `tests/test_verify.py`'s docstring say the same. Running every named test from verify.py would need pytest and break its "Python alone" promise.
 - Checked: a new test in `tests/test_verify.py` pins the guide's sentences and the absence of the old phrase, then runs verify.py in the test process with every process it starts recorded: it passes and starts no pytest (a planted start fails it). The first review of this change found the draft overstated what each row proves and what `uv run pytest` covers, and that its exit 1 text left out the store check. Those are fixed here.
 
+### Show Relate's query plan when Under the hood opens
+
+- What: "Query plan from Relate" in the Under the hood panel now opens by default, so the PROFILE line, the plan table and "Times change from run to run." show as soon as a judge opens Under the hood, one click instead of two (product gap audit item 13). A user who closes it keeps it closed while the date, an edit or the live counts change.
+- How: `web/src/ui/UnderTheHood.tsx` holds the plan's open state in the panel, starting open, and updates it on each toggle, so a refresh that replaces the plan doesn't reopen it. Nothing else on the panel changed.
+- Checked: `web/tests/e2e/hood.e2e.ts` reads the plan without a click, closes it, moves the date and adds a late heir, and checks it stays closed; the phone test reads the open plan and scrolls it sideways. Codex wrote the change, which I reviewed.
+- Film: the hood take in the web capture script clicks "Query plan from Relate" to open the plan. With the plan open by default that click closes it, so the take must drop that click and frame the plan as soon as Under the hood opens.
+
 ### What-if on a family typed in the browser
 
 - What: the death cards' "What if?" and the what-if form now work on a family typed in the web page, as they do on a court family: take a death away, move its date, or work it out under another law, on a copy (product gap audit item 14). Before, both were hidden for a typed family, and for a good reason: the worker answered every what-if from the court replay, so lifting the gates alone would have answered from the wrong family.
