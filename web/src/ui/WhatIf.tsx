@@ -6,9 +6,10 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { dateText } from './answer';
 import { AsOfRefusal } from './AsOfRefusal';
 import { lawYears } from './law-years';
+import { RefusalLawLine } from './RefusalLawLine';
 import { RefusalToast } from './RefusalToast';
 import { CodeList } from './RefusalCodes';
-import { deathNotWorkedOut } from './refusal-text';
+import { openReasons } from './what-if-reasons';
 import { landPattern, layoutLandBar, orderLandRows, type LandPattern } from './land-layout';
 import './what-if.css';
 
@@ -23,7 +24,7 @@ type Change = 'remove' | 'move' | 'era';
 const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
   'unverified_era', 'not_person_checked', 'rule_date_disputed']);
 export type Outcome =
-  | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Array<{ person: string; codes: string[] }>;
+  | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Extract<WorkerResponse, { kind: 'what_if' }>['stopped'];
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
   | { asked: Asked; failed: true };
@@ -266,15 +267,8 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, 
   // The summary counts the what-if's open estates; each share cell marks its own.
   const open = rows.filter(({ b }) => b?.died_unsettled);
   const unsettled = open.length;
-  // Why each is open: the codes the what-if's replay stopped on, or, for a death the court record
-  // never listed (no codes), that the record does not work it out.
-  const reasons = open.flatMap(({ owner }) => {
-    const name = names.get(owner) ?? owner;
-    const codes = stopped.find(({ person }) => person === owner)?.codes ?? [];
-    return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, privateFamily) }))
-      : [{ key: owner, text: privateFamily ? `${name}'s estate is not worked out.`
-        : `The court record does not work out ${name}'s estate.` }];
-  });
+  // Why each is open, each reason with the law that decides it where one rule does.
+  const reasons = openReasons(open.map(({ owner }) => owner), stopped, names, privateFamily);
   const openCodes = open.flatMap(({ owner }) => stopped.find(({ person }) => person === owner)?.codes ?? []);
   // The worked-out estate's steps, with the statute line and source each one cites.
   const seen = new Set<string>();
@@ -305,7 +299,8 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, 
       </tr>)}</tbody>
     </table>
     {reasons.length > 0 && <ul class="what-if-open" role="list" aria-label="Why estates are not worked out">
-      {reasons.map(({ key, text }) => <li key={key} data-what-if-open={key}>{text}</li>)}</ul>}
+      {reasons.map(({ key, text, law }) => <li key={key} data-what-if-open={key}>{text}
+        {law && <RefusalLawLine law={law} />}</li>)}</ul>}
     <p class="what-if-note">Tried on a copy. The family's land is unchanged.</p>
     <details class="what-if-details">
       <summary>Details</summary>
