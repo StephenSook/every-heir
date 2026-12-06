@@ -3,6 +3,7 @@ import { compareCodePoints, HALF_BLOOD, liveLines, NEAREST_DEGREE, PARENTS, plan
   type KinRow, type Named } from './degree';
 import { query, ReplayRefusal, type Death } from './graph';
 import { reducedShare, type Share } from './rational';
+import { readRefusalLaws, type RefusalLaw } from './refusal-law';
 
 type Quote = { text: string; url: string };
 type CitedQuote = Quote & { cite: string };
@@ -37,8 +38,13 @@ function refuse(x: string, code: string, about: string | null = null): never {
   throw new ReplayRefusal(x, [code], [about]);
 }
 
-function refuseAll(x: string, list: Named[]): never {
-  throw new ReplayRefusal(x, list.map(({ code }) => code), list.map(({ about }) => about));
+function refuseAll(x: string, list: Named[], laws?: readonly (RefusalLaw | null)[]): never {
+  throw new ReplayRefusal(x, list.map(({ code }) => code), list.map(({ about }) => about), undefined, laws);
+}
+
+// The reasons with the statute that decides each, under this era, where one does.
+function refuseUnder(db: RelateDb, x: string, era: string, list: Named[], spouseCovered = true): never {
+  refuseAll(x, list, readRefusalLaws(db, era, list.map(({ code }) => code), spouseCovered));
 }
 
 function checkedShare(x: string, heir: string, { num, den }: Share, quote_id: string): Death['shares'][number] {
@@ -97,7 +103,7 @@ export function settle(db: RelateDb, x: string, assumedEra?: string): Death {
     if (status === 'birth_unclear') reasons.push({ code: 'birth_unclear', about: who });
     if (status === 'unclear') reasons.push({ code: 'survivorship_unclear', about: who });
   }
-  if (reasons.length) refuseAll(x, reasons);
+  if (reasons.length) refuseUnder(db, x, era.id, reasons);
 
   const children = new Map<string, Descendant[]>();
   for (const kin of descendants) {
@@ -115,14 +121,20 @@ export function settle(db: RelateDb, x: string, assumedEra?: string): Death {
     refuse(x, 'no_heirs_in_scope');
   }
   if (!spouse && !children.get(x)?.some(({ status }) => status === 'survives')) refuse(x, 'all_children_predeceased');
+  // Whether the era's spouse rule covers the surviving spouse: a husband under a widow-only rule is
+  // not, and then no law is quoted for the election or the share count (the engine's covered).
+  let spouseCovered = true;
   if (spouse) {
-    if (era.applies_to === 'widow' && spouse.sex !== 'F') reasons.push({ code: 'spouse_not_covered', about: spouse.name });
+    if (era.applies_to === 'widow' && spouse.sex !== 'F') {
+      spouseCovered = false;
+      reasons.push({ code: 'spouse_not_covered', about: spouse.name });
+    }
     if (era.requires_election && lines.length && !election) reasons.push({ code: 'election_unknown', about: spouse.name });
     if (spouseTakes && era.unsettled_line_counts.includes(BigInt(lines.length))) {
       reasons.push({ code: 'shares_count_unsettled', about: null });
     }
   }
-  if (reasons.length) refuseAll(x, reasons);
+  if (reasons.length) refuseUnder(db, x, era.id, reasons, spouseCovered);
 
   const shares: Death['shares'] = [];
   function give(heir: string, share: Share, quote_id: string) {

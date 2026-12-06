@@ -129,6 +129,10 @@ button[aria-disabled="true"] {
 .refusal-toast :focus-visible { outline-color: var(--lime); }
 .refusal-toast p { margin-block: var(--s-2); }
 .refusal-toast code { color: var(--lime); }
+/* The statute that decides a stop: its sentence quoted in the card's own text, under the reason, and
+   its cite as the link to the source, lime like the card's other marks. */
+.refusal-toast .refusal-law { padding-inline-start: var(--s-3); border-inline-start: 2px solid var(--lime); }
+.refusal-toast .refusal-law a { color: var(--lime); }
 .refusal-codes { margin-block-start: var(--s-2); }
 .refusal-codes summary { cursor: pointer; min-block-size: 24px; }
 .refusal-codes p { margin-block: var(--s-1) 0; }

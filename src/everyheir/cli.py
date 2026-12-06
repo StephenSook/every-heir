@@ -310,7 +310,13 @@ def _death_block(
             f"    earlier_death_refused: the death of {blocked} was refused first",
         ]
     if isinstance(result, Refusal):
-        return [head + "refused"] + [f"    {r.code}: {r.message}" for r in result.reasons]
+        lines = [head + "refused"]
+        for r in result.reasons:
+            lines.append(f"    {r.code}: {r.message}")
+            if r.law is not None:
+                lines.append(f'      the law it turns on, {r.law.quote.cite}: "{r.law.sentence}"')
+                lines.append(f"      {r.law.quote.url}")
+        return lines
     mark = "" if result.person_checked else " (no recorded check yet)"
     lines = [
         head + f"settled under {result.era_id}{mark}",
@@ -774,6 +780,11 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
             code = 1
             for reason in scenario.refusal.reasons:
                 _hypothetical(f"{scenario.refusal.decedent}: {reason.code}: {reason.message}")
+                if reason.law is not None:
+                    _hypothetical(
+                        f'the law it turns on, {reason.law.quote.cite}: "{reason.law.sentence}"'
+                        f" {reason.law.quote.url}"
+                    )
         if scenario.holdings:
             held = scenario.holdings.value
             _hypothetical(f"owners of {held.tract} on {held.as_of}")

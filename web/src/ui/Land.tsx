@@ -117,7 +117,8 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
 }
 
 export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
-  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'> & Partial<Pick<FamilyExport, 'family_id'>>;
+  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>
+    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -662,8 +663,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
+      // And the statute that decides each reason, where one does: its sentence from code_quotes, its
+      // cite and source from the quote row (refusal_quotes, or a quote a share already cites).
+      const laws = (death.code_quotes ?? []).map((law) => {
+        if (!law) return null;
+        const row = [...family.refusal_quotes ?? [], ...family.quotes ?? []]
+          .find(({ era, id }) => era === law.era && id === law.quote_id);
+        return { sentence: law.sentence, ...(row ? { cite: row.cite, url: row.url } : {}) };
+      });
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
-        about={about} typedIn={!!privateFamily} />;
+        about={about} laws={laws} typedIn={!!privateFamily} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

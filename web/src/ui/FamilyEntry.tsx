@@ -119,7 +119,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
       }} />
     </div>}
     {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
-      facts: own.result.facts, deaths: own.result.deaths }} initial={own.result.snapshot} hidden={!ownVisible}
+      facts: own.result.facts, deaths: own.result.deaths, refusal_quotes: own.result.refusal_quotes }} initial={own.result.snapshot} hidden={!ownVisible}
       send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn} routeFamilyId={routeFamilyId}
       privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court,
         changeFamily: entering ? undefined : () => openEntry(own.values) }} />}

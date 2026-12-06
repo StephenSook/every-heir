@@ -8,6 +8,7 @@ import { bind, type Param } from './parameters';
 import { ownerPathsReader, type HoldingPaths } from './paths';
 import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
+import { codeQuotes, type RefusalLaw } from './refusal-law';
 import { openRulesStore } from './rules-store';
 import { settle } from './settle';
 import { eligibilityRefusal } from './child-eligibility';
@@ -25,9 +26,9 @@ export type SettledDeath = { person: string; era: string | null; shares: Record<
 
 export type OwnOutcome = { ok: true } | { owners: Record<string, string> }
   | { era: string | null; shares: Record<string, string> }
-  | { refused: string; unchanged: boolean } | { refused_codes: string[]; refused_about?: (string | null)[] }
+  | { refused: string; unchanged: boolean } | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[] }
   | { settled: SettledDeath[] }
-  | { refused_codes: string[]; refused_about?: (string | null)[]; death: string; settled: SettledDeath[] };
+  | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[]; death: string; settled: SettledDeath[] };
 
 export type ElectionEra = { start: string; end: string | null };
 
@@ -103,7 +104,8 @@ export class OwnFamily {
       death = settle(this.db, person);
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
-      return { refused_codes: error.codes, ...(error.about.some(Boolean) ? { refused_about: [...error.about] } : {}) };
+      return { refused_codes: error.codes, ...(error.about.some(Boolean) ? { refused_about: [...error.about] } : {}),
+        ...(error.laws.some(Boolean) ? { refused_laws: [...error.laws] } : {}) };
     }
     // WASM has no transactions. Run the writes in a fresh copy and swap on success.
     const next = openRulesStore();
@@ -137,9 +139,10 @@ export class OwnFamily {
         this.stopped.splice(0, this.stopped.length, {
           person: id, settled: false, era: null, person_checked: false, codes: outcome.refused_codes, shares: [],
           ...(outcome.refused_about ? { about: outcome.refused_about } : {}),
+          ...(outcome.refused_laws ? { code_quotes: codeQuotes(outcome.refused_laws) } : {}),
         });
         return { refused_codes: outcome.refused_codes, ...(outcome.refused_about ? { refused_about: outcome.refused_about } : {}),
-          death: id, settled };
+          ...(outcome.refused_laws ? { refused_laws: outcome.refused_laws } : {}), death: id, settled };
       }
       if (!('era' in outcome)) throw new Error('A settlement returned no era.');
       settled.push({ person: id, era: outcome.era, shares: outcome.shares });

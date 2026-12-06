@@ -3,6 +3,10 @@
 ## 2026-12-06
 
 - Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
+- A stop quotes the statute that decides it, where one rule does, between its reason and its fix. It shows the one sentence the refusal turns on, verbatim, with the quote's cite linking its source, on the form's "Shares stopped" alert and the land's stop card.
+  - Codes: the widow's election, an unsettled share count, a posthumous child. Under a widow-only rule a surviving husband gets none, since the quote would be loose.
+  - settle.ts mirrors the engine's REFUSAL_LAW and reads each quote with quotes_cited.cypher. Refused deaths carry code_quotes as the export writes them, and a typed family's view carries refusal_quotes.
+  - A court replay copies code_quotes from the export with the codes, as recorded evidence, so its match with the export checks the copy. The port's own laws are checked against the engine by parity-settle.test.ts (all 500 random vectors, with a law-count floor), parity-remote.test.ts, and refusal-law.test.ts (Brittain and Jones worked out by settle.ts).
 
 ## 2026-12-05
 

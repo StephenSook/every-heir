@@ -1,14 +1,17 @@
 import { RefusalCodes } from './RefusalCodes';
+import { RefusalLawLine, type LawLine } from './RefusalLawLine';
 import { deathNotWorkedOut, deathRefusalFix, nextStepText } from './refusal-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, typedIn }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }: {
   person: string;
   name: string;
   codes: string[];
   // An own family's stopped death says who each reason is about, index for index with codes.
   about: (string | null)[];
+  // The statute that decides each code, where one does, index for index with codes.
+  laws?: readonly (LawLine | null)[];
   typedIn: boolean;
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
@@ -18,9 +21,11 @@ export function StoppedDeath({ person, name, codes, about, typedIn }: {
     {[...new Set(codes)].map((code) => {
       const who = codes.flatMap((other, index) => other === code && about[index] ? [about[index]!] : []);
       const fix = deathRefusalFix(code, typedIn);
+      const law = codes.map((other, index) => other === code ? laws[index] : null).find(Boolean);
       return <div key={code} class="land-stop-reason">
         <p>{deathNotWorkedOut(name, code, typedIn)}</p>
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
+        {law && <RefusalLawLine law={law} />}
         {fix && <p>{fix}</p>}
       </div>;
     })}
