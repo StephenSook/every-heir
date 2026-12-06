@@ -181,3 +181,36 @@ test("a later death a typed family's what-if stops on carries its law to the ope
     expect(reply.stopped).toEqual([{ person: 'son', codes: ['election_unknown'], laws: [electionLaw] }]);
   });
 }, 20000);
+
+test('settle_all tried again on the same family drops the stop and its statute once it settles', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    const child = (n: number): OwnStep[] => [
+      { call: 'add_person', args: { id: `c${n}`, name: `Child ${n}`, alive_on: '2000-01-01' } },
+      { call: 'add_child', args: { child: `c${n}`, parent: 'holder' } },
+    ];
+    expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+    for (const step of [
+      { call: 'add_person', args: { id: 'holder', name: 'Holder', sex: 'M', died: ['1970-06-01', '1970-06-01'] } },
+      { call: 'add_person', args: { id: 'wife', name: 'Wife', sex: 'F', alive_on: '2000-01-01' } },
+      { call: 'add_marriage', args: { a: 'holder', b: 'wife' } },
+      ...[1, 2, 3, 4, 5].flatMap(child),
+      { call: 'add_holding', args: { person: 'holder', tract: 'home', tract_name: 'Home', num: 1n, den: 1n } },
+    ] as OwnStep[]) {
+      expect(await send({ kind: 'own_call', step, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
+    }
+    // Five child lines leave the widow's share unsettled, and the stop quotes its law.
+    const stopped = await send({ kind: 'own_call', step: { call: 'settle_all' } });
+    expect(stopped).toMatchObject({ outcome: { refused_codes: ['shares_count_unsettled'], death: 'holder' } });
+    if (stopped.kind !== 'own_step') throw new Error(`Expected own_step, got ${stopped.kind}.`);
+    expect(stopped.refusal?.reasons[0].law).toMatchObject({ sentence: expect.stringContaining('shares exceed') });
+    // A sixth child settles it: the view holds the settled death alone, with no statute left over.
+    for (const step of child(6)) {
+      expect(await send({ kind: 'own_call', step, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
+    }
+    expect(await send({ kind: 'own_call', step: { call: 'settle_all' } })).toMatchObject({ outcome: { settled: [{ person: 'holder' }] } });
+    const view = await send({ kind: 'own_view', asof: '2000-01-01', commit: true });
+    if (view.kind !== 'own_view') throw new Error(`Expected own_view, got ${view.kind}.`);
+    expect(view.deaths.map(({ person, settled }) => [person, settled])).toEqual([['holder', true]]);
+    expect(view.refusal_quotes).toEqual([]);
+  });
+}, 20000);

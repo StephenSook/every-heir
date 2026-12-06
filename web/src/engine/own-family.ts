@@ -61,6 +61,11 @@ export class OwnFamily {
   // which its code_quotes leave out. A what-if that refuses on that death passes them on.
   private stoppedLaws: readonly (RefusalLaw | null)[] = [];
 
+  private clearStopped() {
+    this.stopped.splice(0, this.stopped.length);
+    this.stoppedLaws = [];
+  }
+
   electionEras() {
     return query<ElectionEra>(this.db, 'election_eras');
   }
@@ -138,6 +143,8 @@ export class OwnFamily {
     this.db.free();
     this.db = next;
     this.deaths.push(death);
+    // A death settle_all stopped at, settled now on its own, is no longer stopped.
+    if (this.stopped[0]?.person === person) this.clearStopped();
     return { era: death.era, shares: Object.fromEntries(death.shares.map(({ heir, ...share }) => [heir, fraction(parseShare(share))])) };
   }
 
@@ -145,6 +152,8 @@ export class OwnFamily {
   // A death is settled only when the person holds a share: a first holder, or an heir a settled
   // death passed a share to. An heir who died before that death is predeceased instead.
   private settleAll(assumed?: AssumedEra): OwnOutcome {
+    // A run tried again on the same family reports only where it stops now, if it does.
+    this.clearStopped();
     const settled: SettledDeath[] = [];
     const holds = (id: string) => this.facts.held.some(({ person }) => person === id)
       || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
