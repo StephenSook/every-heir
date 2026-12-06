@@ -47,8 +47,15 @@ main p.land-stopped-band {
   background: var(--paper);
 }
 
-.land-strip-empty { display: flex; align-items: center; padding-inline: var(--s-4); }
-.land-strip-empty p { margin: 0; font: 500 var(--fs-label) / 1.3 var(--mono); }
+.land-strip-empty, .land-strip-stopped { display: flex; align-items: center; padding-inline: var(--s-4); }
+.land-strip-empty p, .land-strip-stopped p { margin: 0; font: 500 var(--fs-label) / 1.3 var(--mono); }
+.land-strip.land-strip-stopped {
+  height: auto;
+  min-height: 96px;
+  padding-block: var(--s-2);
+  border: 2px dashed var(--ink);
+  overflow-wrap: anywhere;
+}
 .land-empty-narrow { display: none; }
 @media (max-width: 899px) {
   .land-empty-wide { display: none; }
@@ -474,6 +481,11 @@ main p.land-stopped-band {
   :root { --phone-strip: 56px; }
   html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--land-label-height) + var(--s-2)); }
   .land-strip { height: var(--phone-strip); margin-block-start: var(--s-5); }
+  .land-strip.land-strip-stopped { min-height: var(--phone-strip); }
+  /* A stopped family has no shares to keep in view, and its line can wrap to three lines on a
+     narrow phone, so its bar scrolls with the page instead of sticking over the controls. */
+  html:has(.land-strip-stopped) { scroll-padding-top: calc(var(--bar) + var(--s-2)); }
+  .land-stage:has(.land-strip-stopped) { position: static; }
   .land-stage {
     position: sticky;
     inset-block-start: var(--bar);

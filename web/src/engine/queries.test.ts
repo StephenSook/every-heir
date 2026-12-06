@@ -8,8 +8,13 @@ import { loadCypher, loadedCypherFiles } from './queries';
 test('loads_every_cypher_file_the_python_loader_lists', () => {
   // Python's loader resolves cypher/<name>.cypher from the repository root.
   const directory = new URL('../../../cypher/', import.meta.url);
-  const files = readdirSync(directory).filter((name) => name.endsWith('.cypher')).sort();
-  expect(files.length).toBeGreaterThanOrEqual(32);
+  const engine = readdirSync(directory).filter((name) => name.endsWith('.cypher'));
+  // The questions asked of a committed store, which Ask offers as presets.
+  const questions = readdirSync(new URL('questions/', directory))
+    .filter((name) => name.endsWith('.cypher')).map((name) => `questions/${name}`);
+  expect(engine.length).toBeGreaterThanOrEqual(32);
+  expect(questions).toContain('questions/owner_route.cypher');
+  const files = [...engine, ...questions].sort();
   expect(loadedCypherFiles()).toEqual(files);
 
   for (const file of files) {

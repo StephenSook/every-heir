@@ -12,14 +12,14 @@ function ModelTestCard({ heading, score }: { heading: string; score: Split & { s
   return <article class="model-test-card">
     <h3>{heading}</h3>
     <p class="model-test-model">{full.model}</p>
-    <p class="model-test-score">
-      <strong>{matchedOf(score)}</strong> <span>matched the court where the recorded facts decide</span>
+    <p class="model-test-score model-test-score-lead">
+      <strong>{score.stated_where_undecided}</strong> <span>gave a figure the recorded facts don't support</span>
     </p>
     <p class="model-test-score">
       <strong>{stoppedOf(score)}</strong> <span>stopped where the recorded facts don't decide</span>
     </p>
     <p class="model-test-score">
-      <strong>{score.stated_where_undecided}</strong> <span>gave a figure the recorded facts don't support</span>
+      <strong>{matchedOf(score)}</strong> <span>matched the court where the recorded facts decide</span>
     </p>
   </article>;
 }
