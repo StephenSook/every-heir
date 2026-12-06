@@ -10,6 +10,22 @@ Every Heir lets you add each relative and watch the land split, death by death: 
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
+![The land page for Reed v. Norman on December 31, 1920. The headline reads 8 owners, smallest share 1/40, above a bar split into each owner's share.](docs/img/readme-land.webp)
+
+_The land on December 31, 1920: 8 owners, and the smallest share is 1/40._
+
+![J. C. Reed's panel shows 5/8 from two lines, 1/2 + 1/8 = 5/8, with a diagram of both lines and the Code of 1863 section behind the first. The family tree beside it lights up the path.](docs/img/readme-jc-reed-path.webp)
+
+_Tap J. C. Reed and you get both lines, the statute behind each, and the path lit up on the tree._
+
+<img src="docs/img/readme-phone-pair.webp" width="480" alt="The same two screens on a phone: the land page, and J. C. Reed's path in a sheet showing 1/2 + 1/8 = 5/8.">
+
+_The same land and path on a phone._
+
+![A dark card titled Shares stopped, about Rachel Norman Reed: the record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. The widow's election above it is set to Unknown.](docs/img/readme-shares-stopped.webp)
+
+_Load the 1899 court death into your own family and press Work out shares. The widow's election is unknown, so it stops and says what's missing._
+
 Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it.
 
 No AI model works out a share. Relate and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
@@ -99,6 +115,10 @@ A table with recursive SQL could list who might inherit too. What the graph adds
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
 
+![One hop only is checked. A line reads: On December 31, 1920, one hop finds 1 of 8 owners. A short bar shows J. C. Reed 1/2 and Not found 1/2, with the seven missed owners listed, above the full bar of all 8 owners.](docs/img/readme-one-hop.webp)
+
+_One hop only: one `PASSED_TO` step finds 1 of 8 owners. Following every hop finds all 8._
+
 Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the engine refused all 20 times and named the missing fact.
 
 The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-aura) as on Relate. The graph copied back out of Aura rebuilds a store with the same 94 nodes, 97 relationships and typed properties, and the same holdings rows, and CI checks that on every run: [docs/relate-notes.md](docs/relate-notes.md#the-same-cypher-file-on-neo4j-aura).
@@ -118,6 +138,17 @@ Each client pins its own Relate build. The CLI and Python use the `relate-db` Py
 
 A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
+### Other ways into the store
+
+The steps for each one are in [docs/try-it.md](docs/try-it.md).
+
+- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j's own Browser, served locally, draws J. C. Reed's two paths from it ([try it](docs/try-it.md#see-the-paths-in-neo4j-browser)).
+- **Pull and push:** `uv run python scripts/loopback_copy.py` serves a read-only copy of the store over Relate's HTTP Query API, copies its shares into a new store with `relate pull`, and writes them into a second local server with `relate push` ([try it](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)).
+- **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](docs/try-it.md#seed-a-store-from-csv)).
+- **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line ([try it](docs/try-it.md)).
+
+<!-- ENGINE-QUERIES: lines for the engine lane's new queries go here -->
+
 ### J. C. Reed's two paths
 
 J. J. Reed held the land and died in 1898 or 1899. Half passed to his widow, Rachel Norman Reed, and half to their son, J. C. Reed. When Rachel died in 1920, a fourth of her estate passed to J. C. Reed. So at the end of 1920 he holds 1/2 + 1/8 = 5/8, the sum of two paths.
@@ -133,6 +164,10 @@ flowchart LR
   J -- "PASSED_TO 1/2" --> C
   R -- "PASSED_TO 1/4" --> C
 ```
+
+![Neo4j Browser drawing the two paths from the Reed premises to J. C. Reed](docs/img/neo4j-browser-jc-reed.png)
+
+_J. C. Reed's two paths in Neo4j Browser, read over Bolt from `relate serve` on loopback._
 
 ### The model test
 
@@ -165,7 +200,7 @@ To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shel
 | --- | --- | --- |
 | `relate.Database`, `read_only=True` | [store.py](src/everyheir/store.py), [engine.py](src/everyheir/engine.py) | Opens a store in the Python process. The committed store opens read-only. |
 | `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
-| `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
+| `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher), [engine.py](src/everyheir/engine.py) | Loads [ontology/every-heir.yaml](ontology/every-heir.yaml) into the store and turns it into the graph type: 100 constraints (node keys, property types, required properties, and the label at each end of every relationship type). A `relate.yaml` with `preview: [ontology]`, written beside the store when it's made, keeps that opt-in inside the `.rl` file, so every later open enforces the graph type. |
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
 | `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](docs/try-it.md#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
