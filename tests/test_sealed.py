@@ -276,3 +276,53 @@ def test_the_sealed_block_reads_the_same_without_git_history(
     start = "Held-out test ("
     assert shallow[shallow.index(start) :] == full[full.index(start) :]
     assert f"committed at 2da54fc (git blob {sealed.PIN.blob[:12]})" in full
+
+
+def test_two_figures_with_the_same_owners_and_date_that_trade_verdicts_are_a_change() -> None:
+    """Two court figures for the same owner, tract and date, with different shares (1/6 and
+    1/12), that swap verdicts between the sealed run and the rerun read as different."""
+    run = cc.run(REPO_ROOT)
+    found = sealed.recompute(REPO_ROOT)
+    target = next(c.id for c in run.families if c.set == "held-out" and c.blind is False)
+    template = next(
+        f
+        for c in found.families
+        if c.id == target
+        for f in c.figures
+        if f.figure_kind in cc.DECIDED
+    )
+
+    def with_pair(
+        families: tuple[cc.FamilyCheck, ...], first: str, second: str
+    ) -> tuple[cc.FamilyCheck, ...]:
+        pair = (
+            replace(template, expected=Fraction(1, 6), verdict=first),
+            replace(template, expected=Fraction(1, 12), verdict=second),
+        )
+        return tuple(
+            replace(c, figures=c.figures + pair) if c.id == target else c for c in families
+        )
+
+    rerun = replace(run, families=with_pair(run.families, "refused", "matched"))
+    sealed_result = replace(found, families=with_pair(found.families, "matched", "refused"))
+    lines = cli.summary_lines(rerun, sealed_result, sealed.PIN)
+    at = next(i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine"))
+    assert lines[at + 1].startswith("  Different from the sealed run on 2 court-decided figures:")
+
+
+def test_a_family_still_blind_is_left_out_of_the_comparison() -> None:
+    """When one held-out family is not rerun, the sealed side leaves it out too, so equal verdicts
+    on the rest still read as the same."""
+    run = cc.run(REPO_ROOT)
+    found = sealed.recompute(REPO_ROOT)
+    held_out = [c for c in run.families if c.set == "held-out" and c.blind is False]
+    still_blind = held_out[0].id
+    partial = replace(
+        run,
+        families=tuple(replace(c, blind=True) if c.id == still_blind else c for c in run.families),
+    )
+    lines = cli.summary_lines(partial, found, sealed.PIN)
+    at = next(i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine"))
+    assert lines[at + 1].startswith(
+        "  Same verdict on every court-decided figure as the sealed run:"
+    )

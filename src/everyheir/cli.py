@@ -150,8 +150,8 @@ def _decided_tally(s: cc.Summary) -> str:
 
 
 def _decided_verdicts(families: Sequence[cc.FamilyCheck]) -> Counter[tuple[str, ...]]:
-    """Each court-decided figure with its verdict: which family, kind, tract, date, owners and
-    death it is for, so two figures that trade verdicts still count as a change."""
+    """Each court-decided figure with its verdict: which family, kind, tract, date, owners, death
+    and court share it is for, so two figures that trade verdicts still count as a change."""
     return Counter(
         (
             c.id,
@@ -160,6 +160,7 @@ def _decided_verdicts(families: Sequence[cc.FamilyCheck]) -> Counter[tuple[str, 
             str(f.as_of),
             ",".join(f.owners),
             str(f.death),
+            str(f.expected),
             f.verdict,
         )
         for c in families
@@ -237,8 +238,14 @@ def summary_lines(
             )
             if sealed_run is not None:
                 # Figure by figure, not by count, so "same" means every verdict is the same.
+                # The sealed side holds the same families as the rerun, so a family still blind
+                # (not rerun) is never counted as a change.
+                rerun_ids = {c.id for c in reruns}
+                same_families = [
+                    c for c in sealed_run.families if c.set == set_name and c.id in rerun_ids
+                ]
                 now = _decided_verdicts(reruns)
-                then = _decided_verdicts([c for c in sealed_run.families if c.set == set_name])
+                then = _decided_verdicts(same_families)
                 if now == then:
                     lines.append(
                         "  Same verdict on every court-decided figure as the sealed run:"
@@ -249,7 +256,7 @@ def summary_lines(
                     lines.append(
                         f"  Different from the sealed run on {changed} court-decided"
                         f" figure{'' if changed == 1 else 's'}: {_decided_tally(r)}; sealed:"
-                        f" {_decided_tally(sealed_run.summary)}."
+                        f" {_decided_tally(cc.summarize(same_families, set_name))}."
                     )
             lines.append(_families(r))
             why = sorted(
