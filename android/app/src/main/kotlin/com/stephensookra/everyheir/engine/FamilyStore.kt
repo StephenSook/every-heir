@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import com.stephensookra.everyheir.clearLaunchItem
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
+import com.stephensookra.everyheir.core.Opening
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.core.Plan
@@ -29,11 +30,9 @@ internal enum class OwnerStatus(val label: String, val missing: String?) {
     );
 
     companion object {
-        private val originalHoldingsDate = CivilDate.of(1, 1, 1)
-
-        fun read(owner: StoreRunner.Owner, aliveOn: CivilDate?, asOf: CivilDate?): OwnerStatus = when {
+        fun read(owner: StoreRunner.Owner, aliveOn: CivilDate?, bornTo: CivilDate?, asOf: CivilDate?): OwnerStatus = when {
             owner.diedUnsettled -> EstateUnsettled
-            asOf != null && asOf != originalHoldingsDate && aliveOn != null && aliveOn >= asOf -> LivingOnRecord
+            Opening.livingOnRecord(aliveOn, bornTo, asOf) -> LivingOnRecord
             else -> LivingStatusUnknown
         }
     }
@@ -83,7 +82,7 @@ internal data class Holding(
     val owner: StoreRunner.Owner,
     val share: Rational,
     val paths: List<SharePath>,
-    val status: OwnerStatus = OwnerStatus.read(owner, null, null),
+    val status: OwnerStatus = OwnerStatus.read(owner, null, null, null),
     val refusalLines: List<String> = emptyList(),
 ) {
     val missing: List<String> get() = refusalLines + listOfNotNull(status.missing)
@@ -117,12 +116,20 @@ internal data class FamilySnapshot(
     private val noSpouseByDeath: Map<String, String> = emptyMap(),
     val courtTitle: String? = null,
     val courtStops: List<DeathMoment> = emptyList(),
+    /** The tract's first holders, for the opening when no death is settled. */
+    val holderIds: Set<String> = emptySet(),
 ) {
     val worksheetTitle: String get() = courtTitle ?: tract
     /** Edits are for Reed, the court family the app opens on: Undo rebuilds from its shipped store. */
     val editable: Boolean get() = !own && courtTitle == CourtFamilies.reedTitle && courtStops.isEmpty()
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
-    val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
+
+    /**
+     * The day the family opens on, as the page opens it (Opening.index): the settled death with the
+     * latest last day, so an overlapping range never opens on a date it leaves unclear. -1 for no days.
+     */
+    val openingIndex: Int get() =
+        Opening.index(days.map { Opening.Death(it.moment.id, it.day, it.moment.settled) }, holderIds) ?: -1
 
     /** What the engine assumed for this death, in the engine's order. */
     fun assumptions(transfer: Transfer): List<String> = assumptionsByDeath[transfer.from].orEmpty()
@@ -318,7 +325,7 @@ internal class FamilyStore(
             )
         }
         // Verify the opening date before replacing the family shown.
-        val land = snapshot.days[snapshot.latestSettledIndex]
+        val land = snapshot.days[snapshot.openingIndex]
         when (val failure = land.readFailure) {
             is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
                 stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
@@ -609,7 +616,8 @@ internal class FamilyStore(
                 check(lines.size.toLong() == owner.paths && lines.fold(Rational.zero) { sum, line -> sum + line.share } == share) {
                     "The paths and holding differ for ${owner.id} on $day."
                 }
-                val status = OwnerStatus.read(owner, peopleById[owner.id]?.day("alive_on"), day)
+                val person = peopleById[owner.id]
+                val status = OwnerStatus.read(owner, person?.day("alive_on"), person?.day("born_to"), day)
                 val notes = if (owner.diedUnsettled) refusalLines[owner.id].orEmpty() else emptyList()
                 Holding(owner, share, lines, status, notes)
             }
@@ -626,6 +634,7 @@ internal class FamilyStore(
         }
         return FamilySnapshot(
             tract.name, version, digest, days, people, verificationFailure, canUndo, own, assumptionsByDeath, noSpouse,
+            holderIds = holderIds,
         )
     }
 

@@ -21,8 +21,8 @@ android {
         // 26 is the relate-android AAR's floor.
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.4.0"
+        versionCode = 3
+        versionName = "1.5.0"
         // The engine library ships only these two ABIs. Without this filter JNA's other ABIs
         // would let the APK install on a phone where the engine cannot load.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

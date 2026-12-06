@@ -68,8 +68,15 @@ if [ "$emu" -eq 1 ]; then
   check fixture-store uv run --frozen python ios/scripts/build_fixture_store.py "$fixtures" --check
   serial="$("${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')"
   if [ -n "$serial" ]; then
+    # Gradle exits 0 when the app fails to install and no test runs, so the results files
+    # written after this marker must hold every @Test function, all passed.
+    : >"$out/emulator-start"
     check emulator-tests env ANDROID_SERIAL="$serial" android/scripts/build-android.sh \
       connectedDebugAndroidTest "-PeveryheirFixtureDir=$fixtures"
+    check emulator-results python3 -I android/scripts/check-device-results.py \
+      android/app/build/outputs/androidTest-results/connected android/app/src/androidTest \
+      "$out/emulator-start"
+    check emulator-results-ctl python3 -I android/scripts/check-device-results.py --control
   else
     printf '%-22s exit=1 (no running emulator)\n' emulator-tests >>"$summary"
     failed=1

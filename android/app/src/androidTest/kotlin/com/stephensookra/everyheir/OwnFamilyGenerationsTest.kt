@@ -94,7 +94,7 @@ class OwnFamilyGenerationsTest {
     @Test
     fun threeGenerationsSettleInOrder() {
         val shown = assertVector("three_generations")
-        assertEquals("2005-06-01", shown.snapshot.days[shown.snapshot.latestSettledIndex].day.toString())
+        assertEquals("2005-06-01", shown.snapshot.days[shown.snapshot.openingIndex].day.toString())
     }
 
     @Test
@@ -106,7 +106,7 @@ class OwnFamilyGenerationsTest {
     fun sameDayHeirsStopAtTheChildsDeath() {
         val shown = assertVector("same_day_heirs")
         val snapshot = shown.snapshot
-        assertEquals("2001-03-01", snapshot.days[snapshot.latestSettledIndex].day.toString())
+        assertEquals("2001-03-01", snapshot.days[snapshot.openingIndex].day.toString())
         val stopped = snapshot.days.last()
         assertEquals("2005-06-01", stopped.day.toString())
         assertTrue(stopped.holdings.single { it.owner.id == "b" }.owner.diedUnsettled)
@@ -121,14 +121,14 @@ class OwnFamilyGenerationsTest {
     @Test
     fun aDeathIn2026SettlesUnderThe2022Era() {
         val shown = assertVector("death_in_2026")
-        assertEquals("2026-06-01", shown.snapshot.days[shown.snapshot.latestSettledIndex].day.toString())
+        assertEquals("2026-06-01", shown.snapshot.days[shown.snapshot.openingIndex].day.toString())
     }
 
     @Test
     fun aDeathOn2027NewYearsDayHasNoEra() {
         val shown = assertVector("death_on_2027_01_01")
         val snapshot = shown.snapshot
-        assertEquals("2026-06-01", snapshot.days[snapshot.latestSettledIndex].day.toString())
+        assertEquals("2026-06-01", snapshot.days[snapshot.openingIndex].day.toString())
         val stopped = snapshot.days.last()
         assertEquals("2027-01-01", stopped.day.toString())
         assertEquals(listOf("no_era"), stopped.moment.refusals.map { it.code })
@@ -167,7 +167,7 @@ class OwnFamilyGenerationsTest {
     @Test
     fun bothWidowsTakeFromTheirOwnHusbands() {
         val shown = assertVector("both_widows")
-        assertEquals("2005-06-01", shown.snapshot.days[shown.snapshot.latestSettledIndex].day.toString())
+        assertEquals("2005-06-01", shown.snapshot.days[shown.snapshot.openingIndex].day.toString())
     }
 
     /**
@@ -177,7 +177,7 @@ class OwnFamilyGenerationsTest {
     @Test
     fun anHeirWithNoSpouseEnteredSaysSoOnTheWorksheet() {
         val snapshot = assertVector("heir_no_spouse_entered").snapshot
-        val transfers = snapshot.days[snapshot.latestSettledIndex].holdings.flatMap { it.paths }.flatMap { it.transfers }
+        val transfers = snapshot.days[snapshot.openingIndex].holdings.flatMap { it.paths }.flatMap { it.transfers }
         assertEquals(
             "No surviving spouse was entered for child b. This assumes none survived.",
             snapshot.noSpouse(transfers.first { it.from == "b" }),

@@ -23,7 +23,7 @@ for (const { statement, alert } of heavy) {
     await query.fill(statement);
     const started = Date.now();
     await run.click();
-    const answered = status.filter({ hasText: /rows? shown\.|^No rows\.$/ });
+    const answered = status.filter({ hasText: /rows? shown\.|^No rows\./ });
     await expect(answered.or(results.getByRole('alert'))).toBeVisible({ timeout: 10_000 });
     const took = Date.now() - started;
     // The answer is to the query typed here, not to a question the box loaded over it: the box still
