@@ -45,17 +45,28 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       // A family none of whose deaths is worked out never counts its first holders as an answer.
       await expect(page.getByRole('heading', { level: 1 }))
         .toHaveText(latest ? `${owners}. Smallest share ${smallest.num}/${smallest.den}.` : 'Shares are not worked out.');
-      await expect(page.locator('.land-stage .land-strip')).toBeVisible();
+      const bar = page.locator('.land-stage .land-strip');
+      const signatureOpener = page.locator('.signature-opener, .signatures > summary');
+      await expect(bar).toBeVisible();
       await expect(page.locator('.family button[data-person]').first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Add a late heir', exact: true })).toHaveCount(id === 'reed-v-norman' ? 1 : 0);
-      await expect(page.locator('.signatures a', { hasText: 'Print worksheet' }))
+      await expect(page.locator('.land-rail a', { hasText: 'Print worksheet' }))
         .toHaveAttribute('href', id === 'reed-v-norman' ? '#/worksheet' : `#/worksheet?family=${id}`);
       await expect(page.getByRole('slider', { name: 'Year' })).toHaveCount(latest ? 1 : 0);
       if (!latest) {
+        await expect(bar).toContainText('The split is not worked out.');
+        for (const { person } of family.facts.held) {
+          await expect(bar).toContainText(family.facts.people.find(({ id }) => id === person)!.name);
+        }
+        await expect(bar.locator('[data-segment]')).toHaveCount(0);
+        await expect(signatureOpener).toHaveCount(0);
         await expect(page.getByRole('button', { name: /^Replay/ })).toHaveCount(0);
         await expect(page.locator('.asof-note-slot')).toHaveCount(0);
         await expect(page.locator('time')).toHaveCount(0);
+      } else {
+        await expect(bar.locator('[data-segment="owner"]').first()).toBeVisible();
+        await expect(signatureOpener).toHaveText(`Whose signature (${rows.length})`);
       }
       const refusalLines = family.deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
         [...new Set(codes)].map((code) => {
@@ -103,6 +114,16 @@ test('a_refused_court_family_shows_an_accessible_stop_card', async ({ page }, te
   await expectAccessible(page, testInfo);
 });
 
+test('bell_shows_the_original_holding_without_owners_or_signers', async ({ page }) => {
+  await page.goto('./#/?family=bell-v-carter');
+  await expectReady(page);
+  const bar = page.locator('.land-stage .land-strip');
+  await expect(bar.getByText('Mary A. Carter held the land. The split is not worked out.', { exact: true })).toBeVisible();
+  await expect(bar).toHaveCSS('border-top-style', 'dashed');
+  await expect(page.locator('.land-stage')).not.toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.land-owners, .signature-opener, .signatures, .family-share')).toHaveCount(0);
+});
+
 test('unknown_court_family_stops_before_loading_the_engine', async ({ page }, testInfo) => {
   const requests: string[] = [];
   const errors: string[] = [];
@@ -132,6 +153,7 @@ test('unknown_court_family_stops_before_loading_the_engine', async ({ page }, te
 test('land_labels_and_share_swatches_match_the_bar', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
+  await expect(page.locator('.signature-opener, .signatures > summary')).toHaveText('Whose signature (8)');
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', dates.at(-1)!);
   const rail = page.locator('.land-labels');
   await expect(rail).toHaveAttribute('aria-hidden', 'true');

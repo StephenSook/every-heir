@@ -7,7 +7,7 @@ import type { Refusal, Snapshot, WorkerRequest, WorkerResponse } from '../engine
 import { reedFamilyId, type Holding } from '../engine/verify';
 import type { LandCrossing } from '../motion/land-motion';
 import { ActionBlock } from './ActionBlock';
-import { dateText } from './answer';
+import { dateText, stoppedHoldingText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
@@ -176,6 +176,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // A court family none of whose deaths could be worked out: the land shows the first holding, and
   // the headline says the shares are not worked out instead of counting the first holders.
   const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
+  const stoppedLabel = stoppedFamily && !unclear ? stoppedHoldingText(rows, names) : undefined;
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
@@ -610,8 +611,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      signatures={<SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
-      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={rows} patterns={patterns} newHeir={comparison?.newHeir}
+      stoppedLabel={stoppedLabel}
+      signatures={stoppedLabel ? <a class="record-action" href={worksheetHref}>Print worksheet</a>
+        : <SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
+      family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={stoppedLabel ? [] : rows} patterns={patterns} newHeir={comparison?.newHeir}
         selected={selected} highlighted={highlighted} replayHighlighted={replayHighlighted} looped={looped}
         passed={selected ? passedSteps(snapshot.paths, selected) : undefined} stepDeaths={stepDeaths}
         tookNothingMarks={tookNothingMarks}
