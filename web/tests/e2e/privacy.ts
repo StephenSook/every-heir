@@ -33,11 +33,14 @@ export async function expectAccessible(page: Page, testInfo: TestInfo) {
 
 // axe reads a control that sits partly under the sticky header as too small, so where a check
 // would otherwise run with the page scrolled part-way, it runs from the top of the page once the
-// page stays there, and reads the page's own layout.
+// page stays there, and reads the page's own layout. Chromium drops an instant scroll made while a
+// smooth scroll runs (the animation's next frame puts the page back part-way down), so this scrolls
+// up again until the page is still at the top 200 ms later. page.evaluate awaits the promise;
+// waitForFunction would take the promise itself as a pass.
 export async function expectAccessibleFromTop(page: Page, testInfo: TestInfo) {
-  await page.waitForFunction(() => new Promise((resolve) => {
+  await expect.poll(() => page.evaluate(() => new Promise<number>((resolve) => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    setTimeout(() => resolve(window.scrollY === 0), 200);
-  }));
+    setTimeout(() => resolve(window.scrollY), 200);
+  }))).toBe(0);
   await expectAccessible(page, testInfo);
 }

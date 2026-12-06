@@ -454,7 +454,7 @@ The same statement runs in the relate CLI, and through Relate's own MCP server (
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=wife --param 'as_of="2026-12-05"' "$(cat cypher/questions/law_walk.cypher)"
 ```
 
-It prints one JSON row for each line above, each with its `shares`, `owners` and `unclear` (the people whose death range holds the date). The rows come in law search's order: `everyheir law-search` moves the lines with shares to the top. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.
+It prints one JSON row for each line above, each with its `shares`, `owners` and `unclear` (the people whose death range holds the date). The page's own law search, on the Court check page, walks the same way on the family it holds, in two steps: it searches its rules store, then runs `cypher/questions/law_shares.cypher`, which shares these blocks text for text, on that family for today's date. The rows come in law search's order: `everyheir law-search` moves the lines with shares to the top. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.
 
 ### How each owner is linked to the first holder
 
