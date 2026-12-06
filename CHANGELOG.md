@@ -2901,7 +2901,7 @@ One entry per change: what changed, why, and how it was checked.
   is. `scripts/check_cited.py` checks every record is whole and its quote is in the README in
   quotes beside its link. With `--fetch` it downloads the PDF again and checks the hash, the
   size and that the PDF's text holds the quote. Two claims.yml rows.
-- Why: a rival audit found the use case named the problem without a source.
+- Why: an audit found the use case named the problem without a source.
 - Checked: the cited tests ran red first (no script). `check_cited.py --fetch` passed against
   the live PDF on 2026-12-02 (1,633,017 bytes, the quote on page 1). Planted changes to the
   number, the link, a missing field, a bad hash, non-PDF bytes and a wrong number in the PDF
@@ -4302,7 +4302,7 @@ One entry per change: what changed, why, and how it was checked.
 ### what-if refuses an unknown person the same way on every question
 
 - What: `Graph.what_if` refuses someone who isn't entered with `unknown_person` for `--death` and `--both-orders`, as it already did for `--dies-tomorrow`. `everyheir what-if` now prints `nobody-here: unknown_person: nobody-here has not been entered` and exits 1. CHANGES-AFTER-SEAL resolves the previous row to e9a90be and adds the new engine digest.
-- Why: from the rival self-audit, verified on main. Those two questions printed only the bare id from a KeyError (`'nobody-here'`) and exited 2.
+- Why: from a self-audit, verified on main. Those two questions printed only the bare id from a KeyError (`'nobody-here'`) and exited 2.
 - Checked: the new test (both questions, with the reed-v-norman family) failed first with `'nobody-here'` and exit 2, then passed. The what-if tests pass (36). The rebuilt outputs changed only the engine digest and build commit.
 
 ### The MCP session page shortens its temporary folder path
@@ -4387,7 +4387,7 @@ One entry per change: what changed, why, and how it was checked.
 ### A test shows the Android app's own Relate never writes a store anyone else reads
 
 - What: `FamilyStoreCacheTest.storesTheAppWritesStayInItsCacheAndCannotBeShared` opens the court family with the app's Relate (relate-android 1.5.1, unreleased) and, while the store is open, checks that every `.rl` file under the app's data, external files and external cache folders is inside its cache, and that the app's only FileProvider (`cache/worksheets`, for PDFs) refuses a store file.
-- Why: a self-audit after a rival's store turned out to be in a snapshot format no released Relate opens. The phones' stores are working copies, cleared at launch. The bundled stores are written by Relate 1.5.0 in the repo and only read by the app (checked against `data/MANIFEST.sha256`), and `allowBackup` is false.
+- Why: a self-audit after another entry's store turned out to be in a snapshot format no released Relate opens. The phones' stores are working copies, cleared at launch. The bundled stores are written by Relate 1.5.0 in the repo and only read by the app (checked against `data/MANIFEST.sha256`), and `allowBackup` is false.
 - Checked: the test passes, and it fails if opening writes no store (its non-empty check fired once while the check ran after the store was closed).
 
 ### A test checks the switcher cover is wired into each phone app
@@ -4457,25 +4457,25 @@ One entry per change: what changed, why, and how it was checked.
   - 5: a date before the family file's earliest record.
 
   The codes live in one table in `cli.py` (`HOLDINGS_EXITS`). docs/refusals.md lists them in a new section, and docs/commands.md and the AGENTS.md exit table follow.
-- Why: from the rival audit. Exit 2 covered an unknown family, a refused file and a too-early date, and exit 1 covered both a refused death and an unclear date, so a script couldn't tell "the record can't settle this death" from other stops.
+- Why: from the audit. Exit 2 covered an unknown family, a refused file and a too-early date, and exit 1 covered both a refused death and an unclear date, so a script couldn't tell "the record can't settle this death" from other stops.
 - Checked: one test per code. The AGENTS exit probes add 3 and 5, a new test makes the loader refuse and gets 4, and the holdings tests pin 1, 3 and 5. They failed first, then passed. A test checks docs/refusals.md lists every code. The AGENTS, commands, refusals, holdings, README and CLI tests pass (102).
 
 ### A test proves the read paths leave the committed stores unchanged
 
 - What: `tests/test_store_untouched.py` hashes `data/every-heir.rl` and `data/rules-only.rl` and lists `data/` before and after each read path: `everyheir holdings`, `everyheir explain`, all three what-if questions and an entry-tool session. A control appends a byte to a copy and the same check catches it.
-- Why: from the rival audit's checks. Every preview, what-if and explain path should leave the committed store byte-identical, and nothing had proved it.
+- Why: from the audit's checks. Every preview, what-if and explain path should leave the committed store byte-identical, and nothing had proved it.
 - Checked: all seven pass. This was a check, and no path changed a store.
 
 ### One Python-only command re-runs every published claim
 
 - What: `scripts/verify.py` works out each fact in `facts/FACTS.json` again, the way `scripts/make_facts.py` builds them (court check, store, rules, model test records, timing record), and compares it with the committed value. It checks each row of `claims/claims.yml` against its page, its proof file and its test. It prints one PASS or FAIL line for each, then `verify: PASS (0 failed)` or the count that failed, and exits 1 on any failure. It writes nothing. The README's judge itinerary (new step 2), docs/JUDGES.md and docs/commands.md name it.
-- Why: from the rival audit. `scripts/ci_local.sh` needs Node, so a judge couldn't re-run the claims everywhere.
+- Why: from the audit. `scripts/ci_local.sh` needs Node, so a judge couldn't re-run the claims everywhere.
 - Checked: `tests/test_verify.py` runs it on the repo (157 facts and 116 claims, all PASS, last line `verify: PASS (0 failed)`) and checks a planted stale fact, an unpublished fact and a broken claim give FAIL lines and `verify: FAIL (3 failed)`. Both failed first (no script). Run with a PATH holding no Node and no `relate` CLI, it still printed `verify: PASS (0 failed)`.
 
 ### The README says what Relate decides and what Python decides
 
 - What: a new README section, "What Relate decides, what Python decides", with a five-row table. Each row names a question (who could inherit, which rule applies, how the estate splits, whether the family is possible, who owns what on a date), the Cypher files that answer its part in Relate and the Python functions that answer the rest. One measured sentence follows: without the graph, Claude alone gave a figure on 15 of the 20 held-out answers the recorded facts don't decide, and entering the same facts into the Relate graph it stopped on 20 of 20.
-- Why: from the rival audit. A judge couldn't see at a glance which part Relate carries.
+- Why: from the audit. A judge couldn't see at a glance which part Relate carries.
 - Checked: two new README tests failed first, then passed. One checks every linked Cypher file exists and every Python name in the table is a `def` in engine.py, families.py or cli.py. The other builds the sentence from facts/FACTS.json (`model_test.full.held_out` A and B), so the numbers can't drift. The README and claims ledger tests pass (44).
 
 ### Holdings exit codes: close the gaps a Codex review found
@@ -4566,13 +4566,13 @@ One entry per change: what changed, why, and how it was checked.
   - The version comes from `liveRelateVersion`, which the page sets from the worker's ready message (`engine_version.cypher` on relate-wasm). It no longer comes from the family export's recorded `relate_version`.
   - The text names all three reads the timer covers, not "this query".
   - `readReceipt` in `path-text.ts` builds the line. PathView no longer takes a `version` prop.
-- Why: from the rival audit's item 7, by the orchestrator's decision. The page already refuses to load when the two versions differ (main.tsx), so the old number was right, but the label said where it came from wrongly.
+- Why: from the audit's item 7, by the orchestrator's decision. The page already refuses to load when the two versions differ (main.tsx), so the old number was right, but the label said where it came from wrongly.
 - Checked: a vitest case in `path-text.test.ts` pins the exact line, and `web/tests/e2e/path.e2e.ts` reads the new wording. Node is blocked in this workspace, so vitest, typecheck and lint run in CI and the e2e spec needs a local run with Node.
 
 ### The refusals page says a date or era problem is reported first
 
 - What: docs/refusals.md, through `scripts/write_refusals_md.py`, says a death is checked in steps. A missing death date, a rule-era problem or a family deeper than 30 generations is reported first and alone, and the reasons about the heirs show once that is fixed.
-- Why: item 8 of the rival audit. A death whose date range crosses eras and that also has an unclear heir showed only `era_span`. The orchestrator chose to say so rather than change all four engines.
+- Why: item 8 of the audit. A death whose date range crosses eras and that also has an unclear heir showed only `era_span`. The orchestrator chose to say so rather than change all four engines.
 - Checked: a new refusals test failed first, then passed, and the page's `--check` passes (13 tests).
 
 ### Refuse a spouse born after the death (spouse_born_after)
@@ -4610,19 +4610,19 @@ One entry per change: what changed, why, and how it was checked.
 ### The entry tools label an election the caller entered
 
 - What: `record_election` takes no source quote, so its reply now carries `entered_by_caller`: "the widow's election at <name>'s death, <election>, is taken as entered, with no source quote". The `settle_all` entry for that death and every `read_holdings` on or after that death carry the same label. MCP gets it too, since the server serves these tools. AGENTS.md tells an agent to pass it on.
-- Why: from a rival grade's check. A settled share that rested on an entered election read the same as one resting on the record.
+- Why: from an audit check. A settled share that rested on an entered election read the same as one resting on the record.
 - Checked: a new test failed first, then passed. It covers the reply, the settle entry and a later read, plus a control where a read before the death or a family with no election has no label. The MCP replay of every recorded arm B run still matches the recorded replies once the labels are taken out, and the labels land on exactly the deaths whose runs entered an election. The tool definitions the model test registered are unchanged.
 
 ### The Judge page's Ask the graph box clears when the date changes
 
 - What: JudgePage keys `AskGraph` on the family and the date the graph holds (a new `family` field in its ask context), so a change remounts the box and its last result goes.
-- Why: from a rival grade's check. On `#/judge`, an `?asof=` change moves the land's date while the page stays open, and the box kept rows read for the old date. A family change already re-rendered the whole tree.
+- Why: from an audit check. On `#/judge`, an `?asof=` change moves the land's date while the page stays open, and the box kept rows read for the old date. A family change already re-rendered the whole tree.
 - Checked: a new e2e in `web/tests/e2e/ask.e2e.ts` runs the owners question, moves the date to 1919-12-31 and expects the rows gone, then expects the next question to read the new date. It then switches to Roach v. Roach and expects no Reed row left. It runs with Node after a build, which is blocked in this workspace. CI runs typecheck and lint.
 
 ### Each refusal block on the page names the person it is about
 
 - What: the web settle (`settle.ts`) records who each family reason is about: the spouse for `spouse_born_after`, `survivorship_unclear`, `spouse_not_covered` and `election_unknown`, the heir for `survivorship_unclear`, `born_after`, `posthumous_child`, `birth_unclear` and `two_lines_of_descent`, and both names for `two_spouses`. `ReplayRefusal` carries that list beside its codes. The own-family settle passes it on as `refused_about`. The worker adds `about` to each reason block, and the refusal card prints "About <name>" under the code. The codes and their order are unchanged, so parity with the Python engine still compares the same lists.
-- Why: item 8b of the rival audit. Two unclear heirs showed as two identical blocks, and nothing said which heir each one meant.
+- Why: item 8b of the audit. Two unclear heirs showed as two identical blocks, and nothing said which heir each one meant.
 - Checked: a new vitest case, `web/src/engine/refusal-about.test.ts`, drives the worker with two children last known alive before the death and expects `refused_about` and the two blocks to name First child and Second child, in that order. The Python engine gives the same two codes in the same order for that family. It runs in CI, since Node is blocked here.
 
 ### The family form shows every problem and every unconfirmed child at once
@@ -4630,7 +4630,7 @@ One entry per change: what changed, why, and how it was checked.
 - What: two changes to "Work out shares" in the own-family form.
   - It gathers every problem with what was typed (a missing name or tract, the death date, the share) into one message, where it used to stop at the first.
   - Every child link not answered yes gets its own refusal block naming the child, where only the first one used to show.
-- Why: item 8c of the rival audit.
+- Why: item 8c of the audit.
 - Checked: a new e2e, `web/tests/e2e/own-family-all-reasons.e2e.ts`, covers three cases. A bad share and a bad date show both messages together. Two unanswered child links show two `inheritance_unconfirmed` blocks, each naming its child. Two heirs last known alive before the death show `survivorship_unclear` blocks naming the spouse and the child. It runs with Node after a build, which is blocked here.
 
 ### The entered-election label lives in the MCP server, so the model-test tools stay as registered
@@ -4729,13 +4729,13 @@ One entry per change: what changed, why, and how it was checked.
 - What: README.md's phone section now reads "The iPhone app is in Apple review: Apple approved version 1.0 on December 3, 2026, and version 1.1 is in review now." and "The signed APK isn't published yet." It used to say "The App Store link goes here when the app is live." and "Its signed APK goes on the repo's v1.0.0 release, with its SHA-256 sidecar, when the repository goes public."
   - The claims ledger follows: the iPhone row and the signed-APK row carry the new sentences, and the planned-release and sidecar rows, whose claims are gone, are removed.
   - A new README test fails on a promise about later ("goes here when", "when the repository goes public", "when the app is live", "will be published") in the README, AGENTS.md, docs/JUDGES.md, the store text or the Judge page.
-- Why: from a rival grade's check. No GitHub release exists today (`gh release list` is empty). The flip step that adds the release and store links is in the orchestrator's finish plan.
+- Why: from an audit check. No GitHub release exists today (`gh release list` is empty). The flip step that adds the release and store links is in the orchestrator's finish plan.
 - Checked: the new test failed first on three phrases, then passed. The README, claims ledger, verify and fact-sheet tests pass, and the fact sheet now counts 114 ledger rows. The 1.1 review state has no record in docs/mobile.md yet, so the iPhone row cites the 1.0 approval record. The mobile lane can add the 1.1 submission record.
 
 ### How I used AI says who encoded the held-out families
 
 - What: README.md's "How I used AI" adds: "A separate Claude Code agent on Claude Opus 5.5 found the eight held-out Georgia court cases and encoded their facts from the opinions. It kept the court's answers out of the repo until the engine's predictions were committed in `2da54fc`."
-- Why: from a rival grade's check. Their family files say `"encoded_by": "held-out agent"`, and the README didn't say what that agent was.
+- Why: from an audit check. Our family files say `"encoded_by": "held-out agent"`, and the README didn't say what that agent was.
 - Checked: a new README test failed first, then passed. It counts the families encoded by the held-out agent (8) and checks the sentence names that count and the sealing commit.
 
 ### The Judge page names the court-example button by its label
@@ -4759,19 +4759,19 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/verify.py`, through `make_facts.py`'s store reader.
   - `scripts/build_store.py --check`, which used to end in a traceback in `render_manifest`.
   - `scripts/mcp_ask.py`, which used to print a raw `[Errno 2]`.
-- Why: from a rival grade's check. With the store moved away in a fresh clone, those commands printed a traceback, a raw OS error or a bare "database not found" with no fix.
+- Why: from an audit check. With the store moved away in a fresh clone, those commands printed a traceback, a raw OS error or a bare "database not found" with no fix.
 - Checked: `tests/test_missing_store.py` has one test per command plus the message. All failed first, then passed. The explain test that checks the relate CLI's own words now uses a file that isn't a store. The store, explain, MCP-ask, rollback and facts tests pass (90).
 
 ### A missing relate CLI says what it was needed for and how to install it
 
 - What: `store.relate_cli` takes the purpose. Its refusal reads "the relate CLI 1.5.0 is needed to <purpose>: run bash scripts/install-relate.sh". `scripts/mcp_client.py`, which `scripts/mcp_ask.py` uses, passes "serve the store over MCP". The store build keeps "write the .rl (relate clone)".
-- Why: from a rival grade's check. With no relate on PATH, `mcp_ask.py` said the CLI was needed "to write the .rl", which is the wrong job for a server, and gave no fix.
+- Why: from an audit check. With no relate on PATH, `mcp_ask.py` said the CLI was needed "to write the .rl", which is the wrong job for a server, and gave no fix.
 - Checked: a new test in `tests/test_missing_store.py` empties PATH's relate and expects the serving purpose and the install step. It failed first, then passed.
 
 ### mcp_ask checks J. C. Reed's row against the engine's read, not a typed literal
 
 - What: `scripts/mcp_ask.py` reads J. C. Reed's row with the engine's own `Graph.holdings`, read-only on the same pinned store at the README's tract and date (`expected_row`), and requires the MCP server's row to equal it. It used to compare against a typed ("5", "8", 2). A date where he holds nothing still fails the check by name.
-- Why: from a rival grade's check. A judge-path step should derive its expected value from the graph or the pinned manifest.
+- Why: from an audit check. A judge-path step should derive its expected value from the graph or the pinned manifest.
 - Checked: a new test failed first, then passed. It checks `expected_row("jc-reed")` reads 5/8 through 2 paths from the store, and that the typed literal is gone. The earlier-date test still fails the check by name, and `mcp_ask.py` on the repo prints J. C. Reed's row and passes (11 tests).
 
 ### The approved How I used AI text includes the held-out agent sentence
@@ -5561,7 +5561,7 @@ One entry per change: what changed, why, and how it was checked.
   - `tests/test_gql_insert_refused.py` shows the read-only Python open and the read-only relate CLI refuse both with `WriteOnReadOnlyAccessDatabase` (the CLI exits 6), and the store's SHA-256 stays the same. As a control, both forms change a copy opened for writing, so the refusal is the read-only open's, not a parse error.
   - `scripts/mcp_ask.py` asks the MCP server's `read_cypher` for both and fails unless each is refused. Its SHA-256 check covers them, and its printed lines don't change.
   - The page's Ask box test in `web/src/engine/ask.test.ts` adds both to its list of writes it must refuse with the graph unchanged.
-- Why: a rival's "read-only" tool took a GQL `INSERT`. Ours never had it tried.
+- Why: another entry's "read-only" tool took a GQL `INSERT`. Ours never had it tried.
 - Checked: the six tests in `tests/test_gql_insert_refused.py` pass, `scripts/mcp_ask.py` passes with the new probes (`tests/test_mcp_ask.py`), and Relate's subquery check refuses `INSERT` inside `EXISTS` ("writes are not allowed in subquery expressions"), the error the page's guard turns into "This box is read-only".
 
 ### Say only where an Ask link opens, and leave private families as they were
@@ -6248,7 +6248,7 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Give the README's first lines one thing to do and say Relate does the sum
 
-- What: right under the live demo link, before the pitch and the results block, the README gives one action, "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it." Next it says Relate works out that 5/8 itself: the Georgia rule at each death gives that death's split, and `cypher/holdings.cypher` multiplies the fractions along each `PASSED_TO` line and adds the lines up. A cold read of a rival's README showed it reaches one action within five lines. Ours opened with statistics.
+- What: right under the live demo link, before the pitch and the results block, the README gives one action, "Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it." Next it says Relate works out that 5/8 itself: the Georgia rule at each death gives that death's split, and `cypher/holdings.cypher` multiplies the fractions along each `PASSED_TO` line and adds the lines up. A cold read of another entry's README showed it reaches one action within five lines. Ours opened with statistics.
 - How it's checked:
   - The page's own e2e tests already pin every string in the action. `path.e2e.ts` taps J. C. Reed on the default page and expects line products `1/2` and `1/8` and the sum `1/2 + 1/8 = 5/8`, and `land.e2e.ts` expects two `§ 2452(4)` citation links in that view. A README test checks those assertions are still there.
   - `tests/test_holdings.py` runs holdings.cypher through the engine on Reed v. Norman and gets 5/8 over 2 lines.
@@ -6270,7 +6270,7 @@ One entry per change: what changed, why, and how it was checked.
   - the `ANY SHORTEST` guards against loops and same-line marriages;
   - each death settled in its own transaction, with a what-if that always rolls back and checks the node and edge counts;
   - the same `cypher/` files run by the page, both phone apps and the CLI.
-  It ends with what the graph isn't needed for: Python takes the rule era and applies the statute to each death. A cold read of a rival's README showed it answers "could recursive SQL do this?" honestly, and ours had no such section.
+  It ends with what the graph isn't needed for: Python takes the rule era and applies the statute to each death. A cold read of another entry's README showed it answers "could recursive SQL do this?" honestly, and ours had no such section.
 - Checked: `tests/test_why_a_graph.py` pins every claim to the file that does it: the holdings pattern, product and grouping, the edge fields, both guards, the what-if's rollback and count check, the iPhone bundle path, Android's asset copy, the web build's folder, and the engine table's era row. Each test failed before the section existed. The claims ledger gains `why-a-graph-two-paths`.
 - Swept the README, every `docs/` page and AGENTS.md for TODO, FIXME, "draft" and agent-to-user phrasing. (Corrected later: the first sweep read nothing. One pattern used `\b`, which `git grep -E` doesn't support, and the other walked no `docs/` file. See "Correct the judge-facing sweep note" below.)
 
@@ -6604,3 +6604,20 @@ One entry per change: what changed, why, and how it was checked.
 - What: under "How it uses Relate", after the paragraph on how the work splits, the README shows the start and end of `cypher/holdings.cypher` in a fenced `cypher` block: the match from the first holder over `PASSED_TO` up to 30 steps, the filter to deaths certainly over by the date, and the return of each owner's share, paths and unsettled flag. One comment line marks where the fraction arithmetic is left out.
 - How: the excerpt is nine lines copied from the file, not retyped.
 - Checked: `tests/test_readme_holdings_excerpt.py` finds the one excerpt in that section, requires 6 to 10 lines, and requires each run of lines between elisions to be in the file unchanged, contiguous and in order, with the elision standing for at least one real line. Changing `<=` to `<` in one excerpt line failed it, and restoring the line passed it.
+
+### Show which features each phone app has, and that 1.4 is on the App Store
+
+- What: the README's phone apps section chained sentences about which App Store builds predate which features (product gap audit item 12). It now has a table of six features across the web page, the iPhone app (App Store 1.4) and the Android app (not published), every cell "Yes", then the phone claims in full (one sentence for the nine families, the law search and the will notice, and the existing sentence on the lawyer questions) and one sentence on which App Store version first had them: 1.3 (12) the lawyer questions, 1.4 (13) the nine court families, the law search and the will notice. The iPhone line now says version 1.4 is on the App Store, released December 5, 2026, where it said Apple approved 1.3.
+- How: `docs/mobile.md` records Apple's public lookup on 2026-12-06 (version 1.4, `currentVersionReleaseDate` 2026-12-06T02:00:09Z), the source for "1.4 is on the App Store". `scripts/write_fact_sheet.py` reads the App Store version from that lookup line and the build from the builds table, and its two date rows now say they are the last recorded App Store Connect read-back. The claims rows for the phone features keep their ids, proofs and tests and say the sentences under the table.
+- Checked: `tests/test_claims_ledger.py` holds every prose sentence in the section to a WIRED claims row and every table cell to "Yes" (a planted "No" fails it). `tests/test_no_play_store_claims.py` and `tests/test_fact_sheet.py` read the 1.4 line and the table header from the lookup record. Codex drafted the change; I reviewed it and put the claims back in full where its draft had shortened them to cell text.
+
+### Public text names other entries as an audit or another entry, not the grading notes' word
+
+- What: 21 older CHANGELOG lines named where a fix came from with the word internal grading notes use for other entries. They now say "an audit", "the audit", "a self-audit", "an audit check" or "another entry", and one says "Our family files" where it meant this repo's. These are the only edits to old CHANGELOG lines, and each keeps its meaning. `scripts/research_leak_guard.sh` blocked a private folder by that word; it now blocks any `<word>-grades` folder (`[a-z]+-grades`), so it blocks the same folder and more without spelling it.
+- How: every tracked file was read for the word, with "arrival" left out (a court opinion's "arrival at majority" and the land animation's `arrivals`).
+- Checked: `tests/test_no_contest_wording.py` walks every tracked and untracked-but-not-ignored file except the sealed answers, requires more than 1,000 files, and fails on any use; a control proves it finds the word and passes "arrival". With the old guard line put back it failed, and with the new one it passed. The guard passes the tree, still passes its own selftest, and reported a planted `peer-grades/a.md`.
+
+### The review's fixes to batch 2's tests and the iPhone 1.4 claim
+
+- What: `tests/test_no_contest_wording.py` lists files with `git ls-files -z`, so a name git would quote (a non-ASCII one) is read as it is on disk instead of skipped. The `phone-ios-on-store` claims row proves "Version 1.4 is on the App Store" with Apple's 1.4 lookup in `docs/mobile.md`, not the 1.3 read-back. The phone table test in `tests/test_claims_ledger.py` checks the six feature names as well as their cells.
+- Checked: a planted `docs/café-probe.md` holding the word failed the wording test, and removing it passed. The claims, phone-store and wording tests pass.
