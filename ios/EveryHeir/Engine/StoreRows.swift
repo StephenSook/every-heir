@@ -301,6 +301,7 @@ struct FamilyRow: Decodable, Sendable {
         let id: String
         let name: String
         let born_from: StoreDate?
+        let born_to: StoreDate?
         let died_from: StoreDate?
         let died_to: StoreDate?
         let alive_on: StoreDate?
@@ -312,6 +313,7 @@ struct FamilyRow: Decodable, Sendable {
 
         static func == (a: PersonRow, b: PersonRow) -> Bool {
             a.id == b.id && a.name == b.name && a.born_from?.civil == b.born_from?.civil
+                && a.born_to?.civil == b.born_to?.civil
                 && a.died_from?.civil == b.died_from?.civil && a.died_to?.civil == b.died_to?.civil
                 && a.alive_on?.civil == b.alive_on?.civil
         }

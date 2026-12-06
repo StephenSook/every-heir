@@ -671,55 +671,26 @@
   "whats_new": [
     [
       {
-        "text": "New: the nine Georgia court families from the web page.",
+        "text": "A family you enter now opens on the same date the web page shows.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/CourtFamilies.swift", "has": "\"bell-v-carter\", \"brittain-bros-v-davis\", \"frady-v-irvin\", \"gigger-v-white\", \"hughes-v-heard\","},
-          {"file": "ios/EveryHeirTests/CourtFamiliesTests.swift", "has": "XCTAssertEqual(CourtFamilies.ids, Self.order)"}
+          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "selected = Self.openingIndex(opened.snapshot)"},
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Opening.swift", "has": "public static func index(_ deaths: [Death], holders: Set<String>) -> Int?"}
         ]
       },
       {
-        "text": "Tap \"Court families\" on the first screen to open any of them.",
+        "text": "When one death's dates run past a later death's, it opens on the last of those dates, where the owners can be read.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Court families\")"},
-          {"file": "ios/EveryHeir/Screens/CourtFamiliesSheet.swift", "has": "ForEach(FamilySession.courtFamilies, id: \\.id)"}
-        ]
-      },
-      {
-        "text": "When a court record leaves a death unclear, the app says the shares are not worked out and shows a card for each death that stopped.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "Text(\"Shares are not worked out.\")"},
-          {"file": "ios/EveryHeir/Design/Components.swift", "has": "'s death is not worked out\")"}
+          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "XCTAssertEqual(session.moment?.asOf.description, \"1920-12-31\")"},
+          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "XCTAssertEqual(session.moment?.unclearRanges, [])"}
         ]
       }
     ],
     [
       {
-        "text": "New: Search the law.",
+        "text": "An owner who may have been born after the date now shows \"Living status unknown\", as the web page does.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Text(\"Search the law\")"}
-        ]
-      },
-      {
-        "text": "Type a word such as widow to find the statute and court quotes that use it, each with the deaths its rule covers and a link to its source.",
-        "evidence": [
-          {"file": "ios/EveryHeirUITests/LawSearchUITests.swift", "has": "XCTAssertEqual(search(\"widow\"), \"2 matches for widow.\")"},
-          {"file": "ios/EveryHeir/Engine/LawSearch.swift", "has": "static func covers(from: CivilDate, to: CivilDate?, unused: String?) -> String"},
-          {"file": "ios/EveryHeir/Screens/LawSearchSheet.swift", "has": "Link(match.cite, destination: url)"}
-        ]
-      }
-    ],
-    [
-      {
-        "text": "New: the form for your own family opens with a notice to stop if the person who died signed a will.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Screens/OwnFamilySheet.swift", "has": "WillNotice()"},
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "Stop if the person who died signed a will."}
-        ]
-      },
-      {
-        "text": "The shares follow Georgia's rules for a person who died without one.",
-        "evidence": [
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "These shares follow Georgia's rules for a person who died without one."}
+          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Opening.swift", "has": "return bornTo <= asOf || aliveOn == asOf"},
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "case livingStatusUnknown = \"Living status unknown\""}
         ]
       }
     ]

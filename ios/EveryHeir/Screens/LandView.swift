@@ -307,8 +307,8 @@ struct OwnersPanel: View {
     private func list(patterns: [String: LandLayout.Pattern]) -> some View {
         VStack(spacing: 0) {
             ForEach(ordered, id: \.owner) { owner in
-                let aliveOn = session.snapshot?.people.first { $0.id == owner.owner }?.alive_on?.civil
-                let status = OwnerStatus(owner, aliveOn: aliveOn, asOf: asOf)
+                let person = session.snapshot?.people.first { $0.id == owner.owner }
+                let status = OwnerStatus(owner, aliveOn: person?.alive_on?.civil, bornTo: person?.born_to?.civil, asOf: asOf)
                 HStack(alignment: .firstTextBaseline) {
                     if let pattern = patterns[owner.owner] {
                         PatternSwatch(pattern: pattern).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }

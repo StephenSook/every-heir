@@ -7,10 +7,12 @@ import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
+import com.stephensookra.everyheir.engine.CourtExample
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnFamilyEntry.Checked
 import com.stephensookra.everyheir.engine.OwnFamilyEntry.Evidence
+import com.stephensookra.everyheir.engine.OwnerStatus
 import com.stephensookra.everyheir.engine.RefusalCopy
 import com.stephensookra.everyheir.engine.StoreRunner
 import java.io.File
@@ -674,5 +676,77 @@ class OwnFamilyTest {
         assertEquals(copy.reason, refused.stop.reason)
         assertEquals(copy.fix, refused.stop.fix)
         assertEquals("nothing was copied", 0, root.listFiles().orEmpty().size)
+    }
+
+    /**
+     * The court example with both 1920 deaths worked out: Rachel Norman Reed's death is a 1920 range
+     * and J. C. Reed's falls inside it on 1920-06-01. The family opens on the range's last day, as
+     * the page does (vectors/opening-and-status.json), not on J. C. Reed's day, where Rachel Norman
+     * Reed's death leaves the owners unclear.
+     */
+    private fun overlappingRanges(share: String? = null): OwnFamilyEntry {
+        var e = OwnFamilyEntry().filled(requireNotNull(CourtExample.read(app.assets)))
+        if (share != null) e = e.copy(share = share)
+        e = e.heir(id(e, "J. C. Reed")) { it.copy(evidence = Evidence.Died, day = "1920-06-01", diedTo = null) }
+        e = withHeir(e, "a daughter of Rachel Norman Reed", Evidence.Alive, "1923-01-27")
+        e = withHeir(e, "a son of J. C. Reed", Evidence.Alive, "1923-01-27")
+        for ((child, parent) in listOf("a daughter of Rachel Norman Reed" to "Rachel Norman Reed", "a son of J. C. Reed" to "J. C. Reed")) {
+            e = e.addChildLink()
+            val link = e.children.last().id
+            e = e.relink(link, child = id(e, child), parent = id(e, parent)).answer(link, true)
+        }
+        // The widow's election last, once the widows it is chosen for are final.
+        return e.elect("child_part")
+    }
+
+    @Test
+    fun anOverlappingRangeOpensOnItsLastDay() {
+        store.open()
+        val attempt = store.startOwn(overlappingRanges(), store.electionEras())
+        val snapshot = (attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: return fail("not shown: $attempt")
+        assertEquals(listOf(OwnFamilyEntry.holderId, "rachel-norman-reed", "jc-reed"), snapshot.days.map { it.moment.id })
+        assertTrue(snapshot.days.all { it.moment.settled })
+        // The last death in the list is J. C. Reed's, and on its day Rachel Norman Reed's is unclear.
+        assertTrue(snapshot.days.last().asOfRefusal != null)
+        val land = snapshot.days[snapshot.openingIndex]
+        assertEquals("rachel-norman-reed", land.moment.id)
+        assertEquals("1920-12-31", land.day.toString())
+        assertNull(land.asOfRefusal)
+        assertEquals(
+            mapOf("a daughter of Rachel Norman Reed" to "1/2", "a son of J. C. Reed" to "1/2"),
+            land.holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" },
+        )
+    }
+
+    /**
+     * The form checks the owners on the date the family opens on before showing it. With a first
+     * share of 1/9223372036854775807 every death settles, but each owner's share on 1920-12-31 does
+     * not fit 64 bits. J. C. Reed's day, the last in the list, is unclear and reads no owners, so a
+     * check there would let the family through.
+     */
+    @Test
+    fun anOverlappingRangeChecksTheOpeningSharesFit() {
+        store.open()
+        val attempt = store.startOwn(overlappingRanges(share = "1/9223372036854775807"), store.electionEras())
+        val refused = attempt as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused: $attempt")
+        assertEquals(Settle.outOfRange, refused.stop.code)
+        // The opening date. 1899-12-31 overflows too, so only the date tells the two checks apart.
+        assertEquals("a share of ${OwnFamilyEntry.tractId} on 1920-12-31 does not fit in 64 bits", refused.stop.detail)
+    }
+
+    /**
+     * An owner's birth range decides whether they are living on record, as the page says
+     * (vectors/opening-and-status.json): alive after the date is not enough when they may have been
+     * born after it, unless the record has them alive on the date itself.
+     */
+    @Test
+    fun anOwnerBornAfterTheDateIsNotLivingOnRecord() {
+        val owner = StoreRunner.Owner("jc-reed", "J. C. Reed", "1", "2", 1, false)
+        val asOf = CivilDate.of(1920, 12, 31)
+        val alive = CivilDate.of(1923, 1, 27)
+        assertEquals(OwnerStatus.LivingOnRecord, OwnerStatus.read(owner, alive, CivilDate.of(1883, 3, 31), asOf))
+        assertEquals(OwnerStatus.LivingStatusUnknown, OwnerStatus.read(owner, alive, CivilDate.of(1921, 1, 1), asOf))
+        assertEquals(OwnerStatus.LivingOnRecord, OwnerStatus.read(owner, asOf, CivilDate.of(1921, 1, 1), asOf))
+        assertEquals(OwnerStatus.EstateUnsettled, OwnerStatus.read(owner.copy(diedUnsettled = true), alive, null, asOf))
     }
 }
