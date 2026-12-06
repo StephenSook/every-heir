@@ -88,8 +88,8 @@ function readCourtConstraints(): number {
 }
 
 // The size of a replay's graph, from the same store reads Under the hood counts.
-function graphSize(replay: Replay): GraphSize {
-  const db = replay['db'];
+function graphSize(graph: Replay | OwnFamily): GraphSize {
+  const db = graph instanceof OwnFamily ? graph['db'] : graph['db'];
   return { nodes: query(db, 'store_nodes').length, relationships: query(db, 'store_relationships').length };
 }
 
@@ -266,6 +266,27 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
       : { kind: 'ask_preset', file: data.file, statement };
   }
+  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
+    const graph = data.privateFamily ? own : current;
+    if (!graph) throw new Error(data.privateFamily ? 'Open a private family before asking what if.'
+      : 'Replay a family before reading its holdings.');
+    const before = graphSize(graph);
+    const was = snapshot(graph, data.asof);
+    const next = data.kind === 'what_if_era' ? graph.whatIfEra(data.person, data.era)
+      : graph.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    try {
+      const deaths = next instanceof OwnFamily ? [...next.deaths, ...next.stopped] : next.deaths;
+      return {
+        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
+        death: deaths.find(({ person }) => person === data.person),
+        stopped: deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
+        graph: { before, during: graphSize(next), after: graphSize(graph) },
+      };
+    } finally {
+      next.close();
+    }
+  }
   if (!current) throw new Error('Replay a family before reading its holdings.');
   if (data.kind === 'ask') return askGraph(current['db'], data);
   if (data.kind === 'edit') {
@@ -295,24 +316,6 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
-  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
-    // A copy of the graph takes the change and is freed after it is read; current stays live.
-    const before = graphSize(current);
-    const was = snapshot(current, data.asof);
-    const next = data.kind === 'what_if_era' ? current.whatIfEra(data.person, data.era)
-      : current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
-    try {
-      return {
-        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
-        death: next.deaths.find(({ person }) => person === data.person),
-        stopped: next.deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
-        graph: { before, during: graphSize(next), after: graphSize(current) },
-      };
-    } finally {
-      next.close();
-    }
-  }
   if (data.kind === 'one_hop') {
     const before = performance.now();
     return { kind: 'one_hop', asof: data.asof, ...current.oneHop(data.asof), queryMs: performance.now() - before };

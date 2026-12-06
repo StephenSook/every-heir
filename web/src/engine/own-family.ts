@@ -31,6 +31,7 @@ export type OwnOutcome = { ok: true } | { owners: Record<string, string> }
   | { refused_codes: string[]; refused_about?: (string | null)[]; refused_laws?: (RefusalLaw | null)[]; death: string; settled: SettledDeath[] };
 
 export type ElectionEra = { start: string; end: string | null };
+type AssumedEra = { person: string; era: string };
 
 function refuse(code: string): never { throw new ReplayRefusal(null, [code]); }
 const fraction = ({ num, den }: Share) => `${num}/${den}`;
@@ -47,6 +48,10 @@ function storeState(db: RelateDb) {
 export class OwnFamily {
   private db = openRulesStore();
   private entries: EntryStep[] = [];
+  // How the deaths were settled. A what-if copy settles every death with settleAll, so it is
+  // offered only for a family settled the same way (the page always is), never one settled death
+  // by death, where the copy would also settle deaths the family left open.
+  private settledBy: 'all' | 'one' | undefined;
   readonly facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
   readonly deaths: Death[] = [];
   // The death settle_all stopped at, with the engine's codes and who each one is about. It holds
@@ -81,8 +86,16 @@ export class OwnFamily {
       const { tract, as_of } = step.args;
       return { owners: Object.fromEntries(this.read(tract, as_of).map((row) => [row.owner, fraction(row)])) };
     }
-    if (step.call === 'settle') return this.settleDeath(step.args.decedent);
-    if (step.call === 'settle_all') return this.settleAll();
+    if (step.call === 'settle') {
+      const outcome = this.settleDeath(step.args.decedent);
+      // Only a death that settled changes how the family was settled; a refused call wrote nothing.
+      if ('era' in outcome) this.settledBy = 'one';
+      return outcome;
+    }
+    if (step.call === 'settle_all') {
+      this.settledBy ??= 'all';
+      return this.settleAll();
+    }
     const before = storeState(this.db);
     try {
       const unconfirmed = step.call === 'add_child' ? eligibilityRefusal(eligible) : undefined;
@@ -96,12 +109,12 @@ export class OwnFamily {
     }
   }
 
-  private settleDeath(person: string): OwnOutcome {
+  private settleDeath(person: string, assumedEra?: string): OwnOutcome {
     if (this.deaths.some((death) => death.person === person)) return { refused_codes: ['already_settled'] };
     if (!this.facts.people.some(({ id }) => id === person)) return { refused_codes: ['unknown_person'] };
     let death: Death;
     try {
-      death = settle(this.db, person);
+      death = settle(this.db, person, assumedEra);
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
       return { refused_codes: error.codes, ...(error.about.some(Boolean) ? { refused_about: [...error.about] } : {}),
@@ -128,13 +141,13 @@ export class OwnFamily {
   // Settle each death in date order, as the court replay does, and stop at the first refusal.
   // A death is settled only when the person holds a share: a first holder, or an heir a settled
   // death passed a share to. An heir who died before that death is predeceased instead.
-  private settleAll(): OwnOutcome {
+  private settleAll(assumed?: AssumedEra): OwnOutcome {
     const settled: SettledDeath[] = [];
     const holds = (id: string) => this.facts.held.some(({ person }) => person === id)
       || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
     // Returns the refusal that stops the run, or nothing when the death settled.
     const settleOne = (id: string): OwnOutcome | undefined => {
-      const outcome = this.settleDeath(id);
+      const outcome = this.settleDeath(id, assumed?.person === id ? assumed.era : undefined);
       if ('refused_codes' in outcome) {
         this.stopped.splice(0, this.stopped.length, {
           person: id, settled: false, era: null, person_checked: false, codes: outcome.refused_codes, shares: [],
@@ -152,7 +165,7 @@ export class OwnFamily {
     const waiting: string[] = [];
     for (const { id } of query<{ id: string }>(this.db, 'deaths')) {
       if (this.deaths.some(({ person }) => person === id)) continue;
-      if (!holds(id)) {
+      if (assumed?.person !== id && !holds(id)) {
         waiting.push(id);
         continue;
       }
@@ -165,6 +178,42 @@ export class OwnFamily {
       }
     }
     return { settled };
+  }
+
+  whatIf({ id, born, died, alive_on }: Extract<EditChange, { kind: 'move_dates' }>) {
+    if (!this.facts.people.some((person) => person.id === id)) throw new ReplayRefusal(id, ['unknown_person']);
+    const entries = this.entries.map((step): EntryStep => step.call === 'add_person' && step.args.id === id
+      ? { ...step, args: { ...step.args, born: born === undefined ? step.args.born : born,
+        died: died === undefined ? step.args.died : died,
+        alive_on: alive_on === undefined ? step.args.alive_on : alive_on } }
+      : step);
+    return this.replayWhatIf(entries);
+  }
+
+  whatIfEra(person: string, era: string) {
+    const entered = this.facts.people.find(({ id }) => id === person);
+    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
+    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
+    return this.replayWhatIf(this.entries, { person, era });
+  }
+
+  private replayWhatIf(entries: EntryStep[], assumed?: AssumedEra) {
+    if (this.settledBy !== 'all') throw new Error('A what-if needs a family whose deaths were all settled together.');
+    const next = new OwnFamily();
+    try {
+      for (const step of entries) next.enter(next.db, next.facts, step);
+      next.entries = [...entries];
+      next.settleAll(assumed);
+      const [stopped] = next.stopped;
+      // As in the court replay, a death being tried again can refuse the question.
+      if (stopped && (stopped.person === assumed?.person || this.deaths.some(({ person }) => person === stopped.person))) {
+        throw new ReplayRefusal(stopped.person, stopped.codes, stopped.about);
+      }
+      return next;
+    } catch (error) {
+      if (!isWasmTrap(error)) next.close();
+      throw error;
+    }
   }
 
   private read(tract: string, asof: string) {

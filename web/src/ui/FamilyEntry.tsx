@@ -94,7 +94,9 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
 
   const ownSend = useCallback(async (request: WorkerRequest) => {
     if (request.kind === 'hood' || request.kind === 'left_out') return send({ ...request, privateFamily: true });
-    if (request.kind !== 'holdings') throw new Error('The private result only reads holdings.');
+    if (request.kind === 'rule_eras') return send(request);
+    if ((request.kind === 'what_if' || request.kind === 'what_if_era') && request.privateFamily) return send(request);
+    if (request.kind !== 'holdings') throw new Error('The private result cannot send this request.');
     const response = await send({ kind: 'own_view', asof: request.asof });
     return response.kind === 'own_view' ? response.snapshot : response;
   }, [send]);
