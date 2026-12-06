@@ -182,3 +182,22 @@ test('a family with no worked-out death has no what-if on its cards', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shares are not worked out.');
   await expect(page.locator('[data-what-if]')).toHaveCount(0);
 });
+
+// A family line runs through the gap below Rachel Norman Reed's card, right where her What if? sits.
+// The button stays clear, so a line that bends or splits under a What if? (Jones, Roach) still shows,
+// and a paper halo around its letters keeps the words readable where the line crosses them.
+test("a family line passes a card's What if? without striking out its words", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The chart is the desktop layout; a phone lists the family');
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const button = page.locator('.family-chart [data-what-if="rachel-norman-reed"]');
+  await expect(button).toBeVisible();
+  const { background, shadow, paper } = await button.evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    shadow: getComputedStyle(element).textShadow,
+    paper: getComputedStyle(document.body).backgroundColor,
+  }));
+  expect(background).toBe('rgba(0, 0, 0, 0)');
+  // Four paper-coloured halos around the letters.
+  expect(shadow.split(paper).length - 1).toBe(4);
+});
