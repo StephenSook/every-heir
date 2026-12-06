@@ -1,6 +1,6 @@
 import { RefusalCodes } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
-import { deathNotWorkedOut, deathRefusalFix, nextStepText } from './refusal-text';
+import { deathNotWorkedOut, deathOf, deathRefusalFix, nextStepText } from './refusal-text';
 import { messageSentence, notWorkedOutFor } from './to-settle-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
@@ -36,7 +36,7 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
           const said = messages?.get(code);
           if (!said?.length) return <p>{deathNotWorkedOut(name, code, typedIn)}</p>;
           if (said.length === 1) return <p>{notWorkedOutFor(name, said)}</p>;
-          return <><p>{name}'s death is not worked out for {said.length} reasons:</p>
+          return <><p>{deathOf(name, true)} is not worked out for {said.length} reasons:</p>
             <ul class="land-stop-messages">{said.map((message, index) => <li key={index}>{messageSentence(message)}</li>)}</ul></>;
         })()}
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}

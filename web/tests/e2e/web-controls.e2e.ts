@@ -23,7 +23,37 @@ test('the engine button name includes its visible verification text', async ({ p
   const status = await cell.getByRole('status').innerText();
   const button = cell.getByRole('button').filter({ hasText: status });
   const store = await button.getByText(/^Store /).textContent();
-  await expect(button).toHaveAccessibleName(`${status} ${store}`);
+  // The name says where the button goes, after its visible text.
+  await expect(button).toHaveAccessibleName(`${status} ${store}, open Under the hood in For judges`);
+});
+
+// The header's verification cell opens a page, so it shows an arrow, as the menu's links do, and
+// underlines its line under the pointer or keyboard focus.
+test('the engine button shows it opens a page', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const cell = page.locator('#engine-status');
+  const button = cell.getByRole('button', { name: /^Relate .*Verified in this tab/ });
+  const status = cell.getByRole('status');
+  const arrow = button.locator('.engine-arrow');
+  await expect(arrow).toBeVisible();
+  await expect(arrow).toHaveText('\u00a0→');
+  await expect(arrow).toHaveAttribute('aria-hidden', 'true');
+  // The arrow ends the status text's last line (a phone wraps the status onto two).
+  const arrowBox = (await arrow.boundingBox())!;
+  const lastLine = await status.evaluate((element) => {
+    const { right, bottom } = [...element.getClientRects()].at(-1)!;
+    return { right, bottom };
+  });
+  expect(Math.abs(arrowBox.y + arrowBox.height - lastLine.bottom)).toBeLessThan(2);
+  expect(arrowBox.x).toBeGreaterThanOrEqual(lastLine.right - 1);
+  await expect(status).toHaveCSS('text-decoration-line', 'none');
+  await button.focus();
+  await expect(status).toHaveCSS('text-decoration-line', 'underline');
+  await button.blur();
+  await expect(status).toHaveCSS('text-decoration-line', 'none');
+  await button.hover();
+  await expect(status).toHaveCSS('text-decoration-line', 'underline');
 });
 
 test('keyboard opens and closes the menu and its state is announced', async ({ page }, testInfo) => {

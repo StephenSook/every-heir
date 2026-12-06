@@ -19,7 +19,13 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
     ['#/check', '[data-court-block]'],
     ['#/?start=own', '.own-family'],
   ]);
-  expect(new Set(links)).toEqual(new Set(targets.keys()));
+  // Step 3's link to the repository is the one link off the site; it opens in a new tab.
+  const repo = 'https://github.com/StephenSook/every-heir';
+  expect(new Set(links)).toEqual(new Set([...targets.keys(), repo]));
+  const repoLink = main.locator('ol > li').nth(2).getByRole('link', { name: 'the repo', exact: true });
+  await expect(repoLink).toHaveAttribute('href', repo);
+  await expect(repoLink).toHaveAttribute('target', '_blank');
+  await expect(repoLink).toHaveAttribute('rel', 'noopener noreferrer');
   for (const [hash, selector] of targets) {
     await steps.and(main.locator(`a[href="${hash}"]`)).first().click();
     await expect(page.locator(selector).first()).toBeVisible();
@@ -89,7 +95,7 @@ test('the judge link focuses an open form and keeps its draft', async ({ page })
 });
 
 // A command a judge copies breaks only at its spaces, never at a hyphen (judge-demo.sh) or inside a
-// flag, and reads exactly as it copies.
+// flag, and reads exactly as it copies. A web address may also break after a slash, so it fits a phone.
 test('each command on the judge page breaks only between words', async ({ page }) => {
   await page.goto('./#/judge');
   await expectReady(page);
@@ -98,12 +104,17 @@ test('each command on the judge page breaks only between words', async ({ page }
   const commands = page.locator('.judge-command code');
   await expect(commands).toHaveCount(3);
   expect(await commands.allTextContents()).toEqual([
-    'bash scripts/judge-demo.sh',
+    'git clone https://github.com/StephenSook/every-heir && cd every-heir && bash scripts/judge-demo.sh',
     'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31',
     'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data/every-heir.rl',
   ]);
+  // The clone line copies as one command, with its copy button named for it.
+  await expect(page.locator('ol > li').nth(2).getByRole('button', {
+    name: 'Copy: git clone https://github.com/StephenSook/every-heir && cd every-heir && bash scripts/judge-demo.sh', exact: true,
+  })).toBeVisible();
   // Each word of the shown text, measured with a Range over the text itself: a word laid out on
-  // more than one line has boxes at more than one height.
+  // more than one line has boxes at more than one height. A web address is measured piece by
+  // piece, each ending at a slash ("https://github.com/", "StephenSook/", "every-heir").
   const broken = await commands.evaluateAll((codes) => codes.flatMap((code) => {
     const nodes: Text[] = [];
     const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
@@ -118,11 +129,19 @@ test('each command on the judge page breaks only between words', async ({ page }
     const text = nodes.map((node) => node.data).join('');
     const out: string[] = [];
     for (const match of text.matchAll(/\S+/g)) {
-      const range = document.createRange();
-      range.setStart(...at(match.index!));
-      range.setEnd(...at(match.index! + match[0].length));
-      const lines = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top)));
-      if (lines.size > 1) out.push(match[0]);
+      let start = match.index!;
+      const pieces = match[0].includes('://') ? match[0].match(/.*?[^/:]\/|.+/g)! : [match[0]];
+      for (const piece of pieces) {
+        const range = document.createRange();
+        range.setStart(...at(start));
+        range.setEnd(...at(start + piece.length));
+        start += piece.length;
+        const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+        const lines = new Set(boxes.map((box) => Math.round(box.top)));
+        if (lines.size > 1) out.push(piece);
+        // No piece runs past the window's right edge.
+        if (boxes.some((box) => box.right > document.documentElement.clientWidth + 0.5)) out.push(`${piece} (off screen)`);
+      }
     }
     return out;
   }));
@@ -131,4 +150,5 @@ test('each command on the judge page breaks only between words', async ({ page }
     const box = (await command.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

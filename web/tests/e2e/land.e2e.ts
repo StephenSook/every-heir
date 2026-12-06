@@ -85,19 +85,22 @@ test('court_family_param_opens_each_export', async ({ page }) => {
           const name = family.facts.people.find(({ id }) => id === person)!.name;
           const said = messagesFor(person, code);
           if (said.length > 1) return [];
-          return [`${name}'s death is not worked out: ${said.length ? `${said[0]}.` : reasons.get(code)}`];
+          // A role the record names someone by (a lowercase start or a closing parenthesis) takes "The
+          // death of", where "'s" would land on the parenthesis.
+          const death = /^[a-z]|\)$/.test(name) ? `The death of ${name}` : `${name}'s death`;
+          return [`${death} is not worked out: ${said.length ? `${said[0]}.` : reasons.get(code)}`];
         }));
       for (const { person, codes } of family.deaths.filter(({ settled }) => !settled)) {
         for (const code of new Set(codes)) {
           const said = messagesFor(person, code);
           if (said.length < 2) continue;
           const card = page.locator(`[data-stopped-death="${person}"]`);
-          await expect(card.getByText(`'s death is not worked out for ${said.length} reasons:`)).toBeVisible();
+          await expect(card.getByText(` is not worked out for ${said.length} reasons:`)).toBeVisible();
           await expect(card.locator('.land-stop-messages li'))
             .toHaveText(said.map((message) => `${message.charAt(0).toUpperCase()}${message.slice(1)}.`));
         }
       }
-      const notices = page.getByText(/'s death is not worked out:/);
+      const notices = page.getByText(/ is not worked out: /);
       await expect(notices).toHaveCount(refusalLines.length);
       if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
       // Each stopped death is one stop card: every code with its fix, the export's own for the death
@@ -591,6 +594,22 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   } else {
     expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
     expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+// A family none of whose deaths could be worked out has no date to show: its date line names the
+// death it stopped at, not "Before any recorded death" above that death's own date.
+test('a stopped family names the death it stopped at', async ({ page }) => {
+  for (const id of ['bell-v-carter', 'brittain-bros-v-davis', 'hughes-v-heard', 'payton-v-johnson']) {
+    const family = parseExport(readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8'));
+    const stop = family.deaths.find(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused')!;
+    const name = family.facts.people.find(({ id: person }) => person === stop.person)!.name;
+    await page.goto('about:blank');
+    await page.goto(`./#/?family=${id}`);
+    await expectReady(page);
+    const header = page.locator('.land-case');
+    await expect(header.getByText(`Stopped at the death of ${name}`, { exact: true }), id).toBeVisible();
+    await expect(header.getByText('Before any recorded death', { exact: true }), id).toHaveCount(0);
   }
 });
 

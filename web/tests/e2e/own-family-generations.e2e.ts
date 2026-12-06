@@ -139,7 +139,9 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', asof);
   expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[asof]));
   const name = names(entries).get(stopped.person)!;
-  const line = `${name}'s death is not worked out: ${reasons.get('survivorship_unclear')}`;
+  // A name that starts lowercase reads as a role, which takes "The death of" (refusal-text.ts deathOf).
+  const death = /^[a-z]|\)$/.test(name) ? `The death of ${name}` : `${name}'s death`;
+  const line = `${death} is not worked out: ${reasons.get('survivorship_unclear')}`;
   await expect(page.getByText(line, { exact: true })).toBeVisible();
 
   // After the stopped death the share stays with that person, estate not worked out: never passed on,
@@ -173,7 +175,7 @@ test('the 1899 example names the 1920 death it cannot settle without claiming no
   const next = page.locator('[data-stopped-death][data-next-step]');
   await expect(next).toHaveCount(1);
   await expect(next).toBeVisible();
-  await expect(next).toHaveText('Next: no one entered here outlived Rachel Norman Reed, so that death is not worked out. If a relative who did is missing, add them and work out shares again.');
+  await expect(next).toHaveText('Next: under the rules here, no one entered is an heir of Rachel Norman Reed who outlived that death, so it is not worked out. If one who did is missing, add them and work out shares again.');
   await expect(page.locator('.land-stop')).toHaveCount(0);
   await expect(page.getByText(reasons.get('no_heirs_in_scope')!)).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('next-step.png') });

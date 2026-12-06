@@ -406,6 +406,63 @@ test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, tes
   await expect(panel).toHaveCount(0);
 });
 
+// Escape closes an owner's path on any screen, as Close does, and focus goes back to the control
+// that opened it. On a desktop the path is not modal, so Escape works with focus anywhere on the
+// land, but a modal on top (the menu) takes the Escape for itself.
+test('escape_closes_the_path_and_returns_focus_to_its_opener', async ({ page, viewport }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  const heading = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  const row = shareButton(page, 'jc-reed');
+  await row.click();
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+
+  const card = page.getByRole('region', { name: 'Family' }).getByRole('button', { name: /J\. C\. Reed/ });
+  await card.click();
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(card).toBeFocused();
+
+  // A path opened from its own address closes back to the land's address.
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expectReady(page);
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#\/owner\//);
+  // No row or card opened it, so focus lands on the land's answer heading, not the page body.
+  await expect(page.locator('#land h1')).toBeFocused();
+
+  if (viewport && viewport.width <= 899) return;
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await row.click();
+  await expect(heading).toBeFocused();
+  // Focus off the panel, on the land's heading: Escape still closes the path.
+  await page.getByRole('main').getByRole('heading', { level: 1 }).focus();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // The menu over an open path closes on Escape alone; the path stays.
+  await row.click();
+  await expect(panel).toBeVisible();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+});
+
 function committedStatutes() {
   const code = `
 import json
@@ -737,4 +794,130 @@ test('the share diamond draws J. C. Reed\'s two lines meeting at him', async ({ 
   await settleScroll(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectAccessible(page, testInfo);
+});
+
+// Counts, in a part of the page as drawn, the path band's lime (--lime) and the bold line's green
+// (--green), allowing for antialiasing. The screenshot is read back through a canvas in the page.
+async function pathColors(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const png = await page.screenshot({ clip });
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let lime = 0;
+    let green = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      if (g > 200 && r < 180 && b < 120) lime++;
+      if (g < 120 && g - r > 30 && g - b > 20) green++;
+    }
+    return { lime, green };
+  }, png.toString('base64'));
+}
+
+// J. C. Reed's band and bold lines run along the gap under J. J. Reed's and Rachel Norman Reed's
+// cards, where her What if? and their + hang. They stop at each control and carry on past it, so
+// no label reads as struck out, and the chart's thin line still shows through the clear control.
+test("a chosen owner's path runs behind the + and What if? buttons, never through their words", async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'The family chart draws its lines on a desktop only');
+  // Still, so the band is drawn in full when the page is read.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: /J\. C\. Reed/ }).click();
+  await expect(family.locator('.family-passed > polyline')).toHaveCount(3);
+  await settleScroll(page);
+  const controls = family.locator('.family-chart :is([data-what-if], [data-add-heir])');
+  await expect(controls).toHaveCount(4);
+  const whatIf = family.locator('.family-chart [data-what-if="rachel-norman-reed"]');
+  const plus = family.locator('.family-chart [data-add-heir="rachel-norman-reed"]');
+
+  // By the boxes: the band and every bold line take a mask that cuts out a box around each control,
+  // and each control's own box sits inside one, on top of the lines where a click lands on it.
+  const drawn = await family.locator('svg.family-edges').evaluate((svg: SVGSVGElement) => {
+    const mask = svg.querySelector('mask')!;
+    const ctm = svg.getScreenCTM()!;
+    const knockouts = [...mask.querySelectorAll('rect[data-knockout]')].map((rect) => {
+      const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) => Number(rect.getAttribute(name)));
+      const start = new DOMPoint(x, y).matrixTransform(ctm);
+      const end = new DOMPoint(x + width, y + height).matrixTransform(ctm);
+      return { left: start.x, top: start.y, right: end.x, bottom: end.y };
+    });
+    const crossed = [...document.querySelectorAll('.family-chart :is([data-what-if], [data-add-heir])')].flatMap((control) => {
+      const box = control.getBoundingClientRect();
+      const inside = knockouts.some(({ left, top, right, bottom }) => left <= box.left + 0.5 && top <= box.top + 0.5
+        && right >= box.right - 0.5 && bottom >= box.bottom - 0.5);
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest('button');
+      return inside && hit === control ? [] : [control.getAttribute('aria-label')];
+    });
+    return {
+      mask: `url(#${mask.id})`,
+      masked: [...svg.querySelectorAll('.family-passed, .line-active')].map((element) => element.getAttribute('mask')),
+      knockouts: knockouts.length,
+      crossed,
+    };
+  });
+  expect(drawn.masked.length).toBeGreaterThan(1);
+  expect(new Set(drawn.masked)).toEqual(new Set([drawn.mask]));
+  expect(drawn.knockouts).toBe(4);
+  expect(drawn.crossed).toEqual([]);
+
+  // As drawn: no lime band and no bold green inside any control, and the band still runs on both
+  // sides of the What if?: down past J. J. Reed's +, and on towards Rachel Norman Reed's +.
+  for (const control of await controls.all()) {
+    expect(await pathColors(page, (await control.boundingBox())!), await control.getAttribute('aria-label') ?? '')
+      .toEqual({ lime: 0, green: 0 });
+  }
+  const [what, add] = await Promise.all([whatIf.boundingBox(), plus.boundingBox()]);
+  const before = { x: what!.x - 10, y: what!.y, width: 8, height: what!.height };
+  const after = { x: what!.x + what!.width + 4, y: what!.y, width: add!.x - (what!.x + what!.width) - 8, height: what!.height };
+  expect((await pathColors(page, before)).lime).toBeGreaterThan(0);
+  expect((await pathColors(page, after)).lime).toBeGreaterThan(0);
+
+  // Both still read in full and take a click.
+  await expect(whatIf).toHaveText('What if?');
+  expect(await whatIf.evaluate((button) => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(0);
+  await whatIf.click({ trial: true });
+  await plus.click({ trial: true });
+});
+
+// The query behind the share sits right under its sum, ahead of the drawing and the lines. Only
+// the order changed: the panel keeps the owner list's width, and a phone's sheet fits 390 px.
+test('the query that worked out a share sits right under its sum', async ({ page, viewport }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  const closedWidth = (await page.locator('.land-rail').boundingBox())!.width;
+  await shareButton(page, 'jc-reed').click();
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const sum = panel.locator('[data-path-sum]');
+  await expect(sum).toHaveText('1/2 + 1/8 = 5/8');
+  const disclosure = panel.locator('details.path-query');
+  await expect(disclosure).toHaveCount(1);
+  await expect(disclosure.locator(':scope > summary')).toHaveText('How the graph worked this out');
+  await expect(disclosure).toHaveJSProperty('open', false);
+  expect(await sum.evaluate((element) => element.nextElementSibling?.matches('details.path-query') ?? false)).toBe(true);
+  // Measured once the panel has settled: read during its opening, the boxes can still be moving.
+  const order = async () => {
+    const [sumBox, queryBox, drawingBox, lineBox] = await Promise.all([sum.boundingBox(), disclosure.boundingBox(),
+      panel.locator('svg[data-share-diamond]').boundingBox(), panel.locator('.path-line').first().boundingBox()]);
+    return queryBox!.y >= sumBox!.y + sumBox!.height && queryBox!.y + queryBox!.height <= drawingBox!.y
+      && queryBox!.y + queryBox!.height <= lineBox!.y;
+  };
+  await expect.poll(order).toBe(true);
+  await disclosure.locator(':scope > summary').click();
+  await expect(disclosure.locator('[data-holdings-match]')).toBeVisible();
+  await expect(disclosure.getByRole('link', { name: 'Run it in Ask the graph', exact: true })).toBeVisible();
+
+  // On a desktop the panel is as wide as the owner list's column was, as before the move.
+  if (viewport && viewport.width >= 900) expect(Math.abs((await panel.boundingBox())!.width - closedWidth)).toBeLessThanOrEqual(1);
+  // Nothing scrolls sideways, the open query included: the page, or a phone's sheet at 390 px.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect(await panel.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
 });

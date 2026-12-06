@@ -1,5 +1,6 @@
 import type { Point } from '@dagrejs/dagre';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Fragment } from 'preact';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import { leftOutLine, leftOutMark, type LeftOut, type LeftOutReason } from '../engine/left-out';
 import type { Share } from '../engine/rational';
@@ -9,6 +10,14 @@ import { fraction } from './path-text';
 import type { LandPattern } from './land-layout';
 
 const minChartScale = 0.75;
+// The controls that hang below a dead person's card in the chart, in px at any zoom (land.css
+// divides each by the zoom): the late-heir + is a square, the What if? a set width so the chart
+// knows its box without measuring it, and both sit this far under the card.
+const controlSize = 24;
+const whatIfWidth = 72;
+const controlGap = 2;
+// How far past a control the path's band stops, so the band never touches its border.
+const knockoutPad = 2;
 
 // One PASSED_TO step on the selected owner's lines: the person who died, the heir, and the step's
 // place on its line, so the chart draws the steps in the order the deaths happened.
@@ -106,6 +115,21 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   const folded = facts.people.length > 300;
   const diagram = desktop && !folded;
   const scale = chart.width > panelWidth ? Math.max(minChartScale, panelWidth / chart.width) : 1;
+  // Each + and What if? box in the chart's own units, with a little room around it. The path's
+  // band and its bold lines stop at these boxes and run on past them, so they never cross a
+  // control's words; the chart's thin lines still show through the clear controls.
+  const knockout = useId();
+  const controls = diagram ? chart.generations.flat().flatMap(({ id, x, y }) => {
+    const top = y + chart.cardHeight / 2 + controlGap / scale;
+    const size = controlSize / scale;
+    const pad = knockoutPad / scale;
+    const boxes = [
+      ...whatIf?.people.has(id) ? [{ key: `what-if ${id}`, x: x - chart.cardWidth / 2, width: whatIfWidth / scale }] : [],
+      ...addHeir?.parents.has(id) ? [{ key: `add-heir ${id}`, x: x + chart.cardWidth / 2 - size, width: size }] : [],
+    ];
+    return boxes.map(({ key, x, width }) => ({ key, x: x - pad, y: top - pad, width: width + 2 * pad, height: size + 2 * pad }));
+  }) : [];
+  const knockoutMask = controls.length ? `url(#${knockout})` : undefined;
   useLayoutEffect(() => {
     const element = container.current!;
     const media = matchMedia('(min-width: 900px)');
@@ -128,20 +152,33 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
       style={diagram && chart.generations.at(-1)?.some(({ id }) => addHeir?.parents.has(id) || whatIf?.people.has(id)) ? { paddingBlockEnd: '28px' } : undefined}>
       <div class={diagram ? 'family-chart' : 'family-list'}
         // The late-heir + divides its size by the zoom, so it stays a 24 px target in a zoomed-out chart.
-        style={diagram ? { width: chart.width, height: chart.height, zoom: scale, '--chart-zoom': String(scale) } : undefined}>
+        style={diagram ? { width: chart.width, height: chart.height, zoom: scale, '--chart-zoom': String(scale),
+          '--what-if-width': `${whatIfWidth}px` } : undefined}>
         {diagram && <svg class="family-edges" viewBox={`0 0 ${chart.width} ${chart.height}`} aria-hidden="true">
           {/* Under the chart's own lines, so a dashed line stays dashed where a share passed along it. */}
-          {routes.length > 0 && <g key={selected} class="family-passed">
+          {routes.length > 0 && <g key={selected} class="family-passed" mask={knockoutMask}>
             {routes.map(({ key, order, length, points }) => <polyline key={key} data-passed={key}
               style={`--length: ${length}; --order: ${order}`} points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}
           </g>}
           {chart.edges.map(({ from, to, kind, points }, i) => {
             const active = highlighted.has(to) && from.some((parent) => highlighted.has(parent))
               || replayHighlighted.has(to) && from.some((parent) => replayHighlighted.has(parent));
-            const classes = [kind === 'parent-only' && 'line-parent-only', active && 'line-active'];
-            return <polyline key={i} class={classes.filter(Boolean).join(' ')}
-              points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />;
+            const dash = kind === 'parent-only' ? 'line-parent-only' : undefined;
+            const line = points.map(({ x, y }) => `${x},${y}`).join(' ');
+            if (!active) return <polyline key={i} class={dash} points={line} />;
+            // A bold line stops at each control; the thin line under it carries on through.
+            return <Fragment key={i}>
+              {knockoutMask && <polyline class={dash} points={line} />}
+              <polyline class={[dash, 'line-active'].filter(Boolean).join(' ')} mask={knockoutMask} points={line} />
+            </Fragment>;
           })}
+          {knockoutMask && <defs>
+            <mask id={knockout} class="family-knockout" maskUnits="userSpaceOnUse" x="0" y="0" width={chart.width} height={chart.height}>
+              <rect x="0" y="0" width={chart.width} height={chart.height} fill="white" />
+              {controls.map(({ key, x, y, width, height }) => <rect key={key} data-knockout={key}
+                x={x} y={y} width={width} height={height} fill="black" />)}
+            </mask>
+          </defs>}
         </svg>}
         {chart.generations.map((generation, i) => {
           const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
