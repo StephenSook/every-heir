@@ -44,7 +44,7 @@ export function prerenderLand(familyText: string, evidenceText: string) {
     throw new Error('The land bar folds differently by width, so a static bar would not match the app.');
   }
   const title = escapeHtml(family.title);
-  const context = landContext(family.facts, { asof, rows });
+  const context = landContext(family.facts);
   const chip = `<a class="court-chip" href="#/check">${escapeHtml(courtChipText(evidenceText))}</a>`;
   const strip = segments.map(({ kind, pattern, owners }) =>
     `<span data-segment="${kind}" data-pattern="${pattern}" data-segment-owners="${escapeHtml(JSON.stringify(owners))}"></span>`).join('');

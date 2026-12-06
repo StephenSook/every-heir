@@ -630,7 +630,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
-      context={privateFamily ? undefined : landContext(facts, { asof: shownDate, rows, beforeDeaths: atStart, unclear, stopped: stoppedFamily })}
+      context={privateFamily ? undefined : landContext(facts)}
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
       // The sealed court check's counts, one tap from the first screen. A private family has none.
       chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />

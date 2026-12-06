@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseShare } from '../../src/engine/rational';
 import { dateText } from '../../src/ui/answer';
+import { landContext } from '../../src/ui/land-context';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
 import { expectAccessible, expectReady } from './privacy';
 import { expectFoldedCode } from './refusal-codes';
@@ -49,8 +50,8 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const signatureOpener = page.locator('.signature-opener, .signatures > summary');
       const context = page.locator('.land-case > .land-context');
       await expect(context).toBeVisible();
-      if (latest) await expect(context).toContainText(`On ${dateText(latest)} the land has ${owners}.`);
-      else await expect(context).not.toContainText('the land has');
+      // About the case, from its record, and the same on every date.
+      await expect(context).toHaveText(landContext(family.facts));
       expect(await context.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       await expect(bar).toBeVisible();
       await expect(page.locator('.family button[data-person]').first()).toBeVisible();
@@ -107,7 +108,7 @@ test('court_family_and_asof_params_work_together', async ({ page }) => {
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '1997-12-31');
   // The address names a date, so the land names it, though the replay's start is the same day.
   await expect(page.locator('.land-case time')).toHaveAttribute('datetime', '1997-12-31');
-  await expect(page.locator('.land-context')).toHaveText('A son of Joseph S. Roach, Sr. (the 1998 decedent) held the land.');
+  await expect(page.locator('.land-context')).toHaveText('A son of Joseph S. Roach, Sr. (the 1998 decedent) died on September 13, 1998.');
 });
 
 // Its own test: axe's injected stylesheet is a CSP error in WebKit's console, which the test above
@@ -528,7 +529,7 @@ test('the replay start is the original holding, before any recorded death, for e
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Frady's first death is April 28, 1971: December 31, 1970 is before anything its file records.
   for (const [route, startYear, context] of [
-    ['./', 1898, 'J. J. Reed held the land.'],
+    ['./', 1898, 'J. J. Reed died in 1898 or 1899 with no will.'],
     ['./#/?family=frady-v-irvin', 1970, 'The decedent (co-owner of the Bertie Green Place) and his widow held the land.'],
   ] as const) {
     await page.goto(route);
@@ -543,14 +544,15 @@ test('the replay start is the original holding, before any recorded death, for e
     // The next death still reads its own date.
     await page.getByRole('button', { name: 'Next death', exact: true }).click();
     await expect(page.locator('.land-case time')).toHaveCount(1);
+    // The line is about the case, so the next date keeps it as it was.
+    await expect(page.locator('.land-context')).toHaveText(context);
   }
 });
 
 test('the court chip sits on the date line on a desktop and on its own line under the answer on a phone', async ({ page, viewport }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
-  await expect(page.locator('.land-context')).toHaveText(
-    'J. J. Reed died in 1898 or 1899 with no will. On December 31, 1920 the land has 8 owners.');
+  await expect(page.locator('.land-context')).toHaveText('J. J. Reed died in 1898 or 1899 with no will.');
   // One copy shows at each width, so a screen reader meets one link.
   const chip = page.getByRole('link', { name: /^Court check: / });
   await expect(chip).toHaveCount(1);
