@@ -67,7 +67,7 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
-  stepDeaths = [], tookNothingMarks = new Map(), addHeir }: {
+  stepDeaths = [], tookNothingMarks = new Map(), addHeir, whatIf }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -89,6 +89,9 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   choose?: (owner: string, button: HTMLButtonElement) => void;
   // The dead people whose card offers a late heir, and what pressing it does.
   addHeir?: { parents: ReadonlySet<string>; busy: boolean; add: (parent: string) => void };
+  // The dead people whose card asks what the land would be had they not died, the one asked, and
+  // what pressing it does.
+  whatIf?: { people: ReadonlySet<string>; asked?: string; busy: boolean; ask: (person: string, button: HTMLButtonElement) => void };
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [desktop, setDesktop] = useState(false);
@@ -120,9 +123,9 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
 
   return <section class="family" aria-label="Family">
     <h2 class="panel-heading">Family</h2>
-    {/* A + under a card in the last generation needs room below the chart. */}
+    {/* A + or a What if under a card in the last generation needs room below the chart. */}
     <div ref={container} class={diagram ? 'family-chart-scroll' : undefined}
-      style={diagram && chart.generations.at(-1)?.some(({ id }) => addHeir?.parents.has(id)) ? { paddingBlockEnd: '28px' } : undefined}>
+      style={diagram && chart.generations.at(-1)?.some(({ id }) => addHeir?.parents.has(id) || whatIf?.people.has(id)) ? { paddingBlockEnd: '28px' } : undefined}>
       <div class={diagram ? 'family-chart' : 'family-list'}
         // The late-heir + divides its size by the zoom, so it stays a 24 px target in a zoomed-out chart.
         style={diagram ? { width: chart.width, height: chart.height, zoom: scale, '--chart-zoom': String(scale) } : undefined}>
@@ -178,6 +181,10 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                     onClick={() => { if (!addHeir.busy) addHeir.add(id); }}>
                     <span aria-hidden="true">+</span>
                   </button>}
+                  {whatIf?.people.has(id) && <button type="button" class="family-what-if" data-what-if={id}
+                    aria-label={`What if ${person.name} hadn't died?`} aria-pressed={whatIf.asked === id}
+                    aria-disabled={whatIf.busy || undefined}
+                    onClick={(event) => { if (!whatIf.busy) whatIf.ask(id, event.currentTarget); }}>What if?</button>}
                 </li>;
               })}
           </ul>;

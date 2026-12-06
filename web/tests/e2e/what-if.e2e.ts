@@ -36,8 +36,8 @@ test('a what-if with no recorded death for Rachel Norman Reed keeps her half wit
   await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
   await expect(result.locator('[data-what-if-owner="jc-reed"] > *')).toHaveText(['J. C. Reed Changed', '5/8', '1/2']);
   await expect(result.locator('[data-what-if-owner="rachel-norman-reed"] > *'))
-    .toHaveText(['Rachel Norman Reed Changed', 'None', '1/2']);
-  await expect(result.locator('[data-what-if-owner="jb-norman"] > *')).toHaveText(['J. B. Norman Changed', '1/8', 'None']);
+    .toHaveText(['Rachel Norman Reed Changed', 'No share', '1/2']);
+  await expect(result.locator('[data-what-if-owner="jb-norman"] > *')).toHaveText(['J. B. Norman Changed', '1/8', 'No share']);
   await expect(result.locator('[data-what-if-owner="jc-reed"] .what-if-tag')).toHaveText('Changed');
   await expect(result.locator('tr[data-changed]')).toHaveCount(9);
   await expect(result.getByText('Tried on a copy. The family\'s land is unchanged.')).toBeVisible();
@@ -133,7 +133,7 @@ test('a what-if that leaves land with someone whose estate the record does not w
   const elizabeth = result.locator('[data-what-if-owner="elizabeth-norman-reed"]');
   await expect(elizabeth.locator('th .what-if-tag')).toHaveText('Changed');
   // The mark sits in the share it is about: the what-if's 1/8, not the empty Before.
-  await expect(elizabeth.locator('td').nth(0)).toHaveText('None');
+  await expect(elizabeth.locator('td').nth(0)).toHaveText('No share');
   await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8 Estate not worked out');
   await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
   // Her death is not in the court record, so there is no code to give: it says so.
@@ -176,8 +176,8 @@ test('an estate already open before the what-if is marked in the Before share', 
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('status')).toHaveText('5 owners change on December 31, 1994.');
   const husband = result.locator('[data-what-if-owner="gigger-husband"] td');
-  await expect(husband).toHaveText(['1/4 Estate not worked out', 'None']);
-  await expect(result.locator('[data-what-if-owner="gigger-decedent"] td')).toHaveText(['None', '1/1']);
+  await expect(husband).toHaveText(['1/4 Estate not worked out', 'No share']);
+  await expect(result.locator('[data-what-if-owner="gigger-decedent"] td')).toHaveText(['No share', '1/1']);
 });
 
 test('a what-if the law cannot work out is refused, with its reason', async ({ page }, testInfo) => {
@@ -287,9 +287,9 @@ test('a death the record refused for its law can be tried under another law only
   const result = panel.getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('heading', { level: 3 }))
     .toHaveText('If the law for deaths 2022 to today applied to a daughter of Mollie Nunnally (the wife who died in 1950)');
-  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', 'None']);
-  await expect(result.locator('[data-what-if-owner="nunnally-daughter-husband"] td')).toHaveText(['None', '1/9']);
-  await expect(result.locator('[data-what-if-owner="dillard-child-appellee"] td')).toHaveText(['None', '1/18']);
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', 'No share']);
+  await expect(result.locator('[data-what-if-owner="nunnally-daughter-husband"] td')).toHaveText(['No share', '1/9']);
+  await expect(result.locator('[data-what-if-owner="dillard-child-appellee"] td')).toHaveText(['No share', '1/18']);
   // Mollie Nunnally's own estate is the same in both readings.
   await expect(result.locator('[data-what-if-owner="nunnally-child-2"] td')).toHaveText(['1/3', '1/3']);
 
@@ -357,10 +357,10 @@ test('a family with no worked-out death can try its refused death under another 
 
   const result = panel.getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('heading', { level: 3 })).toHaveText('If the law for deaths 2022 to today applied to J. W. Davis');
-  await expect(result.locator('[data-what-if-owner="jw-davis"] td')).toHaveText(['1/1 Estate not worked out', 'None']);
-  await expect(result.locator('[data-what-if-owner="mary-h-davis-widow"] td')).toHaveText(['None', '1/3']);
+  await expect(result.locator('[data-what-if-owner="jw-davis"] td')).toHaveText(['1/1 Estate not worked out', 'No share']);
+  await expect(result.locator('[data-what-if-owner="mary-h-davis-widow"] td')).toHaveText(['No share', '1/3']);
   for (const child of ['davis-daughter-1', 'davis-daughter-2', 'davis-daughter-3', 'davis-daughter-4', 'jc-davis', 'wt-davis-petitioner']) {
-    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['None', '1/9']);
+    await expect(result.locator(`[data-what-if-owner="${child}"] td`)).toHaveText(['No share', '1/9']);
   }
 
   // Picking another law takes the 2022 answer away until it is tried.

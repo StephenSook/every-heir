@@ -9,19 +9,20 @@ import { lawYears } from './law-years';
 import { RefusalToast } from './RefusalToast';
 import { CodeList } from './RefusalCodes';
 import { deathNotWorkedOut } from './refusal-text';
+import { landPattern, layoutLandBar, orderLandRows, type LandPattern } from './land-layout';
 import './what-if.css';
 
 type Facts = FamilyExport['facts'];
 type Deaths = FamilyExport['deaths'];
 // era: the rule era the death is worked out under instead of its own, with its years for the heading.
-type Asked = { person: string; died: [string, string] | null; era?: { id: string; years: string }; asof: string; deaths: Deaths };
+export type Asked = { person: string; died: [string, string] | null; era?: { id: string; years: string }; asof: string; deaths: Deaths };
 type Change = 'remove' | 'move' | 'era';
 
 // Reasons a record can refuse a death only because of the rule era its dates fall in. Another era
 // may answer them: a husband the old law didn't cover, an election it required.
 const lawCodes = new Set(['spouse_not_covered', 'election_unknown', 'shares_count_unsettled', 'era_span', 'no_era',
   'unverified_era', 'not_person_checked', 'rule_date_disputed']);
-type Outcome =
+export type Outcome =
   | { asked: Asked; before: Snapshot; after: Snapshot; stopped: Array<{ person: string; codes: string[] }>;
       graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { asked: Asked; refusal: Refusal }
@@ -32,7 +33,7 @@ const unusedLaw: Readonly<Record<string, string>> = {
   unverified_era: 'not verified', not_person_checked: 'not checked yet', rule_date_disputed: 'start date disputed',
 };
 
-const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'None';
+const fraction = (row?: Holding) => row ? `${row.num}/${row.den}` : 'No share';
 // A typed date the browser allows but no calendar date matches (a five-digit year) stays as typed.
 const longDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? dateText(iso) : iso;
 
@@ -50,7 +51,7 @@ function compareRows(before: Holding[], after: Holding[]) {
 
 // The date both readings are compared on: the end of every recorded death range, the moved one
 // included, so no death range covers it.
-function compareDate(facts: Facts, died: [string, string] | null) {
+export function compareDate(facts: Facts, died: [string, string] | null) {
   const ends = facts.people.flatMap(({ died_to }) => died_to ? [died_to] : []);
   return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
 }
@@ -189,11 +190,45 @@ export function WhatIf({ facts, deaths, names, send }: {
   </details>;
 }
 
-function WhatIfOutcome({ outcome, people, names, dismiss }: {
+// Each owner's pattern, the same in the before and the what-if strips: the order the family's own
+// reading draws them in, then any new owner in the what-if's order.
+function ownerPatterns(before: Holding[], after: Holding[]) {
+  const patterns = new Map<string, LandPattern>();
+  for (const rows of [before, after]) {
+    for (const row of orderLandRows(rows)) {
+      if (!patterns.has(row.owner)) patterns.set(row.owner, landPattern({ kind: 'owner', row, weight: 0n }, patterns.size));
+    }
+  }
+  return patterns;
+}
+
+// One reading as a thin bar, each owner's piece sized by its share. The table below names them.
+function ShareStrip({ label, rows, patterns }: { label: string; rows: Holding[]; patterns: ReadonlyMap<string, LandPattern> }) {
+  const { segments } = layoutLandBar(orderLandRows(rows), 0);
+  const columns = segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ');
+  return <div class="what-if-bar">
+    <span>{label}</span>
+    {/* A ref callback, not an effect, so the strip gets its columns each time it mounts. */}
+    <div class="what-if-strip" ref={(element) => { if (element) element.style.gridTemplateColumns = columns; }}>
+      {segments.map((segment, index) => <span key={segment.kind === 'owner' ? segment.row.owner : segment.kind} data-segment={segment.kind}
+        data-strip-owner={segment.kind === 'owner' ? segment.row.owner : undefined}
+        data-pattern={segment.kind === 'owner' ? patterns.get(segment.row.owner) : landPattern(segment, index)} />)}
+    </div>
+  </div>;
+}
+
+// The asked question as a heading at the result's level.
+function askedHeading(level: 2 | 3, heading: string) {
+  return level === 2 ? <h2 class="what-if-asked" tabIndex={-1}>{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
+}
+
+export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
   outcome: Outcome;
   people: Person[];
   names: ReadonlyMap<string, string>;
   dismiss: () => void;
+  // The result's heading level: 3 inside the what-if form, 2 under the land bar.
+  level?: 2 | 3;
 }) {
   const { asked } = outcome;
   const name = names.get(asked.person) ?? asked.person;
@@ -201,10 +236,10 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
   const heading = asked.era ? `If the law for deaths ${asked.era.years.replace(/^Before/, 'before')} applied to ${name}`
     : !asked.died ? `If ${name} had no recorded death`
     : from === to ? `If ${name} died on ${longDate(from!)}` : `If ${name} died between ${longDate(from!)} and ${longDate(to!)}`;
-  if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;
+  if ('failed' in outcome) return <p class="what-if-result" role="alert" tabIndex={-1}>The what-if did not run.</p>;
   if ('refusal' in outcome) {
     return <div class="what-if-result">
-      <h3 class="what-if-asked">{heading}</h3>
+      {askedHeading(level, heading)}
       <RefusalToast refusal={outcome.refusal} heading="What if stopped" dismiss={dismiss}
         name={outcome.refusal.detail.death ? names.get(outcome.refusal.detail.death) ?? outcome.refusal.detail.death : undefined} />
     </div>;
@@ -217,11 +252,12 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
     const dated = new Map(people.map((person) => [person.id, unclear === after && person.id === asked.person
       ? { ...person, died_from: from ?? null, died_to: to ?? null } : person]));
     return <div class="what-if-result">
-      <h3 class="what-if-asked">{heading}</h3>
+      {askedHeading(level, heading)}
       <AsOfRefusal snapshot={unclear} people={dated} />
     </div>;
   }
   const rows = compareRows(before.rows, after.rows);
+  const patterns = ownerPatterns(before.rows, after.rows);
   const changed = rows.filter((row) => row.changed).length;
   // An owner who died with an estate this family's record does not work out, as on the land bar.
   // The summary counts the what-if's open estates; each share cell marks its own.
@@ -242,18 +278,24 @@ function WhatIfOutcome({ outcome, people, names, dismiss }: {
     .filter((step) => step.from === asked.person && !seen.has(step.to) && seen.add(step.to));
   return <section class="what-if-result" aria-label="What-if result">
     <div class="what-if-heading">
-      <h3>{heading}</h3>
+      {level === 2 ? <h2 tabIndex={-1}>{heading}</h2> : <h3>{heading}</h3>}
       <button type="button" aria-label="Hide what-if result" onClick={dismiss}>Hide</button>
     </div>
     <p class="what-if-count" role="status">{changed === 0 ? `${asked.era ? 'Same shares under this law' : 'No share changes'} on ${dateText(asked.asof)}.`
       : `${changed} ${changed === 1 ? 'owner changes' : 'owners change'} on ${dateText(asked.asof)}.`}
       {unsettled > 0 && ` ${unsettled === 1 ? '1 estate is' : `${unsettled} estates are`} not worked out in the what-if.`}</p>
+    {/* The two readings as bars, for the eye; the table below holds the same shares in words. */}
+    <div class="what-if-bars" aria-hidden="true">
+      <ShareStrip label="Before" rows={before.rows} patterns={patterns} />
+      <ShareStrip label="What if" rows={after.rows} patterns={patterns} />
+    </div>
     <table>
       <caption class="visually-hidden">Shares before and in the what-if</caption>
       <thead><tr><th scope="col">Owner</th><th scope="col">Before</th><th scope="col">What if</th></tr></thead>
       <tbody>{rows.map(({ owner, a, b, changed }, index) => <tr key={owner} data-what-if-owner={owner} data-changed={changed || undefined}
         style={`--row: ${index}`}>
-        <th scope="row">{names.get(owner) ?? owner}{changed && <> <span class="what-if-tag">Changed</span></>}</th>
+        <th scope="row"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{names.get(owner) ?? owner}
+          {changed && <> <span class="what-if-tag">Changed</span></>}</th>
         {[a, b].map((row, index) => <td key={index}>{fraction(row)}
           {row?.died_unsettled && <> <span class="what-if-tag">Estate not worked out</span></>}</td>)}
       </tr>)}</tbody>
