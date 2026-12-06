@@ -11,8 +11,21 @@ app to 1.4.0 (2). See [the phone test record](mobile-test.md) for the source tes
 | Part | Version | Where it is pinned | How to check |
 |---|---|---|---|
 | Relate Swift package | 1.5.0 (exact) | `ios/project.yml` | `rg -n -A 2 '^  Relate:' ios/project.yml` |
-| relate-android AAR | 1.5.1, built from `relatedb/relate@567c79367b47c22fe0f706a25dbabed9d6cb4d69` | `android/relate-android.lock` (SHA-256 of the AAR and POM) | `android/scripts/fetch-relate-aar.sh <folder>` refuses any other file |
+| relate-android AAR | 1.5.1, built from `relatedb/relate@567c79367b47c22fe0f706a25dbabed9d6cb4d69` (the PR #1108 merge on main, 41 commits after v1.5.0, not a release) | `android/relate-android.lock` (SHA-256 of the AAR and POM) | `android/scripts/fetch-relate-aar.sh <folder>` refuses any other file |
 | BigInt (exact fractions in the Swift core) | 6.0.1, tag commit `63feef7820abb1a8fb08587d7da56bb0b7db8751` | `ios/EveryHeirCore/Package.swift` (`exact: "6.0.1"`) and `ios/EveryHeirCore/Package.resolved` | `cat ios/EveryHeirCore/Package.resolved` |
+
+Relate's v1.5.0 release has no Android build, so the Android app runs an unreleased build of
+Relate from relatedb/relate main. Upstream commit `ad250dedd1fc585ebc09f26c3b1f74d8b4a3fc44` moved
+main past v1.5.0 to 1.5.1, so the engine in the AAR reports 1.5.1, not 1.5.0. Both apps read the
+engine cell's version from the engine itself with `cypher/engine_version.cypher`, so the Android app
+shows RELATE 1.5.1 and the iPhone app shows RELATE 1.5.0. On a phone, `EngineShellTest` checks that
+the engine reports the version in `android/relate-android.lock`. The AAR reads stores written by
+Relate 1.5.0. On the emulator, and on the Pixel 10 and the Galaxy A16 (see
+[the phone test record](mobile-test.md)), `StoreParityTest`, `CourtVerdictTest` and `LawSearchTest`
+get the same shares, court checks and law search results as the Python engine on Relate 1.5.0. To
+check the upstream count again,
+`gh api repos/relatedb/relate/compare/v1.5.0...567c79367b47c22fe0f706a25dbabed9d6cb4d69 --jq .ahead_by`
+prints 41.
 
 BigInt is `https://github.com/attaswift/BigInt`, MIT license (Copyright (c) 2016-2017 Károly
 Lőrentey), read from the `LICENSE.md` at tag v6.0.1.
