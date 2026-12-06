@@ -516,6 +516,13 @@ main p.land-stopped-band {
 }
 .family-list li:has(> .family-what-if) { display: flex; gap: var(--s-2); }
 .family-list .family-what-if { align-self: center; min-height: var(--tap); padding-inline: var(--s-3); }
+/* The narration under the bar. Every year's line sits in the same grid cell and only the date's
+   own line shows, so the box is as tall as the tallest line on every date: nothing below it moves,
+   and no line is ever cut short. */
+.replay-caption { display: grid; margin: var(--s-2) 0 0; font-size: var(--fs-label); line-height: 1.4; }
+.replay-caption > p { grid-area: 1 / 1; margin: 0; overflow-wrap: anywhere; }
+.replay-caption > p[aria-hidden="true"] { visibility: hidden; }
+.replay-caption > p[data-size]::before { content: attr(data-size); }
 .family-list li:has(> .family-add-heir) { display: flex; gap: var(--s-2); }
 .family-list li > button:first-child { flex: 1 1 auto; min-width: 0; }
 .family-list .family-add-heir { align-self: center; width: var(--tap); height: var(--tap); min-height: var(--tap); }
