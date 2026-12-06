@@ -31,7 +31,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine 54c35f9ab214  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine cf30531e45a2  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -159,6 +159,7 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
 Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
+  After the seal, the engine and the rules changed, each change listed in docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same.
   after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 ```
 
@@ -190,7 +191,7 @@ Stdout
 ```text
 Every Heir holdings. Georgia only. Not legal advice.
 Reed v. Norman, 157 Ga. 183 (1924)
-rules 71a5502524f1  engine 54c35f9ab214  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine cf30531e45a2  mode: release (only eras with a recorded check)
 
 deaths up to 1920-12-31, in the family file's order:
   jj-reed (J. J. Reed), died between 1898-01-01 and 1899-12-31: settled under ga-1863-widow-elects
@@ -994,7 +995,7 @@ Stdout
 
 ```text
 Every Heir court check. Georgia only. Not legal advice.
-rules 71a5502524f1  engine 54c35f9ab214  mode: release (only eras with a recorded check)
+rules 71a5502524f1  engine cf30531e45a2  mode: release (only eras with a recorded check)
 
 Bell v. Carter, 138 Ga. 530 (1912), held-out set, predicted before the court's answer file was added
   deaths, under the rule eras:
@@ -1122,6 +1123,7 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
 Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
+  After the seal, the engine and the rules changed, each change listed in docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same.
   after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:
@@ -2273,7 +2275,7 @@ Stdout
     "not_blind": 0,
     "refused_codes": {}
   },
-  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nHeld-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay\n",
+  "output": "development set: 1 family; figures a court decided: 9 of 9 matched, 0 mismatched, 0 refused; the equal split matched 0 of 9\n  families matched 1, mismatched 0, refused 0, with no decided figure 0; other figures 0; left open by the court 0\nHeld-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures matched, 0 mismatched, 4 refused\n  refused figures by reason: survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)\nRerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7\n  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.\n  families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0\n  After the seal, the engine and the rules changed, each change listed in docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same.\n  after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay\n",
   "cases": [
     {
       "cite": "Bell v. Carter, 138 Ga. 530 (1912)",
