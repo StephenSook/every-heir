@@ -4,6 +4,7 @@ import type { Holding } from '../engine/verify';
 import type { FamilyExport } from '../engine/export-types';
 import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
+import { courtFigureLine, opinionPage, type Figure } from './court-families';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 import { ownerButtonLabel } from './owner-button-label';
 
@@ -26,7 +27,7 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under, court }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -38,6 +39,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   signatures: ComponentChildren;
   refusal?: ComponentChildren;
   stoppedLabel?: string;
+  court?: { url: string; figures: Figure[] };
   // Shown under the bar's date controls: a what-if read from a death card.
   under?: ComponentChildren;
   children: ComponentChildren;
@@ -181,6 +183,21 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
                 {unsettled && <><small class="land-owner-estate">estate not worked out</small>{' '}</>}
                 <strong>{num.toString()}/{den.toString()}</strong>
               </button>
+              {court?.figures.map((figure, index) => {
+                // One owner's own figure. A figure for several owners together (Reed's 3/8 for the seven
+                // plaintiffs) stays on the Check page, so a row never repeats a shared number.
+                if (figure.tract !== holding.tract || figure.owner_ids.length !== 1 || figure.owner_ids[0] !== owner) return null;
+                const line = courtFigureLine(figure);
+                if (!line) return null;
+                return <div class="land-court-figure" key={index}>
+                  <p>{line}</p>
+                  <details>
+                    <summary>Quote</summary>
+                    <blockquote>{figure.quote}</blockquote>
+                    <a href={opinionPage(court.url)} target="_blank" rel="noreferrer">Read opinion</a>
+                  </details>
+                </div>;
+              })}
             </li>;
           })}
         </ol>)}
