@@ -19,7 +19,8 @@ export function EngineCell({ status, applyUpdate }: { status: EngineStatus; appl
       ? <button type="button" class="engine-open" aria-label={`${label} ${storeLabel}`}
         aria-description="Open build details"
         onClick={() => goTo('#/judge?section=under-the-hood')}>
-        {text}<small class="engine-source">{storeLabel}</small>
+        {/* The space keeps the visible text a match for the spoken name (WCAG 2.5.3). */}
+        {text}{' '}<small class="engine-source">{storeLabel}</small>
       </button>
       : text}
     {applyUpdate && <button type="button" onClick={applyUpdate}>Update ready</button>}
