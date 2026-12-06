@@ -599,9 +599,16 @@ final class FamilySession: ObservableObject {
         snapshot = opened.snapshot
         version = opened.version
         storeHash = opened.storeHash
-        selected = opened.snapshot.moments.lastIndex(where: \.settled) ?? 0
+        selected = Self.openingIndex(opened.snapshot)
         stage = .ready(opened.verdict)
         if let old, old != opened.directory { discardWorkingStore(old) }
+    }
+
+    /// The death a family opens on, as the page opens it (Opening.index): the settled death with
+    /// the latest last day, so an overlapping range never opens on a date it leaves unclear.
+    nonisolated static func openingIndex(_ snapshot: Snapshot) -> Int {
+        let deaths = snapshot.moments.map { Opening.Death(person: $0.id, diedTo: $0.asOf, settled: $0.settled) }
+        return Opening.index(deaths, holders: Set(snapshot.holders.map(\.person))) ?? 0
     }
 
     private func discardWorkingStore(_ directory: URL) {
@@ -773,9 +780,12 @@ final class FamilySession: ObservableObject {
                 return .refused(stopped.reasons)
             }
             let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
-            guard let moment = snapshot.moments.last(where: \.settled) else {
+            // The date the family opens on, as `adopt` selects it.
+            let opening = Self.openingIndex(snapshot)
+            guard snapshot.moments.indices.contains(opening) else {
                 throw Failure.noDeathDate(OwnFamilyEntry.holderID)
             }
+            let moment = snapshot.moments[opening]
             // Check the owners only when the date can be answered.
             if moment.unclearRanges.isEmpty {
                 _ = try await database.read { tx in

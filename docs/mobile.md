@@ -20,8 +20,8 @@ The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a 
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.4 (13). `android/app/build.gradle.kts` sets the Android
-app to 1.4.0 (2). See [the phone test record](mobile-test.md) for the source tested in each run.
+`ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android
+app to 1.5.0 (3). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
 |---|---|---|---|
@@ -423,8 +423,30 @@ deaths in date order. They settle a death when the person held an original share
 from an earlier settlement. The first refusal stops the replay. An entry refusal or a refusal
 before any death settles shows the stop card under "Shares stopped" and keeps the family on
 screen. Any change to the form removes the card, since it described the facts as they were. A later refusal leaves the earlier settlements available. The timeline includes the
-refused death and explains the stop. The family opens at its latest settled date. If an opening
-share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
+refused death and explains the stop. The family opens on the latest last day among its settled
+deaths, as the page's `openingAsOf` does. On a tie it shows the later death in
+`cypher/deaths.cypher` order. With no death settled it opens on the first holder's death. So a
+settled death's range that ends after a later-starting death never leaves the opening date
+unclear. A stopped death's range still can, on the page too. Before it shows the family, the
+form reads the owners on that opening date when the date can be answered (an unclear date reads
+none), and if a share there does not fit 64 bits, `share_arithmetic_out_of_range` stops the
+form.
+
+Each owner shows a living status: "Living on record" when the record has them alive on the date
+or later and any recorded birth range ends by that date, or when the record has them alive on the
+date itself, as the page's `ownerStatus` does. Otherwise it shows "Living status unknown", and an
+estate the engine did not settle shows "Estate unsettled". The opening rule and the living rule
+are `Opening` in each phone's core (`ios/EveryHeirCore`, `android/core`). Both cores and the
+web's `own-family-steps.test.ts` and `owner-status.test.ts` read the same 8 opening cases and 10
+living cases from `vectors/opening-and-status.json`. The page checks each case's date, and the
+phones also check which death they show on it. On each phone, a device test enters the court
+example with Rachel Norman Reed's 1920 death range and J. C. Reed's death on 1920-06-01 inside
+it, both worked out. The family opens on 1920-12-31 with 1/2 to each new heir, the Python
+engine's owners for those facts. On 1920-06-01 the engine refuses to read the owners
+(`as_of_unclear`). With the old rule, the last settled death in the list, the iPhone test opened
+on 1920-06-01 and failed. A second device test enters the same family with a first share of
+1/9223372036854775807. Each owner's share on 1920-12-31 does not fit 64 bits, so the form stops
+with `share_arithmetic_out_of_range` on that date and the family is not shown.
 
 On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
 child-link sentence on its share path. **Court families**, then Reed v. Norman, checks the shipped
@@ -500,6 +522,10 @@ ios/scripts/ci-local-ios.sh
 5. `build_fixture_store.py --check` on `ios/build/fixtures`, then `connectedDebugAndroidTest`
    with that fixture and the running emulator's serial in `ANDROID_SERIAL`. The gate records a
    failure if no emulator is running. `--no-emu` skips the fixture and emulator checks.
+6. `check-device-results.py` on the JUnit results that run wrote. Gradle exits 0 when the app
+   APK fails to install and no test runs, so this fails unless the results hold one passed test
+   case for each `@Test` function in `android/app/src/androidTest`. `--control` checks that a
+   results file with no test case, one with a failure and one from before the run each fail.
 
 ```bash
 android/scripts/ci-local-android.sh
