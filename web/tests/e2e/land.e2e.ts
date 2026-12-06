@@ -612,3 +612,12 @@ test('a stopped family names the death it stopped at', async ({ page }) => {
     await expect(header.getByText('Before any recorded death', { exact: true }), id).toHaveCount(0);
   }
 });
+
+// A family link that names no court family says so, and never opens Reed's land in its place.
+test('an unknown family id says no court family has that name', async ({ page }) => {
+  await page.goto('./#/?family=no-such-family');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No court family named no-such-family.');
+  await expect(page.getByRole('link', { name: 'Back to Reed' })).toBeVisible();
+  await expect(page.locator('.unknown-families li')).toHaveCount(9);
+  await expect(page.locator('.land-owners')).toHaveCount(0);
+});
