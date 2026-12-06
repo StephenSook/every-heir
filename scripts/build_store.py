@@ -26,7 +26,9 @@ byte, and compares the committed rules-only.rl's content with it.
 
 data/court-families.rl holds all nine court families in one store (src/everyheir/court_store.py).
 Its check compares each family's owners at every as-of date with that family's export, and what
-it holds with a rebuild.
+it holds with a rebuild. It also holds each family's court opinion and figures, under its own
+ontology, ontology/court-families.yaml: the build writes that file from ontology/every-heir.yaml
+(court_store.court_ontology_text), and the check finds it stale when it reads otherwise.
 """
 
 from __future__ import annotations
@@ -101,6 +103,13 @@ def court_families() -> list[dict[str, Any]]:
     return [load_family(path) for path in family_paths(REPO_ROOT)]
 
 
+def court_ontology_problems() -> list[str]:
+    path = court_store.COURT_ONTOLOGY
+    if not path.is_file() or path.read_text(encoding="utf-8") != court_store.court_ontology_text():
+        return [f"{store.shown(path)} is not ontology/every-heir.yaml with the court opinion added"]
+    return []
+
+
 def rules_only_export(fresh: list[Path]) -> dict[str, Any]:
     path = next(p for p in fresh if p.name == f"{export.RULES_ONLY_ID}.json")
     doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
@@ -152,6 +161,9 @@ def run(check: bool) -> int:
                 "court families store is current" if not found else "court families store is stale"
             )
             problems += found
+            found = court_ontology_problems()
+            print("court ontology is current" if not found else "court ontology is stale")
+            problems += found
             found = check_manifest()
             print("manifest is current" if not found else "manifest is stale")
             problems += found
@@ -167,6 +179,10 @@ def run(check: bool) -> int:
         staged_rules = store.stage_rules_only_if_stale(
             store.RULES_ONLY, load_rules(), tmp / "rules"
         )
+        if court_ontology_problems():
+            court_store.COURT_ONTOLOGY.write_text(
+                court_store.court_ontology_text(), encoding="utf-8"
+            )
         (tmp / "court").mkdir()
         staged_court = court_store.stage_if_stale(
             court_store.COURT_STORE,

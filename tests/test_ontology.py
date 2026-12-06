@@ -21,15 +21,19 @@ from everyheir.engine import Graph
 from everyheir.rules import REPO_ROOT
 
 
-def parsed() -> dict[str, Any]:
+def parsed(path: Path = ONTOLOGY) -> dict[str, Any]:
     """The ontology as Relate itself reads it, so these tests share Relate's parser."""
     db = relate.Database(":memory:", preview="ontology")
-    db.execute(query("ontology_set"), {"ontology": ONTOLOGY.read_text(encoding="utf-8")})
+    db.execute(query("ontology_set"), {"ontology": path.read_text(encoding="utf-8")})
     out: dict[str, Any] = json.loads(db.execute("CALL db.ontology.get('json')").data[0]["ontology"])
     return out
 
 
 DOC = parsed()
+# The court families' store adds each family's court opinion under its own ontology. Only the
+# Cypher that enters or reads those opinions names what it adds.
+COURT_DOC = parsed(REPO_ROOT / "ontology" / "court-families.yaml")
+OPINION_NAMES = {"Opinion", "CONCERNS", "FOUND"}
 KINDS = {
     "NODE_KEY",
     "NODE_PROPERTY_EXISTENCE",
@@ -102,14 +106,19 @@ def test_applying_over_bad_data_is_refused_and_names_the_element() -> None:
         db.execute(query("ontology_apply"))
 
 
-def cypher_names() -> tuple[set[str], set[str], set[tuple[str, str]]]:
+def cypher_names(opinions: bool = False) -> tuple[set[str], set[str], set[tuple[str, str]]]:
     """Labels, relationship types and (element, property) pairs the Cypher files use. A
-    variable's element comes from its pattern, (v:Label) or [v:TYPE], in the same file."""
+    variable's element comes from its pattern, (v:Label) or [v:TYPE], in the same file. Every
+    file runs under ontology/every-heir.yaml, cypher/court/ and cypher/questions/ too, except
+    the ones that name a court opinion, which run on the court families' store under
+    ontology/court-families.yaml: those are read only when `opinions` is set."""
     labels: set[str] = set()
     types: set[str] = set()
     props: set[tuple[str, str]] = set()
-    # cypher/court/ too: its query runs on the court families' store, under the same ontology.
     for path in sorted((REPO_ROOT / "cypher").rglob("*.cypher")):
+        names_opinion = any(f":{name}" in path.read_text() for name in OPINION_NAMES)
+        if names_opinion != opinions:
+            continue
         text = "\n".join(line.split("//", 1)[0] for line in path.read_text().splitlines())
         found_labels = re.findall(r"\(\s*\w*\s*:\s*([A-Z]\w*)", text)
         found_types = re.findall(r"\[\s*\w*\s*:\s*([A-Z][A-Z_]*)", text)
@@ -129,16 +138,16 @@ def cypher_names() -> tuple[set[str], set[str], set[tuple[str, str]]]:
     return labels, types, props
 
 
-def ontology_names() -> tuple[set[str], set[str], set[tuple[str, str]]]:
-    labels = {n["labels"]["identifier"] for n in DOC["nodes"].values()}
-    types = {r["type"] for r in DOC["relationships"].values()}
+def ontology_names(doc: dict[str, Any] = DOC) -> tuple[set[str], set[str], set[tuple[str, str]]]:
+    labels = {n["labels"]["identifier"] for n in doc["nodes"].values()}
+    types = {r["type"] for r in doc["relationships"].values()}
     props = {
         (n["labels"]["identifier"], p)
-        for n in DOC["nodes"].values()
+        for n in doc["nodes"].values()
         for p in n.get("properties") or {}
     }
     props |= {
-        (r["type"], p) for r in DOC["relationships"].values() for p in r.get("properties") or {}
+        (r["type"], p) for r in doc["relationships"].values() for p in r.get("properties") or {}
     }
     return labels, types, props
 
@@ -154,6 +163,26 @@ def test_every_name_the_cypher_uses_is_in_the_ontology_and_the_reverse() -> None
     for kind, u, d in pairs:
         assert u - d == set(), f"{kind} the Cypher uses but the ontology lacks"
         assert d - u == set(), f"{kind} the ontology declares but no Cypher uses"
+
+
+def test_the_court_opinion_cypher_names_only_what_the_court_ontology_adds_and_uses_all_of_it() -> (
+    None
+):
+    """The opinion files may name anything ontology/court-families.yaml declares, and every
+    name it adds to ontology/every-heir.yaml is one they use."""
+    used, court, base = cypher_names(opinions=True), ontology_names(COURT_DOC), ontology_names()
+    assert used[0] & OPINION_NAMES and used[1] & OPINION_NAMES
+    labels: tuple[set[str], set[str], set[str]] = (used[0], court[0], base[0])
+    types: tuple[set[str], set[str], set[str]] = (used[1], court[1], base[1])
+    for kind, (u, c, b) in (("labels", labels), ("types", types)):
+        assert u - c == set(), f"{kind} the opinion Cypher uses but the court ontology lacks"
+        assert (c - b) - u == set(), f"{kind} the court ontology adds but no opinion Cypher uses"
+    assert used[2] - court[2] == set(), (
+        "properties the opinion Cypher uses but the court ontology lacks"
+    )
+    assert (court[2] - base[2]) - used[2] == set(), (
+        "properties the court ontology adds but no opinion Cypher uses"
+    )
 
 
 OPEN_AND_READ = (
