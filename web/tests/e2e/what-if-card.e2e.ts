@@ -125,7 +125,8 @@ test('a date chosen while a card what-if is on its way drops the answer', async 
   expect(await page.evaluate(() => document.activeElement?.closest('.what-if-card') ?? null)).toBeNull();
 });
 
-// An answer that arrives late must never move the date controls out from under a click.
+// An answer that arrives late must never move the date controls out from under a click: once they
+// are on screen, the answer opens below them and the page does not scroll.
 test('the answer opens under the date controls and never moves them', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
@@ -133,16 +134,16 @@ test('the answer opens under the date controls and never moves them', async ({ p
   const next = page.getByRole('button', { name: 'Next death' });
   const slider = page.getByRole('slider', { name: 'Year' });
   const boxes = () => Promise.all([previous, next, slider].map((control) => control.boundingBox()));
-  const before = await boxes();
   await page.getByRole('region', { name: 'Family' })
     .getByRole('button', { name: "What if Rachel Norman Reed hadn't died?", exact: true }).click();
+  // Where a person reaching for the date would see the controls, while the answer may still be on
+  // its way: whichever comes first, nothing may move after this.
+  await previous.scrollIntoViewIfNeeded();
+  const before = await boxes();
   const result = page.locator('.what-if-card').getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.', answered);
-  // The card sits below the controls in the page, and the controls stay where they were.
   expect(await page.locator('.what-if-card').evaluate((card) =>
     !!(document.querySelector('.date-slider')!.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.evaluate(() => { document.documentElement.scrollTop = 0; });
   const after = await boxes();
   for (const [index, box] of after.entries()) {
     expect(Math.abs(box!.y - before[index]!.y)).toBeLessThanOrEqual(0.5);
