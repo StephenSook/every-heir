@@ -10,27 +10,33 @@ import { loadCypher } from './queries';
 import { ownerPathsReader, type HoldingPaths, type StoreLink } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
-import { settle } from './settle';
+import { refusal, settle } from './settle';
 import type { Holding } from './verify';
 
 export function writeDeath(db: RelateDb, death: Death) {
   const shares = death.shares.map((share) => ({ heir: share.heir, quote: share.quote_id, ...parseShare(share) }));
   const { person: x, era: rule } = death;
+  // The decedent's name, for the engine's sentence: read only when the write refuses.
+  const name = () => query<{ name: string }>(db, 'death_context', { x })[0]?.name ?? x;
   let total: { num: string; den: string } | undefined;
   try {
     query(db, 'write_shares', { x, rule, shares });
     [total] = query<{ num: string; den: string }>(db, 'sum_shares', { x });
   } catch (error) {
     if (error instanceof Error && error.message.includes('integer out of range')) {
-      throw new ReplayRefusal(x, ['share_arithmetic_out_of_range']);
+      throw refusal(x, 'share_arithmetic_out_of_range', `a share in ${name()}'s estate is too small to write exactly in 64-bit integers`);
     }
     throw error;
   }
   if (total?.num !== '1' || total.den !== '1') {
-    throw new ReplayRefusal(death.person, ['shares_do_not_sum']);
+    throw refusal(x, 'shares_do_not_sum', `the shares for ${name()}'s death do not add up to exactly 1`);
   }
   const [chain] = query<{ over: boolean }>(db, 'chain_over_bound');
-  if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
+  if (chain.over) {
+    // engine.py CHAIN_BOUND, the 30 in chain_over_bound.cypher.
+    throw refusal(x, 'chain_too_deep', `settling ${name()}'s estate would pass a share through more than 30 deaths in a`
+      + ' row from its first holder, more than the holdings reads follow');
+  }
 }
 
 export function readHoldings(db: RelateDb, tract: string, asof: string, statement = loadCypher('holdings')) {
@@ -92,10 +98,11 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
       if (!(error instanceof ReplayRefusal)) throw error;
       stopped = true;
       // The statute that decides each code, where one does, as the engine writes it: the land's stop
-      // card quotes it.
+      // card quotes it. And the port's own sentence and fix for each code, as the export writes them.
       const quotes = codeQuotes(error.laws);
       outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [],
-        ...(quotes ? { code_quotes: quotes } : {}) });
+        ...(quotes ? { code_quotes: quotes } : {}),
+        ...(error.messages.length ? { messages: [...error.messages], fixes: [...error.fixes] } : {}) });
       return;
     }
     // A refusal found once the shares are written stops the whole replay, as for any death worked
@@ -152,12 +159,15 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
     written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
     return {
       person: death.person, settled: era !== null, era, shares: written,
-      // These are recorded evidence, refusal reasons, the laws that decide them and assumptions,
-      // supplied by the release engine. They are copied, not worked out here, so a court replay's
-      // match with its export checks the copy; settle.ts's own laws are checked against the engine
-      // by parity-settle.test.ts (all random vectors), parity-remote.test.ts and refusal-law.test.ts.
+      // These are recorded evidence, refusal reasons, the laws that decide them, the engine's own
+      // sentence and fix for each, and assumptions, supplied by the release engine. They are copied,
+      // not worked out here, so a court replay's match with its export checks the copy; settle.ts's
+      // own are checked against the engine by parity-settle.test.ts (all random vectors),
+      // parity-remote.test.ts and refusal-law.test.ts.
       person_checked: death.person_checked, codes: death.codes,
       ...(death.code_quotes ? { code_quotes: death.code_quotes } : {}),
+      ...(death.messages ? { messages: death.messages } : {}),
+      ...(death.fixes ? { fixes: death.fixes } : {}),
       ...(death.assumptions ? { assumptions: death.assumptions } : {}),
     };
   });
@@ -220,8 +230,8 @@ export class Replay {
   // engine.py refuses them.
   whatIfEra(person: string, era: string) {
     const entered = this.family.facts.people.find(({ id }) => id === person);
-    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
-    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
+    if (!entered) throw refusal(person, 'unknown_person', `${person} has not been entered`);
+    if (!entered.died_from) throw refusal(person, 'no_death_date', `${entered.name} has no recorded date of death`);
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
       { person, era });
   }

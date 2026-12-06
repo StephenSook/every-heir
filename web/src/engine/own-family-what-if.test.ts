@@ -160,6 +160,10 @@ test("a typed family's what-if that stops on the asked death quotes the law that
     expect(reply).toMatchObject({ kind: 'refused', detail: { death: 'holder', codes: ['election_unknown'] } });
     if (reply.kind !== 'refused') throw new Error(`Expected refused, got ${reply.kind}.`);
     expect(reply.reasons.map(({ law }) => law)).toEqual([electionLaw]);
+    // In the port's own words, naming her, with the fix for a widow.
+    expect(reply.reasons.map(({ reason, fix }) => [reason, fix])).toEqual([[
+      "The record does not say whether Wife took dower or a child's part.", "Add the widow's election if the record states it.",
+    ]]);
   });
 }, 20000);
 
@@ -212,5 +216,28 @@ test('settle_all tried again on the same family drops the stop and its statute o
     if (view.kind !== 'own_view') throw new Error(`Expected own_view, got ${view.kind}.`);
     expect(view.deaths.map(({ person, settled }) => [person, settled])).toEqual([['holder', true]]);
     expect(view.refusal_quotes).toEqual([]);
+  });
+}, 20000);
+
+// The catalogue's election sentence names a widow. A what-if that tries Jones's daughter's death
+// under the 1863 Code stops because her husband is no widow: the alert says so in the port's own
+// words, naming him, and never calls him one. The form's own stop keeps the catalogue's words.
+test("a court what-if's stop names the people in the port's own words, never a widow for Jones's husband", async () => {
+  const source = readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8');
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'load_family', export: source })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const reply = await send({ kind: 'what_if_era', person: 'nunnally-daughter', era: 'ga-1863-widow-elects', asof: '1950-12-31' });
+    expect(reply).toMatchObject({ kind: 'refused', detail: { death: 'nunnally-daughter', codes: ['spouse_not_covered', 'election_unknown'] } });
+    if (reply.kind !== 'refused') throw new Error(`Expected refused, got ${reply.kind}.`);
+    const husband = 'the husband of that daughter (grantor to B. M. Jones)';
+    expect(reply.reasons.map(({ reason, fix }) => [reason, fix])).toEqual([
+      [`This rule era covers widows only; ${husband} is not recorded as one.`, "Check the spouse's sex in the record."],
+      [`The record does not say whether ${husband} took dower or a child's part.`, "Add the husband's election if the record states it."],
+    ]);
+    // The message names him, so no separate About line repeats it.
+    expect(reply.reasons.every((reason) => !('about' in reason))).toBe(true);
+    const words = reply.reasons.flatMap(({ reason, fix }) => [reason, fix ?? '']).join(' ');
+    expect(words).not.toMatch(/\bwidow(?!s\b)/i);
   });
 }, 20000);

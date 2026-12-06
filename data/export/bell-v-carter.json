@@ -202,7 +202,21 @@
         "survivorship_unclear",
         "survivorship_unclear"
       ],
-      "shares": []
+      "shares": [],
+      "messages": [
+        "the record does not show whether one of the six children of Mary A. Carter (not named, 3 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+        "the record does not show whether one of the six children of Mary A. Carter (not named, 4 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+        "the record does not show whether one of the six children of Mary A. Carter (not named, 5 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+        "the record does not show whether one of the six children of Mary A. Carter (not named, 6 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+        "the record does not show whether James T. Carter outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+      ],
+      "fixes": [
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one."
+      ]
     }
   ],
   "quotes": [],

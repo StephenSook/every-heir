@@ -274,7 +274,17 @@
         "survivorship_unclear",
         "survivorship_unclear"
       ],
-      "shares": []
+      "shares": [],
+      "messages": [
+        "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 7 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day",
+        "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 8 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day",
+        "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 9 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day"
+      ],
+      "fixes": [
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one.",
+        "Add a date when they were known to be alive, if the record shows one."
+      ]
     }
   ],
   "quotes": [],

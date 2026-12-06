@@ -2,6 +2,10 @@
 
 ## 2026-12-06
 
+- A what-if that stops says why in the engine's own words, which name the people, with the engine's own fix. Tried under the 1863 Code, Jones's daughter's estate reads "The record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part." with "Add the husband's election if the record states it.", where the catalogue's sentence called him a widow. The words name the person, so the alert drops its separate "About ..." line.
+  - The page's settle port writes engine.py's message and to_settle's fix for every refusal, word for word, and a court replay copies them from the export as it copies codes.
+  - The form's own "Shares stopped" alert and an edit's refusal keep the catalogue's words, which the film reads.
+  - Test: parity-settle.test.ts compares every refusal's messages and fixes with random.json's (360 codes over 253 refusals), and parity-remote.test.ts with remote-heirs.json's. Worker tests cover Jones's daughter under the 1863 Code (no "widow"), a typed family's what-if and Reed's and Gigger's what-if stops. The e2e checks the alert on Jones never calls him a widow.
 - A court family's refused death gives the engine's own reason for each code, which names its people, wherever the page states it: the land's stop card, the worksheet's "Facts still missing" and the what-if's list of estates not worked out. The catalogue's general sentence was false on our own data: Jones's election reason said "the widow" for a husband. The catalogue stays wherever the export has no message for the death and codes shown.
   - Several reasons for one code (Bell's five children) list under "... is not worked out for 5 reasons:".
   - An edited family and a what-if keep them, since both carry the record's refusal over unchanged, codes and all. Only the "to settle the rest" line leaves an edited family, as an edit can change the shares it counts.

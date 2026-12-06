@@ -138,7 +138,10 @@ test('a share passed one step past the 30 the holdings reads follow stops the wh
       refusal = error;
     }
     expect(refusal).toBeInstanceOf(ReplayRefusal);
-    expect(refusal).toMatchObject({ death: 'p30', codes: ['chain_too_deep'] });
+    expect(refusal).toMatchObject({ death: 'p30', codes: ['chain_too_deep'],
+      // engine.py _chain_too_deep, word for word, naming the death whose shares went too far.
+      messages: ["settling p30's estate would pass a share through more than 30 deaths in a row from its first holder,"
+        + ' more than the holdings reads follow'] });
   } finally {
     recorded.close();
   }
