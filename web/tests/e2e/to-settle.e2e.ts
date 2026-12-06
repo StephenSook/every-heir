@@ -98,8 +98,13 @@ test("a court family's reasons name its people: Jones's spouse is a husband, nev
   expect(election).toBe("the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part");
   await page.goto('./#/?family=jones-v-alexander');
   await expectReady(page);
-  await expect(page.locator('[data-stopped-death="nunnally-daughter"] .land-stop-reason p').filter({ hasText: election }))
+  const card = page.locator('[data-stopped-death="nunnally-daughter"]');
+  await expect(card.locator('.land-stop-reason p').filter({ hasText: election }))
     .toHaveText(`a daughter of Mollie Nunnally (the wife who died in 1950)'s death is not worked out: ${election}.`);
+  // Its fix names his role too, where the catalogue's says "the widow's election".
+  expect(family.to_settle!.fixes).toEqual(["Check the spouse's sex in the record.", "Add the husband's election if the record states it."]);
+  await expect(card).toContainText("Add the husband's election if the record states it.");
+  expect(await card.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
   await page.goto('about:blank');
   await page.goto('./#/worksheet?family=jones-v-alexander&date=today');
   await expectReady(page);

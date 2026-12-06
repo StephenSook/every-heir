@@ -30,6 +30,7 @@ test("a family typed in here is worded as the user's, not the court record's", (
 test("the record's refused death takes the engine's own messages, matched by person and codes", () => {
   const recorded = { as_of: '1950-12-31', death: 'a', codes: ['spouse_not_covered', 'election_unknown'],
     messages: ['this rule era covers widows only; the husband of A is not recorded as one', "the record does not say whether the husband of A took dower or a child's part"],
+    fixes: ["Check the spouse's sex in the record.", "Add the husband's election if the record states it."],
     owners: 1n, of_owners: 1n, holds: [], waiting: [], lines: [] };
   const stopped = [{ person: 'a', codes: ['spouse_not_covered', 'election_unknown'] }, { person: 'b', codes: ['election_unknown'] }];
   const [first, second, other] = openReasons(['a', 'b'], stopped, names, false, recorded);

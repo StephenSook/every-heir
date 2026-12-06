@@ -73,6 +73,16 @@ export function recordedMessages(found: ToSettle | undefined, person: string, co
   return byCode;
 }
 
+/** The engine's fix for each code of the same recorded death, where its export gives one: the catalogue's,
+ * except the widow's election, which names the surviving spouse's role (Jones's husband). */
+export function recordedFixes(found: ToSettle | undefined, person: string, codes: readonly string[]):
+  ReadonlyMap<string, string> | undefined {
+  if (!recordedMessages(found, person, codes)) return undefined;
+  const byCode = new Map<string, string>();
+  found!.codes.forEach((code, index) => { if (!byCode.has(code)) byCode.set(code, found!.fixes[index]); });
+  return byCode;
+}
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const ended = (text: string) => text.endsWith('.') ? text : `${text}.`;
 

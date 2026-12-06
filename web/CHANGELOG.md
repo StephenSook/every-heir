@@ -4,6 +4,7 @@
 
 - A court family's refused death gives the engine's own reason for each code, which names its people, wherever the page states it: the land's stop card, the worksheet's "Facts still missing" and the what-if's list of estates not worked out. The catalogue's general sentence was false on our own data: Jones's election reason said "the widow" for a husband. The catalogue stays wherever the export has no message for the death and codes shown.
   - Several reasons for one code (Bell's five children) list under "... is not worked out for 5 reasons:".
+  - The stop card's fix comes from the export too where it has one: the widow's election fix names the surviving spouse's role, so Jones reads "Add the husband's election if the record states it." The catalogue's fix stays elsewhere, word for word (the film's W5 take reads it for Rachel Norman Reed, a widow).
   - Test: Jones's card, worksheet section and what-if list give his reasons and never call him a widow. Each stop card is checked against the export's messages, and a unit test matches messages to codes only on the recorded death and codes.
 - A court family that stops says what would settle the rest, from its export's to_settle: "To settle the rest, settle the death of ...", and the share it holds of each tract, by name. Each estate waiting on it gets "Waiting on the death of ...".
   - The engine's line also lists the refusal codes ("It is refused for 1 reason: election_unknown."). The page leaves that clause out, so no code reaches the screen. The reasons sit just above it in the page's own words.

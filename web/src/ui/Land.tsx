@@ -42,7 +42,7 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
-import { recordedMessages, toSettleRecord } from './to-settle-text';
+import { recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -681,7 +681,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       });
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
         about={about} laws={laws} typedIn={!!privateFamily} toSettle={person === family.to_settle?.death ? toSettle : undefined}
-        messages={recordedMessages(recorded, person, codes)} />;
+        messages={recordedMessages(recorded, person, codes)} fixes={recordedFixes(recorded, person, codes)} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

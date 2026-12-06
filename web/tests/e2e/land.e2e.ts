@@ -100,13 +100,17 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       const notices = page.getByText(/'s death is not worked out:/);
       await expect(notices).toHaveCount(refusalLines.length);
       if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
-      // Each stopped death is one stop card: every code with its catalogue fix.
+      // Each stopped death is one stop card: every code with its fix, the export's own for the death
+      // to_settle records (Jones's husband's election), the catalogue's otherwise.
       const stopped = family.deaths.filter(({ settled }) => !settled);
       await expect(page.locator('[data-stopped-death]')).toHaveCount(stopped.length);
       for (const { person, codes } of stopped) {
         const card = page.locator(`[data-stopped-death="${person}"]`);
         await expect(card.locator('code')).toHaveText([...new Set(codes)]);
-        for (const code of new Set(codes)) await expect(card).toContainText(fixes.get(code)!);
+        for (const code of new Set(codes)) {
+          const own = recorded?.death === person ? recorded.fixes[recorded.codes.indexOf(code)] : undefined;
+          await expect(card).toContainText(own ?? fixes.get(code)!);
+        }
       }
       expect(errors).toEqual([]);
     });
