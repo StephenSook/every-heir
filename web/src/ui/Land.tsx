@@ -247,9 +247,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     .filter(({ written: writes, rows: left }) => writes !== undefined || left.length > 0) : [];
   // A card is marked only on a step with one death, so the mark names no other death, and never
   // next to a share: a widow who took dower took something, and so does an owner.
-  const tookNothingMarks = new Set(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
+  const tookNothingMarks = new Map(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
     .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
-    .map(({ person }) => person)) : []);
+    .map(({ person, reason }) => [person, reason] as const)) : []);
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
@@ -493,7 +493,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       } }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
       { label: 'Print worksheet', arrow: true, run: () => goTo(worksheetHref) },
-      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 

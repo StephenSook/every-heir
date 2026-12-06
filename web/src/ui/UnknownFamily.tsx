@@ -13,7 +13,7 @@ export function UnknownFamily({ id }: { id: string }) {
   return <article class="record-page unknown-family">
     {createPortal(<CommandMenu families={families} actions={[
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
-      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
     ]} />, document.querySelector('#command-menu')!)}
     <h1 tabIndex={-1} ref={heading}>No court family named {id}.</h1>
     <p><a class="text-target" href="#/">Back to Reed</a></p>

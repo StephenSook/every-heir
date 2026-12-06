@@ -3,6 +3,8 @@ import evidence from '../evidence/model-test.json';
 type Split = { decided_right: number; decided_total: number; open_refused: number; open_total: number };
 
 const { full, pilot } = evidence.sets;
+// Each run is one court family's question to one arm, so the families are the runs over both arms.
+const families = full.runs / (2 * full.runs_per_case);
 const matchedOf = ({ decided_right, decided_total }: Split) => `${decided_right} of ${decided_total}`;
 const stoppedOf = ({ open_refused, open_total }: Split) => `${open_refused} of ${open_total}`;
 
@@ -36,8 +38,9 @@ export function ModelTestTable() {
       was given don't say who died first, so they don't support any number and the right answer was to stop.
       When Claude entered the same facts into the Relate graph, the engine refused all {graph.open_total} times
       and named the missing fact.</p>
-    <p>Full run: {full.runs} runs, {full.runs_per_case} per case and arm, {'$'}{full.usd}. Pilot:
-      {' '}{pilot.runs_per_case} per case and arm, alone stopped {stoppedOf(pilot.held_out.A)}, with the
+    <p>What was run: Claude answered each of {families} court families {full.runs_per_case} times alone and
+      {' '}{full.runs_per_case} times with the graph: {full.runs} runs in all, for {'$'}{full.usd} of API use.
+      A first pilot asked once each: alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},
       with the graph {matchedOf(full.development.B)}. Registered in <code>{evidence.registration}</code>.</p>
     <details class="record-disclosure">

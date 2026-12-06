@@ -64,6 +64,41 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
   }
 });
 
+// Each owner's section says which facts are still missing, or, for an owner living on record with
+// no estate to settle, says so: never both. Which one each owner gets comes from the export.
+test('each owner says the facts still missing, or that none were found, not both', async ({ page }) => {
+  const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+  const people = new Map(reed.facts.people.map((person) => [person.id, person]));
+  let none = 0;
+  let missing = 0;
+  for (const [route, year, asof] of [['./#/worksheet?asof=1920-12-31', '1920', '1920-12-31'],
+    ['./#/worksheet?asof=1899-12-31', '1899', '1899-12-31']]) {
+    // A fresh load each time, so no section from the last date is counted.
+    await page.goto('about:blank');
+    await page.goto(route);
+    await expectReady(page);
+    await expect(page.locator('[data-worksheet] time').first()).toContainText(year);
+    const sections = page.locator('[data-worksheet-owner]');
+    await expect(sections.first()).toBeVisible();
+    expect(await sections.count()).toBe(reed.expected[asof].length);
+    for (const { owner, died_unsettled: unsettled } of reed.expected[asof]) {
+      const line = page.locator(`[data-worksheet-owner="${owner}"] [data-missing-facts]`);
+      await expect(line).toHaveCount(1);
+      const alive = people.get(owner)?.alive_on;
+      if (!unsettled && alive && alive >= asof) {
+        none++;
+        await expect(line, owner).toHaveText('No living status or estate to confirm for this owner.');
+      } else {
+        missing++;
+        await expect(line, owner).toHaveText(/^Facts still missing\. \S/);
+      }
+    }
+    await expect(page.getByText('No missing fact recorded')).toHaveCount(0);
+  }
+  expect(none).toBeGreaterThan(0);
+  expect(missing).toBeGreaterThan(0);
+});
+
 test('loading_strip_never_prints', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);

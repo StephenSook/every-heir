@@ -42,7 +42,7 @@ test('keyboard opens and closes the menu and its state is announced', async ({ p
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
 
   await menu.press('Space');
-  await dialog.getByRole('button', { name: 'Judge path' }).click();
+  await dialog.getByRole('button', { name: 'For judges' }).click();
   const install = page.getByText('Install for offline use', { exact: true });
   await install.click();
   await expect(page.getByText(/iPhone.*Share.*Add to Home Screen/)).toBeVisible();

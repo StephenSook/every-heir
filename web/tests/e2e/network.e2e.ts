@@ -198,7 +198,7 @@ test('private entry and worksheet make no requests or storage changes', async ({
     expect(new URL(page.url()).search).toBe('');
     await page.getByRole('button', { name: 'Print worksheet' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-print-invoked', 'yes');
-    for (const [action, headline] of [['Court check', 'Court check'], ['Judge path', 'Judge'], ['Land', '2 owners']]) {
+    for (const [action, headline] of [['Court check', 'Court check'], ['For judges', 'For judges'], ['Land', '2 owners']]) {
       await openMenuAction(page, action);
       await expect(page.getByRole('heading', { level: 1 })).toContainText(headline);
       expect(await page.evaluate(() => JSON.stringify([

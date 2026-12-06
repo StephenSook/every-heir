@@ -464,7 +464,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       ...(!busy ? [{ label: 'Land', arrow: true, run: cancel }] : []),
       ...(!busy ? [{ label: importGedcomLabel, run: () => pickGedcom(document.activeElement) }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
-      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 

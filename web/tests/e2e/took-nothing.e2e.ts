@@ -39,8 +39,11 @@ test("the family chart marks who took nothing at the step's death, in the CLI's 
   expect(await step.locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('rachel-norman-reed'));
   const at = family(page).locator('[data-took-nothing-at="rachel-norman-reed"]');
   await expect(at.locator('li')).toHaveText(cli['reed-v-norman']['rachel-norman-reed'].map(shown));
+  // Each mark says why in a few words: both died before Rachel Norman Reed.
   for (const person of ['elizabeth-norman-reed', 'jj-reed']) {
-    await expect(family(page).locator(`[data-person="${person}"] [data-took-nothing-mark]`)).toHaveText('Took nothing');
+    const mark = family(page).locator(`[data-person="${person}"] [data-took-nothing-mark]`);
+    await expect(mark).toHaveText('Died first');
+    await expect(mark).toHaveAttribute('data-took-nothing-mark', 'died_before');
   }
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(2);
   await expectAccessible(page, testInfo);
@@ -61,7 +64,16 @@ test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter too
   await expectReady(page);
   const at = family(page).locator('[data-took-nothing-at="mollie-nunnally"]');
   await expect(at.locator('li')).toHaveText(cli['jones-v-alexander']['mollie-nunnally'].map(shown));
-  await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(4);
+  // The daughter, closer in the line, took it: each of the four cards says so.
+  const marks = family(page).locator('[data-took-nothing-mark]');
+  await expect(marks).toHaveText(Array(4).fill('Closer heir took it'));
+  for (const mark of await marks.all()) await expect(mark).toHaveAttribute('data-took-nothing-mark', 'line_taken_by_closer');
+  // The marked cards are exactly the people the step's list names, whose lines match the CLI's above.
+  const listed = await at.locator('li').evaluateAll((items) => items.map((item) => item.getAttribute('data-took-nothing')).sort());
+  const marked = await family(page).locator('[data-person]:has([data-took-nothing-mark])')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-person')).sort());
+  expect(listed).toHaveLength(4);
+  expect(marked).toEqual(listed);
   // Two children share one recorded name, so each write carries the child's id and stays distinct.
   const writes = family(page).locator('[data-write-receipt="mollie-nunnally"]');
   const lines = (await writes.evaluate((element) => element.textContent ?? '')).split('\n');

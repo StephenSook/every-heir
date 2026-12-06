@@ -46,7 +46,7 @@ test('each_row_literal_is_in_claims_block', async ({ page }, testInfo) => {
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Judge');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For judges');
   await expect(hood.locator('[data-hood-row]').first()).toBeVisible();
 });
 
@@ -174,7 +174,7 @@ test('live_counts_match_the_graph', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Under the hood' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Judge');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For judges');
   await expect(nodes).toHaveText(String(courtNodes));
   await expectQueryTime();
 });

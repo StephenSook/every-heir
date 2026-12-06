@@ -66,8 +66,8 @@ test('header_nav_tracks_routes_and_browser_history', async ({ page }) => {
   const routes = [
     ['#/', 'Land'],
     ['#/check', 'Check'],
-    ['#/judge', 'Judge'],
-    ['#/judge?section=under-the-hood', 'Judge'],
+    ['#/judge', 'For judges'],
+    ['#/judge?section=under-the-hood', 'For judges'],
     ['#/worksheet', 'Land'],
     ['#/worksheet?date=today', 'Land'],
     ['#/owner/jc-reed?asof=1920-12-31', 'Land'],
@@ -98,8 +98,8 @@ test('two_address_changes_in_one_step_end_on_the_last', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
   await page.evaluate(() => { location.hash = '#/check'; location.hash = '#/judge'; });
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
-  await expect(current).toHaveText('Judge');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('For judges');
+  await expect(current).toHaveText('For judges');
 
   await page.goto('./#/');
   await expectReady(page);
