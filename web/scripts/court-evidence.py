@@ -44,6 +44,9 @@ def main() -> None:
                     {
                         "label": cc.KIND_LABELS[figure.figure_kind],
                         "owners": [names[owner] for owner in row["owners"]],
+                        "owner_ids": row["owners"],
+                        "tract": figure.tract,
+                        "as_of": figure.as_of.isoformat() if figure.as_of else None,
                         "quote": figure.quote,
                         **{
                             key: row[key]

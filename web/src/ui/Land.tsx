@@ -11,7 +11,7 @@ import { dateText, stoppedHoldingText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
-import { courtFamilies, verdictWord } from './court-families';
+import { courtFamilies, courtFiguresAtDate, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
@@ -201,6 +201,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
   const shownDate = firstYear === undefined ? undefined : snapshot.asof;
+  const courtCase = privateFamily ? undefined : courtFamilies.find(({ familyId }) => familyId === family.family_id);
+  const court = courtCase && !edited ? { url: courtCase.url,
+    figures: courtFiguresAtDate(courtCase.figures, snapshot.asof, facts.people) } : undefined;
   // A court family's line for what would settle the rest, as its export records it. Like the stop card
   // it goes on, it states the record, not the date: the land's dates follow its worked-out deaths and
   // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
@@ -757,7 +760,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      stoppedLabel={stoppedLabel}
+      stoppedLabel={stoppedLabel} court={court}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
           ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}

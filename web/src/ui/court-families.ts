@@ -6,8 +6,39 @@ import { familyRoute } from './router';
 // The nine court families: each case in the court check, joined to its family export. The Court
 // check table, the menu and the unknown-family page all read this one list.
 export type Verdict = 'matched' | 'refused' | 'no decided figures' | 'mismatched';
-export type Figure = { label: string; owners: string[]; quote: string; court: string | null; graph: string | null;
-  verdict: string; codes: string[]; equal_split: string | null; equal_split_verdict: string };
+const figureKinds = {
+  "the court's own figure": 'Court',
+  'claimed by the heirs and upheld': 'Court',
+  'stated in the facts, not decided': 'Stated in the opinion',
+  'claimed, not decided': 'Claimed',
+  'left open by the court': undefined,
+};
+export type Figure = { label: keyof typeof figureKinds; owners: string[]; owner_ids: string[];
+  tract: string | null; as_of: string | null; quote: string; court: string | null; graph: string | null;
+  verdict: 'matched' | 'mismatched' | 'refused' | 'left_open'; codes: string[];
+  equal_split: string | null; equal_split_verdict: string };
+
+export function courtFigureLine({ label, court, graph, verdict }: Pick<Figure, 'label' | 'court' | 'graph' | 'verdict'>) {
+  const kind = figureKinds[label];
+  if (!kind || court === null || verdict === 'left_open') return;
+  const result = verdict === 'matched' ? 'matched' : verdict === 'refused' ? 'not worked out' : `graph ${graph}`;
+  return `${kind}: ${court}, ${result}`;
+}
+
+// The figures that describe the holdings on screen: those whose opinion date and the land's date
+// have no death between them, so the shares are the same on both days. An opinion often comes years
+// after the last death (Reed's in 1923, the land's last death in 1920), so its figure shows on the
+// land's last date. A death whose date is a range counts if any day of the range falls between,
+// and so does a death the replay did not work out.
+export function courtFiguresAtDate(figures: Figure[], asof: string,
+  people: readonly { died_from: string | null; died_to: string | null }[]) {
+  return figures.filter(({ as_of }) => {
+    if (!as_of) return false;
+    const [from, to] = as_of < asof ? [as_of, asof] : [asof, as_of];
+    return !people.some(({ died_from, died_to }) => died_from && died_to && died_to > from && died_from <= to);
+  });
+}
+
 export type Counts = { decided_total: bigint; decided_matched: bigint; decided_mismatched: bigint; decided_refused: bigint };
 type CourtEvidence = {
   sealed: Counts;
