@@ -39,6 +39,7 @@ import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
+import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
@@ -290,9 +291,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // on the same date (the end of every recorded death, so every later death is worked out too), on a
   // copy. A court family's settled deaths that are over by the date on screen.
   const settledDeaths = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  // A card whose what-if could only stop has no What if? (card-what-if.ts).
   const whatIfPeople = privateFamily || unclear || atStart ? new Set<string>()
-    : new Set(facts.people.filter(({ id, died_to }) => settledDeaths.has(id) && !!died_to && died_to <= snapshot.asof)
-      .map(({ id }) => id));
+    : new Set(facts.people.filter((person) => settledDeaths.has(person.id) && !!person.died_to
+      && person.died_to <= snapshot.asof && cardCanAnswer(person, facts.people, settledDeaths)).map(({ id }) => id));
   // An answer belongs to the family, the edits and the date on screen when it was asked, on the land.
   const cardWhatIfShown = cardWhatIf && !hidden && view === '/' && cardWhatIf.deaths === deaths
     && cardWhatIf.screen === snapshot.asof && whatIfPeople.has(cardWhatIf.person) ? cardWhatIf : undefined;

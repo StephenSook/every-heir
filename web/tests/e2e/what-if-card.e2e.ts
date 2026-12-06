@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
+import { cardCanAnswer } from '../../src/ui/card-what-if';
 import { expectAccessible, expectReady, READY_TIMEOUT } from './privacy';
 
 // A what-if replays the family on a copy in the tab's own engine, which takes a few seconds on a
@@ -9,9 +10,11 @@ const answered = { timeout: READY_TIMEOUT };
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
-// The cards that ask: each settled death that is over by the date.
+// The cards that ask: each settled death that is over by the date, whose what-if can answer.
+const settled = new Set(reed.deaths.filter((death) => death.settled).map(({ person }) => person));
 const asking = (asof: string) => reed.facts.people
-  .filter(({ id, died_to }) => reed.deaths.some((death) => death.person === id && death.settled) && !!died_to && died_to <= asof)
+  .filter((person) => settled.has(person.id) && !!person.died_to && person.died_to <= asof
+    && cardCanAnswer(person, reed.facts.people, settled))
   .map(({ id }) => id).sort();
 
 test('a death card asks what if that person had not died, and answers under the bar on a copy', async ({ page }, testInfo) => {
@@ -70,44 +73,66 @@ test('pressing the card again closes it, and another date clears it', async ({ p
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   const family = page.getByRole('region', { name: 'Family' });
-  const jj = family.getByRole('button', { name: "What if J. J. Reed hadn't died?", exact: true });
-  await jj.click();
+  const rachel = family.getByRole('button', { name: "What if Rachel Norman Reed hadn't died?", exact: true });
   const card = page.locator('.what-if-card');
-  await expect(card.getByRole('heading', { level: 2 })).toHaveText('If J. J. Reed had no recorded death', answered);
-  // Had he not died, the record can't say whether he outlived Rachel Norman Reed: it stops and says so.
-  const stopped = card.getByRole('alert');
-  await expect(stopped).toContainText('What if stopped');
-  await expect(stopped).toContainText('The record does not show whether someone outlived the person who died.');
-  await jj.click();
+  const heading = card.getByRole('heading', { level: 2 });
+  await rachel.click();
+  await expect(heading).toHaveText('If Rachel Norman Reed had no recorded death', answered);
+  await rachel.click();
   await expect(card).toHaveCount(0);
-  await jj.click();
-  await expect(stopped).toBeVisible(answered);
-  // Dismiss closes it and puts focus back on the card's button.
-  await stopped.getByRole('button', { name: 'Dismiss' }).click();
-  await expect(card).toHaveCount(0);
-  await expect(jj).toBeFocused();
-  await jj.click();
-  await expect(stopped).toBeVisible(answered);
+  await rachel.click();
+  await expect(heading).toBeVisible(answered);
   // Another date clears it for good: coming back does not bring it back.
   await page.getByRole('button', { name: 'Previous death' }).click();
   await expect(card).toHaveCount(0);
-  // At the end of 1899 only J. J. Reed's death is over, so only his card asks. It asks what the form
-  // asks, over the whole record, so it stops on the same later death.
+  // At the end of 1899 only J. J. Reed's death is over, and his card has no What if? (see below).
   await expect(family.locator('[data-what-if]')).toHaveCount(asking('1899-12-31').length);
   await page.getByRole('button', { name: 'Next death' }).click();
   await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1920');
   await expect(card).toHaveCount(0);
-  await page.getByRole('button', { name: 'Previous death' }).click();
-  await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1899');
-  await jj.click();
-  await expect(card.getByRole('heading', { level: 2 })).toHaveText('If J. J. Reed had no recorded death', answered);
-  await expect(stopped).toContainText('Death of Rachel Norman Reed');
+  await rachel.click();
+  await expect(heading).toHaveText('If Rachel Norman Reed had no recorded death', answered);
   // Leaving the land clears it too.
   await page.evaluate(() => { location.hash = '#/check'; });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/court check/i);
-  await page.evaluate(() => { location.hash = '#/?asof=1899-12-31'; });
-  await expect(jj).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/?asof=1920-12-31'; });
+  await expect(rachel).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+// A card asks what if only where the answer can come back. J. J. Reed's what-if takes his death away,
+// and the record has no day he was alive after Rachel Norman Reed's 1920 death, so it could only stop:
+// his card has none (the what-if form still asks it). Every card that answers keeps its button, and
+// each one answers.
+test('a card asks what if only where the answer can come back', async ({ page }) => {
+  const asks: Record<string, string[]> = {
+    'reed-v-norman': ['rachel-norman-reed'], 'jones-v-alexander': ['mollie-nunnally'], 'roach-v-roach': ['roach-decedent'],
+    'frady-v-irvin': ['frady-decedent'], 'gigger-v-white': ['gigger-decedent'],
+    'bell-v-carter': [], 'brittain-bros-v-davis': [], 'hughes-v-heard': [], 'payton-v-johnson': [],
+  };
+  expect(asking('1920-12-31')).toEqual(asks['reed-v-norman']);
+  for (const [id, people] of Object.entries(asks)) {
+    await page.goto('about:blank');
+    await page.goto(`./#/?family=${id}`);
+    await expectReady(page);
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('');
+    const buttons = page.locator('[data-what-if]');
+    await expect.poll(() => buttons.evaluateAll((list) => list.map((button) => button.getAttribute('data-what-if')).sort()), { message: id })
+      .toEqual(people);
+    for (const person of people) {
+      await page.locator(`[data-what-if="${person}"]`).click();
+      const card = page.locator('.what-if-card');
+      await expect(card.getByRole('region', { name: 'What-if result' }).getByRole('status'), id).toBeVisible(answered);
+      await expect(card.getByText('What if stopped'), id).toHaveCount(0);
+      await card.getByRole('button', { name: 'Hide what-if result' }).click();
+      await expect(card).toHaveCount(0);
+    }
+  }
+  await page.goto('about:blank');
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-what-if="rachel-norman-reed"]')).toHaveCount(1);
+  await expect(page.locator('[data-what-if="jj-reed"]')).toHaveCount(0);
 });
 
 test('a date chosen while a card what-if is on its way drops the answer', async ({ page }) => {
