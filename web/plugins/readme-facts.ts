@@ -9,7 +9,9 @@ const resolvedModuleId = `\0${moduleId}`;
 const questionsHeading = '## Questions the graph answers';
 const tableHeader = /^\|\s*Question\s*\|\s*Pattern\s*\|\s*File\s*\|$/;
 const tableDivider = /^\|(?:\s*:?-+:?\s*\|){3}$/;
-const cypherLink = /^\[[^\]]+\]\((?:[^()\s]+\/)?([^/()\s]+\.cypher)\)$/;
+// A file is named by its path under cypher/: a question asked of a committed store can live in
+// cypher/questions/.
+const cypherLink = /^\[[^\]]+\]\((?:\.\.\/)?cypher\/((?:questions\/)?[^/()\s]+\.cypher)\)$/;
 
 export function extractReadmeFacts(readme: string, engine: string) {
   const commands = readme.split(/\r?\n/).filter((line) =>

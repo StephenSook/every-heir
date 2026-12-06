@@ -41,12 +41,13 @@ test('a Reed result gives the table and the shared drawing the same path and sha
   });
 }, 15000);
 
-test('the nine presets use the README table questions and their Cypher file names', () => {
+test('the ten presets use the README table questions and their Cypher file names', () => {
   const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url), 'utf8');
   const section = engine.split('## Questions the graph answers')[1].split('\n## ')[0];
   expect(askPresets.map(({ file }) => file)).toEqual([
     'holdings.cypher', 'holdings_unclear.cypher', 'descendants.cypher', 'spouses.cypher', 'sum_shares.cypher',
     'deaths.cypher', 'election_eras.cypher', 'tract_holders.cypher', 'engine_version.cypher',
+    'questions/owner_route.cypher',
   ]);
   for (const { question, file } of askPresets) {
     const row = section.split('\n').find((line) => line.endsWith(`](../cypher/${file}) |`));

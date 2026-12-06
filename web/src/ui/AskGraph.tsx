@@ -16,12 +16,14 @@ export const presetNotes: Readonly<Record<string, string>> = {
   'holdings.cypher': "This query doesn't check for a death whose date range covers the date. The next question does.",
   // The page replays one family, loading only the eras its recorded deaths settled under.
   'election_eras.cypher': "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.",
+  // A route over child and marriage links isn't why anyone holds a share, and it names no legal relationship.
+  'questions/owner_route.cypher': "This shows how the records link each owner to the first holder, one shortest route each, looking 30 links out. Another route may be as short. It isn't why anyone holds a share, and it names no legal relationship. On a date inside a death's date range it returns no rows.",
 };
 
 // Questions that read shares without checking for a death whose date range covers the date. On a
 // date the land refuses, they load but don't run themselves: the shares they would show are ones
 // the land won't show.
-export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher']);
+export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher', 'questions/owner_route.cypher']);
 
 export function queryParameters(statement: string): string[] {
   // Skip comments, strings and quoted identifiers before looking for a parameter.

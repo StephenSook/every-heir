@@ -389,3 +389,41 @@ DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --p
 ```
 
 It prints one JSON row for each line above, each with its `shares`, `owners` and `unclear` (the people whose death range holds the date). The rows come in law search's order: `everyheir law-search` moves the lines with shares to the top. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.
+
+### How each owner is linked to the first holder
+
+Relate's path selectors also answer this one. One read-only statement, `cypher/questions/owner_route.cypher`, takes the owners on a date the way `cypher/holdings.cypher` does. Then for each owner, `ANY SHORTEST` finds a shortest route over the recorded `CHILD_OF` and `MARRIED` links from the tract's first holder. Two siblings share two parents, so routes as short as each other are common, and it shows one of them. It doesn't count them: in Relate 1.5.0 that costs memory or time that grows with their number, while `ANY SHORTEST` answers at once even for millions of routes. From the repo root:
+
+```bash
+uv run everyheir route --asof 2026-12-05
+```
+
+It prints:
+
+```text
+Every Heir routes. Georgia only. Not legal advice.
+the committed store data/every-heir.rl: Reed v. Norman, 157 Ga. 183 (1924)
+
+owners of reed-premises on 2026-12-05, each linked to the first holder jj-reed:
+  dj-norman  J. J. Reed, married to Rachel Norman Reed, parent of a son of Rachel Norman Reed by her first marriage
+  grandchild-1  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Pranthia Robinson
+  grandchild-2  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Fannie Middleton
+  grandchild-3  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Ruth Davis
+  grandchild-4  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Roland Reed
+  grandchild-5  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Norman Reed
+  jb-norman  J. J. Reed, married to Rachel Norman Reed, parent of J. B. Norman
+  jc-reed  J. J. Reed, parent of J. C. Reed
+  shows one shortest route of recorded child and marriage links for each owner. Another route may be as short. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
+
+Georgia only. Not legal advice.
+```
+
+J. C. Reed is J. J. Reed's child. Everyone else holds through Rachel's estate, and the records link them to J. J. Reed only through his marriage to her. Each step reads from the name before it: J. J. Reed is married to Rachel, and Rachel is the parent of J. B. Norman. It names only the links the records hold, never a legal relationship such as step or half blood, and a route isn't why anyone holds a share: `everyheir holdings` shows that. It looks 30 links out at most. On a date inside a death's date range the query returns no rows and the command exits 3, and before the family's earliest record it exits 5, as `everyheir holdings` does.
+
+The same statement runs in the relate CLI, through Relate's own MCP server, and as a preset in Ask the graph on the page, which draws the first three routes as diagrams. This line needs the relate CLI 1.5.0:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param tract=reed-premises --param 'as_of="2026-12-05"' "$(cat cypher/questions/owner_route.cypher)"
+```
+
+It prints one JSON row for each owner above, with `steps`, `died_unsettled` and the route itself as a path. `tests/test_owner_route.py` checks that it gives the same routes as `everyheir route`.

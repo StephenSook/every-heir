@@ -171,6 +171,33 @@ COMMANDS = (
         help_command=f"{CLI} law-search --help",
     ),
     Command(
+        "everyheir route",
+        f"{CLI} route [--tract TRACT] [--asof YYYY-MM-DD]",
+        "Show how the records link each owner of a tract on a date to its first holder, by the"
+        " shortest route of child and marriage links.",
+        "Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.",
+        (
+            (0, "Each owner and their route were printed."),
+            (2, "There's no such tract in the committed store, or the arguments are bad."),
+            (
+                3,
+                "A death's date range includes the date (`as_of_unclear`), as in"
+                " `everyheir holdings`. No owners are printed.",
+            ),
+            (
+                4,
+                "The committed store or its family file can't be read, or Relate failed on the"
+                " store.",
+            ),
+            (
+                5,
+                "The date is before the family file's earliest record, as in `everyheir holdings`.",
+            ),
+        ),
+        example=f"{CLI} route --asof 2026-12-05",
+        help_command=f"{CLI} route --help",
+    ),
+    Command(
         "everyheir mcp",
         f"{CLI} mcp",
         "Serve the model test's seven family entry tools over MCP stdio.",
