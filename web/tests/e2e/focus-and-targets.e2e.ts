@@ -93,6 +93,10 @@ test('every select on the edit sheet, the what-if and the own-family form is at 
   // The form's court example fills its child links, each with its selects.
   await page.getByRole('button', { name: /^Try the \d{4} court death$/ }).first().click();
   await expect(page.locator('#land .own-family select').first()).toBeVisible();
+  // The court example moves focus to the widow's election, which scrolls the form down. That select
+  // appears once the worker's rule eras arrive, which can be after the form fills, so wait for the
+  // focus here: a late focus after the scroll to the top put a button under the header on CI.
+  await expect(page.locator('#land .own-family').getByLabel("Widow's election")).toBeFocused();
   await measure(page.locator('#land .own-family'));
   // The sheet's Parent, Person and date selects, the what-if's, and the form's child link selects.
   expect(heights.length).toBeGreaterThanOrEqual(6);
