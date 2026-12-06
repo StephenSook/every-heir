@@ -270,20 +270,30 @@ def summary_lines(
             # The reasons below say the sealed prediction "differs from the replay", which reads
             # like a broken seal. Say first, in plain words, what changed, and that the verdicts
             # didn't: only when the figure-by-figure comparison above found them all the same.
+            # docs/CHANGES-AFTER-SEAL.md lists the engine's changes, not the rules', so only the
+            # engine points there. The details differ only where a reason says a prediction does.
             inputs = [
                 what
                 for what, reason in (
-                    ("the engine", "the engine changed since sealing"),
+                    (
+                        "the engine (each change is listed in docs/CHANGES-AFTER-SEAL.md)",
+                        "the engine changed since sealing",
+                    ),
                     ("the rules", "the rules changed since sealing"),
                 )
                 if reason in why
             ]
+            differs = any(reason.startswith("the sealed prediction ") for reason in why)
             if sealed_run is not None and now == then and inputs:
+                detail = (
+                    "so the replay's deaths and holdings differ in detail from the sealed"
+                    " prediction"
+                    if differs
+                    else "and the replay's deaths and holdings match the sealed prediction"
+                )
                 lines.append(
-                    f"  After the seal, {' and '.join(inputs)} changed, each change listed in"
-                    " docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in"
-                    f" detail from the sealed prediction. All {r.decided_total} court-decided"
-                    " verdicts are the same."
+                    f"  After the seal, {' and '.join(inputs)} changed, {detail}. All"
+                    f" {r.decided_total} court-decided verdicts are the same."
                 )
             lines.append(f"  after the seal: {'; '.join(why)}")
             shown = True

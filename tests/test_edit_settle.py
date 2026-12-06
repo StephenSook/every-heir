@@ -11,7 +11,7 @@ import pytest
 
 from everyheir import court_check as cc
 from everyheir import edit_settle
-from everyheir.engine import Graph, Refusal, Settlement
+from everyheir.engine import EditResult, Graph, Reason, Refusal, Settlement, Share
 from everyheir.families import load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
@@ -108,3 +108,37 @@ def test_the_first_refusal_stops_the_deaths_after_it() -> None:
         graph.close()
     assert isinstance(done.results[0][1], Refusal)
     assert all(result is None for _, result in done.results[1:])
+
+
+class StandIn:
+    """A graph whose edit replays B and C (B now passes a share to A), and A then refuses."""
+
+    def __init__(self) -> None:
+        self.settled: list[str] = []
+
+    @staticmethod
+    def settlement(decedent: str, heirs: list[str]) -> Settlement:
+        shares = tuple(Share(h, h, 1, len(heirs), "q", "q", "u") for h in heirs)
+        return Settlement(decedent, "era", "era", shares, (), True)
+
+    def edit(self, change: dict[str, Any]) -> EditResult:
+        return EditResult(
+            True,
+            settlements=(self.settlement("b", ["a"]), self.settlement("c", ["d"])),
+            unsettled=("a",),
+        )
+
+    def settle(self, person: str) -> Settlement | Refusal:
+        self.settled.append(person)
+        return Refusal(person, (Reason("survivorship_unclear", "unclear"),))
+
+
+def test_a_death_the_edit_settled_is_reported_settled_after_a_refusal() -> None:
+    """C was settled before the edit and the edit's replay committed it, so it is reported
+    settled even though A, listed before it, refuses: only the deaths left unsettled stop."""
+    raw = {"deaths": ["b", "a", "c"], "holdings": [{"person": "b"}, {"person": "c"}]}
+    graph = StandIn()
+    done = edit_settle.edit_then_settle(graph, raw, {"kind": "move_dates"})  # type: ignore[arg-type]
+    kinds = [(p, type(r).__name__) for p, r in done.results]
+    assert kinds == [("b", "Settlement"), ("a", "Refusal"), ("c", "Settlement")]
+    assert graph.settled == ["a"]

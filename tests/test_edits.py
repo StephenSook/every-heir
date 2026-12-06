@@ -14,6 +14,8 @@ from everyheir.engine import EditResult, Graph, Settlement
 from everyheir.rules import REPO_ROOT
 
 VECTORS = json.loads((REPO_ROOT / "vectors" / "edits.json").read_text(encoding="utf-8"))
+# The election edits live apart, since the phone apps read edits.json and offer no election edit.
+ELECTIONS = json.loads((REPO_ROOT / "vectors" / "edit-elections.json").read_text(encoding="utf-8"))
 EVERYTHING = (
     "MATCH (n) OPTIONAL MATCH (n)-[r]->(m) "
     "RETURN labels(n) AS labels, properties(n) AS node, type(r) AS type, "
@@ -55,7 +57,7 @@ def shares(result: EditResult) -> dict[str, dict[str, str]]:
     return {s.decedent: {h.heir: f"{h.num}/{h.den}" for h in s.shares} for s in result.settlements}
 
 
-@pytest.mark.parametrize("vector", VECTORS["vectors"], ids=lambda v: v["id"])
+@pytest.mark.parametrize("vector", VECTORS["vectors"] + ELECTIONS["vectors"], ids=lambda v: v["id"])
 def test_edit_vectors(vector: dict[str, Any]) -> None:
     g = build(vector)
     for step in vector["edits"]:
@@ -75,7 +77,7 @@ def test_edit_vectors(vector: dict[str, Any]) -> None:
 def test_the_vectors_cover_every_change_kind_and_both_outcomes() -> None:
     kinds = {e["change"]["kind"] for v in VECTORS["vectors"] for e in v["edits"]}
     outcomes = {e["expect"]["committed"] for v in VECTORS["vectors"] for e in v["edits"]}
-    assert kinds >= {"add_person", "add_child", "move_dates", "record_election", "forget_election"}
+    assert kinds >= {"add_person", "add_child", "move_dates"}
     assert set(VECTORS["change_kinds"]) >= kinds
     assert outcomes == {True, False}
     assert VECTORS["note"].startswith("Test fixtures, not evidence.")
@@ -119,3 +121,12 @@ def test_moving_dates_keeps_simultaneous_deaths_unordered() -> None:
     result = g.edit({"kind": "move_dates", "id": "c2", "died": ["2009-01-01", "2009-01-01"]})
     assert not result.committed and result.codes == ("deaths_ordered",)
     assert store(g) == before
+
+
+def test_the_election_vectors_cover_both_kinds_and_stay_out_of_the_phones_file() -> None:
+    kinds = {e["change"]["kind"] for v in ELECTIONS["vectors"] for e in v["edits"]}
+    assert kinds == set(ELECTIONS["change_kinds"]) == {"record_election", "forget_election"}
+    outcomes = {e["expect"]["committed"] for v in ELECTIONS["vectors"] for e in v["edits"]}
+    assert outcomes == {True, False}
+    assert not kinds & {e["change"]["kind"] for v in VECTORS["vectors"] for e in v["edits"]}
+    assert ELECTIONS["note"].startswith("Test fixtures, not evidence.")

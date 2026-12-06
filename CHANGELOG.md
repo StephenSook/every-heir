@@ -6844,3 +6844,18 @@ One entry per change: what changed, why, and how it was checked.
   - The Check page's last lines (`web/src/evidence/court.json`) carry it.
 - Why: the UX audit found the reasons ("the sealed prediction deaths differs from the replay") read like a broken seal.
 - Checked: `tests/test_cli.py` pins the line directly above the reasons on the repo, and checks it's absent when there's no sealed run to compare.
+
+### The review's fixes to batch 6
+
+- Codex round 1 found five medium cases, each checked against the code:
+  - **Reporting after an edit.** `edit_then_settle` reports a death the edit's replay settled as settled, wherever it falls in the file, since that settlement is committed. Before, a refusal earlier in the file reported it as never replayed while its transfer was in the holdings. Only the deaths the edit left unsettled stop at the first refusal.
+  - **Phone fixtures.** The election edit cases moved from `vectors/edits.json` to `vectors/edit-elections.json`. The phone apps read edits.json, offer no election edit, and would have refused the new kinds. The engine and the page read both files.
+  - **The after-the-seal line.** It names the engine's change list only for the engine, since `docs/CHANGES-AFTER-SEAL.md` doesn't list rules changes. It says the deaths and holdings differ only when a reason says a prediction does, and that they match otherwise.
+  - **Elections that aren't text.** `record_election` refuses a list or an object as `bad_value`, where it raised a TypeError. Its seal row is in `docs/CHANGES-AFTER-SEAL.md`.
+  - The page's own fix wording is the web lane's port.
+- Also: the README's pasted last lines carry the new line, and `tests/test_sealed.py` counts it.
+- Checked:
+  - A stand-in graph test reproduces the reporting case.
+  - The election vectors include a list value.
+  - The phone edit vectors are unchanged except for the engine digest.
+  - The full suite passes except the fact sheet and the commands page, which are rebuilt after this commit.

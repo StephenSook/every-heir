@@ -247,8 +247,8 @@ def test_a_plain_sentence_says_what_changed_above_the_after_the_seal_reasons(
     lines = capsys.readouterr().out.splitlines()
     at = next(i for i, line in enumerate(lines) if line.startswith("  after the seal: "))
     assert lines[at - 1] == (
-        "  After the seal, the engine and the rules changed, each change listed in"
-        " docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from"
-        " the sealed prediction. All 7 court-decided verdicts are the same."
+        "  After the seal, the engine (each change is listed in docs/CHANGES-AFTER-SEAL.md) and"
+        " the rules changed, so the replay's deaths and holdings differ in detail from the sealed"
+        " prediction. All 7 court-decided verdicts are the same."
     )
     assert any(line.startswith("  Same verdict on every court-decided figure") for line in lines)

@@ -1160,7 +1160,8 @@ class Graph:
         """Record the election at a person's death. One already recorded is refused, so an edit
         never replaces a recorded fact without saying so: forget it first."""
         election = change.get("election")
-        if election not in RECORDABLE_ELECTIONS:
+        # A list or an object can't be a member of a set of strings, so it's checked first.
+        if not isinstance(election, str) or election not in RECORDABLE_ELECTIONS:
             raise Refused("bad_value", f"an election is child_part or dower, not {election!r}")
         rows = self.query(query("set_spouse_election"), id=change["id"], election=election)
         if not rows:

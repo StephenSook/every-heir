@@ -1,11 +1,12 @@
 """Edit, then settle again what the edit may have unblocked: the sequence a client runs when a
 person adds the fact a stopped death needs.
 
-Graph.edit keeps its contract: it replays only the deaths settled before it and leaves the rest
-as they were. This step comes after it. When the edit commits, every death the family file lists
-settles again in the file's order under court_check.settle_listed's rules: a death whose person
-holds nothing yet waits, and the first refusal stops every listed death after it (None, never
-replayed). A death the edit's replay already settled keeps that settlement.
+Graph.edit keeps its contract: it replays only the deaths settled before it, commits, and leaves
+the rest as they were. This step comes after it. A death the edit's replay settled is reported
+with that settlement, wherever it falls in the file, since it is committed. The deaths the edit
+left unsettled settle in the file's order under court_check.settle_listed's rules: a death whose
+person holds nothing yet waits, and the first refusal among them stops the unsettled deaths after
+it (None, never replayed).
 
     uv run python -m everyheir.edit_settle --write    # write vectors/edit-settle.json
     uv run python -m everyheir.edit_settle --check    # exit 1 unless it's current
@@ -47,11 +48,39 @@ def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) 
     if not edit.committed:
         return EditSettled(edit, ())
     replayed = {s.decedent: s for s in edit.settlements}
+    # The edit already committed its replay, so each death it settled is reported settled
+    # wherever it falls in the file. Only the deaths it left unsettled follow settle_listed's
+    # rules: a death whose person holds nothing yet waits, and the first refusal among them
+    # stops the rest.
+    holders = cc.first_holders(raw) | {h.heir for s in edit.settlements for h in s.shares}
+    out: list[tuple[str, Settlement | Refusal | None]] = []
+    waiting: list[str] = []
+    blocked = False
 
-    def settle(person: str) -> Settlement | Refusal:
-        return replayed[person] if person in replayed else graph.settle(person)
+    def settle_one(person: str) -> None:
+        nonlocal blocked
+        result = graph.settle(person)
+        out.append((person, result))
+        if isinstance(result, Refusal):
+            blocked = True
+        else:
+            holders.update(share.heir for share in result.shares)
 
-    return EditSettled(edit, tuple(cc.settle_listed(raw, settle)))
+    for person in raw["deaths"]:
+        if person in replayed:
+            out.append((person, replayed[person]))
+            continue
+        if blocked:
+            out.append((person, None))
+            continue
+        if person not in holders:
+            waiting.append(person)
+            continue
+        settle_one(person)
+        while not blocked and (ready := next((p for p in waiting if p in holders), None)):
+            waiting.remove(ready)
+            settle_one(ready)
+    return EditSettled(edit, tuple(out))
 
 
 # Each case: a court family as the release replay leaves it, one edit, and a date to read the
