@@ -146,7 +146,16 @@ COMMANDS = (
         "Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.",
         (
             (0, "The lines, shares and owners were printed (none when no line holds the words)."),
-            (2, "The text holds no word of two letters or more, or the arguments are bad."),
+            (
+                2,
+                "The text holds no word of two letters or more, Relate's full-text parser refused"
+                " the words, or the arguments are bad.",
+            ),
+            (
+                3,
+                "A death's date range includes the date (`as_of_unclear`). The shares still show,"
+                " and no owners do.",
+            ),
             (4, "The committed store or its family file can't be read."),
         ),
         example=f"{CLI} law-search wife --asof 2026-12-05",

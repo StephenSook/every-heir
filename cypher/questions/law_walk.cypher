@@ -6,22 +6,31 @@
 // passed through one of those shares. An owner's num/den is the part of their holding that came
 // down a path through such a share, worked out with holdings.cypher's arithmetic, line for line
 // (Relate 1.5.0 has no gcd function). A death counts only when it is certainly over by $as_of,
-// as in holdings.cypher. $q takes the words src/everyheir/search.py's terms() sends.
+// as in holdings.cypher. unclear lists each person in a tract's chain whose death date range
+// contains $as_of, as holdings_unclear.cypher does. It is not known then whether their share had
+// passed, so while unclear holds anyone, owners is empty: the date has no answer, as in
+// `everyheir holdings`. $q takes the words src/everyheir/search.py's terms() sends.
 CALL db.index.fulltext.queryNodes('quote_text', $q) YIELD node, score
 MATCH (rule)-[l:QUOTES|STATED_BY]->(node)
 WITH rule, l, node, score,
+     COLLECT { MATCH (:Tract)<-[:HELD]-(g:Person)
+               MATCH (g)-[:PASSED_TO]->{0,30}(o:Person)
+               WHERE o.died_from IS NOT NULL AND o.died_from <= date($as_of)
+                 AND date($as_of) < o.died_to
+               RETURN DISTINCT {id: o.id, name: o.name} AS person
+               ORDER BY person.id } AS unclear,
      COLLECT { MATCH (d:Person)-[:SETTLED_UNDER]->(rule)
                MATCH (d)-[e:PASSED_TO]->(:Person)
                WHERE e.rule = rule.id AND e.quote = l.id AND e.died_to <= date($as_of)
                RETURN e } AS cited
-WITH rule, l, node, score, cited,
+WITH rule, l, node, score, cited, unclear,
      COLLECT { MATCH (d:Person)-[e:PASSED_TO]->(heir:Person)
                WHERE e IN cited
                RETURN {decedent: d.id, decedent_name: d.name, heir: heir.id, heir_name: heir.name,
                        num: toString(e.num), den: toString(e.den)} AS share
                ORDER BY d.id, heir.id } AS shares,
      COLLECT { MATCH (t:Tract)<-[h:HELD]-(g:Person)
-               WHERE size(cited) > 0
+               WHERE size(cited) > 0 AND size(unclear) = 0
                MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
                WHERE all(e IN relationships(p) WHERE e.died_to <= date($as_of))
                  AND any(e IN relationships(p) WHERE e IN cited)
@@ -45,5 +54,6 @@ WITH rule, l, node, score, cited,
                        num: toString(total[0]), den: toString(total[1]),
                        died_unsettled: o.died_to IS NOT NULL AND o.died_to <= date($as_of)} AS owner
                ORDER BY t.id, o.id } AS owners
-RETURN l.id AS quote, rule.id AS era, node.cite AS cite, node.url AS source, shares, owners
+RETURN l.id AS quote, rule.id AS era, node.cite AS cite, node.url AS source, shares, owners,
+       unclear
 ORDER BY score DESC, era, quote

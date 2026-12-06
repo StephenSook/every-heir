@@ -380,7 +380,7 @@ Code of 1863 § 2452(3) [spouse-and-descendants] in ga-1863-widow-elects
 Georgia only. Not legal advice.
 ```
 
-Code of 1863 § 2452(3) is the line J. J. Reed's widow took her half under. That half went on to Rachel's heirs when she died, so the eight owners on that date hold 1/2 of the land through it between them. J. C. Reed holds 5/8 in all, and 1/8 of that came through his mother's estate. Every other line that says "wife" is listed at the end, because no death in this family was settled under it.
+Code of 1863 § 2452(3) is the line J. J. Reed's widow took her half under. That half went on to Rachel's heirs when she died, so the eight owners on that date hold 1/2 of the land through it between them. J. C. Reed holds 5/8 in all, and 1/8 of that came through his mother's estate. Every other line that says "wife" is listed at the end, because no share in this family cites it. On a date inside a death's date range, such as 1920-06-01 in the year Rachel died, it names no owners and exits 3, as `everyheir holdings` does.
 
 The same statement runs in the relate CLI, and through Relate's own MCP server (`read_cypher`, from the project's `.mcp.json`), on the committed store. This line needs the relate CLI 1.5.0:
 
@@ -388,4 +388,4 @@ The same statement runs in the relate CLI, and through Relate's own MCP server (
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=wife --param 'as_of="2026-12-05"' "$(cat cypher/questions/law_walk.cypher)"
 ```
 
-It prints one JSON row for each line above, in the same order, each with its `shares` and `owners`. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.
+It prints one JSON row for each line above, each with its `shares`, `owners` and `unclear` (the people whose death range holds the date). The rows come in law search's order: `everyheir law-search` moves the lines with shares to the top. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.

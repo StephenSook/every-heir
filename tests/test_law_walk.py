@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from fractions import Fraction
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
+import relate
 
 from everyheir import cli, search, store
 from everyheir.cypher import query
@@ -142,7 +144,8 @@ def test_the_lines_found_are_search_quotes_lines_in_its_order(text: str) -> None
         graph.close()
     assert [(r["quote"], r["era"]) for r in walked] == found
     for row in walked:
-        assert set(row) == {"quote", "era", "cite", "source", "shares", "owners"}
+        assert set(row) == {"quote", "era", "cite", "source", "shares", "owners", "unclear"}
+        assert row["unclear"] == []
         assert all(s["num"] and s["den"] for s in row["shares"])
 
 
@@ -165,6 +168,53 @@ def test_a_date_reads_only_deaths_certainly_over_by_then() -> None:
     assert [(s["decedent"], s["heir"]) for s in row["shares"]] == [("jj-reed", "jc-reed")]
     assert row["owners"] == [owner("jc-reed", "J. C. Reed", 1, 2)]
     assert all(r["shares"] == r["owners"] == [] for r in walk("children wife", "1897-12-31"))
+
+
+def test_a_path_counts_only_when_every_death_on_it_is_over() -> None:
+    """On 1899-12-31 Rachel holds her half from J. J. Reed and hasn't died: her later heirs
+    hold nothing through the widow's line yet."""
+    rows = {(r["quote"], r["era"]): r for r in walk("wife", "1899-12-31")}
+    row = rows[("spouse-and-descendants", ERA)]
+    assert row["owners"] == [owner("rachel-norman-reed", "Rachel Norman Reed", 1, 2)]
+
+
+def test_a_date_inside_a_death_range_has_no_owners() -> None:
+    """Rachel died some time in 1920. On 1920-06-01 it isn't known whether her share had
+    passed, so the walk names her as unclear and names no owners, as holdings refuses the
+    date. The shares at J. J. Reed's death, over by then, still show."""
+    rows = walk("wife children", "1920-06-01")
+    assert rows and all(
+        r["unclear"] == [{"id": "rachel-norman-reed", "name": "Rachel Norman Reed"}] for r in rows
+    )
+    assert all(r["owners"] == [] for r in rows)
+    walked = {(r["quote"], r["era"]): r for r in rows if r["shares"]}
+    assert set(walked) == {("spouse-and-descendants", ERA), ("children-first-degree", ERA)}
+
+
+def test_a_path_through_two_cited_shares_counts_once(tmp_path: Path) -> None:
+    """On a copy where Rachel's shares cite the widow's line too, the path from J. J. Reed
+    through Rachel to each heir passes two shares citing it. Each path still counts once: the
+    owners hold 1/2 between them, never more than holdings gives them."""
+    path = tmp_path / "every-heir.rl"
+    shutil.copyfile(store.STORE, path)
+    db = relate.Database(str(path))
+    try:
+        db.execute(
+            "MATCH (:Person {id: 'rachel-norman-reed'})-[e:PASSED_TO]->()"
+            " SET e.quote = 'spouse-and-descendants'"
+        )
+    finally:
+        db.close()
+    graph = Graph.open(path)
+    try:
+        rows = {(r["quote"], r["era"]): r for r in search.walk(graph, "wife", TODAY)}
+    finally:
+        graph.close()
+    row = rows[("spouse-and-descendants", ERA)]
+    assert len(row["shares"]) == 9
+    got = {o["owner"]: Fraction(int(o["num"]), int(o["den"])) for o in row["owners"]}
+    assert sum(got.values()) == Fraction(1, 2)
+    assert got["jc-reed"] == Fraction(1, 8)
 
 
 def arithmetic(text: str) -> list[str]:
@@ -257,6 +307,28 @@ def test_the_cli_prints_each_share_and_owner_under_its_statute_line(
 def test_the_cli_refuses_text_with_no_word_to_search(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["law-search", "+ -", "--asof", TODAY]) == cli.EXIT_USAGE
     assert "no word of two letters or more" in capsys.readouterr().err
+
+
+def test_the_cli_names_words_relate_refuses(capsys: pytest.CaptureFixture[str]) -> None:
+    """Relate's full-text parser takes at most 1024 words."""
+    assert cli.main(["law-search", " ".join(["wife"] * 1025), "--asof", TODAY]) == cli.EXIT_USAGE
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Relate refused the search: ")
+    assert "more than 1024 clauses" in captured.err
+    assert captured.out == ""
+
+
+def test_the_cli_names_no_owners_on_a_date_inside_a_death_range(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["law-search", "wife", "--asof", "1920-06-01"]) == cli.EXIT_DATE_UNCLEAR
+    lines = capsys.readouterr().out.splitlines()
+    assert (
+        "  no owners on 1920-06-01: as_of_unclear: Rachel Norman Reed died in a date range that"
+        " includes 1920-06-01, so it is not known whether the share had passed on that date"
+    ) in lines
+    assert "    jj-reed (J. J. Reed) to rachel-norman-reed (Rachel Norman Reed)  1/2" in lines
+    assert not any("whose land passed through" in line for line in lines)
 
 
 def test_the_cli_names_a_store_it_cannot_open(

@@ -546,6 +546,10 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
         return EXIT_FAMILY_REFUSED
     try:
         rows = search.walk(graph, text, as_of)
+    # RuntimeError: relate.RelateNativeError, for words the full-text parser won't take.
+    except RuntimeError as error:
+        print(f"Relate refused the search: {error}", file=sys.stderr)
+        return EXIT_USAGE
     finally:
         graph.close()
     print("Every Heir law search. Georgia only. Not legal advice.")
@@ -553,6 +557,8 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     print(f"words sent: {words}")
     walked = [r for r in rows if r["shares"]]
     others = [r for r in rows if not r["shares"]]
+    # The same for every row: whose death range contains the date, on any tract.
+    unclear = tuple(p["name"] or p["id"] for p in rows[0]["unclear"]) if rows else ()
     if not rows:
         print()
         print("no statute line holds those words")
@@ -566,7 +572,9 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
                 f"    {share['decedent']} ({share['decedent_name']}) to"
                 f" {share['heir']} ({share['heir_name']})  {_fraction(share)}"
             )
-        if row["owners"]:
+        if unclear:
+            print(f"  no owners on {as_of}: as_of_unclear: {unclear_date_message(unclear, as_of)}")
+        elif row["owners"]:
             print(f"  owners on {as_of} whose land passed through those shares:")
             for owner in row["owners"]:
                 qualifier = DIED_UNSETTLED if owner["died_unsettled"] else ""
@@ -586,7 +594,7 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
             print(f"  {row['cite']} [{row['quote']}] in {row['era']}")
     print()
     print("Georgia only. Not legal advice.")
-    return EXIT_OWNERS
+    return EXIT_DATE_UNCLEAR if walked and unclear else EXIT_OWNERS
 
 
 def _date(text: str) -> date:
