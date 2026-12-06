@@ -116,8 +116,10 @@ export type WorkerResponse =
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
   // family: the family the walk read, as the worker held it when it ran (absent with no walk).
   | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[]; family?: { title: string; edited: boolean } }
-  // stopped: each death the what-if did not work out, with the codes it stopped on. A death the
-  // court record never listed (replay.ts leftOut) has none.
+  // stopped: each death the what-if did not work out, with the codes it stopped on and, where one
+  // rule decides a code, its law (refusal-law.ts). A death the court record never listed
+  // (replay.ts leftOut) has none.
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];
-      stopped: Array<{ person: string; codes: string[] }>; graph: Record<'before' | 'during' | 'after', GraphSize> }
+      stopped: Array<{ person: string; codes: string[]; laws?: ({ sentence: string; cite: string; url: string } | null)[] }>;
+      graph: Record<'before' | 'during' | 'after', GraphSize> }
   | { kind: 'fatal'; message: string };

@@ -11,7 +11,7 @@ import { parseExactJson } from './rational';
 import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
-import { readRefusalQuotes } from './refusal-law';
+import { readRefusalQuotes, whatIfStopped } from './refusal-law';
 import { readHood } from './hood';
 import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
@@ -280,7 +280,10 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       return {
         kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
         death: deaths.find(({ person }) => person === data.person),
-        stopped: deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
+        // With each code's law, where the what-if worked the death out and one rule decides it. A court
+        // family's store holds only the quotes its shares cite, so its export's rows come first.
+        stopped: whatIfStopped(next instanceof OwnFamily ? next['db'] : next['db'], deaths,
+          graph instanceof Replay ? [...graph.family.refusal_quotes ?? [], ...graph.family.quotes] : []),
         graph: { before, during: graphSize(next), after: graphSize(graph) },
       };
     } finally {
