@@ -26,7 +26,7 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -38,6 +38,8 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   signatures: ComponentChildren;
   refusal?: ComponentChildren;
   stoppedLabel?: string;
+  // Shown right under the bar: a what-if read from a death card.
+  under?: ComponentChildren;
   children: ComponentChildren;
   crossing?: LandCrossing;
   childLinks: FamilyExport['facts']['child_of'];
@@ -142,6 +144,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
         </div>)}
       </div>
     </div>
+    {under}
     {children}
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}

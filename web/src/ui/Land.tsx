@@ -35,7 +35,8 @@ import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
-import { WhatIf } from './WhatIf';
+import { WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
+import { aliveWithoutDeath } from '../engine/what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
@@ -131,6 +132,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [editOpen, setEditOpen] = useState(false);
   // The late-heir question on screen: the Reed example in the top bar, or a card's person.
   const [askLateHeir, setAskLateHeir] = useState<{ parent: string; card: boolean }>();
+  const [cardWhatIf, setCardWhatIf] = useState<{ person: string; asof: string; deaths: FamilyExport['deaths']; outcome?: Outcome }>();
+  // Each card question asked; a reply to an older one, or to one closed, is dropped.
+  const cardWhatIfTicket = useRef(0);
+  const cardWhatIfOpener = useRef<HTMLButtonElement | null>(null);
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
@@ -267,6 +272,44 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     setAskLateHeir(undefined);
     restoreFocusLater(() => editOpener.current, () => document.querySelector('dialog.late-heir-confirm'));
   }, [askedGone]);
+  // The one-tap what-if on a death card: the land on the date on screen had that person no recorded
+  // death, worked out on a copy. A court family's settled deaths only, as in the what-if form.
+  const settledDeaths = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  const whatIfPeople = privateFamily || unclear || atStart ? new Set<string>()
+    : new Set(facts.people.filter(({ id, died_to }) => settledDeaths.has(id) && !!died_to && died_to <= snapshot.asof)
+      .map(({ id }) => id));
+  // An answer belongs to the family, the edits and the date it was read for, on the land.
+  const cardWhatIfShown = cardWhatIf && !hidden && view === '/' && cardWhatIf.deaths === deaths
+    && cardWhatIf.asof === snapshot.asof && whatIfPeople.has(cardWhatIf.person) ? cardWhatIf : undefined;
+
+  async function askCardWhatIf(person: string, button: HTMLButtonElement) {
+    if (cardWhatIfShown?.person === person) return closeCardWhatIf();
+    const who = people.get(person);
+    if (!who) return;
+    setReplayMode(undefined);
+    cardWhatIfOpener.current = button;
+    const asof = snapshot.asof;
+    const asked: Asked = { person, died: null, asof, deaths };
+    const ticket = ++cardWhatIfTicket.current;
+    setCardWhatIf({ person, asof, deaths });
+    const alive = aliveWithoutDeath(who);
+    let outcome: Outcome;
+    try {
+      const reply = await send({ kind: 'what_if', person, died: null, asof, ...(alive ? { alive_on: alive } : {}) });
+      outcome = reply.kind === 'what_if' && reply.person === person && reply.after.asof === asof
+        ? { asked, before: reply.before, after: reply.after, stopped: reply.stopped, graph: reply.graph }
+        : reply.kind === 'refused' ? { asked, refusal: reply } : { asked, failed: true };
+    } catch {
+      outcome = { asked, failed: true };
+    }
+    if (ticket === cardWhatIfTicket.current) setCardWhatIf({ person, asof, deaths, outcome });
+  }
+
+  function closeCardWhatIf() {
+    cardWhatIfTicket.current++;
+    setCardWhatIf(undefined);
+    restoreFocusLater(() => cardWhatIfOpener.current, () => document.querySelector('.what-if-card'));
+  }
   const highlighted = peopleOnPaths(snapshot.paths, selected ? [selected] : []);
   const replayHighlighted = peopleOnPaths(snapshot.paths, joining);
 
@@ -612,6 +655,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
       stoppedLabel={stoppedLabel}
+      under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
+        {cardWhatIfShown.outcome
+          ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf} level={2} />
+          : <p role="status">Working it out on a copy.</p>}
+      </div>}
       signatures={stoppedLabel ? <a class="record-action" href={worksheetHref}>Print worksheet</a>
         : <SignatureList snapshot={snapshot} people={people} beforeDeaths={atStart} />}
       family={(patterns) => <FamilyCards facts={facts} asof={snapshot.asof} rows={stoppedLabel ? [] : rows} patterns={patterns} newHeir={comparison?.newHeir}
@@ -624,6 +672,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
             setReplayMode(undefined);
             setAskLateHeir({ parent, card: true });
           } } : undefined}
+        whatIf={whatIfPeople.size ? { people: whatIfPeople, asked: cardWhatIfShown?.person,
+          busy: busy || !!replayMode || (!!cardWhatIfShown && !cardWhatIfShown.outcome), ask: askCardWhatIf } : undefined}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}

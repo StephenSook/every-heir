@@ -387,6 +387,39 @@ main p.land-stopped-band {
   /* Rounded, not round: every corner of the target is still the button. */
   border-radius: calc(6px / var(--chart-zoom, 1));
 }
+.family .family-what-if {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  height: auto;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 500 var(--fs-micro) / 1 var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Pressed shows by fill and by the outline thickening, never by colour alone. */
+.family .family-what-if[aria-pressed="true"] { background: var(--lime); box-shadow: inset 0 0 0 1px var(--ink); }
+.family .family-what-if[aria-disabled="true"] { color: var(--quiet); cursor: default; }
+/* Under the card's start, across from the late-heir +, and 24 px tall at any chart zoom. Clear, so a
+   family line under it still shows. */
+.family-chart .family-what-if {
+  position: absolute;
+  inset-block-start: calc(100% + 2px / var(--chart-zoom, 1));
+  inset-inline-start: 0;
+  z-index: 1;
+  height: calc(24px / var(--chart-zoom, 1));
+  min-height: calc(24px / var(--chart-zoom, 1));
+  padding-inline: calc(6px / var(--chart-zoom, 1));
+  font-size: calc(12px / var(--chart-zoom, 1));
+  border-width: calc(1px / var(--chart-zoom, 1));
+}
+.family-list li:has(> .family-what-if) { display: flex; gap: var(--s-2); }
+.family-list .family-what-if { align-self: center; min-height: var(--tap); padding-inline: var(--s-3); }
 .family-list li:has(> .family-add-heir) { display: flex; gap: var(--s-2); }
 .family-list li > button:first-child { flex: 1 1 auto; min-width: 0; }
 .family-list .family-add-heir { align-self: center; width: var(--tap); height: var(--tap); min-height: var(--tap); }
