@@ -144,33 +144,20 @@ The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-au
 
 ### Where Relate runs
 
-| Surface | How it runs Relate | Why | Code |
-| --- | --- | --- | --- |
-| CLI and Python | Opens the committed single file `data/every-heir.rl`. `Graph.open(path)` passes `read_only=not writable`, so the store opens read-only unless a caller asks to write. The `relate` CLI and the MCP server open the same file with `--read-only`. | Anyone can check the shares with one command, without running the build. | [engine.py](src/everyheir/engine.py), [store_opens.py](scripts/store_opens.py) |
-| Web page | Relate WASM in a web worker. The page fetches the court family's JSON export, built from `data/export/`, and checks its SHA-256 against the build receipt with `checkBytes`. The worker replays the facts into a fresh in-memory `new RelateDb()`. | Relate WASM 1.5.0 makes an in-memory store or opens an OPFS store by name. It has no call that opens a `.rl` file. In memory, a private family leaves nothing in the browser's storage. | [verify.ts](web/src/engine/verify.ts), [replay.ts](web/src/engine/replay.ts) |
-| iPhone | Checks the bundled `every-heir.rl` against `data/MANIFEST.sha256` with `verifiedURL`. Opens it read-only as the reference, copies it with `copyItem(at: url, to: copy)`, settles every death again in the copy, and compares the owners with the reference. | The match is the "verified on this phone" line. Edits commit to the copy, so the shipped file stays as it was checked. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift), [FamilySession.swift](ios/EveryHeir/Engine/FamilySession.swift) |
-| Android | The same check. The asset is hashed with `DigestOutputStream` while it's copied into a read-only reference and a working copy, `dir.resolve("working.rl")`. The working copy settles every death again and must match the reference. | Same as the iPhone. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt), [FamilyStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt) |
+| Client | How Relate runs there | Code |
+| --- | --- | --- |
+| CLI and Python | `relate-db` 1.5.0 opens the committed single file `data/every-heir.rl`, read-only unless a caller asks to write (`read_only=not writable`). | [engine.py](src/everyheir/engine.py) |
+| Web page | `@relate/relate-wasm` 1.5.0 runs in a web worker and replays the facts into a fresh in-memory `new RelateDb()`. | [replay.ts](web/src/engine/replay.ts) |
+| iPhone | The Relate Swift package 1.5.0 checks the bundled `every-heir.rl` with `verifiedURL`, opens it read-only and settles every death again in a copy. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift) |
+| Android | relate-android 1.5.1 hashes the asset with `DigestOutputStream` while it copies it into a read-only reference and a working copy. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt) |
 
-All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. They draw each owner's lines of descent differently. The page reads them with `owner_path_steps.cypher`, the Android app reads the `PASSED_TO` edges and joins them in Kotlin, and the iPhone walks its settlement plans in Swift. The page and the Android app check those lines against holdings.
-
-Each client pins its own Relate build. The CLI and Python use the `relate-db` Python package 1.5.0, which runs the engine, and the `relate` CLI 1.5.0, which writes the stores. In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0. The page uses `@relate/relate-wasm` 1.5.0, and the iPhone app the Relate Swift package 1.5.0. Relate's v1.5.0 release has no Android build, so I built relate-android 1.5.1 from the relatedb/relate commit that merged PR #1108. That commit is on relatedb/relate main, 41 commits after the v1.5.0 release, and isn't a release itself. Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0. It reads stores written by Relate 1.5.0, and its pins are in [docs/mobile.md](docs/mobile.md#pinned-parts). On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0.
+All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
 
 A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
 ### Other ways into the store
 
-The steps for each one are in [docs/try-it.md](docs/try-it.md).
-
-- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j's own Browser, served locally, draws J. C. Reed's two paths from it ([try it](docs/try-it.md#see-the-paths-in-neo4j-browser)).
-- **Pull and push:** `uv run python scripts/loopback_copy.py` serves a read-only copy of the store over Relate's HTTP Query API, copies its shares into a new store with `relate pull`, and writes them into a second local server with `relate push` ([try it](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)).
-- **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](docs/try-it.md#seed-a-store-from-csv)).
-- **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line ([try it](docs/try-it.md)).
-
-Law search walks from a statute line to the shares that cite it and the owners today, in one read-only statement on the committed store: `uv run everyheir law-search wife`.
-
-A path selector answers how each owner is linked to the first holder: `uv run everyheir route` (one shortest route over recorded child and marriage links), also the tenth preset in Ask the graph.
-
-`data/court-families.rl` also holds each family's court opinion as nodes, and one read-only Cypher query puts every court figure beside the engine's share ([try it](docs/try-it.md#check-the-courts-figures-in-cypher)).
+Each one has its command and what it prints in [docs/try-it.md](docs/try-it.md#other-ways-into-the-store): [Bolt and Neo4j Browser](docs/try-it.md#see-the-paths-in-neo4j-browser), [pull and push](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback), [import from CSV](docs/try-it.md#seed-a-store-from-csv), [agent skills](docs/try-it.md#other-ways-into-the-store), [law search](docs/try-it.md#walk-from-the-law-to-the-owners), [the path selector](docs/try-it.md#how-each-owner-is-linked-to-the-first-holder) and [the court's figures in Cypher](docs/try-it.md#check-the-courts-figures-in-cypher).
 
 ### J. C. Reed's two paths
 
@@ -357,22 +344,7 @@ License: Apache 2.0 (binary)
 
 ## Where the data lives
 
-- `data/every-heir.rl` is the committed store: one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. `data/rules-only.rl` holds the ontology, every rule and every quote, and no family.
-- `data/court-families.rl` holds every court family in one store, so one query can [ask across them](docs/try-it.md#ask-across-the-court-families).
-- Inspect it with `uv run python scripts/store_opens.py data/every-heir.rl`, or with the lines in [Ask the store yourself](#ask-the-store-yourself).
-
-| Source | Version or date | License | Use in the graph |
-| --- | --- | --- | --- |
-| Georgia Supreme Court and Court of Appeals opinions, [Caselaw Access Project](https://case.law) bulk JSON | the year in each case's citation | CC0 1.0 | The families in `families/`: people, child links, marriages, deaths and holdings, each fact with a quote from the opinion, plus the court's own figures for the check |
-| [Official Code of Georgia Annotated, Title 53](https://unicourt.github.io/cic-code-ga/), releases 85 and 86, from Public.Resource.Org via `unicourt/cic-code-ga` | 2022 | CC0 1.0 | `Quote` nodes for the current Code's rule |
-| Official Code of Georgia Annotated, 1982, search snippets of two printings from [Google Books](https://books.google.com) | 1982 | Government edicts | `Quote` nodes for the 1982 era |
-| Earlier Codes of Georgia, scans on the [Internet Archive](https://archive.org) | printed 1861, 1867, 1873 and 1933 | Public domain (government edicts) | `Quote` nodes for earlier rule eras |
-| Georgia Laws (session laws), [Digital Library of Georgia](https://dlg.usg.edu) text layer | 1968, 1969, 1981 and 1985 | Government edicts | `Quote` nodes for when the rule changed |
-| Official Code of Georgia Annotated, 2025 Supplement, Volume 40 (Titles 52 and 53), from [legis.ga.gov](https://www.legis.ga.gov) | 2025 | Government edicts | The check that 53-2-1's text didn't change from the 2021 edition through 2025 |
-| HB 327 as signed, from [gov.georgia.gov](https://gov.georgia.gov), and the Legislative Counsel's summaries of the acts passed at the 2023 to 2026 sessions, from [legis.ga.gov](https://www.legis.ga.gov) | 2023 to 2026 | Government edicts | The check that 53-2-1 didn't change after release 86, and `Quote` nodes from HB 327 |
-
-Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`. The lines a family quotes are in its family file.
-Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page).
+`data/every-heir.rl` is the committed store: one Relate 1.5.0 file holding Reed v. Norman with every death that passes a share settled. The other two stores, and every court opinion and statute the data comes from with its version, license and use in the graph, are in [docs/sources.md](docs/sources.md).
 
 ### Ask the store yourself
 
@@ -423,16 +395,7 @@ A family you type into the page stays in the browser tab, and the phone apps mak
 
 ### Rebuild the data
 
-The committed data is built from the family files, the Georgia rules and the engine. `data/export/` holds one export per family, plus `rules-only.json`, which a client can build its empty graph from without opening a `.rl` file.
-
-```
-uv run python scripts/build_store.py          # writes data/every-heir.rl, data/rules-only.rl, data/export/*.json and data/MANIFEST.sha256
-uv run python scripts/build_store.py --check  # writes nothing and exits 1 if anything is stale
-```
-
-Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it. A `.rl` file isn't byte-for-byte reproducible, because Relate 1.5.0 names a store's node segments at random. So the check compares the exports byte for byte, and compares what each store holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a rebuilt `.rl` with the committed one by hash. `data/MANIFEST.sha256` pins the committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
-
-To start your own family, copy `data/rules-only.rl`, open the copy for writing, and make the calls in [docs/family-format.md](docs/family-format.md#start-your-own-family-from-the-rules-only-store) in order. The test data commands are in [docs/engine.md](docs/engine.md), and the steps to port Every Heir to another state are in [docs/porting.md](docs/porting.md#port-it-to-another-state).
+The committed data is built from the family files, the Georgia rules and the engine, and the build and check commands, what the check compares, and how to start your own family are in [docs/engine.md](docs/engine.md#rebuild-the-data).
 
 ### AI use and earlier work
 
@@ -444,18 +407,7 @@ The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December
 
 The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Version 1.4 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 5, 2026. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet.
 
-| Feature | Web page | iPhone (App Store 1.4) | Android (not published) |
-| --- | --- | --- | --- |
-| Reed v. Norman, the court family | Yes | Yes | Yes |
-| A family you enter yourself | Yes | Yes | Yes |
-| All nine court families | Yes | Yes | Yes |
-| Search the law by its own words | Yes | Yes | Yes |
-| The will notice on the family form | Yes | Yes | Yes |
-| The worksheet's questions for a lawyer | Yes | Yes | Yes |
-
-Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form. The web worksheet and the phone worksheets end with the same questions for a lawyer. App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice.
-
-The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in [docs/mobile.md](docs/mobile.md) and [docs/mobile-test.md](docs/mobile-test.md).
+The full record is in [docs/mobile.md](docs/mobile.md#phone-apps) and [docs/mobile-test.md](docs/mobile-test.md): each app's features beside the page's, the phones they ran on, and the network guard.
 
 ### Where this comes from
 
@@ -482,6 +434,6 @@ The rest, from how dates are read to what the own-family forms ask, are in [docs
 
 The code is under the [Apache License 2.0](LICENSE).
 
-The data this project derives, in `data/`, `families/`, `vectors/` and `eval/`, is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). That matches the Caselaw Access Project, whose opinions the families come from. As it does, I ask for attribution and for improvements to be shared on the same terms, but neither is required. Text quoted from a source keeps that source's license, which is in the table in [Where the data lives](#where-the-data-lives).
+The data this project derives, in `data/`, `families/`, `vectors/` and `eval/`, is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). That matches the Caselaw Access Project, whose opinions the families come from. As it does, I ask for attribution and for improvements to be shared on the same terms, but neither is required. Text quoted from a source keeps that source's license, which is in the table in [docs/sources.md](docs/sources.md).
 
 The third-party package and font licenses are in [docs/licenses.md](docs/licenses.md).

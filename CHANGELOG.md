@@ -6800,6 +6800,18 @@ One entry per change: what changed, why, and how it was checked.
 - Why: #201 added `unknown_tract` for the model tools, and the test still pinned 53, so it failed on the emulator once main was merged into the 1.5 branch. GitHub CI runs no device test, so main didn't show it. The phones never raise this code.
 - Checked: the Android gate's new results check reported the failure on the merge (152 passed, 1 failed). After this change the device tests run again on the emulator (see the next gate record).
 
+### Move the README's depth into docs, and the final evidence run
+
+- What: the README keeps every template heading, the first screen and every linked anchor. It moves detail into docs, and drops from 8,350 to about 7,000 words.
+  - Where Relate runs keeps a 4-row table: each client, its Relate build, the literal that shows how it opens the store, and one code link. The full table and its notes moved to `docs/relate-notes.md#where-relate-runs`.
+  - Other ways into the store is one line of links. The detail moved to `docs/try-it.md#other-ways-into-the-store`.
+  - Where the data lives keeps two sentences. The source table moved to the new `docs/sources.md`.
+  - Rebuild the data keeps one sentence. The detail moved to `docs/engine.md#rebuild-the-data`, which now also names `schema.json` and `data/court-families.rl`.
+  - Phone apps keeps its first paragraph and the store links. The table moved to `docs/mobile.md#phone-apps`.
+  - The claims rows for each moved sentence now name the doc it lives in. The tests that read those sentences read them there, and the sameness test lists the moved sentences in their new docs.
+- Final evidence run, on the merged head: every output was written again and every committed record compared with it, then FACTS was rebuilt. This covered the stores, both check-opinions modes, the vectors, the page's evidence, the rule checks, the MCP session, the refusal pages, the law page and the 1,000-family split check. `everyheir model-test --check` passed on the committed records.
+- Checked: `claims_grep.py` exits 0, and `verify.py` passes. A link check found no broken link or anchor in the README and every touched doc. It caught a planted broken anchor and a planted missing file.
+
 ### Record iPhone 1.5 (14) and its pre-submission audit
 
 - What: docs/mobile.md's builds table gets the 1.5 (14) row (source `77c26704`, archive UUID `BD2980AB`, IPA SHA-256, VALID), and docs/mobile-test.md gets the build 14 pre-submission audit: the binary checks, the iPhone SE and iPad Simulator runs, the unchanged privacy files and screenshots, the What's New, and App Store Connect's read-back of the prepared 1.5 version. It also names the Android 1.5.0 release's APK and AAB hashes from the same commit.

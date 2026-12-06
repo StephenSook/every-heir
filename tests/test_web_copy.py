@@ -77,15 +77,16 @@ def missing_from(questions: list[str], text: str) -> list[str]:
 
 def test_the_phone_worksheets_ask_the_web_worksheets_questions() -> None:
     """The web worksheet and both phone worksheets end with the same questions for a lawyer, word
-    for word, and the README says so. A read that finds fewer questions than the web asks fails."""
+    for word, and docs/mobile.md says so. A read that finds fewer questions than the web asks
+    fails."""
     questions = lawyer_questions()
     assert len(questions) == QUESTION_COUNT, questions
     assert "lawyerQuestions(" in (UI / "Worksheet.tsx").read_text(encoding="utf-8")
     for path in PHONE_WORKSHEETS:
         assert missing_from(questions, path.read_text(encoding="utf-8")) == [], path
-    readme = " ".join((REPO_ROOT / "README.md").read_text(encoding="utf-8").split())
+    mobile = " ".join((REPO_ROOT / "docs" / "mobile.md").read_text(encoding="utf-8").split())
     said = "The web worksheet and the phone worksheets end with the same questions for a lawyer."
-    assert said in readme
+    assert said in mobile
 
 
 def test_a_phone_worksheet_missing_a_question_is_caught() -> None:

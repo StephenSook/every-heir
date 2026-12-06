@@ -2,6 +2,21 @@
 
 This page shows more ways to ask the store and work with a copy.
 
+## Other ways into the store
+
+The steps for each one are below.
+
+- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j's own Browser, served locally, draws J. C. Reed's two paths from it ([try it](#see-the-paths-in-neo4j-browser)).
+- **Pull and push:** `uv run python scripts/loopback_copy.py` serves a read-only copy of the store over Relate's HTTP Query API, copies its shares into a new store with `relate pull`, and writes them into a second local server with `relate push` ([try it](#copy-the-graph-with-pull-and-push-over-loopback)).
+- **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](#seed-a-store-from-csv)).
+- **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](../skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line (steps below).
+
+Law search walks from a statute line to the shares that cite it and the owners today, in one read-only statement on the committed store: `uv run everyheir law-search wife` ([try it](#walk-from-the-law-to-the-owners)).
+
+A path selector answers how each owner is linked to the first holder: `uv run everyheir route` (one shortest route over recorded child and marriage links), also the tenth preset in Ask the graph ([try it](#how-each-owner-is-linked-to-the-first-holder)).
+
+`data/court-families.rl` also holds each family's court opinion as nodes, and one read-only Cypher query puts every court figure beside the engine's share ([try it](#check-the-courts-figures-in-cypher)).
+
 An unknown tract id prints nothing and exits 0, so no rows means no tract has that id. This line lists the tract ids:
 
 ```bash
