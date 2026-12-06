@@ -82,3 +82,12 @@
 .what-if-card .what-if-result { margin-block-end: 0; }
 .what-if-card .what-if-heading h2 { margin: 0; font-size: var(--fs-body); }
 .what-if-card > p[role="status"] { margin: 0; }
+
+/* The law that decides an open estate's reason, under it: the sentence quoted, the cite linking its
+   source, marked by a rule at its start. */
+.what-if-open .refusal-law {
+  margin: var(--s-1) 0 0;
+  padding-inline-start: var(--s-3);
+  border-inline-start: 2px solid currentColor;
+  overflow-wrap: anywhere;
+}

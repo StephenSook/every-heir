@@ -66,3 +66,23 @@ test("a stop whose spouse the rule doesn't cover quotes no law", async ({ page }
   await expect(card.locator('.land-stop-reason')).toHaveCount(2);
   await expect(card.locator('[data-refusal-law]')).toHaveCount(0);
 });
+
+// The what-if panel cites the rule too: Brittain's death under the 1863 law stops on the widow's
+// election, and the stop quotes that law, as the land's card does.
+test("a what-if that stops quotes the law that decides it", async ({ page }, testInfo) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  const form = page.locator('form.what-if-form');
+  await form.getByLabel('Change').selectOption('era');
+  await form.locator('select').nth(2).selectOption('ga-1863-widow-elects');
+  await form.getByRole('button', { name: 'Try it', exact: true }).click();
+  const stop = page.locator('.what-if-result').getByRole('alert');
+  const law = stop.locator('[data-refusal-law]');
+  await expect(law).toHaveCount(1);
+  await expect(law.locator('q')).toHaveText(election.sentence);
+  await expect(law.getByRole('link', { name: election.cite, exact: true })).toHaveAttribute('href', election.url);
+  const box = (await law.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expectAccessibleFromTop(page, testInfo);
+});

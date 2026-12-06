@@ -58,3 +58,24 @@ export function readRefusalLaws(db: RelateDb, era: string, codes: readonly strin
     return null;
   });
 }
+
+// The law a stop shows: the sentence it turns on, verbatim, and the quote's cite and source.
+export type StopLaw = { sentence: string; cite: string; url: string };
+
+type KnownQuote = Pick<NonNullable<FamilyExport['refusal_quotes']>[number], 'era' | 'id' | 'cite' | 'url'>;
+
+/** Each death a replay didn't work out, with its codes and, where the replay gives one, each code's law.
+ * A law's cite and source come from the family's own quote rows (a court export's refusal_quotes and
+ * quotes: its store holds only the quotes its shares cite), then from the replay's rule book. */
+export function whatIfStopped(db: RelateDb, deaths: FamilyExport['deaths'], known: readonly KnownQuote[] = []):
+  { person: string; codes: string[]; laws?: (StopLaw | null)[] }[] {
+  const refused = deaths.filter(({ settled }) => !settled);
+  const rows: KnownQuote[] = [...known, ...readRefusalQuotes(db, refused)];
+  return refused.map(({ person, codes, code_quotes }) => {
+    const laws = code_quotes?.map((law) => {
+      const row = law && rows.find(({ era, id }) => era === law.era && id === law.quote_id);
+      return law && row ? { sentence: law.sentence, cite: row.cite, url: row.url } : null;
+    });
+    return { person, codes, ...(laws?.some(Boolean) ? { laws } : {}) };
+  });
+}

@@ -4,7 +4,7 @@ import { beforeAll, expect, test } from 'vitest';
 import type { FamilyExport } from './export-types';
 import { query, ReplayRefusal } from './graph';
 import { parseExactJson, parseShare } from './rational';
-import { codeQuotes, readRefusalLaws } from './refusal-law';
+import { codeQuotes, readRefusalLaws, whatIfStopped } from './refusal-law';
 import { Replay, writeDeath } from './replay';
 import { editRuleParameters } from './rule-book';
 import { openRulesStore } from './rules-store';
@@ -98,4 +98,17 @@ test("an edited family's carried-over refusal quotes no statute; the record's ow
   const edited = recorded.edit([{ kind: 'move_dates', id: 'jw-davis', died: ['1969-01-01', '1969-01-01'] }]);
   expect(davis(edited).codes).toEqual(davis(recorded).codes);
   expect(davis(edited)).not.toHaveProperty('code_quotes');
+});
+
+// What a what-if reply sends for each death it didn't work out: here the Brittain replay, whose
+// refused death carries its law. The worker sends whatIfStopped(next['db'], next.deaths).
+test('a stopped death goes to the what-if panel with its law, cite and source', () => {
+  const exported = parseExactJson(readFileSync(new URL('../../../data/export/brittain-bros-v-davis.json', import.meta.url), 'utf8')) as FamilyExport;
+  const replay = new Replay(exported);
+  const [cited] = exported.deaths.find(({ person }) => person === 'jw-davis')!.code_quotes!;
+  const row = exported.refusal_quotes!.find(({ era, id }) => era === cited!.era && id === cited!.quote_id)!;
+  expect(whatIfStopped(replay['db'], replay.deaths, [...exported.refusal_quotes!, ...exported.quotes])).toEqual([{
+    person: 'jw-davis', codes: ['election_unknown'], laws: [{ sentence: cited!.sentence, cite: row.cite, url: row.url }],
+  }]);
+  replay.close();
 });
