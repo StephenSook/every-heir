@@ -20,13 +20,14 @@ def hits(text: str) -> int:
 
 
 def listed() -> list[str]:
+    # NUL-separated, so a name git would quote (a non-ASCII one) comes back as it is on disk.
     names = subprocess.run(
-        ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
+        ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         capture_output=True,
         text=True,
         check=True,
-    ).stdout.splitlines()
-    return [n for n in names if n not in SEALED and (ROOT / n).is_file()]
+    ).stdout.split("\0")
+    return [n for n in names if n and n not in SEALED and (ROOT / n).is_file()]
 
 
 def test_the_check_finds_the_word_and_passes_arrival() -> None:

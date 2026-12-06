@@ -316,7 +316,14 @@ def test_phone_apps_prose_and_feature_cells_match_the_ledger() -> None:
     # The table repeats in cells what the claimed sentences say: every feature is in all three.
     table = [line.strip("|").split(" | ") for line in section.splitlines() if line.startswith("|")]
     features = [tuple(cell.strip() for cell in row) for row in table[2:]]
-    assert len(features) == 6
+    assert [row[0] for row in features] == [
+        "Reed v. Norman, the court family",
+        "A family you enter yourself",
+        "All nine court families",
+        "Search the law by its own words",
+        "The will notice on the family form",
+        "The worksheet's questions for a lawyer",
+    ]
     assert all(row[1:] == ("Yes", "Yes", "Yes") for row in features), features
 
 
