@@ -166,3 +166,29 @@ def test_a_replayed_death_that_holds_nothing_gives_its_heirs_no_share() -> None:
     kinds = [(p, type(r).__name__) for p, r in done.results]
     assert kinds == [("b", "Settlement"), ("d", "Settlement")]
     assert graph.settled == ["d"]
+
+
+class ChildFirst(StandIn):
+    """The edit replays a child's death (C, heirs E) before its parent's (B, heirs C): C's
+    death range starts before B's. B is a first holder, so land reaches C and then E."""
+
+    def edit(self, change: dict[str, Any]) -> EditResult:
+        return EditResult(
+            True,
+            settlements=(self.settlement("c", ["e"]), self.settlement("b", ["c"])),
+            unsettled=("e",),
+        )
+
+    def settle(self, person: str) -> Settlement | Refusal:
+        self.settled.append(person)
+        return self.settlement(person, ["f"])
+
+
+def test_a_child_replayed_before_its_parent_still_passes_the_land_on() -> None:
+    """E holds through C, whose settlement came first in the replay. A single pass in replay
+    order would miss it and leave E's death waiting."""
+    raw = {"deaths": ["c", "b", "e"], "holdings": [{"person": "b"}]}
+    graph = ChildFirst()
+    done = edit_settle.edit_then_settle(graph, raw, {"kind": "move_dates"})  # type: ignore[arg-type]
+    assert [p for p, _ in done.results] == ["c", "b", "e"]
+    assert graph.settled == ["e"]

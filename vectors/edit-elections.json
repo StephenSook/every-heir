@@ -1,5 +1,5 @@
 {
-  "note": "Test fixtures, not evidence. The election edits, record_election and forget_election, in the same shape as vectors/edits.json and run the same way: a widow's election recorded and forgotten at a 1920 death under the widow-elects rule. An edit never settles a death that was unsettled before it, so those leave the death unsettled. They live apart from edits.json because the phone apps offer no election edit and read that file. The engine's tests read both, and a client that offers election edits reads this one too.",
+  "note": "Test fixtures, not evidence. The election edits, record_election and forget_election, in the same shape as vectors/edits.json and run the same way: a widow's election recorded and forgotten at a 1920 death under the widow-elects rule. An edit never settles a death that was unsettled before it, so those leave the death unsettled. They live apart from edits.json because the phone apps offer no election edit and read that file. The engine's tests read both.",
   "change_kinds": [
     "record_election",
     "forget_election"
