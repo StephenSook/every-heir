@@ -518,3 +518,29 @@ def test_the_more_questions_section_names_real_files_parameters_columns_and_comm
     for command in ("law-search", "route"):
         row = re.search(rf"\| `everyheir {command}` \| 3 \| ([^|]+) \|", table)
         assert row is not None and row[1].startswith("No owners are printed."), command
+
+
+def test_the_guide_says_the_web_page_answers_a_refused_date_differently() -> None:
+    """After a refused death the web page can still show the dead person holding their share,
+    marked "estate not worked out" (the land bar's owner label and the what-if's tag), where the
+    CLI and read_holdings refuse the date. The bullet follows the one on read_holdings' refusals,
+    so "such a date" is a date that bullet refuses."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    limits = guide.split("### What the entry tools don't do", 1)[1].split(" ## ", 1)[0]
+    refuses = "After a death is refused, **read_holdings** refuses every date from the first day"
+    web = (
+        "The web page can answer such a date where these tools refuse it: it can show a person"
+        ' whose death was refused still holding their share, marked "estate not worked out".'
+        " `everyheir holdings` and **read_holdings** list no owners for that date, so report"
+        " their refusal, never an owner the web page shows."
+    )
+    assert refuses in limits and web in limits
+    assert limits.index(refuses) < limits.index(web)
+    ui = REPO_ROOT / "web" / "src" / "ui"
+    assert "estate not worked out" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    assert "Estate not worked out" in (ui / "WhatIf.tsx").read_text(encoding="utf-8")
+    # The CLI's side is the exit-code table's row 1 for holdings.
+    assert (
+        "| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was"
+        " refused" in AGENTS.read_text(encoding="utf-8")
+    )
