@@ -1,7 +1,7 @@
 @media print {
   @page {
     size: letter portrait;
-    margin: 0.55in;
+    margin: 0.45in;
   }
 
   body:has(.worksheet) {
@@ -82,5 +82,34 @@
     content: " (" attr(href) ")";
     font-size: 8pt;
     overflow-wrap: anywhere;
+  }
+
+  /* A path's steps print close together: each step's lines, its two source links and its quote are
+     one block, and the screen's spacing between them only spilled owners onto extra pages. */
+  .worksheet [data-worksheet-line] p,
+  .worksheet [data-worksheet-line] blockquote {
+    margin-block: 2pt;
+  }
+
+  .worksheet [data-worksheet-line] ol {
+    margin-block: 4pt;
+    padding-inline-start: 14pt;
+  }
+
+  .worksheet [data-worksheet-line] li + li {
+    margin-block-start: 6pt;
+  }
+
+  .worksheet [data-worksheet-line] h3 {
+    margin-block: 6pt 2pt;
+  }
+
+  .worksheet [data-worksheet-line] blockquote {
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+
+  .worksheet .worksheet-owner h2 {
+    margin-block: 0 4pt;
   }
 }

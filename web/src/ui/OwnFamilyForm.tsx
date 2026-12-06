@@ -23,10 +23,11 @@ import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { openingAsOf, runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
-import { goTo, useRoute } from './router';
+import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import './own-family.css';
 
+const formTitle = 'Start your own family';
 const tractId = 'tract';
 // A JSON module's inferred type is narrower than the export type (each person's evidence keys
 // differ), so it widens through unknown; the export itself is checked against Python in tests.
@@ -53,7 +54,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
   cancel: () => void;
   onDraftInput?: () => void;
 }) {
-  const { view } = useRoute(false);
+  const { hash, view } = useRoute(false);
+  // The form shows only on the land's own address; there the tab is named for it.
+  useEffect(() => {
+    if (view === '/') document.title = pageTitle('/', formTitle);
+  }, [hash, view]);
   const [holder, setHolder] = useState('');
   const [tract, setTract] = useState('');
   const [share, setShare] = useState('1/1');
@@ -449,7 +454,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
     }
   }
 
-  const title = 'Start your own family';
+  const title = formTitle;
   const menu = view === '/' && createPortal(<CommandMenu
     families={[{ label: title, run: () => heading.current?.focus() }]}
     actions={[

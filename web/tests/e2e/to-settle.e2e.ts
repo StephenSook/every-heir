@@ -105,7 +105,7 @@ test("a court family's reasons name its people: Jones's spouse is a husband, nev
   await expectReady(page);
   const card = page.locator('[data-stopped-death="nunnally-daughter"]');
   await expect(card.locator('.land-stop-reason p').filter({ hasText: election }))
-    .toHaveText(`a daughter of Mollie Nunnally (the wife who died in 1950)'s death is not worked out: ${election}.`);
+    .toHaveText(`The death of a daughter of Mollie Nunnally (the wife who died in 1950) is not worked out: ${election}.`);
   // Its fix names his role too, where the catalogue's says "the widow's election".
   expect(family.to_settle!.fixes).toEqual(["Check the spouse's sex in the record.", "Add the husband's election if the record states it."]);
   await expect(card).toContainText("Add the husband's election if the record states it.");

@@ -81,6 +81,28 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
     };
   }, []);
 
+  // The query, its parameters and every path in the graph's notation. It sits right under the
+  // first share's sum, the line it explains; keyed by date, so a new date opens it closed.
+  const howItWorked = <details class="record-disclosure path-query" key={asof}>
+    <summary>How the graph worked this out</summary>
+    <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
+    {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
+    {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
+    {courtFamilyId === reedFamilyId && <>
+      <p>Run the same query yourself</p>
+      {tracts.map(({ id }) => <HoldingsCommand key={id} command={formatHoldingsCommand(id, asof)} />)}
+    </>}
+    {version && <p>{readReceipt(version, rows.length, queryMs)}</p>}
+    <p>Owner in the result: {owner}</p>
+    {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
+      {JSON.stringify(holdingsParameters(id, asof), null, 2)}
+    </code></pre>)}
+    <details class="record-disclosure">
+      <summary>Full query</summary>
+      <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
+    </details>
+  </details>;
+
   return <dialog class="path-view" data-share-path="" aria-label={name} ref={dialog}
     onCancel={(event) => { event.preventDefault(); close(); }}>
     <header class="path-header">
@@ -88,13 +110,17 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
       <button type="button" onClick={close} aria-label="Close path">Close</button>
     </header>
     <p class="record-limit" data-share-limit>{shareLimit}</p>
-    {holdings.length === 0 && <p>No recorded share on this date.</p>}
-    {holdings.map((holding) => {
+    {holdings.length === 0 && <>
+      <p>No recorded share on this date.</p>
+      {howItWorked}
+    </>}
+    {holdings.map((holding, index) => {
       const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)!.lines;
       const total = fraction(holding);
       return <div class="path-holding" key={holding.tract}>
         <p class="path-result"><strong>{total}</strong> <span>{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span></p>
         {lines.length > 1 && <p class="path-sum" data-path-sum>{lines.map(({ product }) => fraction(product)).join(' + ')} = {total}</p>}
+        {index === 0 && howItWorked}
         {lines.some(({ steps }) => steps.length > 0) && <ShareDiamond owner={holding.owner} total={holding} lines={lines} names={names}
           tract={tracts.find(({ id }) => id === holding.tract)?.name ?? holding.tract} />}
         {lines.map((line, i) => {
@@ -135,24 +161,5 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
       {sentences.map((sentence) => <blockquote key={sentence}>{sentence}</blockquote>)}
       {person?.cite && <p class="record-label"><cite>{person.cite}</cite></p>}
     </div>}
-    <details class="record-disclosure path-query" key={asof}>
-      <summary>How the graph worked this out</summary>
-      <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
-      {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
-      {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
-      {courtFamilyId === reedFamilyId && <>
-        <p>Run the same query yourself</p>
-        {tracts.map(({ id }) => <HoldingsCommand key={id} command={formatHoldingsCommand(id, asof)} />)}
-      </>}
-      {version && <p>{readReceipt(version, rows.length, queryMs)}</p>}
-      <p>Owner in the result: {owner}</p>
-      {tracts.map(({ id }) => <pre class="exact-output" key={id}><code data-holdings-params>
-        {JSON.stringify(holdingsParameters(id, asof), null, 2)}
-      </code></pre>)}
-      <details class="record-disclosure">
-        <summary>Full query</summary>
-        <pre class="exact-output"><code data-holdings-query>{holdingsCypher}</code></pre>
-      </details>
-    </details>
   </dialog>;
 }

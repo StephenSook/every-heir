@@ -60,7 +60,11 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
     expect(statutes.length).toBeGreaterThan(0);
     for (const line of new Set(statutes)) expect(extracted).toContain(normalize(line));
     expect(extracted).toContain(normalize('Georgia only. A worksheet to bring to a lawyer. Not legal advice.'));
-    expect(execFileSync('pdfinfo', [file], { encoding: 'utf8' })).toMatch(/612 x 792 pts \(letter\)/);
+    const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' });
+    expect(info).toMatch(/612 x 792 pts \(letter\)/);
+    // One page per owner, each with its address and age blanks, plus the front matter (heading and
+    // shares, papers, assumptions) and the legal-help page: no owner's lines spill onto a page of their own.
+    expect(Number(/^Pages:\s+(\d+)/m.exec(info)?.[1])).toBeLessThanOrEqual(owners.length + 5);
   }
 });
 
