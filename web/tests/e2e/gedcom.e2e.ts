@@ -100,3 +100,51 @@ test('the menu opens the same picker and Cancel keeps the current family', async
   expect(await privateState(page, context)).toEqual(stored);
   expect(requests.slice(ready)).toEqual([]);
 });
+
+// Small test inputs, not family records: a holder who died in 2000 and one child.
+function smallGedcom(childBirth: string) {
+  return Buffer.from([
+    '0 HEAD', '1 GEDC', '2 VERS 5.5.1',
+    '0 @A@ INDI', '1 NAME Test /Holder/', '1 DEAT', '2 DATE 1 JAN 2000',
+    '0 @C@ INDI', '1 NAME Test /Child/', '1 BIRT', `2 DATE ${childBirth}`,
+    '0 @F@ FAM', '1 HUSB @A@', '1 CHIL @C@',
+    '0 TRLR', '',
+  ].join('\n'));
+}
+
+// A birth is never a day known alive: the review asks for one, and the imported family settles.
+test('an imported living heir with an exact birth is asked for a day known alive, and the family settles', async ({ page }) => {
+  const form = await startFamily(page);
+  await page.getByLabel(importLabel, { exact: true })
+    .setInputFiles({ name: 'small.ged', mimeType: 'text/plain', buffer: smallGedcom('1 JAN 1960') });
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  const alive = review.getByLabel('When did you last know Test Child was alive?', { exact: false });
+  await expect(alive).toBeVisible();
+  await review.getByLabel('Who first held the land?').selectOption('@A@');
+  await review.getByLabel('What is the name of the land?').fill('Test land');
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill('1/1');
+  await alive.fill('2010-01-01');
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  await form.locator('select[name^="eligibility-"]').selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 owner. Smallest share 1/1.', { timeout: 20_000 });
+  await expect(page.locator('.land-owners [data-owner]')).toHaveText(['Test Child 1/1']);
+});
+
+// A child born after the parent's death is not entered as an heir who outlived them.
+test('an imported child born after the holder died stops the import and names both people', async ({ page }) => {
+  const form = await startFamily(page);
+  await page.getByLabel(importLabel, { exact: true })
+    .setInputFiles({ name: 'small.ged', mimeType: 'text/plain', buffer: smallGedcom('1 MAR 2000') });
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await review.getByLabel('Who first held the land?').selectOption('@A@');
+  await review.getByLabel('What is the name of the land?').fill('Test land');
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill('1/1');
+  await review.getByLabel('When did you last know Test Child was alive?', { exact: false }).fill('2010-01-01');
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review.getByRole('alert')).toHaveText(
+    'Test Child may have been born after Test Holder died. The family form cannot keep birth dates, so it cannot work out that share.');
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
+  await expect(form.getByLabel('Name or role')).toHaveCount(0);
+});
