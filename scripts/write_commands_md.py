@@ -153,10 +153,15 @@ COMMANDS = (
             ),
             (
                 3,
-                "A death's date range includes the date (`as_of_unclear`). The shares still show,"
-                " and no owners do.",
+                "A death's date range includes the date (`as_of_unclear`), named for the first"
+                " tract by id that has one, as in `everyheir holdings`. Any shares still show, and"
+                " no owners do.",
             ),
-            (4, "The committed store or its family file can't be read."),
+            (
+                4,
+                "The committed store or its family file can't be read, or Relate failed on the"
+                " store.",
+            ),
         ),
         example=f"{CLI} law-search wife --asof 2026-12-05",
         help_command=f"{CLI} law-search --help",
