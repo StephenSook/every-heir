@@ -150,7 +150,7 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[after]));
   const row = page.locator('.land-owners [data-owner]').filter({ hasText: name });
   await expect(row.locator('.land-owner-estate')).toHaveText('estate not worked out');
-  await expect(row.getByRole('button')).toHaveAccessibleName(/, estate not worked out$/);
+  await expect(row.getByRole('button')).toHaveAccessibleName(/, estate not worked out, \d+\/\d+, \d+ lines? of descent$/);
   const summary = page.locator('.signatures > summary');
   if (await summary.isVisible()) await summary.click();
   else await page.getByRole('button', { name: /^Whose signature/ }).click();
