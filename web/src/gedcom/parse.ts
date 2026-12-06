@@ -469,30 +469,31 @@ export function parseGedcom(text: string): GedcomResult {
 // entered, so a recorded birth that could fall on or after a death would let that person inherit
 // from it (given the birth, the engine refuses: posthumous_child, birth_unclear, spouse_born_after,
 // child_born_before_parent). The import stops on such a birth, naming both people. A child, spouse
-// or parent is checked against the death they would inherit from. Anyone further out inherits from
-// a death only through a parent who died before it, so a birth after that death is also a birth
-// after the parent's, which the child link catches. Only people linked to the chosen holder count:
-// another family in the same file can't receive this land.
-function checkBirths(holder: Person, marriages: Marriage[], children: ChildLink[]) {
+// or parent is checked against the death they would inherit from. A relative further out takes
+// only when no closer relative does: a closer one who survived takes first, and one who died first
+// gives that closer link an earlier death, which its own check compares. Only people linked to the
+// chosen holder count: another family in the same file can't receive this land.
+// Known over-refusal: a grandchild born after their own parent died stops the import even when that
+// parent died before the holder and the grandchild was born before the holder died.
+function checkBirths(holder: Person, holderDied: Span, marriages: Marriage[], children: ChildLink[]) {
+  const next = new Map<string, Person[]>();
+  const join = (one: Person, other: Person) => next.set(one.id, [...next.get(one.id) ?? [], other]);
+  for (const { left, right } of marriages) { join(left, right); join(right, left); }
+  for (const { child, parent } of children) { join(child, parent); join(parent, child); }
   const linked = new Set([holder.id]);
-  const links: [Person, Person][] = [
-    ...marriages.map(({ left, right }): [Person, Person] => [left, right]),
-    ...children.map(({ child, parent }): [Person, Person] => [child, parent]),
-  ];
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const [one, other] of links) {
-      if (linked.has(one.id) === linked.has(other.id)) continue;
-      linked.add(one.id).add(other.id);
-      grew = true;
+  const queue = [holder.id];
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+    for (const { id: other } of next.get(id) ?? []) {
+      if (!linked.has(other)) { linked.add(other); queue.push(other); }
     }
   }
   // Could the heir have been born on or after the decedent died? Not when the heir's own death
-  // shows they died first, which the engine reads before any birth.
-  const bornAfter = (heir: Person, decedent: Person) => !!heir.born && !!decedent.died
-    && heir.born.to >= decedent.died.from && !(heir.died && heir.died.to < decedent.died.from);
-  const check = (heir: Person, decedent: Person) => {
-    if (!bornAfter(heir, decedent)) return;
+  // shows they died first, which the engine reads before any birth, nor when the heir is known to
+  // be born by an earlier day (a marriage date).
+  const check = (heir: Person, decedent: Person, bornBy?: string) => {
+    if (!heir.born || !decedent.died || heir.born.to < decedent.died.from) return;
+    if (heir.died && heir.died.to < decedent.died.from) return;
+    if (bornBy && bornBy < decedent.died.from) return;
     refuse('born_after_death', heir.record, `${heir.name} may have been born after ${decedent.name} died. `
       + 'The family form cannot keep birth dates, so it cannot work out that share.');
   };
@@ -502,12 +503,14 @@ function checkBirths(holder: Person, marriages: Marriage[], children: ChildLink[
       refuse('born_before_parent', child.record, `${child.name} is recorded as born before ${parent.name}, their parent.`);
     }
     check(child, parent);
-    check(parent, child);
+    // A child who died before the holder never held this land, so a parent can't inherit it from them.
+    if (child.died && child.died.to >= holderDied.from) check(parent, child);
   }
-  for (const { left, right } of marriages) {
+  for (const { left, right, start } of marriages) {
     if (!linked.has(left.id)) continue;
-    check(left, right);
-    check(right, left);
+    // Each spouse was born by the last possible day of a dated marriage.
+    check(left, right, start?.to);
+    check(right, left, start?.to);
   }
 }
 
@@ -519,7 +522,7 @@ export function completeGedcomFamily(draft: GedcomDraft, answers: GedcomAnswers)
     const holderLink = children.find(({ child }) => child.id === holder.id);
     if (holderLink) refuse('holder_is_child', holderLink.at);
     if (!holder.died) refuse('invalid_holder');
-    checkBirths(holder, marriages, children);
+    checkBirths(holder, holder.died, marriages, children);
 
     const tract = answers.land_name?.trim();
     if (!tract || tract.length > familyFieldLimits.name || /[\r\n]/.test(tract)) refuse('invalid_land_name');

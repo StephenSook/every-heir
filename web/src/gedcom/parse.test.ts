@@ -108,12 +108,34 @@ test('stops on a spouse who may have been born after the holder died, with or wi
 });
 
 test("stops on a parent who may have been born after their child died, on the holder's side", () => {
-  // The holder's widow inherits, dies, and her recorded father, born after her death, would inherit from her.
-  const widow = person('B', '1 SEX F\n1 DEAT\n2 DATE 1905');
-  const father = person('Q', '1 BIRT\n2 DATE 1906');
+  // The holder's widow inherits, dies in 2015, and her recorded father, born after her death, would
+  // inherit from her (in 2015 the engine refuses born_after given the birth, and gives him 1/1 without it).
+  const widow = person('B', '1 SEX F\n1 DEAT\n2 DATE 2015');
+  const father = person('Q', '1 BIRT\n2 DATE 2016');
   const source = gedcom([holder, widow, father, marriage, '0 @G@ FAM\n1 HUSB @Q@\n1 CHIL @B@'].join('\n'));
   expect(refusedAfterHolder(source, aliveIn1950('@Q@')))
     .toMatchObject({ code: 'born_after_death', record: '0 @Q@ INDI', reason: expect.stringMatching(/^Test Q may have been born after Test B died\./) });
+});
+
+test('a parent born after the death of a child who died before the holder imports', () => {
+  // That child never held this land, so the parent can't inherit it from them.
+  const late = person('A', '1 DEAT\n2 DATE 1 JAN 2010');
+  const child = person('C', '1 BIRT\n2 DATE BET 1970 AND 2005');
+  const grandchild = person('G', '1 DEAT\n2 DATE 2004');
+  const source = gedcom([late, child, grandchild, '0 @F1@ FAM\n1 HUSB @A@\n1 CHIL @C@', '0 @F2@ FAM\n1 HUSB @C@\n1 CHIL @G@'].join('\n'));
+  expect(imported(source, { ...answers, known_alive: { '@C@': '2011-01-01' } }).family.heirs.map(({ name }) => name))
+    .toEqual(['Test C', 'Test G']);
+});
+
+test("a dated marriage shows the spouse was born before the holder's death", () => {
+  const late = person('A', '1 DEAT\n2 DATE 1 JAN 2010');
+  const spouseRange = person('B', '1 SEX F\n1 BIRT\n2 DATE BET 1970 AND 2010');
+  const dated = '0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 MARR\n2 DATE 2000';
+  expect(imported(gedcom([late, spouseRange, dated].join('\n')), { ...answers, known_alive: { '@B@': '2011-01-01' } })
+    .family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+  // Without the marriage date the same birth range stops the import.
+  expect(refusedAfterHolder(gedcom([late, spouseRange, marriage].join('\n')), { ...answers, known_alive: { '@B@': '2011-01-01' } }))
+    .toMatchObject({ code: 'born_after_death', record: '0 @B@ INDI' });
 });
 
 test('stops on a child recorded as born before their parent', () => {
