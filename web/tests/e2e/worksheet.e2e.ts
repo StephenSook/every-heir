@@ -64,6 +64,32 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
   }
 });
 
+// Each owner's section says either which facts are still missing or that none were found, never both.
+test('each owner says the facts still missing, or that none were found, not both', async ({ page }) => {
+  let none = 0;
+  for (const [route, year] of [['./#/worksheet?asof=1920-12-31', '1920'], ['./#/worksheet?asof=1899-12-31', '1899']]) {
+    // A fresh load each time, so no section from the last date is counted.
+    await page.goto('about:blank');
+    await page.goto(route);
+    await expectReady(page);
+    await expect(page.locator('[data-worksheet] time').first()).toContainText(year);
+    const sections = page.locator('[data-worksheet-owner]');
+    await expect(sections.first()).toBeVisible();
+    for (const section of await sections.all()) {
+      const line = section.locator('[data-missing-facts]');
+      await expect(line).toHaveCount(1);
+      if (await line.getAttribute('data-missing-facts') === 'none') {
+        none++;
+        await expect(line).toHaveText('No missing facts found for this date.');
+      } else {
+        await expect(line).toHaveText(/^Facts still missing\. \S/);
+      }
+      await expect(section.getByText('No missing fact recorded')).toHaveCount(0);
+    }
+  }
+  expect(none).toBeGreaterThan(0);
+});
+
 test('loading_strip_never_prints', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
