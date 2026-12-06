@@ -506,3 +506,39 @@ def test_a_figure_with_the_right_numerator_and_a_wrong_denominator_is_a_mismatch
     got = one_figure(tmp_path, reed(), figure)
     assert (got["check"].verdict, got["row"]["verdict"]) == ("mismatched", "mismatched")
     assert got["row"]["engine"] == "5/8"
+
+
+def test_shares_written_unreduced_are_reduced_before_they_are_added(tmp_path: Path) -> None:
+    """Seven made-up holders of one made-up tract, each with a share written a/(7a): 1/7 each,
+    1 in all. Carrying the unreduced totals from one addition to the next passed 2^63."""
+    base = reed()
+    primes = (401, 409, 419, 421, 431, 433, 439)
+    holders = [{"id": f"made-up-holder-{a}", "name": f"made-up holder {a}"} for a in primes]
+    held = [
+        {"person": h["id"], "tract": "made-up-tract", "tract_name": "made up", "share": [a, 7 * a]}
+        for h, a in zip(holders, primes, strict=True)
+    ]
+    family = {**base, "people": [*base["people"], *holders], "holdings": [*base["holdings"], *held]}
+    figure = {
+        **base["expected"][0],
+        "tract": "made-up-tract",
+        "as_of": "2026-01-01",
+        "owners": [h["id"] for h in holders],
+        "share": [1, 1],
+    }
+    got = one_figure(tmp_path, family, figure)
+    assert (got["check"].verdict, got["check"].graph) == ("matched", Fraction(1, 1))
+    assert (got["row"]["verdict"], got["row"]["engine"]) == ("matched", "1/1")
+
+
+def test_no_real_figure_comes_near_the_64_bit_limit() -> None:
+    """The docs say no figure here comes near the point where 64-bit sums and check-opinions'
+    exact ones can part: every court and engine share is written with numbers under 1000."""
+    numbers = []
+    for row in check_rows().values():
+        for text in (row["court"], row["engine"]):
+            if text is not None:
+                numbers += [int(part) for part in text.split("/")]
+    assert numbers and max(numbers) < 1000
+    flat = " ".join(try_it_section().split())
+    assert "No figure here comes near that limit." in flat

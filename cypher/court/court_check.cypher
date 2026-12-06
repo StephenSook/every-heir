@@ -9,12 +9,14 @@
 // died with nothing settling the estate (owner_estate_unsettled, unsettled_owners). Otherwise the
 // owners' shares are added up, an owner the engine gives nothing counts as 0, and the figure
 // matches when the two fractions, each reduced, are equal. Each path's share is holdings.cypher's
-// product, line for line. The sum cancels the common factor before it multiplies (Knuth's form:
-// for a/b + c/d with g = gcd(b, d), n = a(d/g) + c(b/g), then n/g2 over (b/g)(d/g2) with
-// g2 = gcd(n, g)), so it stays within Relate's 64-bit integers whenever the reduced sum does and
-// its terms do, and the total is reduced once more at the end, since a holder's share may be
-// stored as written. Each figure's words and the file it came from stay on the FOUND link and the
-// Opinion node.
+// product, line for line, then reduced, since a holder's share may be stored as written. The sum
+// cancels the common factor before it multiplies (Knuth's form: for a/b + c/d with
+// g = gcd(b, d), n = a(d/g) + c(b/g), then n/g2 over (b/g)(d/g2) with g2 = gcd(n, g)), and the
+// total is reduced once more at the end. Relate's integers are 64-bit, and check-opinions adds the
+// owners' shares in Python: where a step of the sum passes 2^63, this read stops or, adding in
+// another order, still answers, while check-opinions may refuse (share_arithmetic_out_of_range) or
+// answer. No figure here comes near that. Each figure's words and the file it came from stay on
+// the FOUND link and the Opinion node.
 MATCH (op:Opinion)-[f:FOUND]->(:Person)
 WITH DISTINCT op, f.figure AS figure, f.tract AS tract, f.num AS num, f.den AS den,
      f.as_of AS as_of, f.figure_kind AS kind, f.quote AS quote, f.owners AS owners
@@ -34,12 +36,15 @@ WITH op, figure, tract, num, den, as_of, kind, quote, owners,
                MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
                WHERE o.id IN owners AND all(e IN relationships(p) WHERE e.died_to <= as_of)
                  AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= as_of }
-               RETURN reduce(z = [h.num, h.den], e IN relationships(p) |
+               RETURN [q IN [reduce(z = [h.num, h.den], e IN relationships(p) |
                  [g1 IN [reduce(w = [z[0], e.den], i IN range(1, 93) |
                            CASE WHEN w[1] = 0 THEN w ELSE [w[1], w[0] % w[1]] END)[0]] |
                    [g2 IN [reduce(w = [e.num, z[1]], i IN range(1, 93) |
                              CASE WHEN w[1] = 0 THEN w ELSE [w[1], w[0] % w[1]] END)[0]] |
-                     [(z[0] / g1) * (e.num / g2), (z[1] / g2) * (e.den / g1)]][0]][0]) AS part
+                     [(z[0] / g1) * (e.num / g2), (z[1] / g2) * (e.den / g1)]][0]][0])] |
+                 [k IN [reduce(w = [q[0], q[1]], i IN range(1, 93) |
+                          CASE WHEN w[1] = 0 THEN w ELSE [w[1], w[0] % w[1]] END)[0]] |
+                   [q[0] / k, q[1] / k]][0]][0] AS part
              } AS parts
 WITH op, figure, tract, num, den, as_of, kind, quote, owners, refused_deaths, unclear,
      unsettled_owners, reduce(s = [0, 1], f IN parts |
