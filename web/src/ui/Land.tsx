@@ -42,6 +42,7 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
+import { toSettleRecord } from './to-settle-text';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -118,7 +119,7 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
 
 export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
   family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>
-    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes'>>;
+    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes' | 'to_settle'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -197,6 +198,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
   const shownDate = firstYear === undefined ? undefined : snapshot.asof;
+  // A court family's line for what would settle the rest, as its export records it. Like the stop card
+  // it goes on, it states the record, not the date: the land's dates follow its worked-out deaths and
+  // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
+  // edited family, whose deaths the export no longer describes.
+  const toSettle = toSettleRecord(privateFamily || edited ? undefined : family.to_settle, facts);
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
@@ -673,7 +679,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         return { sentence: law.sentence, ...(row ? { cite: row.cite, url: row.url } : {}) };
       });
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
-        about={about} laws={laws} typedIn={!!privateFamily} />;
+        about={about} laws={laws} typedIn={!!privateFamily} toSettle={person === family.to_settle?.death ? toSettle : undefined} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

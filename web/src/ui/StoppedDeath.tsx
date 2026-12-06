@@ -4,7 +4,7 @@ import { deathNotWorkedOut, deathRefusalFix, nextStepText } from './refusal-text
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle }: {
   person: string;
   name: string;
   codes: string[];
@@ -13,6 +13,8 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }:
   // The statute that decides each code, where one does, index for index with codes.
   laws?: readonly (LawLine | null)[];
   typedIn: boolean;
+  // A court family's lines for what would settle the rest and the estates waiting on it (to-settle-text.ts).
+  toSettle?: readonly string[];
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
   const next = nextStepText(name, codes, typedIn);
@@ -29,6 +31,10 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn }:
         {fix && <p>{fix}</p>}
       </div>;
     })}
+    {/* The record's state, not the shown date's. */}
+    {toSettle && toSettle.length > 0 && <div class="land-to-settle" data-to-settle>
+      {toSettle.map((line, index) => <p key={index}>{index === 0 && <><strong>In the record:</strong>{' '}</>}{line}</p>)}
+    </div>}
     <RefusalCodes codes={codes} />
   </article>;
 }

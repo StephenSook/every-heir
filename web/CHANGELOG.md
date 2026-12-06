@@ -2,6 +2,12 @@
 
 ## 2026-12-06
 
+- A court family that stops says what would settle the rest, from its export's to_settle: "To settle the rest, settle the death of ...", and the share it holds of each tract, by name. Each estate waiting on it gets "Waiting on the death of ...".
+  - The engine's line also lists the refusal codes ("It is refused for 1 reason: election_unknown."). The page leaves that clause out, so no code reaches the screen. The reasons sit just above it in the page's own words.
+  - On the land, the lines close the refused death's stop card, labeled "In the record:". The card is on screen at every date, the land's dates follow its worked-out deaths and need not reach the refused one, and a waiting estate may have no card of its own.
+  - On the worksheet, each line joins its owner's "Facts still missing" (the first section, for an owner of several tracts), from that death's last day on, since the worksheet reads its shares on its own date.
+  - Not for a family typed in here, or an edited family, which the export no longer describes.
+  - Test: built from to_settle's fields with tracts named by id, the lines are the engine's lines[] word for word, and the shown line is the first less its codes clause, over the five court exports and the 265 vectors that carry one (six with waiting estates). The e2e checks each court card and worksheet section against the engine's line with tract names, the worksheet's date rule on Jones, that no code shows, and that an edit removes the line (with the edited rule taken out, that test fails).
 - Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
 - A stop quotes the statute that decides it, where one rule does, between its reason and its fix. It shows the one sentence the refusal turns on, verbatim, with the quote's cite linking its source, on the form's "Shares stopped" alert and the land's stop card.
   - Codes: the widow's election, an unsettled share count, a posthumous child. Under a widow-only rule a surviving husband gets none, since the quote would be loose.

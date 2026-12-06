@@ -17,6 +17,7 @@ import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 import { LegalHelp, NoOtherHeirs } from './WorksheetHelp';
+import { toSettleOn } from './to-settle-text';
 
 const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -34,7 +35,7 @@ function decimal({ num, den }: Share) {
 
 export function Worksheet({ family, people, deaths = [], asof, snapshot, failed, edited, ownStore, exportSha256,
   married = family.facts.married, childLinks = family.facts.child_of }: {
-  family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'>;
+  family: Pick<FamilyExport, 'title' | 'relate_version' | 'facts'> & Partial<Pick<FamilyExport, 'to_settle'>>;
   // The marriages and child links on screen, edits included; the family's own when not given.
   married?: readonly { a: string; b: string }[];
   childLinks?: FamilyExport['facts']['child_of'];
@@ -63,15 +64,18 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   // The engine's assumptions for each death these shares pass through, in death order.
   const assumed = deaths.filter(({ person, settled, assumptions }) => settled && deathsShown.has(person)
     && (assumptions?.length || noSpouse.has(person)));
+  // A court family's line for what would settle the rest, on the shares' date, as on the land: never
+  // for a family typed in here or an edited one, which the export doesn't describe.
+  const toSettle = snapshot && !ownStore && !edited ? toSettleOn(family.to_settle, family.facts, snapshot.asof) : new Map<string, string>();
   // What an owner's section lists under "Facts still missing".
   function missingFacts(row: (typeof rows)[number]): string {
     const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot!);
     // An owner whose own death was refused keeps the share; the refusal is the missing fact.
     const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
-    return [
-      ...(stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore)),
-      status,
-    ].filter(Boolean).join(' ');
+    // The line names every tract the estate holds, so it goes in the owner's first section only.
+    const settle = row.died_unsettled && rows.find(({ owner }) => owner === row.owner) === row ? toSettle.get(row.owner) : undefined;
+    const reasons = (stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore));
+    return [...reasons, settle, status].filter(Boolean).join(' ');
   }
   // An owner whose own death isn't worked out keeps the share with that estate, as on the land bar.
   // The CLI and MCP list no owners on such a date; the worksheet marks the row instead.
