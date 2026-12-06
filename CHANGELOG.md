@@ -6811,3 +6811,10 @@ One entry per change: what changed, why, and how it was checked.
   - The claims rows for each moved sentence now name the doc it lives in. The tests that read those sentences read them there, and the sameness test lists the moved sentences in their new docs.
 - Final evidence run, on the merged head: every output was written again and every committed record compared with it, then FACTS was rebuilt. This covered the stores, both check-opinions modes, the vectors, the page's evidence, the rule checks, the MCP session, the refusal pages, the law page and the 1,000-family split check. `everyheir model-test --check` passed on the committed records.
 - Checked: `claims_grep.py` exits 0, and `verify.py` passes. A link check found no broken link or anchor in the README and every touched doc. It caught a planted broken anchor and a planted missing file.
+
+### The write-up's eight images, at the paths it links
+
+- What: `docs/devpost/I1.png` to `I8.png`, the eight inline images the project write-up loads from this repo's raw GitHub URLs, which answered 404 before.
+  - They're the finished images: screenshots of the live site and the phones, and diagrams, all from the same build as the film.
+  - They're added byte for byte as made. Each was checked for private data first: the only names are the Reed v. Norman family's, from the 1924 public opinion.
+- Checked: `tests/test_writeup_images.py` checks that each linked path exists, is a 2400-pixel-wide PNG and has its recorded SHA-256, and that the folder holds nothing else.
