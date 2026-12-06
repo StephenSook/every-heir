@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
-import { aliveWithoutDeath } from '../../src/engine/what-if';
+import { cardCanAnswer } from '../../src/ui/card-what-if';
 import { expectAccessible, expectReady, READY_TIMEOUT } from './privacy';
 
 // A what-if replays the family on a copy in the tab's own engine, which takes a few seconds on a
@@ -10,12 +10,11 @@ const answered = { timeout: READY_TIMEOUT };
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
 const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
-// The cards that ask: each settled death that is over by the date, whose what-if can answer (no other
-// worked-out death after the last day the record shows that person alive).
-const settled = (id: string) => reed.deaths.some((death) => death.person === id && death.settled);
+// The cards that ask: each settled death that is over by the date, whose what-if can answer.
+const settled = new Set(reed.deaths.filter((death) => death.settled).map(({ person }) => person));
 const asking = (asof: string) => reed.facts.people
-  .filter((person) => settled(person.id) && !!person.died_to && person.died_to <= asof
-    && !reed.facts.people.some((other) => other.id !== person.id && settled(other.id) && other.died_to! > aliveWithoutDeath(person)!))
+  .filter((person) => settled.has(person.id) && !!person.died_to && person.died_to <= asof
+    && cardCanAnswer(person, reed.facts.people, settled))
   .map(({ id }) => id).sort();
 
 test('a death card asks what if that person had not died, and answers under the bar on a copy', async ({ page }, testInfo) => {

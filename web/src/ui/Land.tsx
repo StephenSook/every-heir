@@ -39,6 +39,7 @@ import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
+import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
@@ -287,18 +288,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // on the same date (the end of every recorded death, so every later death is worked out too), on a
   // copy. A court family's settled deaths that are over by the date on screen.
   const settledDeaths = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
-  // The what-if takes the person's death away. Where the record has no day they were alive after
-  // another worked-out death, the engine can't tell whether they outlived it, so the answer could
-  // only stop (J. J. Reed, before Rachel Norman Reed's 1920 death): that card has no What if?. The
-  // what-if form still asks it, and shows the stop.
-  const canAnswer = (person: Facts['people'][number]) => {
-    const alive = aliveWithoutDeath(person);
-    return !facts.people.some((other) => other.id !== person.id && settledDeaths.has(other.id) && !!other.died_to
-      && (!alive || other.died_to > alive));
-  };
+  // A card whose what-if could only stop has no What if? (card-what-if.ts).
   const whatIfPeople = privateFamily || unclear || atStart ? new Set<string>()
     : new Set(facts.people.filter((person) => settledDeaths.has(person.id) && !!person.died_to
-      && person.died_to <= snapshot.asof && canAnswer(person)).map(({ id }) => id));
+      && person.died_to <= snapshot.asof && cardCanAnswer(person, facts.people, settledDeaths)).map(({ id }) => id));
   // An answer belongs to the family, the edits and the date on screen when it was asked, on the land.
   const cardWhatIfShown = cardWhatIf && !hidden && view === '/' && cardWhatIf.deaths === deaths
     && cardWhatIf.screen === snapshot.asof && whatIfPeople.has(cardWhatIf.person) ? cardWhatIf : undefined;
