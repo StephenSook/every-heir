@@ -22,6 +22,14 @@ export function deathRefusalFix(code: string, typedIn: boolean): string | undefi
   return typedIn && enteredHere[code] ? undefined : catalogue.get(code)?.fix;
 }
 
+// In a family typed in here, a later death stopped only because no one entered outlived that person
+// reads as a next step, not an error. It may be complete (a spouse entered who died first), so it
+// states only what the engine found and makes adding someone conditional.
+export function nextStepText(name: string, codes: readonly string[], typedIn: boolean): string | undefined {
+  if (!typedIn || !codes.length || codes.some((code) => code !== 'no_heirs_in_scope')) return undefined;
+  return `Next: no one entered here outlived ${name}, so that death is not worked out. If a relative who did is missing, add them and work out shares again.`;
+}
+
 export function deathNotWorkedOut(name: string, code: string, typedIn: boolean) {
   return `${name}'s death is not worked out: ${deathRefusalReason(code, typedIn)}`;
 }

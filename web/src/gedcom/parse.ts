@@ -27,6 +27,8 @@ const reasons = {
   invalid_land_name: 'Enter a land name on one line, with 100 characters or fewer.',
   invalid_share: 'Enter a fraction greater than zero and at most one, such as 1/1.',
   alive_before_birth: 'The day known alive cannot be before the first possible birth date.',
+  born_after_death: 'This person may have been born after a death they would inherit from. The family form cannot keep birth dates, so it cannot work out that share.',
+  born_before_parent: 'This person is recorded as born before their parent.',
   invalid_family_file: 'The completed family could not pass the family file checks.',
 };
 
@@ -69,9 +71,9 @@ class GedcomRefusal extends Error {
   }
 }
 
-function refuse(code: keyof typeof reasons, at?: Line | number): never {
+function refuse(code: keyof typeof reasons, at?: Line | number, reason = reasons[code]): never {
   const line = typeof at === 'number' ? at : at?.line;
-  throw new GedcomRefusal({ code, reason: reasons[code], ...(line === undefined ? {} : { line }) });
+  throw new GedcomRefusal({ code, reason, ...(line === undefined ? {} : { line }) });
 }
 
 const pointer = /^@[^@\s]+@$/;
@@ -210,7 +212,9 @@ function readPerson(record: Line, id: string, notes: Set<string>): Person {
   }
   const birthDate = single(birth, 'DATE');
   const born = birthDate && dateSpan(birthDate);
-  let alive = born && born.from === born.to ? born.from : undefined;
+  // A birth is never a day known alive: a person born after a death must not read as having
+  // outlived it. Only a Known alive event gives one; everyone else living is asked.
+  let alive: string | undefined;
   for (const event of record.children.filter(({ tag }) => tag === 'EVEN')) {
     const type = single(event, 'TYPE');
     const kind = (type?.value ?? event.value).trim();
@@ -241,9 +245,7 @@ function readPerson(record: Line, id: string, notes: Set<string>): Person {
     if (lower && lower > died.to) refuse('conflicting_dates', date);
     if (lower && lower > died.from) died = { from: lower, to: died.to };
   }
-  if (birth && (died || !born || born.from !== born.to || born.from !== alive)) {
-    notes.add('The family file did not keep birth dates as a separate field.');
-  }
+  if (birth) notes.add('The family file did not keep birth dates as a separate field.');
   return { id, record, name, sex: sex?.value.trim(), born, alive, died };
 }
 
@@ -463,6 +465,55 @@ export function parseGedcom(text: string): GedcomResult {
   }
 }
 
+// The family form keeps no birth dates, and every living person in it reads as alive on the day
+// entered, so a recorded birth that could fall on or after a death would let that person inherit
+// from it (given the birth, the engine refuses: posthumous_child, birth_unclear, spouse_born_after,
+// child_born_before_parent). The import stops on such a birth, naming both people. A child, spouse
+// or parent is checked against the death they would inherit from. A relative further out takes
+// only when no closer relative does: a closer one who survived takes first, and one who died first
+// gives that closer link an earlier death, which its own check compares. Only people linked to the
+// chosen holder count: another family in the same file can't receive this land.
+// Known over-refusal: a grandchild born after their own parent died stops the import even when that
+// parent died before the holder and the grandchild was born before the holder died.
+function checkBirths(holder: Person, holderDied: Span, marriages: Marriage[], children: ChildLink[]) {
+  const next = new Map<string, Person[]>();
+  const join = (one: Person, other: Person) => next.set(one.id, [...next.get(one.id) ?? [], other]);
+  for (const { left, right } of marriages) { join(left, right); join(right, left); }
+  for (const { child, parent } of children) { join(child, parent); join(parent, child); }
+  const linked = new Set([holder.id]);
+  const queue = [holder.id];
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+    for (const { id: other } of next.get(id) ?? []) {
+      if (!linked.has(other)) { linked.add(other); queue.push(other); }
+    }
+  }
+  // Could the heir have been born on or after the decedent died? Not when the heir's own death
+  // shows they died first, which the engine reads before any birth, nor when the heir is known to
+  // be born by an earlier day (a marriage date).
+  const check = (heir: Person, decedent: Person, bornBy?: string) => {
+    if (!heir.born || !decedent.died || heir.born.to < decedent.died.from) return;
+    if (heir.died && heir.died.to < decedent.died.from) return;
+    if (bornBy && bornBy < decedent.died.from) return;
+    refuse('born_after_death', heir.record, `${heir.name} may have been born after ${decedent.name} died. `
+      + 'The family form cannot keep birth dates, so it cannot work out that share.');
+  };
+  for (const { child, parent } of children) {
+    if (!linked.has(child.id)) continue;
+    if (child.born && parent.born && child.born.to < parent.born.from) {
+      refuse('born_before_parent', child.record, `${child.name} is recorded as born before ${parent.name}, their parent.`);
+    }
+    check(child, parent);
+    // A child who died before the holder never held this land, so a parent can't inherit it from them.
+    if (child.died && child.died.to >= holderDied.from) check(parent, child);
+  }
+  for (const { left, right, start } of marriages) {
+    if (!linked.has(left.id)) continue;
+    // Each spouse was born by the last possible day of a dated marriage.
+    check(left, right, start?.to);
+    check(right, left, start?.to);
+  }
+}
+
 export function completeGedcomFamily(draft: GedcomDraft, answers: GedcomAnswers): CompletedGedcom {
   try {
     const { people, marriages, children } = draft;
@@ -471,6 +522,7 @@ export function completeGedcomFamily(draft: GedcomDraft, answers: GedcomAnswers)
     const holderLink = children.find(({ child }) => child.id === holder.id);
     if (holderLink) refuse('holder_is_child', holderLink.at);
     if (!holder.died) refuse('invalid_holder');
+    checkBirths(holder, holder.died, marriages, children);
 
     const tract = answers.land_name?.trim();
     if (!tract || tract.length > familyFieldLimits.name || /[\r\n]/.test(tract)) refuse('invalid_land_name');
