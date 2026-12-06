@@ -6605,6 +6605,23 @@ One entry per change: what changed, why, and how it was checked.
 - How: the excerpt is nine lines copied from the file, not retyped.
 - Checked: `tests/test_readme_holdings_excerpt.py` finds the one excerpt in that section, requires 6 to 10 lines, and requires each run of lines between elisions to be in the file unchanged, contiguous and in order, with the elision standing for at least one real line. Changing `<=` to `<` in one excerpt line failed it, and restoring the line passed it.
 
+### Show which features each phone app has, and that 1.4 is on the App Store
+
+- What: the README's phone apps section chained sentences about which App Store builds predate which features (product gap audit item 12). It now has a table of six features across the web page, the iPhone app (App Store 1.4) and the Android app (not published), every cell "Yes", then the phone claims in full (one sentence for the nine families, the law search and the will notice, and the existing sentence on the lawyer questions) and one sentence on which App Store version first had them: 1.3 (12) the lawyer questions, 1.4 (13) the nine court families, the law search and the will notice. The iPhone line now says version 1.4 is on the App Store, released December 5, 2026, where it said Apple approved 1.3.
+- How: `docs/mobile.md` records Apple's public lookup on 2026-12-06 (version 1.4, `currentVersionReleaseDate` 2026-12-06T02:00:09Z), the source for "1.4 is on the App Store". `scripts/write_fact_sheet.py` reads the App Store version from that lookup line and the build from the builds table, and its two date rows now say they are the last recorded App Store Connect read-back. The claims rows for the phone features keep their ids, proofs and tests and say the sentences under the table.
+- Checked: `tests/test_claims_ledger.py` holds every prose sentence in the section to a WIRED claims row and every table cell to "Yes" (a planted "No" fails it). `tests/test_no_play_store_claims.py` and `tests/test_fact_sheet.py` read the 1.4 line and the table header from the lookup record. Codex drafted the change; I reviewed it and put the claims back in full where its draft had shortened them to cell text.
+
+### Public text names other entries as an audit or another entry, not the grading notes' word
+
+- What: 21 older CHANGELOG lines named where a fix came from with the word internal grading notes use for other entries. They now say "an audit", "the audit", "a self-audit", "an audit check" or "another entry", and one says "Our family files" where it meant this repo's. These are the only edits to old CHANGELOG lines, and each keeps its meaning. `scripts/research_leak_guard.sh` blocked a private folder by that word; it now blocks any `<word>-grades` folder (`[a-z]+-grades`), so it blocks the same folder and more without spelling it.
+- How: every tracked file was read for the word, with "arrival" left out (a court opinion's "arrival at majority" and the land animation's `arrivals`).
+- Checked: `tests/test_no_contest_wording.py` walks every tracked and untracked-but-not-ignored file except the sealed answers, requires more than 1,000 files, and fails on any use; a control proves it finds the word and passes "arrival". With the old guard line put back it failed, and with the new one it passed. The guard passes the tree, still passes its own selftest, and reported a planted `peer-grades/a.md`.
+
+### The review's fixes to batch 2's tests and the iPhone 1.4 claim
+
+- What: `tests/test_no_contest_wording.py` lists files with `git ls-files -z`, so a name git would quote (a non-ASCII one) is read as it is on disk instead of skipped. The `phone-ios-on-store` claims row proves "Version 1.4 is on the App Store" with Apple's 1.4 lookup in `docs/mobile.md`, not the 1.3 read-back. The phone table test in `tests/test_claims_ledger.py` checks the six feature names as well as their cells.
+- Checked: a planted `docs/café-probe.md` holding the word failed the wording test, and removing it passed. The claims, phone-store and wording tests pass.
+
 ### Say what would settle the rest when a death is refused
 
 - What: when a holdings answer stops at a refused death, `everyheir holdings` now ends with what would settle the rest.
@@ -6632,20 +6649,3 @@ One entry per change: what changed, why, and how it was checked.
   - Round 3 found the catalog's sentences misstating Jones's husband and a pre-1998 death whose mother survived.
   - Each now has a test, or the claim is gone.
   - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.
-
-### Show which features each phone app has, and that 1.4 is on the App Store
-
-- What: the README's phone apps section chained sentences about which App Store builds predate which features (product gap audit item 12). It now has a table of six features across the web page, the iPhone app (App Store 1.4) and the Android app (not published), every cell "Yes", then the phone claims in full (one sentence for the nine families, the law search and the will notice, and the existing sentence on the lawyer questions) and one sentence on which App Store version first had them: 1.3 (12) the lawyer questions, 1.4 (13) the nine court families, the law search and the will notice. The iPhone line now says version 1.4 is on the App Store, released December 5, 2026, where it said Apple approved 1.3.
-- How: `docs/mobile.md` records Apple's public lookup on 2026-12-06 (version 1.4, `currentVersionReleaseDate` 2026-12-06T02:00:09Z), the source for "1.4 is on the App Store". `scripts/write_fact_sheet.py` reads the App Store version from that lookup line and the build from the builds table, and its two date rows now say they are the last recorded App Store Connect read-back. The claims rows for the phone features keep their ids, proofs and tests and say the sentences under the table.
-- Checked: `tests/test_claims_ledger.py` holds every prose sentence in the section to a WIRED claims row and every table cell to "Yes" (a planted "No" fails it). `tests/test_no_play_store_claims.py` and `tests/test_fact_sheet.py` read the 1.4 line and the table header from the lookup record. Codex drafted the change; I reviewed it and put the claims back in full where its draft had shortened them to cell text.
-
-### Public text names other entries as an audit or another entry, not the grading notes' word
-
-- What: 21 older CHANGELOG lines named where a fix came from with the word internal grading notes use for other entries. They now say "an audit", "the audit", "a self-audit", "an audit check" or "another entry", and one says "Our family files" where it meant this repo's. These are the only edits to old CHANGELOG lines, and each keeps its meaning. `scripts/research_leak_guard.sh` blocked a private folder by that word; it now blocks any `<word>-grades` folder (`[a-z]+-grades`), so it blocks the same folder and more without spelling it.
-- How: every tracked file was read for the word, with "arrival" left out (a court opinion's "arrival at majority" and the land animation's `arrivals`).
-- Checked: `tests/test_no_contest_wording.py` walks every tracked and untracked-but-not-ignored file except the sealed answers, requires more than 1,000 files, and fails on any use; a control proves it finds the word and passes "arrival". With the old guard line put back it failed, and with the new one it passed. The guard passes the tree, still passes its own selftest, and reported a planted `peer-grades/a.md`.
-
-### The review's fixes to batch 2's tests and the iPhone 1.4 claim
-
-- What: `tests/test_no_contest_wording.py` lists files with `git ls-files -z`, so a name git would quote (a non-ASCII one) is read as it is on disk instead of skipped. The `phone-ios-on-store` claims row proves "Version 1.4 is on the App Store" with Apple's 1.4 lookup in `docs/mobile.md`, not the 1.3 read-back. The phone table test in `tests/test_claims_ledger.py` checks the six feature names as well as their cells.
-- Checked: a planted `docs/café-probe.md` holding the word failed the wording test, and removing it passed. The claims, phone-store and wording tests pass.
