@@ -33,7 +33,7 @@ test('the prerendered page draws the app\'s first screen: case line, chip, answe
   const { html } = prerenderLand(reed, evidence);
   expect(html).toContain('<p class="case-label">Reed v. Norman (Ga. 1924)</p>');
   expect(html).toContain('As of <time datetime="1920-12-31">December 31, 1920</time>');
-  expect(html.match(/<a class="court-chip" href="#\/check">Court check: \d+ of \d+ matched, \d+ wrong<\/a>/g)).toHaveLength(2);
+  expect(html.match(/<a class="court-chip" href="#\/check">Court check: \d+ wrong, \d+ matched, \d+ refused with a reason<\/a>/g)).toHaveLength(2);
   expect(html).toContain('<span>8 owners. Smallest share 1/40.</span></h1>');
   expect(html.match(/class="[^"]*prerender-reserve"/g)).toHaveLength(2);
   expect(html.match(/<span data-segment="owner"/g)).toHaveLength(8);

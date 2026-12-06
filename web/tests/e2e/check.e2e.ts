@@ -305,7 +305,7 @@ test("the land's court chip gives the sealed check's counts and opens the court 
   await page.goto('./');
   await expectReady(page);
   const chip = page.getByRole('link', {
-    name: `Court check: ${matched} of ${total} matched, ${wrong} wrong`, exact: true,
+    name: `Court check: ${wrong} wrong, ${matched} matched, ${refused} refused with a reason`, exact: true,
   });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('href', '#/check');
