@@ -183,3 +183,47 @@ test('the worksheet lists the no-other-heirs lines to confirm and where to get f
   await expect(help.locator('[data-legal-help-source]')).toHaveCount(3);
   await expectAccessible(page, testInfo);
 });
+
+// On a date after an owner's own death that isn't worked out (1950 here), the CLI lists no owners. The worksheet
+// keeps that share with the estate, as the land bar does, and marks the row in words.
+test('an owner whose estate is not worked out is marked in the shares table', async ({ page }, testInfo) => {
+  const jones = parseExport(readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8'));
+  const date = '1950-12-31';
+  const open = jones.deaths.filter(({ person, settled }) => !settled
+    && jones.facts.people.find(({ id }) => id === person)!.died_to! <= date).map(({ person }) => person);
+  expect(open).toEqual(['nunnally-daughter']);
+  let cli = '';
+  try {
+    execFileSync('uv', ['run', '--frozen', 'everyheir', 'holdings', '--family', 'jones-v-alexander', '--asof', date], {
+      cwd: new URL('../../../', import.meta.url), encoding: 'utf8', stdio: 'pipe',
+    });
+  } catch (error) {
+    const { status, stdout, stderr } = error as { status: number; stdout: string; stderr: string };
+    expect(status).toBe(1);
+    cli = `${stdout}${stderr}`;
+  }
+  expect(cli).toContain(`no owners on ${date}`);
+
+  // The slider stops at the last worked-out death, so a court family reaches this through today's worksheet.
+  await page.goto('./#/worksheet?family=jones-v-alexander&date=today');
+  await expectReady(page);
+  const rows = page.locator('[data-worksheet] .worksheet-shares tbody tr');
+  await expect(rows).toHaveCount(3);
+  const name = jones.facts.people.find(({ id }) => id === 'nunnally-daughter')!.name;
+  for (const row of await rows.all()) {
+    const header = row.locator('th');
+    if ((await header.innerText()).startsWith(name)) await expect(header).toHaveText(`${name} estate not worked out`);
+    else await expect(header.locator('.worksheet-estate')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-worksheet-unsettled]'))
+    .toHaveText(`The estate of ${name} is not worked out, so that share stays with the estate.`);
+  await expect(page.getByRole('button', { name: 'Print worksheet' })).toBeVisible();
+  await expectAccessible(page, testInfo);
+
+  // A date with every estate worked out marks nothing.
+  await page.goto('about:blank');
+  await page.goto('./#/worksheet?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-worksheet] .worksheet-shares tbody tr').first()).toBeVisible();
+  await expect(page.locator('.worksheet-estate, [data-worksheet-unsettled]')).toHaveCount(0);
+});
