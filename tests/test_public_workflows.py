@@ -31,9 +31,10 @@ def test_the_public_jobs_each_wait_for_a_public_repo() -> None:
         "e2e-shard",
         "e2e",
         "judge-path",
+        "judge-path-macos",
         "judge-path-windows",
     ]
-    for name in ("e2e-shard", "judge-path", "judge-path-windows"):
+    for name in ("e2e-shard", "judge-path", "judge-path-macos", "judge-path-windows"):
         assert GATE in job(PUBLIC, name), name
     # The check runs after every shard, whatever they did, but only where the shards run.
     assert (
@@ -146,3 +147,15 @@ def test_security_md_points_at_private_reporting_and_holds_no_address() -> None:
     security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     assert "Report a vulnerability" in security
     assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", security)
+
+
+def test_the_macos_path_runs_the_readme_steps_with_python_alone() -> None:
+    """A Mac with Python 3.13 and no uv: the demo's PATH holds only the system tools, the relate
+    CLI and that Python, so it builds .venv-pip as a judge's Mac without uv would."""
+    mac = job(PUBLIC, "judge-path-macos")
+    assert "runs-on: macos-15" in mac
+    assert 'python-version: "3.13"' in mac
+    assert 'env PATH="$RUNNER_TEMP/relate-bin:$pythonLocation/bin:/usr/bin:/bin"' in mac
+    assert "test -x .venv-pip/bin/python" in mac
+    assert "python3 -I scripts/judge_path_check.py" in mac
+    assert "run: .venv-pip/bin/python -I scripts/verify.py" in mac

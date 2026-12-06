@@ -24,6 +24,7 @@ from everyheir import cli, store
 from everyheir.cypher import query
 from everyheir.engine import Graph
 from everyheir.rules import REPO_ROOT
+from test_store_pin import pin
 
 TODAY = "2026-12-05"
 QUERY = "questions/owner_route"
@@ -275,6 +276,7 @@ def test_an_owner_who_died_unsettled_is_marked(
     path = root / "data" / "every-heir.rl"
     shutil.copyfile(store.STORE, path)
     change(path, "MATCH (:Person {id: 'rachel-norman-reed'})-[e:PASSED_TO]->() DELETE e")
+    pin(root)
     rows = {r["owner"]: r for r in routes(path)}
     assert rows["rachel-norman-reed"]["died_unsettled"] is True
     assert rows["jc-reed"]["died_unsettled"] is False
@@ -294,6 +296,7 @@ def test_the_cli_names_an_owner_with_no_route_in_reach(
     path = root / "data" / "every-heir.rl"
     shutil.copyfile(store.STORE, path)
     change(path, "MATCH (:Person {id: 'jb-norman'})-[r:CHILD_OF|MARRIED]-() DELETE r")
+    pin(root)
     assert cli.main(["route", "--asof", TODAY], root=root) == 0
     lines = capsys.readouterr().out.splitlines()
     assert "  jb-norman  no route of 30 or fewer child and marriage links to jj-reed" in lines

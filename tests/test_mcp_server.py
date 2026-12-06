@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -131,6 +132,8 @@ def test_mcp_initialize(requested: str, expected: str) -> None:
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "every-heir", "version": version("everyheir")},
             "instructions": "Georgia only, not legal advice. "
+            + mcp_server.WORKFLOW_NOTICE
+            + " "
             + mcp_server.DATA_NOTICE
             + " "
             + mcp_server.ENTRY_NOTICE,
@@ -279,3 +282,71 @@ with patch('everyheir.modeltest.tools.Session.call', side_effect=RuntimeError):
         assert is_error is True
         assert "RuntimeError" in reply["refused"][0]["reason"]
         assert client.request("ping")["result"] == {}
+
+
+def test_the_instructions_say_which_tool_to_call_first_and_what_to_tell_on_a_refusal() -> None:
+    """A client that reads only the instructions learns the order (facts, then settle_all once,
+    then read_holdings), the question to ask before each child link, where a refused death shows
+    in settle_all's reply, and to name the missing fact."""
+    assert mcp_server.WORKFLOW_NOTICE == (
+        "To work out shares, enter the facts first: add_person for each person. Before each child"
+        " link, ask whether the child is a birth child able to inherit from that parent: not"
+        " adopted out, not born outside the marriage without proof, not the parent's killer. On a"
+        " yes, call add_child_link. On a no, leave that link out and say no share passes to the"
+        " child through that parent. If the person doesn't know, stop and say the link is"
+        " unconfirmed. Then"
+        " add_marriage for each marriage, record_election where the record states an election,"
+        " and set_first_owner for each original share. Then call settle_all once, with every"
+        " death in the order they died, and read_holdings for a tract and a date. A death"
+        " settle_all refuses is listed in its reply's deaths with a refused list, though the"
+        " reply is ok: tell the person the missing fact each refused reason names, and give no"
+        " share for that death."
+    )
+    # The question is the one docs/family-format.md asks before every child link.
+    asked = (ROOT / "docs/family-format.md").read_text(encoding="utf-8")
+    assert (
+        "not adopted out, not born outside the marriage without proof, not the parent's killer"
+        in asked
+    )
+    assert (
+        "not adopted out, not born outside the marriage without proof, not the parent's killer"
+        in (mcp_server.WORKFLOW_NOTICE)
+    )
+    with start_server() as client:
+        said = client.initialize()["instructions"]
+        listed = {tool["name"] for tool in client.request("tools/list")["result"]["tools"]}
+    named = set(re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", mcp_server.WORKFLOW_NOTICE))
+    assert named == listed, (named, listed)
+    order = ["add_person", "set_first_owner", "settle_all", "read_holdings"]
+    assert [said.index(name) for name in order] == sorted(said.index(name) for name in order)
+
+
+def test_read_holdings_refuses_a_tract_no_first_owner_holds() -> None:
+    """An unknown tract once read back as owned by nobody, which a caller could take as an
+    answer. It's refused by name, and a tract that was entered still reads."""
+    person = {
+        "id": "owner",
+        "name": "Owner",
+        "sex": None,
+        "born_from": None,
+        "born_to": None,
+        "died_from": None,
+        "died_to": None,
+        "alive_on": "1900-01-01",
+    }
+    owner = {"person": "owner", "tract": "t1", "tract_name": "Tract", "num": 1, "den": 1}
+    with start_server() as client:
+        client.initialize()
+        assert client.call("add_person", person) == ({"ok": True}, False)
+        assert client.call("set_first_owner", owner) == ({"ok": True}, False)
+        # Before settle_all the session's own refusal comes first, whatever the tract.
+        early, is_error = client.call("read_holdings", {"tract": "t2", "as_of": "1900-01-01"})
+        assert is_error is True and [r["code"] for r in early["refused"]] == ["settle_first"]
+        assert client.call("settle_all", {"deaths": []})[1] is False
+        reply, is_error = client.call("read_holdings", {"tract": "t1", "as_of": "1900-01-01"})
+        assert is_error is False and [o["owner"] for o in reply["owners"]] == ["owner"], reply
+        reply, is_error = client.call("read_holdings", {"tract": "t2", "as_of": "1900-01-01"})
+        assert is_error is True
+        [refusal] = reply["refused"]
+        reason, fix = mcp_server.ENTRY_CODES["unknown_tract"]
+        assert refusal == {"code": "unknown_tract", "reason": reason, "fix": fix}

@@ -95,7 +95,7 @@ support several facts.
 - Survival: the engine counts a person as surviving a death only when the record places them
   alive, or dead, on a day after the latest possible date of that death, by their `died` start
   or their `alive_on` (either one is enough, so an `alive_on` narrows a broad `died` range).
-  There is no margin: Georgia's 120-hour clause (O.C.G.A. 53-2-1(a)(1)) is about a child born
+  There is no margin: Georgia's 120-hour clause (O.C.G.A. 53-2-1(b)(1)) is about a child born
   after the death surviving birth, not one death after another. If the dates overlap or fall
   on the same day, the death is refused as `survivorship_unclear`. Give an `alive_on` that the
   record supports, such as the date of the judgment in a suit where the person is a living
@@ -166,12 +166,14 @@ A refusal is a result, not an error: the engine never guesses. These codes can a
 - `simultaneous_death_rule_unread` (a simultaneous death before 1998), and
   `unverified_survivorship_rule`.
 - `descent_too_deep`: someone in the family sits more than 30 generations below the
-  decedent. The descendant reads follow 30 generations, so the engine refuses the death rather
-  than leave a descendant out.
+  decedent, or, when the engine looks for more distant heirs, more than 30 generations up to an
+  ancestor or 30 down from one. The reads follow 30 generations, so the engine refuses the death
+  rather than leave someone out.
 - `chain_too_deep`: settling the death would pass a share through more than 30 deaths in a
   row from its first holder. The holdings reads follow 30 steps, so the engine refuses the
   death rather than let a read cut a path short.
-- `no_heirs_in_scope` (no spouse or descendant survived: other relatives are not modeled),
+- `no_heirs_in_scope` (no spouse, descendant or other relative in the record survived. For a
+  death before 1998 the rules here cover only a spouse and descendants),
   `all_children_predeceased`.
 - `spouse_not_covered` (for example a widower in an era whose rule covers widows only),
   `election_unknown`, `shares_count_unsettled` (the era lists the number of child lines at
@@ -267,16 +269,17 @@ question, yes or no:
 
 > Is <child> a birth child able to inherit from <parent>: not adopted out, not born outside the marriage without proof, not the parent's killer?
 
-If the answer is no, the client doesn't call `add_child`. The child isn't counted, and the
-shares leave them out. The apps won't save a row answered no. They show `child_not_eligible`,
+If the answer is no, the client doesn't call `add_child` for that link, so no share passes to
+the child through that parent. The apps won't save a row answered no. They show `child_not_eligible`,
 which says the child isn't counted and to remove the row, or answer yes, to work out the shares.
 If the person doesn't know, or doesn't answer, the client stops with `inheritance_unconfirmed`.
 Both codes' reasons and fixes are in `docs/refusals.json` (when: entry). The engine never raises
 either code. It can't see these facts, so the question is the only check.
 
 The eligibility question also refuses a child born outside the marriage who's linked to the
-mother, though Georgia lets that child inherit from the mother. That rule is quoted for deaths
-from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths isn't encoded.
+mother, though Georgia lets that child inherit from the mother. That rule, from HB 327 (2025,
+effective July 1, 2025), is quoted but isn't applied, and its text for earlier deaths isn't
+encoded. It's quoted in the rule era for deaths from July 1, 2022.
 
 A settled death then says what it assumed: one line for each child link a share passes
 through, "<child> is treated as a birth child able to inherit from <parent>: not adopted out,

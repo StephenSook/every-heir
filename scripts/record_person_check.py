@@ -45,6 +45,14 @@ def main() -> int:
     if era is None:
         parser.error(f"no era or survivorship rule {args.era}")
     ids = [q.strip() for q in args.quotes.split(",") if q.strip()]
+    if not ids:
+        parser.error("give at least one quote id")
+    if len(set(ids)) != len(ids):
+        parser.error("give each quote id once: the check counts each quote once")
+    held = {q["id"] for q in era["quotes"]}
+    for quote_id in ids:
+        if quote_id not in held:
+            parser.error(f"no quote {quote_id} in {args.era}")
     check: dict[str, object] = {"checked_by": args.by}
     if args.words:
         check["words"] = args.words

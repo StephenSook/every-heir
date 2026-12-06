@@ -606,6 +606,10 @@ def _committed_store(root: Path) -> tuple[Graph, str, list[str], dict[str, Any]]
         cite = raw["opinion"]["cite"]
         # Read the dates now, so a family file the date checks can't read is refused here.
         _earliest_record(raw)
+        # Answer only from the bytes the manifest pins, as the page and the phones do.
+        if (why := store.unpinned(path, root)) is not None:
+            print(f"the committed store can't be read: {why}", file=sys.stderr)
+            return None
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as error:
@@ -809,6 +813,13 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
         raise ValueError(
             f"no tract {args.tract} in {args.family}. Its tracts are: {', '.join(tracts)}"
         )
+    # The earlier deaths are replayed before a death tomorrow, so an unknown person would be
+    # reported as one of their refusals. Name it first, the way the other two questions do.
+    people = {p["id"] for p in raw["people"]}
+    if args.dies_tomorrow is not None and args.dies_tomorrow not in people:
+        who = args.dies_tomorrow
+        _hypothetical(f"{who}: unknown_person: {who} has not been entered")
+        return 1
     with closing(build_graph(raw, load_rules(root), args.development)) as graph:
         day = date.today() + timedelta(days=1) if args.dies_tomorrow is not None else None
         answer = graph.what_if(
@@ -902,7 +913,11 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         "law-search",
         help="search the law by its words on data/every-heir.rl and walk into the shares",
     )
-    law.add_argument("words", help="words to find in the statute lines, such as wife")
+    law.add_argument(
+        "words",
+        help="words to find in the quoted law: statute lines and the court lines the rules cite,"
+        " such as wife",
+    )
     law.add_argument(
         "--asof", type=_date, default=None, help="the date for the owners, YYYY-MM-DD (today)"
     )
@@ -931,6 +946,8 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
 
         return command.main(given[1:], root)
     args = parser.parse_args(given)
+    if args.command == "check-opinions" and args.engine is not None and not args.seal:
+        check.error("--engine needs --seal: it names the engine digest the seal is checked against")
     if args.command == "holdings":
         return holdings(args.family, args.asof, args.development, root)
     if args.command == "explain":

@@ -67,3 +67,8 @@ fi
 mkdir -p "$dir"
 install -m 0755 "$work/relate" "$dir/relate"
 echo "install-relate: $asset $version checked and installed as $dir/relate"
+# A folder that isn't on PATH leaves `relate` unfound, and the demo asks for this script again.
+case ":$PATH:" in
+  *":$dir:"*) ;;
+  *) echo "install-relate: $dir isn't on your PATH. Add it with: export PATH=\"$dir:\$PATH\"" >&2 ;;
+esac

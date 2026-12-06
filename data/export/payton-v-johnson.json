@@ -145,7 +145,13 @@
       "codes": [
         "survivorship_unclear"
       ],
-      "shares": []
+      "shares": [],
+      "messages": [
+        "the record does not show whether the other adult child of James Payton, Sr., by a previous marriage outlived James Payton, Sr.: no date places them alive, or dead, on a day after James Payton, Sr.'s last possible death day"
+      ],
+      "fixes": [
+        "Add a date when they were known to be alive, if the record shows one."
+      ]
     }
   ],
   "quotes": [],

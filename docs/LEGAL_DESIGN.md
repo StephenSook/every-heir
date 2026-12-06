@@ -16,12 +16,12 @@ A share is never a bare number. Each step that passes land at a death shows the 
 
 ## 2. Refuse instead of guess
 
-When the record or the law can't settle a death, Every Heir gives no figure. It names the reason and what would fix it. There are 53 codes in `docs/refusals.json`: 27 when a death settles, 14 while a family is entered, 8 from the model tools, 2 in holdings, 1 in the court check and 1 when a phone checks its data.
+When the record or the law can't settle a death, Every Heir gives no figure. It names the reason and what would fix it. There are 54 codes in `docs/refusals.json`: 27 when a death settles, 14 while a family is entered, 9 from the model tools, 2 in holdings, 1 in the court check and 1 when a phone checks its data.
 
 - Built by `scripts/write_refusals.py` from the codes in `src/everyheir/engine.py` and the wording in `src/everyheir/refusals.py`. `docs/refusals.md` is built by `scripts/write_refusals_md.py`.
 - Tests: `tests/test_refusals.py` (`test_the_list_holds_every_shipped_refusal_code`, `test_the_committed_list_equals_a_fresh_build`, `test_every_row_has_a_reason_a_fix_and_when_it_happens`), `tests/test_refusals_page.py`, `web/tests/e2e/refusal.e2e.ts` (`each_preset_refuses_with_the_catalog_wording`).
 - Where the law itself is open, it refuses: `shares_count_unsettled` (two readings of the spouse's share) and `rule_date_disputed` (April 8, 1968 to June 30, 1969). A rule era with no checked primary-source quote refuses as `unverified_era` (`docs/law.md`, status column).
-- Result: on the held-out test, 3 of 7 court figures matched, 0 mismatched and 4 were refused (README results block, from `facts/FACTS.json`).
+- Result: on the held-out test, 3 of 7 court figures matched, 0 mismatched and 4 were refused (README results block, from `facts/FACTS.json`). A separate Claude Code agent encoded those eight cases from their opinions.
 
 ## 3. End with questions for a lawyer, never advice
 
@@ -36,7 +36,7 @@ The web worksheet ends with two or three questions for a lawyer, built from what
 A family's names, dates and land are the information that lets a buyer find heirs who don't know they own a share. So nothing a person types leaves their device unless they save or print it.
 
 - Web: `web/src/ui/PrivacyNotice.tsx` says "Nothing you type is sent anywhere." Tests: `web/tests/e2e/network.e2e.ts` (`no_request_after_ready`, `only_get_only_same_origin`, `no_request_during_or_after_edit`, `typed_family_not_in_url_or_storage`, and the private entry and worksheet test). `vercel.json` sets `connect-src 'self'`. `web/src/readme-privacy.test.ts` keeps `web/README.md` honest about the save and print exits.
-- The only browser storage the page writes is a visit flag, `every-heir-tab-verified`, in `web/src/main.tsx`. No family data.
+- The page writes two things to browser storage: a visit flag, `every-heir-tab-verified`, in `web/src/main.tsx`, and a service worker's cache of the app's own files (`web/vite.config.ts`, `web/src/sw.ts`). No family data.
 - A typed family's worksheet opens with "Private. This lists your family's owners. Share it only with your lawyer." (`data-worksheet-private` in `web/src/ui/Worksheet.tsx`, tested in `web/tests/e2e/network.e2e.ts`).
 - Phones: no network call. `ios/scripts/guards.py` fails on any networking API in app code, `android/scripts/check-apk.sh` fails an APK that asks for the internet permission, and `ios/EveryHeirTests/WorksheetPrivacyTests.swift` checks the iPhone writes a worksheet PDF only when shared and removes it after.
 - The named exception: the optional MCP server runs on the user's machine, but what their agent enters goes to that agent's model provider. The "What leaves this device" table in [privacy.md](privacy.md) says so, and `tests/test_privacy_docs.py` checks it.
@@ -65,15 +65,16 @@ For a family with land in Georgia that passed down with no will, who wants to se
 Not for:
 
 - Land outside Georgia.
-- Land that passed by a will. The README scopes the product to land with no will, but the forms don't ask (see gaps).
+- Land that passed by a will. The README scopes the product to land with no will. The forms don't ask, but they show a notice to stop if there was a will (see gaps).
 - Deaths before 1863 (`unverified_era`), from April 8, 1968 to June 30, 1969 (`rule_date_disputed`), or on or after January 1, 2027 (`no_era`).
-- A death where no spouse or descendant survived (`no_heirs_in_scope`), or a husband under the eras that cover widows only (`spouse_not_covered`).
+- A death where no spouse, descendant or other relative in the record survived (`no_heirs_in_scope`). For a death before 1998 the rules here cover only a spouse and descendants.
+- A husband under the eras that cover widows only (`spouse_not_covered`).
 - Adoption, an heir who renounced, a year's support, or a sale or gift by an heir. Deeds are not read (README, Limits).
 - Anyone who needs a court filing, a deed, an opinion that a title is good, someone to act for them, or a decision about what to do. That is a lawyer's job.
 
 ## Known gaps
 
-1. No "was there a will?" question in any form. A family with a will can still get shares worked out as if there were none.
-2. The phone worksheets have no lawyer questions.
+1. No "was there a will?" question in any form. The web page and both phone apps show a notice over a family a person enters: "Stop if the person who died signed a will." (`web/src/ui/WillNotice.tsx`, `ios/EveryHeir/Engine/Worksheet.swift`, `android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt`). A family with a will can still get shares worked out as if there were none.
+2. The App Store builds up to 1.2 (11) predate the phone worksheets' lawyer questions.
 3. Each owner section on the web worksheet has blank lines for address and age. They are notes for the lawyer, not a court form.
 4. Plain words are tested only for refusals and the App Store text.
