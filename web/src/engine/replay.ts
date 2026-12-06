@@ -92,10 +92,11 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
       if (!(error instanceof ReplayRefusal)) throw error;
       stopped = true;
       // The statute that decides each code, where one does, as the engine writes it: the land's stop
-      // card quotes it.
+      // card quotes it. And the port's own sentence and fix for each code, as the export writes them.
       const quotes = codeQuotes(error.laws);
       outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [],
-        ...(quotes ? { code_quotes: quotes } : {}) });
+        ...(quotes ? { code_quotes: quotes } : {}),
+        ...(error.messages.length ? { messages: [...error.messages], fixes: [...error.fixes] } : {}) });
       return;
     }
     // A refusal found once the shares are written stops the whole replay, as for any death worked
@@ -152,12 +153,15 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
     written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
     return {
       person: death.person, settled: era !== null, era, shares: written,
-      // These are recorded evidence, refusal reasons, the laws that decide them and assumptions,
-      // supplied by the release engine. They are copied, not worked out here, so a court replay's
-      // match with its export checks the copy; settle.ts's own laws are checked against the engine
-      // by parity-settle.test.ts (all random vectors), parity-remote.test.ts and refusal-law.test.ts.
+      // These are recorded evidence, refusal reasons, the laws that decide them, the engine's own
+      // sentence and fix for each, and assumptions, supplied by the release engine. They are copied,
+      // not worked out here, so a court replay's match with its export checks the copy; settle.ts's
+      // own are checked against the engine by parity-settle.test.ts (all random vectors),
+      // parity-remote.test.ts and refusal-law.test.ts.
       person_checked: death.person_checked, codes: death.codes,
       ...(death.code_quotes ? { code_quotes: death.code_quotes } : {}),
+      ...(death.messages ? { messages: death.messages } : {}),
+      ...(death.fixes ? { fixes: death.fixes } : {}),
       ...(death.assumptions ? { assumptions: death.assumptions } : {}),
     };
   });
