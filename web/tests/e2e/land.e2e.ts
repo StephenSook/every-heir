@@ -5,7 +5,7 @@ import { parseShare } from '../../src/engine/rational';
 import { dateText } from '../../src/ui/answer';
 import { landContext } from '../../src/ui/land-context';
 import { expectedHoldings, parseExport, type BuildReceipt } from '../../src/engine/verify';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectAccessibleFromTop, expectReady } from './privacy';
 import { expectFoldedCode } from './refusal-codes';
 
 const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
@@ -391,8 +391,9 @@ finally:
   expect(requests.slice(before).filter((url) => url !== sourcePages)).toEqual([]);
   // Opening the path scrolls the bar under the sticky header, smoothly. The axe check reads a
   // control the header half covers mid-scroll as too small, so it runs from the top of the page.
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await expectAccessible(page, testInfo);
+  // Chromium drops an instant scroll made while that smooth scroll runs (the next frame puts the
+  // page back part-way down), so this waits until the page stays at the top.
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('a heading focused by the page shows no focus box', async ({ page }) => {

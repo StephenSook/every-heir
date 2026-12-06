@@ -44,12 +44,13 @@ export function prerenderLand(familyText: string, evidenceText: string) {
     throw new Error('The land bar folds differently by width, so a static bar would not match the app.');
   }
   const title = escapeHtml(family.title);
+  const caseLabel = `<div class="case-picker"><button type="button" class="case-label case-picker-trigger" aria-expanded="false" disabled>${title}</button></div>`;
   const context = landContext(family.facts);
   const chip = `<a class="court-chip" href="#/check">${escapeHtml(courtChipText(evidenceText))}</a>`;
   const strip = segments.map(({ kind, pattern, owners }) =>
     `<span data-segment="${kind}" data-pattern="${pattern}" data-segment-owners="${escapeHtml(JSON.stringify(owners))}"></span>`).join('');
   const html = [
-    `<div class="land-case"><p class="case-label">${title}</p><p class="case-label">As of <time datetime="${asof}">${dateText(asof)}</time></p><div class="case-chip-desktop">${chip}</div>${context ? `<p class="land-context">${escapeHtml(context)}</p>` : ''}</div>`,
+    `<div class="land-case">${caseLabel}<p class="case-label">As of <time datetime="${asof}">${dateText(asof)}</time></p><div class="case-chip-desktop">${chip}</div>${context ? `<p class="land-context">${escapeHtml(context)}</p>` : ''}</div>`,
     `<h1 class="land-answer" tabindex="-1"><span class="land-answer-sizer" aria-hidden="true" data-label="${escapeHtml(unclearAnswer)}"></span><span>${escapeHtml(answerText(rows))}</span></h1>`,
     `<div class="case-chip-phone">${chip}</div>`,
     '<div class="edit-actions prerender-reserve" aria-hidden="true"><span class="prerender-tap"></span></div>',
