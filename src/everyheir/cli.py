@@ -649,13 +649,18 @@ ROUTE_NOTE = (
 
 
 def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
-    """Each owner of a tract on the committed store on `as_of`, and the shortest route of
+    """Each owner of a tract on the committed store on `as_of`, and a shortest route of
     recorded child and marriage links from the tract's first holder to them
-    (cypher/questions/owner_route.cypher)."""
+    (cypher/questions/owner_route.cypher). Dates refuse as in `everyheir holdings`: exit 3
+    inside a death range, 5 before the family file's earliest record."""
     opened = _committed_store(root)
     if opened is None:
         return EXIT_FAMILY_REFUSED
-    graph, named, tracts = opened
+    graph, named, tracts, raw = opened
+    if too_early := _before_the_record(raw, as_of):
+        graph.close()
+        print(too_early, file=sys.stderr)
+        return EXIT_BEFORE_RECORD
     try:
         if tract not in tracts:
             known = ", ".join(tracts)
@@ -684,11 +689,15 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
     for holder in dict.fromkeys(r["first_holder"] for r in rows):
         print(f"owners of {tract} on {as_of}, each linked to the first holder {holder}:")
         for row in (r for r in rows if r["first_holder"] == holder):
+            qualifier = DIED_UNSETTLED if row["died_unsettled"] else ""
             if row["steps"] is None:
-                print(f"  {row['owner']}  no recorded child or marriage link to {holder}")
+                print(
+                    f"  {row['owner']}  no route of 30 or fewer child and marriage links to"
+                    f" {holder}{qualifier}"
+                )
                 continue
             tie = f"  (1 of {row['ties']} routes as short)" if row["ties"] > 1 else ""
-            print(f"  {row['owner']}  {row['steps']}{tie}")
+            print(f"  {row['owner']}  {row['steps']}{tie}{qualifier}")
     print(ROUTE_NOTE)
     print()
     print("Georgia only. Not legal advice.")

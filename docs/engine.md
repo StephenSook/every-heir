@@ -44,7 +44,7 @@ Each row is a question the CLI, the page or the apps ask the store, the pattern 
 | Which Georgia rule eras wait on a widow's election? | `(r:Rule {requires_election: true})` | [election_eras.cypher](../cypher/election_eras.cypher) |
 | Who first held the tract, and what share? | `(:Tract {id: $tract})<-[h:HELD]-(p:Person)` | [tract_holders.cypher](../cypher/tract_holders.cypher) |
 | Which Relate version is the store running on? | `CALL dbms.components()` | [engine_version.cypher](../cypher/engine_version.cypher) |
-| How do the records link each owner on a date to the tract's first holder, by the shortest route of child and marriage links? | `ALL SHORTEST (g)-[:CHILD_OF\|MARRIED]-{0,30}(o)` | [owner_route.cypher](../cypher/questions/owner_route.cypher) |
+| How do the records link each owner on a date to the tract's first holder, by the shortest route of child and marriage links? | `ANY SHORTEST (g)-[:CHILD_OF\|MARRIED]-{0,30}(o)` | [owner_route.cypher](../cypher/questions/owner_route.cypher) |
 
 `scripts/rollback_check.py` copies the committed store, writes one node in a transaction, rolls it back, and shows that the counts and the file's SHA-256 are unchanged.
 

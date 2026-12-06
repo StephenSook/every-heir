@@ -184,7 +184,15 @@ COMMANDS = (
                 "A death's date range includes the date (`as_of_unclear`), as in"
                 " `everyheir holdings`. No owners are printed.",
             ),
-            (4, "The committed store or its family file can't be read."),
+            (
+                4,
+                "The committed store or its family file can't be read, or Relate failed on the"
+                " store.",
+            ),
+            (
+                5,
+                "The date is before the family file's earliest record, as in `everyheir holdings`.",
+            ),
         ),
         example=f"{CLI} route --asof 2026-12-05",
         help_command=f"{CLI} route --help",

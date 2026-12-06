@@ -1,6 +1,6 @@
 """How each owner on a date is linked to the first holder: cypher/questions/owner_route.cypher
-takes holdings' owners and, for each, the shortest route over recorded CHILD_OF and MARRIED links
-(ALL SHORTEST, the first route by node ids, with the number of equally short ones). It names the
+takes holdings' owners and, for each, a shortest route over recorded CHILD_OF and MARRIED links
+(ANY SHORTEST), with ties counting every route that short (COUNT over ALL SHORTEST). It names the
 links as the graph records them (child of, parent of, married to) and never a legal label the
 engine doesn't model, such as step, half blood or adopted."""
 
@@ -129,9 +129,9 @@ def change(path: Path, statement: str) -> None:
         db.close()
 
 
-def test_equally_short_routes_are_counted_and_the_first_by_ids_is_shown(tmp_path: Path) -> None:
-    """A second route as short as the first, through a made-up person whose id sorts before
-    rachel-norman-reed: both are counted, and the one through the smaller id is shown."""
+def test_equally_short_routes_are_counted_and_one_of_them_is_shown(tmp_path: Path) -> None:
+    """A second route as short as the first, through a made-up second wife: ties counts both,
+    the one shown included, and the one shown is one of the two."""
     path = copy_store(tmp_path)
     change(
         path,
@@ -140,10 +140,11 @@ def test_equally_short_routes_are_counted_and_the_first_by_ids_is_shown(tmp_path
         " (jj)-[:MARRIED]->(other), (dj)-[:CHILD_OF]->(other)",
     )
     rows = {r["owner"]: r for r in routes(path)}
-    assert (rows["dj-norman"]["ties"], rows["dj-norman"]["steps"]) == (
-        2,
+    assert rows["dj-norman"]["ties"] == 2
+    assert rows["dj-norman"]["steps"] in {
         f"{JJ}, married to Tie, parent of {DJ}",
-    )
+        f"{JJ}, married to {RACHEL}, parent of {DJ}",
+    }
     assert rows["jb-norman"]["ties"] == 1
 
 
@@ -258,3 +259,87 @@ def test_the_try_it_section_runs_as_printed(capsys: pytest.CaptureFixture[str]) 
     assert run.returncode == 0, run.stderr
     rows = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
     assert plain(rows) == plain(routes(as_of="2026-12-05"))
+
+
+def test_a_date_inside_a_death_range_returns_no_rows() -> None:
+    """Rachel died some time in 1920: on 1920-06-01 it isn't known who the owners are, so a
+    reader of the raw rows, over MCP or in Ask, gets none, as the CLI refuses the date."""
+    assert routes(as_of="1920-06-01") == []
+    assert routes(as_of="1898-06-01") == []
+
+
+def test_an_owner_who_died_unsettled_is_marked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On a copy with Rachel's shares taken out, she still holds on 2026-12-05, though she died
+    in 1920 and nothing settles her estate: holdings marks her, and so does the route."""
+    root = tmp_path
+    (root / "families").mkdir()
+    (root / "data").mkdir()
+    family = f"families/{store.BUNDLED}.json"
+    (root / family).write_bytes((REPO_ROOT / family).read_bytes())
+    path = root / "data" / "every-heir.rl"
+    shutil.copyfile(store.STORE, path)
+    change(path, "MATCH (:Person {id: 'rachel-norman-reed'})-[e:PASSED_TO]->() DELETE e")
+    rows = {r["owner"]: r for r in routes(path)}
+    assert rows["rachel-norman-reed"]["died_unsettled"] is True
+    assert rows["jc-reed"]["died_unsettled"] is False
+    assert cli.main(["route", "--asof", TODAY], root=root) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert f"  rachel-norman-reed  {JJ}, married to {RACHEL}{cli.DIED_UNSETTLED}" in lines
+
+
+def test_the_cli_names_an_owner_with_no_route_in_reach(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = tmp_path
+    (root / "families").mkdir()
+    (root / "data").mkdir()
+    family = f"families/{store.BUNDLED}.json"
+    (root / family).write_bytes((REPO_ROOT / family).read_bytes())
+    path = root / "data" / "every-heir.rl"
+    shutil.copyfile(store.STORE, path)
+    change(path, "MATCH (:Person {id: 'jb-norman'})-[r:CHILD_OF|MARRIED]-() DELETE r")
+    assert cli.main(["route", "--asof", TODAY], root=root) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "  jb-norman  no route of 30 or fewer child and marriage links to jj-reed" in lines
+
+
+def test_the_cli_refuses_a_date_before_the_record(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["route", "--asof", "1800-01-01"]) == cli.EXIT_BEFORE_RECORD
+    captured = capsys.readouterr()
+    assert captured.err.startswith("1800-01-01 is before anything this family file records")
+    assert captured.out == ""
+
+
+def test_thousands_of_equal_routes_are_counted_without_building_them() -> None:
+    """A holder and an owner 18 links apart, with two people in each of the 17 generations
+    between and a child link between every pair of neighbours: 2^17 equally short routes.
+    Gathering them all once broke Relate's 256 MB value limit. COUNT doesn't build them."""
+    db = relate.Database(":memory:")
+    try:
+        db.execute(
+            "CREATE (g:Person {id: 'g', name: 'G', died_from: date('1900-01-01'),"
+            " died_to: date('1900-12-31')})-[:HELD {num: 1, den: 1}]->(:Tract {id: 't'}),"
+            " (o:Person {id: 'o', name: 'O'}),"
+            " (g)-[:PASSED_TO {num: 1, den: 1, died_from: date('1900-01-01'),"
+            " died_to: date('1900-12-31')}]->(o)"
+        )
+        db.execute(
+            "UNWIND range(1, 17) AS l UNWIND [0, 1] AS k"
+            " CREATE (:Person {id: 'p' + toString(l) + '-' + toString(k)})"
+        )
+        db.execute(
+            "UNWIND range(0, 17) AS l UNWIND [0, 1] AS a UNWIND [0, 1] AS b"
+            " MATCH (p:Person), (c:Person)"
+            " WHERE p.id = CASE WHEN l = 0 THEN 'g' ELSE 'p' + toString(l) + '-' + toString(a) END"
+            " AND c.id = CASE WHEN l = 17 THEN 'o'"
+            " ELSE 'p' + toString(l + 1) + '-' + toString(b) END"
+            " AND (l > 0 OR a = 0) AND (l < 17 OR b = 0)"
+            " CREATE (c)-[:CHILD_OF]->(p)"
+        )
+        rows = db.execute(query(QUERY), {"tract": "t", "as_of": "1950-01-01"}).data
+    finally:
+        db.close()
+    assert [(r["owner"], r["ties"]) for r in rows] == [("o", 2**17)]
+    assert rows[0]["steps"].count("parent of") == 18

@@ -392,7 +392,7 @@ It prints one JSON row for each line above, each with its `shares`, `owners` and
 
 ### How each owner is linked to the first holder
 
-Relate's path selectors also answer this one. One read-only statement, `cypher/questions/owner_route.cypher`, takes the owners on a date the way `cypher/holdings.cypher` does. Then for each owner, `ALL SHORTEST` finds the shortest routes over the recorded `CHILD_OF` and `MARRIED` links from the tract's first holder. Two siblings share two parents, so routes as short as each other are common. It shows the first route by the ids along it, and counts the rest. From the repo root:
+Relate's path selectors also answer this one. One read-only statement, `cypher/questions/owner_route.cypher`, takes the owners on a date the way `cypher/holdings.cypher` does. Then for each owner, `ANY SHORTEST` finds a shortest route over the recorded `CHILD_OF` and `MARRIED` links from the tract's first holder. Two siblings share two parents, so routes as short as each other are common: `ties` counts every route that short, the one shown included, with `COUNT` over `ALL SHORTEST`, which counts them without building them. From the repo root:
 
 ```bash
 uv run everyheir route --asof 2026-12-05
@@ -418,12 +418,12 @@ owners of reed-premises on 2026-12-05, each linked to the first holder jj-reed:
 Georgia only. Not legal advice.
 ```
 
-J. C. Reed is J. J. Reed's child. Everyone else holds through Rachel's estate, and the records link them to J. J. Reed only through his marriage to her. Each step reads from the name before it: J. J. Reed is married to Rachel, and Rachel is the parent of J. B. Norman. It names only the links the records hold, never a legal relationship such as step or half blood, and a route isn't why anyone holds a share: `everyheir holdings` shows that. On a date inside a death's date range it names no owners and exits 3, as `everyheir holdings` does.
+J. C. Reed is J. J. Reed's child. Everyone else holds through Rachel's estate, and the records link them to J. J. Reed only through his marriage to her. Each step reads from the name before it: J. J. Reed is married to Rachel, and Rachel is the parent of J. B. Norman. It names only the links the records hold, never a legal relationship such as step or half blood, and a route isn't why anyone holds a share: `everyheir holdings` shows that. It looks 30 links out at most. On a date inside a death's date range the query returns no rows and the command exits 3, and before the family's earliest record it exits 5, as `everyheir holdings` does.
 
-The same statement runs in the relate CLI, through Relate's own MCP server, and as a preset in Ask the graph on the page, which draws each route. This line needs the relate CLI 1.5.0:
+The same statement runs in the relate CLI, through Relate's own MCP server, and as a preset in Ask the graph on the page, which draws the first three routes as diagrams. This line needs the relate CLI 1.5.0:
 
 ```bash
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param tract=reed-premises --param 'as_of="2026-12-05"' "$(cat cypher/questions/owner_route.cypher)"
 ```
 
-It prints one JSON row for each owner above, with `steps`, `ties` and the route itself as a path. `tests/test_owner_route.py` checks that it gives the same routes as `everyheir route`.
+It prints one JSON row for each owner above, with `steps`, `ties`, `died_unsettled` and the route itself as a path. `tests/test_owner_route.py` checks that it gives the same routes as `everyheir route`.

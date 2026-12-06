@@ -405,7 +405,8 @@ Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.
 - Exit `0` means each owner and their route were printed.
 - Exit `2` means there's no such tract in the committed store, or the arguments are bad.
 - Exit `3` means a death's date range includes the date (`as_of_unclear`), as in `everyheir holdings`. No owners are printed.
-- Exit `4` means the committed store or its family file can't be read.
+- Exit `4` means the committed store or its family file can't be read, or Relate failed on the store.
+- Exit `5` means the date is before the family file's earliest record, as in `everyheir holdings`.
 
 Help from `uv run --frozen everyheir route --help`.
 
