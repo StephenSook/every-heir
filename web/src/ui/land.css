@@ -477,8 +477,9 @@ main p.land-stopped-band {
   width: calc(24px / var(--chart-zoom, 1));
   height: calc(24px / var(--chart-zoom, 1));
   min-height: calc(24px / var(--chart-zoom, 1));
-  /* Clear, so a family line under it still shows. */
+  /* Clear, so a family line under it still shows, with a paper halo around the + as on What if?. */
   background: transparent;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 3px var(--paper);
   /* Rounded, not round: every corner of the target is still the button. */
   border-radius: calc(6px / var(--chart-zoom, 1));
 }
@@ -504,19 +505,23 @@ main p.land-stopped-band {
 /* Under the card's start, across from the late-heir +, and 24 px tall at any chart zoom. Clear, so a
    family line under it still shows, even where the line bends or splits under it (Jones, Roach). A
    paper halo around the letters keeps the words readable where a line crosses them (Reed): the line
-   breaks only at the letters. */
+   breaks only at the letters. A chosen owner's band and bold lines stop at its box (FamilyCards),
+   which is why its width is set, not taken from its words. */
 .family-chart .family-what-if {
   text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 3px var(--paper);
   position: absolute;
   inset-block-start: calc(100% + 2px / var(--chart-zoom, 1));
   inset-inline-start: 0;
   z-index: 1;
+  width: calc(var(--what-if-width) / var(--chart-zoom, 1));
   height: calc(24px / var(--chart-zoom, 1));
   min-height: calc(24px / var(--chart-zoom, 1));
-  padding-inline: calc(6px / var(--chart-zoom, 1));
+  padding-inline: 0;
   font-size: calc(12px / var(--chart-zoom, 1));
   border-width: calc(1px / var(--chart-zoom, 1));
 }
+/* The masks that stop the band at each control are drawn in black and white, whatever the colors. */
+.family-knockout { forced-color-adjust: none; }
 .family-list li:has(> .family-what-if) { display: flex; gap: var(--s-2); }
 .family-list .family-what-if { align-self: center; min-height: var(--tap); padding-inline: var(--s-3); }
 /* The narration under the bar. Every year's line sits in the same grid cell and only the date's

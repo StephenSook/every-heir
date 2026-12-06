@@ -35,7 +35,7 @@ import { StoppedDeath } from './StoppedDeath';
 import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
-import { familyRoute, goTo, useRoute } from './router';
+import { familyRoute, goTo, pageTitle, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
@@ -191,6 +191,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // the headline says the shares are not worked out instead of counting the first holders.
   const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
   const stoppedLabel = stoppedFamily && !unclear ? stoppedHoldingText(rows, names) : undefined;
+  // The death a stopped family stops at, which its date line names.
+  const firstStop = stoppedFamily
+    ? deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused') : undefined;
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
@@ -375,7 +378,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   useLayoutEffect(() => {
     if (selected || !restorePathFocus.current) return;
     restorePathFocus.current = false;
-    opener.current?.focus();
+    // A path opened from a link (#/owner/...) has no opener on the page: focus the land's answer
+    // heading, never leave it on the body.
+    const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('#land h1');
+    target?.focus();
   }, [selected]);
 
   function selectOwner(owner: string, button: HTMLButtonElement) {
@@ -399,6 +405,25 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     document.addEventListener('keydown', dismissOnEscape);
     return () => document.removeEventListener('keydown', dismissOnEscape);
   }, [hidden, editOpen, newestNotice]);
+
+  // Escape closes an owner's path as it closes a notice, and a notice on screen goes first. Focus
+  // goes back to the owner that opened it. On a phone the path is a modal dialog, which closes
+  // itself on Escape (PathView's cancel). A layout effect, so an Escape the moment the path opens
+  // isn't lost while the listener waits for the next frame.
+  const pathOpen = !!selected && !unclear && view === '/';
+  useLayoutEffect(() => {
+    if (hidden || editOpen || !pathOpen || newestNotice !== undefined) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog:modal')) closePath();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [hidden, editOpen, pathOpen, newestNotice, routePath, landHref]);
+
+  // The tab names the page on screen, and a court family's land by the family.
+  useEffect(() => {
+    if (!hidden) document.title = pageTitle(view, family.title);
+  }, [hidden, view, route, family.title]);
 
   function closeEdit() {
     setEditOpen(false);
@@ -542,7 +567,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     if (privateFamily) { setSelected(undefined); return; }
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
     // The family on screen, with any edit, so a link to a person Edit family added opens their paths.
-    setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
+    const routeOwner = owner && facts.people.some(({ id }) => id === owner) ? owner : undefined;
+    // A path the address opens has no row or card that opened it, so closing it focuses the land's
+    // heading, not a row clicked for an earlier path.
+    if (routeOwner) opener.current = null;
+    setSelected(routeOwner);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
     // The slider's first stop is the day before the earliest death. When that falls in the year
@@ -685,6 +714,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
+      stoppedAt={firstStop ? `Stopped at the death of ${names.get(firstStop.person) ?? firstStop.person}` : undefined}
       families={privateFamily ? undefined : menuFamilies}
       context={privateFamily ? undefined : landContext(facts)}
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}

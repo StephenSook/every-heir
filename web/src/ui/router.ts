@@ -20,6 +20,15 @@ export function familyRoute(path: '/' | '/worksheet', familyId?: string) {
   return `#${path}${familyId ? `?family=${encodeURIComponent(familyId)}` : ''}`;
 }
 
+const viewTitles: Record<string, string> = { '/check': 'Court check', '/judge': 'For judges', '/worksheet': 'Worksheet' };
+
+// The tab title for a view. The land is named by the page on it (a court family's title, or the
+// form), which the router doesn't know, so the router gives the land the site name alone.
+export function pageTitle(view: string, land?: string) {
+  const page = viewTitles[view] ?? land;
+  return page ? `${page} · Every Heir` : 'Every Heir';
+}
+
 export function startHeaderNavigation() {
   const links = document.querySelectorAll<HTMLAnchorElement>('.site-header nav .land-link');
   function sync() {
@@ -29,6 +38,7 @@ export function startHeaderNavigation() {
       if (link.getAttribute('href') === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    document.title = pageTitle(view);
   }
   sync();
   window.addEventListener('hashchange', sync);

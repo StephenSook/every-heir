@@ -44,6 +44,12 @@ export const courtFamilies = courtEvidence.cases.map((courtCase) => {
     href: familyRoute('/', family.familyId === reedFamilyId ? undefined : family.familyId) };
 });
 
+// The evidence names each opinion by its Caselaw Access Project JSON file. The same opinion as a
+// readable page sits beside it: /html/ for /cases/ and .html for .json. Any other address is kept.
+export function opinionPage(url: string) {
+  return url.replace(/^(https:\/\/static\.case\.law\/[^?#]+)\/cases\/([^/?#]+)\.json$/, '$1/html/$2.html');
+}
+
 export function verdictWord(verdict: Verdict) {
   return verdict === 'mismatched' ? 'differs' : verdict;
 }

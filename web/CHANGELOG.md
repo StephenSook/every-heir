@@ -2,6 +2,16 @@
 
 ## 2026-12-06
 
+- From a judge's-eye audit of the live site:
+  - A stopped court family's date line names the death it stopped at ("Stopped at the death of J. W. Davis"), not "Before any recorded death" above that death's own date.
+  - Copy: no second period after an era title that has one; a typed-in family's next step says "no heir of Rachel Norman Reed entered here outlived that death" (J. C. Reed is entered only as J. J. Reed's child after the 1899 prefill); a role name takes "The death of ...", not "(...)'s death".
+  - Court opinions link their readable case.law page, not the JSON file, on Check, the statute links and a stop card's law line. All nine return HTTP 200 as HTML.
+  - The header links the repo on GitHub, and For judges step 3 copies `git clone https://github.com/StephenSook/every-heir && cd every-heir && bash scripts/judge-demo.sh`.
+  - Each route names its tab ("Court check · Every Heir", the land by its family's title, "Your family" for one typed in here). Escape closes the desktop path panel and returns focus. The header's "Verified in this tab" shows it opens Under the hood.
+  - The chosen owner's path line stops at the tree's "What if?" and "+" buttons instead of running through their labels. "How the graph worked this out" sits right under the sum, "1/2 + 1/8 = 5/8".
+  - The model test says where its 35, 20 and 15 come from, and names the 6 court families as Reed v. Norman, kept apart, and the 5 held-out families.
+  - The Reed worksheet prints on 13 Letter pages, not 14: J. C. Reed's section no longer spills two lines onto a page of its own.
+
 - An edit that supplies a stopped death's missing fact now settles it, as the engine's edit_then_settle does. Dating Payton's other adult child alive in 1950 settles James Payton, Sr.; recording J. W. Davis's widow's election settles Brittain's land. A death that still refuses shows its new reasons.
   - The edit's own replay settles again only the deaths settled before it, as Graph.edit does. The deaths it left unsettled are then worked out in the record's order: a death whose person holds nothing yet waits, and the first refusal stops the unsettled ones after it. Holders grow by repeated passes until none adds anyone, so a child replayed before its parent isn't missed.
   - Where the page differs from the engine: a refusal found only when shares are written (shares that don't add up to 1, a share passed through more than 30 deaths in a row, a share too small to write in 64-bit integers) stops the whole edit on the page, because the graph in the browser can't take written shares back. The engine commits the edit and reports that death refused. The page says "Edit stopped" and "Shares unchanged", which is what it did.

@@ -1,4 +1,5 @@
 import type { FamilyExport } from '../engine/export-types';
+import { deathOf } from './refusal-text';
 
 type ToSettle = NonNullable<FamilyExport['to_settle']>;
 type Part = ToSettle['holds'][number];
@@ -110,7 +111,7 @@ export function messageSentence(message: string) {
   return ended(capital(message));
 }
 
-/** One code's messages after "<name>'s death is not worked out:", as one string. */
+/** One code's messages after "<name>'s death is not worked out:" (refusal-text.ts deathOf), as one string. */
 export function notWorkedOutFor(name: string, messages: readonly string[]) {
-  return `${name}'s death is not worked out: ${ended(messages.map((message, index) => index ? capital(bare(message)) : bare(message)).join('. '))}`;
+  return `${deathOf(name, true)} is not worked out: ${ended(messages.map((message, index) => index ? capital(bare(message)) : bare(message)).join('. '))}`;
 }

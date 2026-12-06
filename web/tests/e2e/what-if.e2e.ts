@@ -160,7 +160,7 @@ test("a what-if says why a later death it could not work out was refused, in the
   expect(jones.to_settle.codes).toEqual(['spouse_not_covered', 'election_unknown']);
   const daughter = 'a daughter of Mollie Nunnally (the wife who died in 1950)';
   const reasons = result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem');
-  await expect(reasons).toHaveText(jones.to_settle.messages.map((message) => `${daughter}'s death is not worked out: ${message}.`));
+  await expect(reasons).toHaveText(jones.to_settle.messages.map((message) => `The death of ${daughter} is not worked out: ${message}.`));
   expect((await reasons.allInnerTexts()).join(' ')).not.toMatch(/\bwidow(?!s\b)/i);
   expect(copy.refusals.find(({ code }) => code === 'election_unknown')!.reason).toContain('widow');
   // The codes themselves stay off the main result, in its Details, each once.

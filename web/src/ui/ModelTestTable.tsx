@@ -33,12 +33,18 @@ export function ModelTestTable() {
       <ModelTestCard heading="Claude alone" score={alone} />
       <ModelTestCard heading="Claude with the graph" score={graph} />
     </div>
+    {/* Where 35, 20 and 15 come from, before the paragraph that uses them. */}
+    <p data-model-test-counts>Each arm answered the {evidence.held_out.targets} figures a court decided in
+      the {evidence.held_out.families} held-out families {full.runs_per_case} times: {alone.total} answers.
+      In {alone.open_total} of them the recorded facts don't decide the share; in the
+      other {alone.decided_total} they do.</p>
     <p>In {alone.stated_where_undecided} of the {alone.open_total} answers where the recorded facts don't decide the
       share, Claude alone still printed a number. Each time the number matched the court's, but the facts Claude
       was given don't say who died first, so they don't support any number and the right answer was to stop.
       When Claude entered the same facts into the Relate graph, the engine refused all {graph.open_total} times
       and named the missing fact.</p>
-    <p>What was run: Claude answered each of {families} court families {full.runs_per_case} times alone and
+    <p>What was run: Claude answered each of the {families} court families: Reed v. Norman, kept apart, and
+      the {evidence.held_out.families} held-out families with a figure a court decided, {full.runs_per_case} times alone and
       {' '}{full.runs_per_case} times with the graph: {full.runs} runs in all, for {'$'}{full.usd} of API use.
       A first pilot asked once each: alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},
