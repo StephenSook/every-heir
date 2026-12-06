@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -311,6 +312,94 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
     assert "\n### Before each child link (required)\n" in doc
 
 
+def test_the_settle_step_asks_for_every_death_in_order_and_says_what_a_short_list_does() -> None:
+    """settle_all settles only the deaths it is given, in the order given. The guide asks for every
+    death in the order they died, and says what a short list does. Both are checked on the real
+    tools. The tools are frozen for the model test, and 10 of its 30 recorded arm B runs list fewer
+    deaths than they entered, so the entry server can't refuse a short list without changing the
+    registered replies (tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs)."""
+    from everyheir.modeltest import tools
+    from everyheir.rules import load_rules
+
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    section = guide.split("## Enter a family", 1)[1].split(" ## ", 1)[0]
+    assert (
+        "Call **settle_all** once after you enter the facts, with `deaths` set to the id of every"
+        " person you entered with a death, in the order they died. It settles only the deaths you"
+        " list, and nothing tells you if one is missing. After a refused death it settles no more,"
+        " so the order can decide which deaths settle. If the record doesn't show who died first,"
+        " list them by the first day each death could have happened, and tell the person the order"
+        " is a guess." in section
+    )
+
+    def person(pid: str, died: str | None = None, alive_on: str | None = None) -> dict[str, Any]:
+        return {
+            "id": pid,
+            "name": pid,
+            "sex": None,
+            "born_from": None,
+            "born_to": None,
+            "died_from": died,
+            "died_to": died,
+            "alive_on": alive_on,
+        }
+
+    def read(
+        people: list[dict[str, Any]],
+        links: list[tuple[str, str]],
+        firsts: list[str],
+        deaths: list[str],
+        as_of: str,
+    ) -> dict[str, Any]:
+        session = tools.Session(load_rules())
+        try:
+            for args in people:
+                assert session.call("add_person", args) == {"ok": True}
+            for child, parent in links:
+                assert session.call("add_child_link", {"child": child, "parent": parent}) == {
+                    "ok": True
+                }
+            for first in firsts:
+                owner = {"person": first, "tract": "t", "tract_name": "t", "num": 1, "den": 2}
+                if len(firsts) == 1:
+                    owner["den"] = 1
+                assert session.call("set_first_owner", owner) == {"ok": True}
+            assert session.call("settle_all", {"deaths": deaths})["ok"] is True
+            return session.call("read_holdings", {"tract": "t", "as_of": as_of})
+        finally:
+            session.close()
+
+    def owners(reply: dict[str, Any]) -> dict[str, tuple[str, bool]]:
+        return {o["owner"]: (o["share"], o["died_with_estate_unsettled"]) for o in reply["owners"]}
+
+    # A holder who died in 2000, a child who died in 2001 and a grandchild alive in 2002.
+    family = [
+        person("h", "2000-06-01"),
+        person("c", "2001-06-01"),
+        person("g", alive_on="2002-01-01"),
+    ]
+    links = [("c", "h"), ("g", "c")]
+    # A short list answers ok, and on a later date the dead child still holds the land.
+    assert owners(read(family, links, ["h"], ["h"], "2003-01-01")) == {"c": ("1/1", True)}
+    assert owners(read(family, links, ["h"], ["h", "c"], "2003-01-01")) == {"g": ("1/1", False)}
+    # A death of someone who holds no share yet waits for one, so the child listed first still
+    # settles after the holder.
+    assert owners(read(family, links, ["h"], ["c", "h"], "2003-01-01")) == {"g": ("1/1", False)}
+
+    # Two first holders. a died in 2000 and has a child; b died in 2001 with no heir in scope, so
+    # b's death is refused. Listed in the order they died, a's death settles and a 2000 date reads.
+    pair = [
+        person("a", "2000-06-01"),
+        person("b", "2001-06-01"),
+        person("k", alive_on="2002-01-01"),
+    ]
+    in_order = read(pair, [("k", "a")], ["a", "b"], ["a", "b"], "2000-06-02")
+    assert owners(in_order) == {"b": ("1/2", False), "k": ("1/2", False)}
+    # Reversed, b's refusal comes first and stops a's death, so the same date is refused.
+    reversed_order = read(pair, [("k", "a")], ["a", "b"], ["b", "a"], "2000-06-02")
+    assert "earlier_death_refused" in {r["code"] for r in reversed_order["refused"]}
+
+
 def test_the_entry_tool_limits_are_written_down_and_true() -> None:
     """The entry tools are fixed for the model test. AGENTS.md names each limit and what to do
     instead, and two of them are checked here against the real tools."""
@@ -323,10 +412,14 @@ def test_the_entry_tool_limits_are_written_down_and_true() -> None:
     for words in (
         "A refused death doesn't make the whole reply a refusal",
         "leaves out a death of someone who never held a share",
-        "every death listed later comes back as `earlier_death_refused`",
+        "it settles no more deaths: each death it hasn't reached comes back as"
+        " `earlier_death_refused`",
         "refuses every date from the first day of that death's range",
         "a refused death with no date stops every date",
         "doesn't check the earliest record you entered",
+        "settles only the deaths in its `deaths` list, and answers ok for a short list",
+        "on a date after it **read_holdings** can show that person still holding their share",
+        "nothing says the death wasn't listed. List every death, in the order they died.",
     ):
         assert words in limits, words
     assert "It gives no statute line or source." in guide
@@ -425,3 +518,29 @@ def test_the_more_questions_section_names_real_files_parameters_columns_and_comm
     for command in ("law-search", "route"):
         row = re.search(rf"\| `everyheir {command}` \| 3 \| ([^|]+) \|", table)
         assert row is not None and row[1].startswith("No owners are printed."), command
+
+
+def test_the_guide_says_the_web_page_answers_a_refused_date_differently() -> None:
+    """After a refused death the web page can still show the dead person holding their share,
+    marked "estate not worked out" (the land bar's owner label and the what-if's tag), where the
+    CLI and read_holdings refuse the date. The bullet follows the one on read_holdings' refusals,
+    so "such a date" is a date that bullet refuses."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    limits = guide.split("### What the entry tools don't do", 1)[1].split(" ## ", 1)[0]
+    refuses = "After a death is refused, **read_holdings** refuses every date from the first day"
+    web = (
+        "The web page can answer such a date where these tools refuse it: it can show a person"
+        ' whose death was refused still holding their share, marked "estate not worked out".'
+        " `everyheir holdings` and **read_holdings** list no owners for that date, so report"
+        " their refusal, never an owner the web page shows."
+    )
+    assert refuses in limits and web in limits
+    assert limits.index(refuses) < limits.index(web)
+    ui = REPO_ROOT / "web" / "src" / "ui"
+    assert "estate not worked out" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    assert "Estate not worked out" in (ui / "WhatIf.tsx").read_text(encoding="utf-8")
+    # The CLI's side is the exit-code table's row 1 for holdings.
+    assert (
+        "| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was"
+        " refused" in AGENTS.read_text(encoding="utf-8")
+    )

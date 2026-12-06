@@ -25,7 +25,7 @@ from typing import Any, Literal, NamedTuple
 import relate
 
 from everyheir.cypher import IN_BAND_CONFIG, ONTOLOGY, PREVIEW, query
-from everyheir.rules import RuleBook, RuleEra, SurvivorshipRule, load_rules
+from everyheir.rules import Quote, RuleBook, RuleEra, SurvivorshipRule, load_rules
 
 DateRange = tuple[date, date]
 SEXES = frozenset({"F", "M"})
@@ -161,9 +161,56 @@ def _descent_line(ids: list[str], proposed: tuple[str, str] | None = None) -> st
 
 
 @dataclass(frozen=True)
+class Law:
+    """The one statute that decides a refusal (refusal_law): the era that quotes it, its quote,
+    and the sentence of the quote's reading text the refusal turns on, verbatim."""
+
+    era_id: str
+    quote: Quote
+    sentence: str
+
+
+@dataclass(frozen=True)
 class Reason:
     code: str
     message: str
+    # Set only where one statute decides the refusal (REFUSAL_LAW); None everywhere else.
+    law: Law | None = None
+
+
+# Each refusal code one statute decides: the era quotes that can hold it, in order, and a
+# phrase that marks the one sentence of that quote the refusal turns on. An unknown election
+# turns on the clause that takes the widow's share away if she elects dower; an unsettled
+# share count on the clause that counts the shares; a child born after the death, outside the
+# quoted terms, on the after-born rule. Every other refusal is a gap in the record, a case the
+# engine does not build, or a rule no source has settled, so it carries no law: quoting a
+# statute there would point at one that does not decide it.
+REFUSAL_LAW: dict[str, tuple[tuple[str, ...], str]] = {
+    "election_unknown": ((SPOUSE_WITH_DESCENDANTS,), "elects"),
+    "shares_count_unsettled": (("five-shares", SPOUSE_WITH_DESCENDANTS), "shares exceed"),
+    "posthumous_child": ((AFTER_BORN,), "born after"),
+}
+SENTENCE_BREAK = re.compile(r"(?<=\.)\s+")
+
+
+def refusal_law(era: RuleEra, code: str) -> Law | None:
+    """The law that decides a refusal with this code under this era: the first quote in
+    REFUSAL_LAW's order that the era holds and whose reading text has the phrase, and the one
+    sentence of it with the phrase. None for a code no single statute decides, or an era that
+    quotes no such clause."""
+    found = REFUSAL_LAW.get(code)
+    if found is None:
+        return None
+    ids, phrase = found
+    held = {q.id: q for q in era.quotes}
+    for quote in (held[i] for i in ids if i in held):
+        if phrase not in quote.reading_text:
+            continue
+        sentences = [s for s in SENTENCE_BREAK.split(quote.reading_text) if phrase in s]
+        if len(sentences) != 1:
+            raise ValueError(f"{era.id}/{quote.id} has {phrase!r} in {len(sentences)} sentences")
+        return Law(era.id, quote, sentences[0])
+    return None
 
 
 @dataclass(frozen=True)
@@ -1987,6 +2034,7 @@ def check_family(
                     f"{kin.name} was born after {name} died, and the record does not show the birth"
                     f" before the ten-month anniversary of the death and a day {kin.name} was alive"
                     " at least seven days after the birth, the engine's test for 120 hours of life",
+                    refusal_law(era, "posthumous_child"),
                 )
             )
         elif kin.status == "born_after" and kin.depth == 1:
@@ -2029,7 +2077,11 @@ def check_family(
         )
     rule = era.spouse
     if spouse is not None and rule is not None:
+        # A widow-only rule quotes a widow's share and her election. For a spouse it doesn't
+        # cover, those clauses don't decide anything, so the refusals below carry no law.
+        covered = True
         if rule.applies_to == "widow" and spouse.sex != "F":
+            covered = False
             reasons.append(
                 Reason(
                     "spouse_not_covered",
@@ -2041,6 +2093,7 @@ def check_family(
                 Reason(
                     "election_unknown",
                     f"the record does not say whether {spouse.name} took dower or a child's part",
+                    refusal_law(era, "election_unknown") if covered else None,
                 )
             )
         if (
@@ -2054,6 +2107,7 @@ def check_family(
                     f"{name} left a spouse and exactly {len(lines)} child lines; whether the"
                     " statute's count of shares includes the spouse is not settled, and the two"
                     " readings give different shares",
+                    refusal_law(era, "shares_count_unsettled") if covered else None,
                 )
             )
     return spouse, reasons

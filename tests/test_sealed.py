@@ -133,6 +133,73 @@ def test_both_blocks_print_numbers_equal_to_a_recomputation(
     ) in out
     assert out.index("Held-out test (") < out.index("Rerun with the current engine")
     assert "held-out set: 0 families" not in out
+    lines = out.splitlines()
+    rerun = next(
+        i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine")
+    )
+    assert lines[rerun + 1] == (
+        "  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched,"
+        " 0 mismatched, 4 refused."
+    )
+    assert lines[rerun + 3].startswith("  after the seal:")
+
+
+def with_verdicts(found: sealed.Result, changes: dict[str, str]) -> sealed.Result:
+    """The sealed result with the first court-decided figure of each given verdict changed."""
+    left = dict(changes)
+    families = []
+    for case in found.families:
+        figures = []
+        for f in case.figures:
+            if f.figure_kind in cc.DECIDED and f.verdict in left:
+                f = replace(f, verdict=left.pop(f.verdict))
+            figures.append(f)
+        families.append(replace(case, figures=tuple(figures)))
+    assert not left, left
+    return replace(found, families=tuple(families))
+
+
+def rerun_comparison(found: sealed.Result) -> str:
+    lines = cli.summary_lines(cc.run(REPO_ROOT), found, sealed.PIN)
+    rerun = next(
+        i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine")
+    )
+    return lines[rerun + 1]
+
+
+def test_rerun_prints_both_tallies_when_a_verdict_differs() -> None:
+    found = sealed.recompute(REPO_ROOT)
+    changed = with_verdicts(found, {"refused": "mismatched"})
+    changed = replace(
+        changed, summary=replace(found.summary, decided_mismatched=1, decided_refused=3)
+    )
+    assert rerun_comparison(changed) == (
+        "  Different from the sealed run on 1 court-decided figure: 3 of 7 matched,"
+        " 0 mismatched, 4 refused; sealed: 3 of 7 matched, 1 mismatched, 3 refused."
+    )
+
+
+def test_two_figures_that_trade_verdicts_are_not_the_same_run() -> None:
+    """Equal counts aren't enough: a matched figure and a refused one that swap verdicts leave
+    every count the same, and the line still says the run differs."""
+    found = sealed.recompute(REPO_ROOT)
+    swapped = with_verdicts(found, {"matched": "refused", "refused": "matched"})
+    assert rerun_comparison(swapped) == (
+        "  Different from the sealed run on 2 court-decided figures: 3 of 7 matched,"
+        " 0 mismatched, 4 refused; sealed: 3 of 7 matched, 0 mismatched, 4 refused."
+    )
+
+
+def test_a_development_rerun_has_no_sealed_comparison() -> None:
+    run = cc.run(REPO_ROOT)
+    development = next(case for case in run.families if case.set == "development")
+    run = replace(run, families=(replace(development, blind=False),))
+    lines = cli.summary_lines(run, sealed.recompute(REPO_ROOT), sealed.PIN)
+    assert lines[0].startswith("Rerun with the current engine")
+    assert any(line.startswith("Held-out test (") for line in lines)
+    assert all(
+        "from the sealed run:" not in line and "as the sealed run:" not in line for line in lines
+    )
 
 
 def repo_copy(tmp_path: Path) -> Path:
@@ -209,3 +276,53 @@ def test_the_sealed_block_reads_the_same_without_git_history(
     start = "Held-out test ("
     assert shallow[shallow.index(start) :] == full[full.index(start) :]
     assert f"committed at 2da54fc (git blob {sealed.PIN.blob[:12]})" in full
+
+
+def test_two_figures_with_the_same_owners_and_date_that_trade_verdicts_are_a_change() -> None:
+    """Two court figures for the same owner, tract and date, with different shares (1/6 and
+    1/12), that swap verdicts between the sealed run and the rerun read as different."""
+    run = cc.run(REPO_ROOT)
+    found = sealed.recompute(REPO_ROOT)
+    target = next(c.id for c in run.families if c.set == "held-out" and c.blind is False)
+    template = next(
+        f
+        for c in found.families
+        if c.id == target
+        for f in c.figures
+        if f.figure_kind in cc.DECIDED
+    )
+
+    def with_pair(
+        families: tuple[cc.FamilyCheck, ...], first: str, second: str
+    ) -> tuple[cc.FamilyCheck, ...]:
+        pair = (
+            replace(template, expected=Fraction(1, 6), verdict=first),
+            replace(template, expected=Fraction(1, 12), verdict=second),
+        )
+        return tuple(
+            replace(c, figures=c.figures + pair) if c.id == target else c for c in families
+        )
+
+    rerun = replace(run, families=with_pair(run.families, "refused", "matched"))
+    sealed_result = replace(found, families=with_pair(found.families, "matched", "refused"))
+    lines = cli.summary_lines(rerun, sealed_result, sealed.PIN)
+    at = next(i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine"))
+    assert lines[at + 1].startswith("  Different from the sealed run on 2 court-decided figures:")
+
+
+def test_a_family_still_blind_is_left_out_of_the_comparison() -> None:
+    """When one held-out family is not rerun, the sealed side leaves it out too, so equal verdicts
+    on the rest still read as the same."""
+    run = cc.run(REPO_ROOT)
+    found = sealed.recompute(REPO_ROOT)
+    held_out = [c for c in run.families if c.set == "held-out" and c.blind is False]
+    still_blind = held_out[0].id
+    partial = replace(
+        run,
+        families=tuple(replace(c, blind=True) if c.id == still_blind else c for c in run.families),
+    )
+    lines = cli.summary_lines(partial, found, sealed.PIN)
+    at = next(i for i, line in enumerate(lines) if line.startswith("Rerun with the current engine"))
+    assert lines[at + 1].startswith(
+        "  Same verdict on every court-decided figure as the sealed run:"
+    )

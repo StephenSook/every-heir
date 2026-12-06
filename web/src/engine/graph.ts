@@ -1,3 +1,4 @@
+import type { RefusalLaw } from './refusal-law';
 import type { RelateDb } from '@relate/relate-wasm';
 import { loadCypher } from './queries';
 import { parseExactJson } from './rational';
@@ -20,9 +21,10 @@ export function queryStatement<Row>(db: RelateDb, statement: string, params: Rec
 
 export class ReplayRefusal extends DataError {
   // about[i] names the person codes[i] is about, where one person is (null where none is). loop is
-  // the loop a refused link would close, read in the trial graph before it is thrown away.
+  // the loop a refused link would close, read in the trial graph before it is thrown away. laws[i]
+  // is the statute that decides codes[i], where one does (refusal-law.ts).
   constructor(readonly death: string | null, readonly codes: string[], readonly about: readonly (string | null)[] = [],
-    readonly loop?: Loop) {
+    readonly loop?: Loop, readonly laws: readonly (RefusalLaw | null)[] = []) {
     super(`Replay refused${death ? ` ${death}` : ''}: ${codes.join(', ')}`);
   }
 }

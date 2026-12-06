@@ -56,11 +56,12 @@ export function compareDate(facts: Facts, died: [string, string] | null) {
   return [...ends, ...(died ? [died[1]] : [])].sort().at(-1)!;
 }
 
-export function WhatIf({ facts, deaths, names, send }: {
+export function WhatIf({ facts, deaths, names, send, privateFamily }: {
   facts: Facts;
   deaths: Deaths;
   names: ReadonlyMap<string, string>;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  privateFamily: boolean;
 }) {
   const [change, setChange] = useState<Change>('remove');
   const [chosen, setChosen] = useState<string>();
@@ -136,8 +137,8 @@ export function WhatIf({ facts, deaths, names, send }: {
     const ticket = ++question.current;
     setPending(true);
     try {
-      const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof }
-        : { kind: 'what_if', person: person.id, died, asof: asked.asof, ...(alive ? { alive_on: alive } : {}) });
+      const reply = await send(law ? { kind: 'what_if_era', person: person.id, era: law.id, asof: asked.asof, privateFamily }
+        : { kind: 'what_if', person: person.id, died, asof: asked.asof, privateFamily, ...(alive ? { alive_on: alive } : {}) });
       if (ticket !== question.current) return;
       if (reply.kind === 'what_if' && reply.person === person.id && reply.after.asof === asked.asof) {
         setOutcome({ asked, before: reply.before, after: reply.after, stopped: reply.stopped, graph: reply.graph });
@@ -186,7 +187,8 @@ export function WhatIf({ facts, deaths, names, send }: {
       </div>}
       <button class="what-if-try" type="submit" aria-disabled={pending || lawsMissing}>{pending ? 'Working it out' : 'Try it'}</button>
     </form>
-    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} dismiss={() => setOutcome(undefined)} />}
+    {shown && <WhatIfOutcome outcome={shown} people={facts.people} names={names} privateFamily={privateFamily}
+      dismiss={() => setOutcome(undefined)} />}
   </details>;
 }
 
@@ -222,11 +224,12 @@ function askedHeading(level: 2 | 3, heading: string) {
   return level === 2 ? <h2 class="what-if-asked" tabIndex={-1}>{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
 }
 
-export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
+export function WhatIfOutcome({ outcome, people, names, dismiss, privateFamily, level = 3 }: {
   outcome: Outcome;
   people: Person[];
   names: ReadonlyMap<string, string>;
   dismiss: () => void;
+  privateFamily: boolean;
   // The result's heading level: 3 inside the what-if form, 2 under the land bar.
   level?: 2 | 3;
 }) {
@@ -268,8 +271,9 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
   const reasons = open.flatMap(({ owner }) => {
     const name = names.get(owner) ?? owner;
     const codes = stopped.find(({ person }) => person === owner)?.codes ?? [];
-    return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, false) }))
-      : [{ key: owner, text: `The court record does not work out ${name}'s estate.` }];
+    return codes.length ? [...new Set(codes)].map((code) => ({ key: `${owner}/${code}`, text: deathNotWorkedOut(name, code, privateFamily) }))
+      : [{ key: owner, text: privateFamily ? `${name}'s estate is not worked out.`
+        : `The court record does not work out ${name}'s estate.` }];
   });
   const openCodes = open.flatMap(({ owner }) => stopped.find(({ person }) => person === owner)?.codes ?? []);
   // The worked-out estate's steps, with the statute line and source each one cites.

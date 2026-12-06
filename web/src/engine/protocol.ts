@@ -38,9 +38,9 @@ export type WorkerRequest =
   // One hypothetical change to one death, tried on a copy of the graph: died null takes the death
   // away (alive_on keeps the day the record still shows them alive), a range moves it. The
   // family's own graph stays as it is.
-  | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string }
+  | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string; privateFamily?: boolean }
   // The same death worked out under another rule era, named by id, on a copy of the graph.
-  | { kind: 'what_if_era'; person: string; era: string; asof: string }
+  | { kind: 'what_if_era'; person: string; era: string; asof: string; privateFamily?: boolean }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
   // Search the law by its own words, in the rules store's quote_text index. With asof, each line
@@ -90,8 +90,9 @@ export type Refusal = {
   code: string;
   reason: string;
   fix: string;
-  // about names the person a reason is about, where one person is.
-  reasons: { code: string; reason: string; fix: string; about?: string }[];
+  // about names the person a reason is about, where one person is. law is the statute that decides
+  // the reason, where one does: the sentence it turns on, verbatim, and the quote's cite and source.
+  reasons: { code: string; reason: string; fix: string; about?: string; law?: { sentence: string; cite: string; url: string } }[];
   // loop: the loop a refused child link or marriage would close, as Relate found it.
   detail: { message: string; death: string | null; codes: string[]; loop?: Loop };
 };
@@ -103,7 +104,8 @@ export type WorkerResponse =
   | { kind: 'own_started'; sha256: string; electionEras: ElectionEra[] }
   | { kind: 'own_cleared' }
   | { kind: 'own_step'; outcome: OwnOutcome; refusal?: Refusal }
-  | { kind: 'own_view'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; snapshot: Snapshot; sha256: string }
+  | { kind: 'own_view'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; refusal_quotes: NonNullable<FamilyExport['refusal_quotes']>;
+    snapshot: Snapshot; sha256: string }
   | HoodRead
   | Snapshot
   | Refusal

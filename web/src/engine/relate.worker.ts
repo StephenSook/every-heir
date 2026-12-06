@@ -11,6 +11,7 @@ import { parseExactJson } from './rational';
 import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
+import { readRefusalQuotes } from './refusal-law';
 import { readHood } from './hood';
 import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
@@ -42,11 +43,15 @@ function reportFailure(error: unknown): WorkerResponse {
   const codes = error instanceof ReplayRefusal ? error.codes
     : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
   const about = error instanceof ReplayRefusal ? error.about : [];
-  // Each block keeps the catalogue's reason and fix, and names the person it is about.
+  const laws = error instanceof ReplayRefusal ? error.laws : [];
+  // Each block keeps the catalogue's reason and fix, names the person it is about, and quotes the
+  // statute that decides it, where one does.
   const reasons = codes.flatMap((code, index) => {
     const wording = wordingByCode.get(code);
     const who = about[index];
-    return wording ? [who ? { ...wording, about: who } : wording] : [];
+    const law = laws[index];
+    return wording ? [{ ...wording, ...(who ? { about: who } : {}),
+      ...(law ? { law: { sentence: law.sentence, cite: law.cite, url: law.url } } : {}) }] : [];
   });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
@@ -83,8 +88,8 @@ function readCourtConstraints(): number {
 }
 
 // The size of a replay's graph, from the same store reads Under the hood counts.
-function graphSize(replay: Replay): GraphSize {
-  const db = replay['db'];
+function graphSize(graph: Replay | OwnFamily): GraphSize {
+  const db = graph instanceof OwnFamily ? graph['db'] : graph['db'];
   return { nodes: query(db, 'store_nodes').length, relationships: query(db, 'store_relationships').length };
 }
 
@@ -180,15 +185,19 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       ownDraft = undefined;
     }
     // A later death that settle_all stopped at is reported unsettled, as a court family's refused death is.
-    return { kind: 'own_view', facts: graph.facts, deaths: [...graph.deaths, ...graph.stopped], snapshot: read, sha256: rulesExportSha };
+    const deaths = [...graph.deaths, ...graph.stopped];
+    // The quotes the stopped death's laws cite, as a court export's refusal_quotes.
+    return { kind: 'own_view', facts: graph.facts, deaths, refusal_quotes: readRefusalQuotes(graph['db'], deaths),
+      snapshot: read, sha256: rulesExportSha };
   }
   if (data.kind === 'own_call') {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
     const about = 'refused_about' in outcome ? outcome.refused_about ?? [] : [];
+    const laws = 'refused_laws' in outcome ? outcome.refused_laws ?? [] : [];
     const refusal = codes.length
-      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about)) : undefined;
+      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about, undefined, laws)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
   if (data.kind === 'hood') {
@@ -257,6 +266,27 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
       : { kind: 'ask_preset', file: data.file, statement };
   }
+  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
+    const graph = data.privateFamily ? own : current;
+    if (!graph) throw new Error(data.privateFamily ? 'Open a private family before asking what if.'
+      : 'Replay a family before reading its holdings.');
+    const before = graphSize(graph);
+    const was = snapshot(graph, data.asof);
+    const next = data.kind === 'what_if_era' ? graph.whatIfEra(data.person, data.era)
+      : graph.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
+        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
+    try {
+      const deaths = next instanceof OwnFamily ? [...next.deaths, ...next.stopped] : next.deaths;
+      return {
+        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
+        death: deaths.find(({ person }) => person === data.person),
+        stopped: deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
+        graph: { before, during: graphSize(next), after: graphSize(graph) },
+      };
+    } finally {
+      next.close();
+    }
+  }
   if (!current) throw new Error('Replay a family before reading its holdings.');
   if (data.kind === 'ask') return askGraph(current['db'], data);
   if (data.kind === 'edit') {
@@ -286,24 +316,6 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);
-  if (data.kind === 'what_if' || data.kind === 'what_if_era') {
-    // A copy of the graph takes the change and is freed after it is read; current stays live.
-    const before = graphSize(current);
-    const was = snapshot(current, data.asof);
-    const next = data.kind === 'what_if_era' ? current.whatIfEra(data.person, data.era)
-      : current.whatIf({ kind: 'move_dates', id: data.person, died: data.died,
-        ...(data.alive_on ? { alive_on: data.alive_on } : {}) });
-    try {
-      return {
-        kind: 'what_if', person: data.person, before: was, after: snapshot(next, data.asof),
-        death: next.deaths.find(({ person }) => person === data.person),
-        stopped: next.deaths.filter(({ settled }) => !settled).map(({ person, codes }) => ({ person, codes })),
-        graph: { before, during: graphSize(next), after: graphSize(current) },
-      };
-    } finally {
-      next.close();
-    }
-  }
   if (data.kind === 'one_hop') {
     const before = performance.now();
     return { kind: 'one_hop', asof: data.asof, ...current.oneHop(data.asof), queryMs: performance.now() - before };

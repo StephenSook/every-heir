@@ -5,6 +5,7 @@ import { compareCodePoints } from './degree';
 import type { FamilyExport } from './export-types';
 import { query, ReplayRefusal, type Death } from './graph';
 import { parseExactJson, parseShare } from './rational';
+import { codeQuotes } from './refusal-law';
 import { readHoldings, writeDeath } from './replay';
 import { editRuleParameters } from './rule-book';
 import { settle } from './settle';
@@ -17,8 +18,8 @@ function sortedShares(shares: Death['shares']) {
   return [...shares].sort((a, b) => compareCodePoints(a.heir, b.heir));
 }
 
-function refusedDeath(person: string, codes: string[]): Death {
-  return { person, settled: false, era: null, person_checked: false, codes, shares: [] };
+function refusedDeath(person: string, codes: string[], code_quotes?: Death['code_quotes']): Death {
+  return { person, settled: false, era: null, person_checked: false, codes, shares: [], ...(code_quotes ? { code_quotes } : {}) };
 }
 
 beforeAll(async () => {
@@ -60,7 +61,8 @@ test.each(vectors)('$family_id matches the Python engine', (vector) => {
           death = settle(db, recorded.person);
         } catch (error) {
           if (!(error instanceof ReplayRefusal) || error.death === null) throw error;
-          death = refusedDeath(error.death, error.codes);
+          // With the law the web port reads for each code, which must be the engine's own.
+          death = refusedDeath(error.death, error.codes, codeQuotes(error.laws));
         }
       }
       expect({ ...death, shares: sortedShares(death.shares) }, label)

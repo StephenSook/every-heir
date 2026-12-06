@@ -61,6 +61,8 @@ How Claude does on 5 of these held-out cases, alone and entering the facts into 
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
+A property test checks the engine against a second method. [tests/test_properties.py](tests/test_properties.py) makes 60 random family trees, works out each split with a plain recursive walk of the tree in Python, without the graph, and the engine's answer has to match it exactly, share for share. Run it with `uv run pytest tests/test_properties.py`. CI runs the same 60 trees every time.
+
 ### Judging criteria at a glance
 
 | Criterion | Where to look |
@@ -108,6 +110,20 @@ The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with th
 <!-- STORE:END -->
 
 Here's how the work splits. Relate walks the family and keeps every share. Its holdings query matches `(g)-[:PASSED_TO]->{0,30}(o:Person)` from the first holder, keeps only the deaths certainly over by `date($as_of)`, multiplies the fractions along each path and adds up the paths that end at the same person, all in one query. Relate 1.5.0 has no gcd function, so the query runs Euclid's algorithm inside a bounded `reduce` to keep every fraction in lowest terms and inside 64-bit integers. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it. Each share then goes into the graph as a `PASSED_TO` edge, inside one transaction per death. The full split, question by question, is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
+
+Here's the start and end of [cypher/holdings.cypher](cypher/holdings.cypher), with the arithmetic in the middle left out:
+
+```cypher
+MATCH (t:Tract {id: $tract})<-[h:HELD]-(g:Person)
+MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
+WHERE all(e IN relationships(p) WHERE e.died_to <= date($as_of))
+  AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= date($as_of) }
+// ... the fractions multiplied along each path and added up per owner
+RETURN o.id AS owner, o.name AS name, toString(total[0]) AS num, toString(total[1]) AS den,
+       paths,
+       o.died_to IS NOT NULL AND o.died_to <= date($as_of) AS died_unsettled
+ORDER BY owner
+```
 
 A table with recursive SQL could list who might inherit too. What the graph adds on top is in [docs/engine.md](docs/engine.md#could-a-table-do-this): one owner's paths multiplied and added in one query, the rule and quote on every share edge, loop and same-line marriage guards, what-ifs that roll back, and one set of queries on every client.
 
@@ -261,6 +277,7 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   recomputed from results/held-out-sealed.json and families/held-out-answers.json; the record is byte for byte the file committed at 2da54fc (git blob edb0e8639bc4)
 Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
+  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
   after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 

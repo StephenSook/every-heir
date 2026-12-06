@@ -117,7 +117,8 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
 }
 
 export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
-  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'> & Partial<Pick<FamilyExport, 'family_id'>>;
+  family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>
+    & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes'>>;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   onRead: (snapshot: Snapshot) => void;
@@ -289,10 +290,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   }, [askedGone]);
   // The one-tap what-if on a death card: the same question as the what-if form's "No recorded death",
   // on the same date (the end of every recorded death, so every later death is worked out too), on a
-  // copy. A court family's settled deaths that are over by the date on screen.
+  // copy. Only settled deaths that are over by the date on screen qualify.
   const settledDeaths = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
   // A card whose what-if could only stop has no What if? (card-what-if.ts).
-  const whatIfPeople = privateFamily || unclear || atStart ? new Set<string>()
+  const whatIfPeople = unclear || atStart ? new Set<string>()
     : new Set(facts.people.filter((person) => settledDeaths.has(person.id) && !!person.died_to
       && person.died_to <= snapshot.asof && cardCanAnswer(person, facts.people, settledDeaths)).map(({ id }) => id));
   // An answer belongs to the family, the edits and the date on screen when it was asked, on the land.
@@ -336,7 +337,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     const alive = aliveWithoutDeath(who);
     let outcome: Outcome;
     try {
-      const reply = await send({ kind: 'what_if', person, died: null, asof, ...(alive ? { alive_on: alive } : {}) });
+      const reply = await send({ kind: 'what_if', person, died: null, asof, privateFamily: !!privateFamily,
+        ...(alive ? { alive_on: alive } : {}) });
       outcome = reply.kind === 'what_if' && reply.person === person && reply.after.asof === asof
         ? { asked, before: reply.before, after: reply.after, stopped: reply.stopped, graph: reply.graph }
         : reply.kind === 'refused' ? { asked, refusal: reply } : { asked, failed: true };
@@ -662,8 +664,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       const { person, codes } = death;
       // An own family's stopped death says who each reason is about.
       const about = 'about' in death && Array.isArray(death.about) ? death.about as (string | null)[] : [];
+      // And the statute that decides each reason, where one does: its sentence from code_quotes, its
+      // cite and source from the quote row (refusal_quotes, or a quote a share already cites).
+      const laws = (death.code_quotes ?? []).map((law) => {
+        if (!law) return null;
+        const row = [...family.refusal_quotes ?? [], ...family.quotes ?? []]
+          .find(({ era, id }) => era === law.era && id === law.quote_id);
+        return { sentence: law.sentence, ...(row ? { cite: row.cite, url: row.url } : {}) };
+      });
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
-        about={about} typedIn={!!privateFamily} />;
+        about={about} laws={laws} typedIn={!!privateFamily} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
@@ -707,7 +717,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       stoppedLabel={stoppedLabel}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
-          ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf} level={2} />
+          ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}
+            privateFamily={!!privateFamily} level={2} />
           : <p role="status">Working it out on a copy.</p>}
       </div>}
       signatures={stoppedLabel ? <a class="record-action" href={worksheetHref}>Print worksheet</a>
@@ -748,7 +759,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     </LandBar></WorksheetHref.Provider>
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
-    {!privateFamily && <WhatIf facts={facts} deaths={deaths} names={names} send={send} />}
+    <WhatIf facts={facts} deaths={deaths} names={names} send={send} privateFamily={!!privateFamily} />
     {refusedLog.length > 0 && <details class="refused-log">
       <summary>Refused edits ({refusedLog.length})</summary>
       <ol>{refusedLog.map(({ id, name, refusal }) => <li key={id}>

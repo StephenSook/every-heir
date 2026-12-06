@@ -120,8 +120,21 @@ export type FamilyExport = {
       quote_id: string;
     }>;
     assumptions?: Array<string>;
+    code_quotes?: Array<null | {
+      era: string;
+      quote_id: string;
+      sentence: string;
+    }>;
   }>;
   quotes: Array<{
+    era: string;
+    id: string;
+    cite: string;
+    text: string;
+    reading_text: string;
+    url: string;
+  }>;
+  refusal_quotes?: Array<{
     era: string;
     id: string;
     cite: string;

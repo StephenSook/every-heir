@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import type { FamilyExport } from './export-types';
 import { query, ReplayRefusal, type Death } from './graph';
 import { parseExactJson, parseShare } from './rational';
+import { codeQuotes } from './refusal-law';
 import { readHoldings, writeDeath } from './replay';
 import { editRuleParameters } from './rule-book';
 import { settle } from './settle';
@@ -26,6 +27,7 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
   await init({ module_or_path: wasm });
   let settledCount = 0;
   let refusedCount = 0;
+  let lawCount = 0;
   for (const vector of vectors) {
     const id = vector.family_id;
     const db = new RelateDb();
@@ -53,11 +55,13 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
         }
         let death: Death | undefined;
         let codes: string[] | undefined;
+        let code_quotes: Death['code_quotes'];
         try {
           death = settle(db, recorded.person);
         } catch (error) {
           if (!(error instanceof ReplayRefusal)) throw error;
           codes = error.codes;
+          code_quotes = codeQuotes(error.laws);
         }
         if (recorded.settled) {
           expect(codes, label).toBeUndefined();
@@ -69,6 +73,9 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
           settledCount++;
         } else {
           expect(codes, label).toEqual(recorded.codes);
+          // The law that decides each code, as the web port reads it, is the engine's own.
+          expect(code_quotes, label).toEqual(recorded.code_quotes);
+          if (recorded.code_quotes) lawCount++;
           refused = true;
           refusedCount++;
         }
@@ -88,4 +95,6 @@ test('settle.ts works out all 500 vectors as the Python engine did', async () =>
   expect(refusedCount).toBe(recorded.filter(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused').length);
   expect(settledCount).toBeGreaterThan(0);
   expect(refusedCount).toBeGreaterThan(0);
+  // Some refusals carry a law, so the law check above is not vacuous.
+  expect(lawCount).toBeGreaterThan(0);
 }, 120000);
