@@ -147,6 +147,7 @@ export type FamilyExport = {
     death: Id;
     codes: Array<Code>;
     messages: Array<string>;
+    fixes: Array<string>;
     owners: bigint;
     of_owners: bigint;
     holds: Array<{

@@ -12,10 +12,11 @@ from typing import Any
 import pytest
 
 from everyheir import cli, export
-from everyheir.engine import Graph, ShareRangeError
+from everyheir.engine import Graph, Refusal, ShareRangeError
 from everyheir.refusals import table
 from everyheir.rules import REPO_ROOT, load_rules
-from everyheir.to_settle import lines, to_settle
+from everyheir.to_settle import ELECTION_FIX, catalog, fixes, lines, to_settle
+from test_engine_election import widow_family
 
 WIDOW_1940 = (date(1940, 3, 1), date(1940, 3, 1))
 LATER = (date(1945, 6, 1), date(1945, 6, 1))
@@ -201,13 +202,14 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
         "messages": [
             "the record does not say whether the widow of J. W. Davis took dower or a child's part"
         ],
+        "fixes": ["Add the widow's election if the record states it."],
         "owners": 1,
         "of_owners": 1,
         "holds": [{"tract": "davis-half-interest", "num": "1", "den": "1"}],
         "waiting": [],
         "lines": [
-            "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason:"
-            " election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+            "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason,"
+            " given above. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
         ],
     }
     jones = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
@@ -249,3 +251,34 @@ def test_the_lines_name_no_refusal_code(
     ours = [line for line in out if line.startswith(("To settle the rest", "Waiting on"))]
     assert ours, family
     assert not [code for code in codes for line in ours if code in line]
+
+
+def test_an_unknown_election_fix_names_the_spouse_the_record_gives(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The catalog's fix names a widow, which is true for J. W. Davis's widow and false for the
+    husband in Jones v. Alexander, so the fix names the role the record gives."""
+    catalog_fix = catalog()["election_unknown"][1]
+    assert catalog_fix == ELECTION_FIX.format(role="widow's")
+    brittain = holdings_output(capsys, "brittain-bros-v-davis", "1930-01-01")
+    assert "      fix: " + catalog_fix in brittain
+    jones = holdings_output(capsys, "jones-v-alexander", "1952-02-18")
+    fixes_shown = [line for line in jones if line.startswith("      fix: ")]
+    assert "      fix: Add the husband's election if the record states it." in fixes_shown
+    assert not any("widow" in line for line in fixes_shown)
+    doc = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
+    assert doc["to_settle"]["fixes"] == [
+        catalog()["spouse_not_covered"][1],
+        "Add the husband's election if the record states it.",
+    ]
+
+
+def test_a_spouse_with_no_recorded_sex_gets_the_spouses_election() -> None:
+    g = widow_family(3, election=None, spouse_sex=None)
+    try:
+        refusal = g.settle("x")
+        assert isinstance(refusal, Refusal)
+        assert [r.code for r in refusal.reasons] == ["spouse_not_covered", "election_unknown"]
+        assert fixes(g, "x", refusal)[1] == "Add the spouse's election if the record states it."
+    finally:
+        g.close()

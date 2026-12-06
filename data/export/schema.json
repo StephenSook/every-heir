@@ -168,15 +168,16 @@
       }
     },
     "to_settle": {
-      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. messages is the engine's own message for each code, index for index with codes; it names the people, where the refusal catalog's sentences are written for any family. No count of facts is given, and never that no fact settles it: supplying one can uncover another, and an added fact can change the family. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other death the family file lists that is over and unsettled on as_of (its died_unsettled), with its holdings. lines is the holdings command's wording.",
+      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. messages is the engine's own message for each code, index for index with codes; it names the people, where the refusal catalog's sentences are written for any family. fixes is the fix for each code, index for index: the catalog's, except an unknown election's, which names the surviving spouse's role as the record gives it (widow's, husband's, or spouse's when no sex is recorded). No count of facts is given, and never that no fact settles it: supplying one can uncover another, and an added fact can change the family. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other death the family file lists that is over and unsettled on as_of (its died_unsettled), with its holdings. lines is the holdings command's wording.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["as_of", "death", "codes", "messages", "owners", "of_owners", "holds", "waiting", "lines"],
+      "required": ["as_of", "death", "codes", "messages", "fixes", "owners", "of_owners", "holds", "waiting", "lines"],
       "properties": {
         "as_of": { "$ref": "#/$defs/date" },
         "death": { "$ref": "#/$defs/id" },
         "codes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code" } },
         "messages": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "fixes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "owners": { "type": "integer", "minimum": 1 },
         "of_owners": { "type": "integer", "minimum": 1 },
         "holds": {
