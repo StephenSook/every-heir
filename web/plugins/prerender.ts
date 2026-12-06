@@ -3,6 +3,7 @@ import type { Plugin } from 'vite';
 import { expectedHoldings, parseExport, type Holding } from '../src/engine/verify.ts';
 import { answerText, dateText, unclearAnswer } from '../src/ui/answer.ts';
 import { courtChipText } from '../src/ui/court-chip-text.ts';
+import { landContext } from '../src/ui/land-context.ts';
 import { landPattern, layoutLandBar, orderLandRows, segmentRows } from '../src/ui/land-layout.ts';
 
 const reedExport = new URL('../../data/export/reed-v-norman.json', import.meta.url);
@@ -31,7 +32,7 @@ export function stripSegments(rows: Holding[], width: number) {
 const narrowestStrip = 272;
 
 // The first screen as the app draws it for Reed v. Norman on its latest recorded date: the case
-// line with the court chip, the answer, room for the Replay and One hop rows, and the bar.
+// line with its context and court chip, the answer, room for the Replay and One hop rows, and the bar.
 export function prerenderLand(familyText: string, evidenceText: string) {
   const family = parseExport(familyText);
   const asof = Object.keys(family.expected).sort().at(-1);
@@ -43,11 +44,12 @@ export function prerenderLand(familyText: string, evidenceText: string) {
     throw new Error('The land bar folds differently by width, so a static bar would not match the app.');
   }
   const title = escapeHtml(family.title);
+  const context = landContext(family.facts);
   const chip = `<a class="court-chip" href="#/check">${escapeHtml(courtChipText(evidenceText))}</a>`;
   const strip = segments.map(({ kind, pattern, owners }) =>
     `<span data-segment="${kind}" data-pattern="${pattern}" data-segment-owners="${escapeHtml(JSON.stringify(owners))}"></span>`).join('');
   const html = [
-    `<div class="land-case"><p class="case-label">${title}</p><p class="case-label">As of <time datetime="${asof}">${dateText(asof)}</time></p><div class="case-chip-desktop">${chip}</div></div>`,
+    `<div class="land-case"><p class="case-label">${title}</p><p class="case-label">As of <time datetime="${asof}">${dateText(asof)}</time></p><div class="case-chip-desktop">${chip}</div>${context ? `<p class="land-context">${escapeHtml(context)}</p>` : ''}</div>`,
     `<h1 class="land-answer" tabindex="-1"><span class="land-answer-sizer" aria-hidden="true" data-label="${escapeHtml(unclearAnswer)}"></span><span>${escapeHtml(answerText(rows))}</span></h1>`,
     `<div class="case-chip-phone">${chip}</div>`,
     '<div class="edit-actions prerender-reserve" aria-hidden="true"><span class="prerender-tap"></span></div>',

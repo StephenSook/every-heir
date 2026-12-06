@@ -12,6 +12,15 @@
   margin: 0;
 }
 
+.land-case p.land-context {
+  flex: 0 0 100%;
+  max-width: none;
+  margin: 0;
+  color: var(--quiet);
+  font-size: var(--fs-label);
+  overflow-wrap: anywhere;
+}
+
 /* Reserve room for the refusal headline while the slider shows known shares. */
 .land-answer {
   display: grid;

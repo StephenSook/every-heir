@@ -13,6 +13,7 @@ function firstScreen(page: Page) {
     const strip = document.querySelector('.land-stage .land-strip')!;
     return {
       caseLine: rect('.land-case'),
+      context: [document.querySelector('.land-context')!.textContent, rect('.land-context')],
       answer: [document.querySelector('h1')!.textContent, rect('h1')],
       stage: rect('.land-stage'),
       strip: rect('.land-stage .land-strip'),
@@ -31,6 +32,7 @@ test('the first byte draws the bar the app draws, where the app draws it', async
     const before = await context.newPage();
     await before.goto('./');
     await expect(before.locator('#engine-status').getByRole('status')).toHaveText('Checking in this tab');
+    await expect(before.locator('.land-context')).toHaveText('J. J. Reed died in 1898 or 1899 with no will.');
     const prerendered = await firstScreen(before);
     expect(prerendered.segments).toHaveLength(8);
     // The room kept for the Replay and One hop rows is empty: nothing in it to see, reach or read.
@@ -64,6 +66,7 @@ test('the prerendered Reed bar never stands in for another page', async ({ page 
     await load(hash);
     await expect(page.locator('#engine-status').getByRole('status')).toHaveText('Did not verify');
     await expect(page.locator('.prerender-strip'), hash).toHaveCount(0);
+    await expect(page.locator('.land-context'), hash).toHaveCount(0);
     await expect(page.getByText('8 owners. Smallest share 1/40.'), hash).toHaveCount(0);
   }
   // On Reed's land itself the prerendered answer and bar stay, as they did before, whatever other

@@ -147,7 +147,11 @@ The steps for each one are in [docs/try-it.md](docs/try-it.md).
 - **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](docs/try-it.md#seed-a-store-from-csv)).
 - **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line ([try it](docs/try-it.md)).
 
-<!-- ENGINE-QUERIES: lines for the engine lane's new queries go here -->
+Law search walks from a statute line to the shares that cite it and the owners today, in one read-only statement on the committed store: `uv run everyheir law-search wife`.
+
+A path selector answers how each owner is linked to the first holder: `uv run everyheir route` (one shortest route over recorded child and marriage links), also the tenth preset in Ask the graph.
+
+`data/court-families.rl` also holds each family's court opinion as nodes, and one read-only Cypher query puts every court figure beside the engine's share ([try it](docs/try-it.md#check-the-courts-figures-in-cypher)).
 
 ### J. C. Reed's two paths
 
