@@ -337,7 +337,7 @@ test('the Reed owner routes can be drawn as one graph and split again', async ({
   const tableText = await table.innerText();
 
   const combine = results.getByRole('button', { name: 'Draw as one graph', exact: true });
-  await expect(combine).toHaveAttribute('aria-pressed', 'false');
+  await expect(combine).not.toHaveAttribute('aria-pressed');
   await combine.click();
   await expect(drawings).toHaveCount(1);
   const merged = drawings.and(results.getByRole('img', { name: `All ${routes.length} paths as one graph`, exact: true }));
@@ -348,10 +348,10 @@ test('the Reed owner routes can be drawn as one graph and split again', async ({
   await expectAccessibleFromTop(page, testInfo);
 
   const split = results.getByRole('button', { name: 'Draw each path', exact: true });
-  await expect(split).toHaveAttribute('aria-pressed', 'true');
+  await expect(split).not.toHaveAttribute('aria-pressed');
   await split.click();
   await expect(drawings).toHaveCount(3);
-  await expect(combine).toHaveAttribute('aria-pressed', 'false');
+  await expect(combine).toBeVisible();
   expect(await table.innerText()).toBe(tableText);
 });
 

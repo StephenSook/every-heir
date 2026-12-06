@@ -102,7 +102,8 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
   return <div class="ask-paths">
     {graph && <div class="ask-paths-controls">
       {!merged && paths.size > drawnPaths && <p class="ask-paths-note">{drawnPaths} of {paths.size} paths drawn. The table has them all.</p>}
-      <button class="record-action" type="button" aria-pressed={!!merged} disabled={tooLarge}
+      {/* Two action labels, not a pressed state: the label says what pressing does. */}
+      <button class="record-action" type="button" disabled={tooLarge}
         onClick={() => setShowMerged((shown) => !shown)}>
         {tooLarge ? 'Too large for one graph' : merged ? 'Draw each path' : 'Draw as one graph'}
       </button>
