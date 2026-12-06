@@ -1,4 +1,4 @@
-"""Re-run every published claim with Python alone, no Node.
+"""Check every published number and claims row with Python alone, no Node.
 
 Each fact in facts/FACTS.json is worked out again from the repo (the court check, the store,
 the rules, the model test records and the timing record, as scripts/make_facts.py does) and its
@@ -6,7 +6,8 @@ whole row (value, tag, what it measures, source) is compared with the committed 
 that print those numbers are checked against the sheet: the README's two results blocks, its
 one-level lookup and store blocks, its sentence on what breaks without the graph, and
 docs/FACTS.md. Each row of claims/claims.yml is checked against the page it appears on, the file
-that must hold its proof, and the test that checks it.
+that must hold its proof, and the test it names, which must exist. The tests themselves aren't run
+here (uv run pytest runs them), so this stays Python alone.
 The committed store, data/every-heir.rl, is hashed before and after, and the run fails if its bytes
 changed. It prints one PASS or FAIL line for each, then "verify: PASS (0 failed)" or the number that
 failed, and exits 1 if any failed. It changes no tracked file.

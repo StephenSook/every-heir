@@ -1,4 +1,4 @@
-"""scripts/verify.py re-runs every published claim with Python alone (no Node).
+"""scripts/verify.py checks every published number and claims row with Python alone (no Node).
 
 Each fact in facts/FACTS.json is worked out again and compared, and each claims/claims.yml row
 is checked against its surface, proof file and test. One PASS or FAIL line each, then
@@ -234,3 +234,31 @@ def test_verify_fails_when_the_store_is_missing(
     assert _quiet_run(verify, tmp_path, lambda _root: {}) == 1
     lines = capsys.readouterr().out.splitlines()
     assert "FAIL store data/every-heir.rl is missing" in lines
+
+
+def test_the_judges_guide_says_verify_checks_the_named_tests_exist_and_does_not_run_them() -> None:
+    """verify.py checks each claims row's wording, proof and named test exist (claims_grep), and
+    never runs a test, so the judges' guide says exactly that."""
+    import ast
+
+    judges = " ".join((ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8").split())
+    assert (
+        "For each row of `claims/claims.yml`, it checks that the wording is on its page, the proof"
+        " is in the files it names and the test it names exists. It doesn't run those tests:"
+        " `uv run pytest` does." in judges
+    )
+    assert "re-run every published claim" not in judges.lower()
+    source = (ROOT / "scripts" / "verify.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    first = tree.body[0]
+    assert isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+    strings = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and node is not first.value
+    ]
+    # Outside its own docstring, verify.py names no test runner it could start.
+    assert strings and not [s for s in strings if "pytest" in s]
+    assert "subprocess" not in source
