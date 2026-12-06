@@ -452,8 +452,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // stays on its control. Once the death is worked out its card is gone, so focus moves to the land's
   // answer, which now names the owners.
   async function recordElection(person: string, election: 'child_part' | 'dower') {
+    // change() skips while a date read or another edit runs, and the button can't see that read, so
+    // wait for it (at most about 5 s) rather than drop the choice silently.
+    for (let tries = 0; tries < 100 && (reading.current || editing.current); tries++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
     await change({ kind: 'edit', changes: [{ kind: 'record_election', id: person, election }] });
-    restoreFocusLater(() => document.querySelector<HTMLElement>('h1[tabindex="-1"]'));
+    // Scrolled into view, unlike restoreFocusLater: the person was down at the card, and the heading
+    // that now names the owners may be off screen.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      document.querySelector<HTMLElement>('h1[tabindex="-1"]')?.focus();
+    });
   }
 
   // linkedDate is a date read from the address; stepDate is a death's own day, from Previous or Next death.

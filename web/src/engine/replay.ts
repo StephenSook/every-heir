@@ -56,7 +56,7 @@ export function oneHopStatement(statement = loadCypher('holdings')) {
 type AssumedEra = { person: string; era: string };
 // An edited graph: the changes, and either a what-if's era for one death or, for the page's edits,
 // the record's listed deaths to settle again after the edit (editThenSettle).
-type Edited = { changes: EditChange[]; assumed?: AssumedEra; settleListed?: readonly string[] };
+type Edited = { changes: EditChange[]; assumed?: AssumedEra; settleListed?: readonly string[]; graphEdit?: true };
 
 function withoutLaws(death: Death): Death {
   const copy = { ...death };
@@ -193,6 +193,27 @@ function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[
     writeDeath(db, death);
     return death;
   });
+}
+
+// engine.py Graph.edit alone (vectors/edits.json): the deaths settled before the edit are settled again
+// in the store's death order, and any refusal among them refuses the whole edit. Every other death
+// stays as it was: one the record stopped is not tried again, even if the edit moved it ahead of the
+// death that stopped it.
+function graphEdit(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
+  applyEdits(db, family, changes);
+  const before = new Map(family.deaths.map((death) => [death.person, death]));
+  const after = query<{ id: string }>(db, 'deaths');
+  const deaths = after.map(({ id }): Death => {
+    const previous = before.get(id);
+    if (!previous?.settled) {
+      return previous ? withoutLaws(previous) : { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
+    }
+    const death = settle(db, id);
+    writeDeath(db, death);
+    return death;
+  });
+  refuseRemoved(before, after);
+  return deaths;
 }
 
 function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
@@ -332,7 +353,8 @@ export class Replay {
       this.listed = listed;
       const recorded = !edited ? this.replayRecorded(db, mustSettle, peopleById)
         : edited.settleListed ? editThenSettle(db, family, edited.changes, edited.settleListed)
-          : replayEdits(db, family, edited.changes, edited.assumed);
+          : edited.graphEdit ? graphEdit(db, family, edited.changes)
+            : replayEdits(db, family, edited.changes, edited.assumed);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
       this.unsettled = edited?.settleListed
@@ -351,7 +373,7 @@ export class Replay {
   edit(changes: EditChange[]) {
     const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
     // WASM has no transaction. Keep the live graph until the candidate can serve its result.
-    return new Replay(family, undefined, { changes }, this.listed);
+    return new Replay(family, undefined, { changes, graphEdit: true }, this.listed);
   }
 
   // The page's edit: Graph.edit, then the stopped deaths it may have unblocked settled again

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { EditChange } from './edit-facts';
@@ -117,4 +117,20 @@ test('a child replayed before its parent still passes the land on', () => {
   const out = settleAfterEdit(['c', 'b', 'e'], holders, replayed, step.settleOne);
   expect(out.map(({ person }) => person)).toEqual(['c', 'b', 'e']);
   expect(step.settled).toEqual(['e']);
+});
+
+// The page walks the deaths an edit leaves unsettled in the export's order (Replay.listed), where
+// edit_settle.py walks the family file's own list. The two agree for every court family, the only
+// families the page lets you edit. If an export ever left a death out or reordered one, this fails
+// before the page could skip a death that an edit gives land.
+test("every court family's export lists the family file's deaths, in its order", () => {
+  const families = readdirSync(new URL('../../../data/export/', import.meta.url))
+    .filter((name) => name.endsWith('.json') && !['rules-only.json', 'schema.json'].includes(name))
+    .map((name) => name.slice(0, -'.json'.length));
+  expect(families.length).toBeGreaterThanOrEqual(9);
+  for (const id of families) {
+    const raw = JSON.parse(readFileSync(new URL(`../../../families/${id}.json`, import.meta.url), 'utf8')) as { deaths: string[] };
+    const listed = (JSON.parse(exported(id)) as { deaths: { person: string }[] }).deaths.map(({ person }) => person);
+    expect(listed, id).toEqual(raw.deaths);
+  }
 });
