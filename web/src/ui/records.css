@@ -150,6 +150,12 @@
   white-space: nowrap;
 }
 
+/* An owner whose estate isn't worked out, marked in words beside the name, as on the land bar. */
+.worksheet-estate {
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+  white-space: nowrap;
+}
+
 .signature-table td:last-child {
   overflow-wrap: normal;
 }

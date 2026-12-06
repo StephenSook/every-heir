@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { dateText } from './answer';
 
 export type DateTick = { year: number; asof: string; deaths: string[] };
 
@@ -15,10 +16,13 @@ function placeTickLabel(text: string, anchor: number, width: number, rowEnds: nu
   return { text, row, offset: start - anchor };
 }
 
-export function DateSlider({ ticks, asof, choose }: {
+export function DateSlider({ ticks, steps, asof, choose }: {
+  // One mark per year on the track; the year's date is its last death.
   ticks: DateTick[];
+  // One step per death date, for Previous and Next death: two deaths in one year are two steps.
+  steps: DateTick[];
   asof: string;
-  choose: (year: number | ((activeYear: number) => number)) => void;
+  choose: (year: number | ((activeYear: number) => number), date?: string) => void;
 }) {
   const year = Number(asof.slice(0, 4));
   const sliderId = useId();
@@ -27,10 +31,14 @@ export function DateSlider({ ticks, asof, choose }: {
   const [labels, setLabels] = useState<(TickLabel | undefined)[]>([]);
   const min = ticks[0].year - 1;
   const max = ticks[ticks.length - 1].year + 1;
-  const previous = ticks.findLast((tick) => tick.year < year);
-  const next = ticks.find((tick) => tick.year > year);
+  const previous = steps.findLast((step) => step.asof < asof);
+  const next = steps.find((step) => step.asof > asof);
+  // A year's mark names every death that year. A day between marks names its full date and the
+  // deaths on it, so two stops in one year never sound the same.
   const tick = ticks.find((tick) => tick.asof === asof);
-  const value = tick?.deaths.length ? `${year}, ${tick.deaths.join(' and ')} died` : String(year);
+  const step = tick ? undefined : steps.find((step) => step.asof === asof);
+  const value = tick?.deaths.length ? `${year}, ${tick.deaths.join(' and ')} died`
+    : step ? `${dateText(step.asof)}, ${step.deaths.join(' and ')} died` : String(year);
 
   useLayoutEffect(() => {
     const element = marks.current!;
@@ -107,7 +115,7 @@ export function DateSlider({ ticks, asof, choose }: {
         })}
       </div>
     </div>
-    <button type="button" disabled={!previous} onClick={() => previous && choose(previous.year)}>Previous death</button>
-    <button type="button" disabled={!next} onClick={() => next && choose(next.year)}>Next death</button>
+    <button type="button" disabled={!previous} onClick={() => previous && choose(previous.year, previous.asof)}>Previous death</button>
+    <button type="button" disabled={!next} onClick={() => next && choose(next.year, next.asof)}>Next death</button>
   </div>;
 }

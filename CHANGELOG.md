@@ -6546,6 +6546,13 @@ One entry per change: what changed, why, and how it was checked.
 - How: verify.py's docstring, the `docs/commands.md` entry (written by `scripts/write_commands_md.py`, whose exit 1 now also names a missing or changed store) and `tests/test_verify.py`'s docstring say the same. Running every named test from verify.py would need pytest and break its "Python alone" promise.
 - Checked: a new test in `tests/test_verify.py` pins the guide's sentences and the absence of the old phrase, then runs verify.py in the test process with every process it starts recorded: it passes and starts no pytest (a planted start fails it). The first review of this change found the draft overstated what each row proves and what `uv run pytest` covers, and that its exit 1 text left out the store check. Those are fixed here.
 
+### Show Relate's query plan when Under the hood opens
+
+- What: "Query plan from Relate" in the Under the hood panel now opens by default, so the PROFILE line, the plan table and "Times change from run to run." show as soon as a judge opens Under the hood, one click instead of two (product gap audit item 13). A user who closes it keeps it closed while the date, an edit or the live counts change.
+- How: `web/src/ui/UnderTheHood.tsx` holds the plan's open state in the panel, starting open, and updates it on each toggle, so a refresh that replaces the plan doesn't reopen it. Nothing else on the panel changed.
+- Checked: `web/tests/e2e/hood.e2e.ts` reads the plan without a click, closes it, moves the date and adds a late heir, and checks it stays closed; the phone test reads the open plan and scrolls it sideways. Codex wrote the change, which I reviewed.
+- Film: the hood take in the web capture script clicks "Query plan from Relate" to open the plan. With the plan open by default that click closes it, so the take must drop that click and frame the plan as soon as Under the hood opens.
+
 ### FACTS holds the court graph's counts for every figure
 
 - What: `facts/FACTS.json` gains `court.graph.opinions`, `court.graph.figures`, `court.graph.matched`, `court.graph.refused` and `court.graph.mismatched`: the nine opinions in `data/court-families.rl` state 33 figures (ones a court decided, ones a party claimed, and ones an opinion recounts), the engine's shares match 17, refuse 16 with a reason, and differ from none. The mismatched label says that for a claimed or recounted figure a difference would not be an engine error (from the review). The registered held-out test stays the 7 court-decided figures within them (`court.sealed.*`). A write-up can now draw that sentence from FACTS keys instead of typing the numbers.
