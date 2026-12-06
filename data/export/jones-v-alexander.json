@@ -358,6 +358,10 @@
       "this rule era covers widows only; the husband of that daughter (grantor to B. M. Jones) is not recorded as one",
       "the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part"
     ],
+    "fixes": [
+      "Check the spouse's sex in the record.",
+      "Add the husband's election if the record states it."
+    ],
     "owners": 1,
     "of_owners": 3,
     "holds": [

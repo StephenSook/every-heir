@@ -22,8 +22,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from everyheir.cypher import query
 from everyheir.engine import Graph, Refusal, Settlement, ShareRangeError
 from everyheir.families import date_range
+from everyheir.refusals import table
+from everyheir.rules import RuleBook, load_rules
+
+# The catalog's fix for an unknown election names a widow, which is true where the surviving
+# spouse is one (Rachel Norman Reed, J. W. Davis's widow). Where the record names a husband, or
+# no sex, the fix names that role instead.
+ELECTION_FIX = "Add the {role} election if the record states it."
+ROLES = {"F": "widow's", "M": "husband's"}
 
 
 @dataclass(frozen=True)
@@ -47,10 +56,38 @@ class ToSettle:
     codes: tuple[str, ...]
     # The engine's message for each code, index for index: it names the people (Reason.message).
     messages: tuple[str, ...]
+    # The fix for each code, index for index (fixes()).
+    fixes: tuple[str, ...]
     # The owner rows the refused death holds, of every owner row on the date.
     owners: int
     of_owners: int
     waiting: tuple[Held, ...]
+
+
+def catalog(book: RuleBook | None = None) -> dict[str, tuple[str, str]]:
+    """Every refusal code's (reason, fix), as docs/refusals.json has them."""
+    return {r["code"]: (r["reason"], r["fix"]) for r in table(book=book or load_rules())}
+
+
+def fixes(
+    graph: Graph, person: str, refusal: Refusal, wording: dict[str, tuple[str, str]] | None = None
+) -> tuple[str, ...]:
+    """The fix for each of the refusal's reasons, index for index: the catalog's, except an
+    unknown election's, which names the surviving spouse's role as the record gives it
+    (cypher/spouses.cypher)."""
+    words = wording or catalog()
+    role: str | None = None
+    out = []
+    for reason in refusal.reasons:
+        if reason.code != "election_unknown":
+            out.append(words[reason.code][1])
+            continue
+        if role is None:
+            rows = graph.query(query("spouses"), x=person)
+            sexes = [row["sex"] for row in rows if row["status"] == "survives"]
+            role = ROLES.get(sexes[0], "spouse's") if len(sexes) == 1 else "spouse's"
+        out.append(ELECTION_FIX.format(role=role))
+    return tuple(out)
 
 
 def to_settle(
@@ -99,6 +136,7 @@ def to_settle(
         death=death,
         codes=tuple(r.code for r in refusal.reasons),
         messages=tuple(r.message for r in refusal.reasons),
+        fixes=fixes(graph, person, refusal),
         owners=len(death.parts),
         of_owners=len(rows),
         waiting=tuple(held(w) for w in waiting_ids),
@@ -151,6 +189,7 @@ def as_json(found: ToSettle) -> dict[str, Any]:
         "death": found.death.person,
         "codes": list(found.codes),
         "messages": list(found.messages),
+        "fixes": list(found.fixes),
         "owners": found.owners,
         "of_owners": found.of_owners,
         "holds": parts(found.death),
