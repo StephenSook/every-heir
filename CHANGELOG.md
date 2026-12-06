@@ -6772,3 +6772,15 @@ One entry per change: what changed, why, and how it was checked.
   - Also: `tests/test_ci_config.py` allows `macos-15`, the macOS judge path's pinned image.
 - Checked: each case has a test that plants it. The split check reran all 1,000 families: 1,000 matched.
 - Codex round 3 confirmed the five other fixes. It found AGENTS.md still telling an agent that a No leaves the child out of the shares. AGENTS.md and `docs/family-format.md` now say no share passes to the child through that parent, as the MCP instructions do.
+
+### Move the README's depth into docs, and the final evidence run
+
+- What: the README keeps every template heading, the first screen and every linked anchor. It moves detail into docs, and drops from 8,350 to about 7,000 words.
+  - Where Relate runs keeps a 4-row table: each client, its Relate build, the literal that shows how it opens the store, and one code link. The full table and its notes moved to `docs/relate-notes.md#where-relate-runs`.
+  - Other ways into the store is one line of links. The detail moved to `docs/try-it.md#other-ways-into-the-store`.
+  - Where the data lives keeps two sentences. The source table moved to the new `docs/sources.md`.
+  - Rebuild the data keeps one sentence. The detail moved to `docs/engine.md#rebuild-the-data`, which now also names `schema.json` and `data/court-families.rl`.
+  - Phone apps keeps its first paragraph and the store links. The table moved to `docs/mobile.md#phone-apps`.
+  - The claims rows for each moved sentence now name the doc it lives in. The tests that read those sentences read them there, and the sameness test lists the moved sentences in their new docs.
+- Final evidence run, on the merged head: every output was written again and every committed record compared with it, then FACTS was rebuilt. This covered the stores, both check-opinions modes, the vectors, the page's evidence, the rule checks, the MCP session, the refusal pages, the law page and the 1,000-family split check. `everyheir model-test --check` passed on the committed records.
+- Checked: `claims_grep.py` exits 0, and `verify.py` passes. A link check found no broken link or anchor in the README and every touched doc. It caught a planted broken anchor and a planted missing file.
