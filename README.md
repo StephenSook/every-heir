@@ -151,6 +151,8 @@ Law search walks from a statute line to the shares that cite it and the owners t
 
 A path selector answers how each owner is linked to the first holder: `uv run everyheir route` (one shortest route over recorded child and marriage links), also the tenth preset in Ask the graph.
 
+`data/court-families.rl` also holds each family's court opinion as nodes, and one read-only Cypher query puts every court figure beside the engine's share ([try it](docs/try-it.md#check-the-courts-figures-in-cypher)).
+
 ### J. C. Reed's two paths
 
 J. J. Reed held the land and died in 1898 or 1899. Half passed to his widow, Rachel Norman Reed, and half to their son, J. C. Reed. When Rachel died in 1920, a fourth of her estate passed to J. C. Reed. So at the end of 1920 he holds 1/2 + 1/8 = 5/8, the sum of two paths.
