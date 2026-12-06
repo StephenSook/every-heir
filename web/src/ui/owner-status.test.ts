@@ -35,3 +35,9 @@ test.each([
   expect(result.status).toBe(status);
   expect(result.missing === '').toBe(status === 'Living on record');
 });
+
+// Alive on the date itself means born by it, whatever range the birth was entered with.
+test('an owner recorded alive on the date is living on record even with a later birth range', () => {
+  const edited: Person = { ...person('jc-reed'), born_from: '1920-06-01', born_to: '1921-01-01', alive_on: asof };
+  expect(ownerStatus(row('jc-reed'), edited, snapshot).status).toBe('Living on record');
+});

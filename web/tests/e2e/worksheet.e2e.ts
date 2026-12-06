@@ -86,7 +86,7 @@ test('each owner says the facts still missing, or that none were found, not both
       await expect(line).toHaveCount(1);
       const alive = people.get(owner)?.alive_on;
       const bornTo = people.get(owner)?.born_to;
-      if (!unsettled && alive && alive >= asof && (!bornTo || bornTo <= asof)) {
+      if (!unsettled && alive && alive >= asof && (!bornTo || bornTo <= asof || alive === asof)) {
         none++;
         await expect(line, owner).toHaveText('No living status or estate to confirm for this owner.');
       } else {
