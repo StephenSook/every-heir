@@ -14,6 +14,27 @@ from everyheir.rules import REPO_ROOT
 from everyheir.to_settle import catalog
 
 NOT_REPLAYED = ["earlier_death_refused"]
+# A phrase only that code's engine message holds, so a message under the wrong code fails.
+PHRASE: dict[str, tuple[str, ...]] = {
+    "all_children_predeceased": ("died first and no spouse survived",),
+    "birth_unclear": ("birth date range overlaps",),
+    "descent_too_deep": ("generations",),
+    "election_unknown": ("took dower or a child's part",),
+    "era_span": ("the death date range",),
+    "no_heirs_in_scope": (
+        "no spouse or descendant survived",
+        "no spouse, descendant or other relative in the record survived",
+    ),
+    "posthumous_child": ("was born after",),
+    "rule_date_disputed": (" falls in ",),
+    "shares_count_unsettled": ("whether the statute's count of shares",),
+    "spouse_born_after": (", after ",),
+    "spouse_not_covered": ("covers widows only",),
+    "survivorship_unclear": ("outlived",),
+    "two_lines_of_descent": ("descends from",),
+    "unverified_era": ("is not verified",),
+}
+ROLES = {"widow's", "husband's", "spouse's"}
 
 
 def documents() -> list[tuple[str, dict[str, Any]]]:
@@ -40,7 +61,11 @@ def test_messages_and_fixes_sit_on_engine_refusals_and_nowhere_else() -> None:
                 continue
             refused += 1
             assert len(death["messages"]) == len(death["codes"]) == len(death["fixes"]), where
-            assert all(death["messages"]) and all(death["fixes"]), where
+            for code, message in zip(death["codes"], death["messages"], strict=True):
+                assert code in PHRASE, f"{where}: add a phrase for {code}"
+                assert any(phrase in message for phrase in PHRASE[code]), (where, code, message)
+                others = [c for c in PHRASE if c != code and any(ph in message for ph in PHRASE[c])]
+                assert not others or code in ("survivorship_unclear",), (where, code, others)
     # Enough engine refusals that the check can't pass with none.
     assert refused > 50
 
@@ -94,8 +119,12 @@ def test_every_fix_but_an_elections_is_the_catalogs() -> None:
         for death in doc["deaths"]:
             for code, fix in zip(death["codes"], death.get("fixes", []), strict=False):
                 if code == "election_unknown":
-                    assert fix.startswith("Add the ") and fix.endswith(
+                    role = fix.removeprefix("Add the ").removesuffix(
                         " election if the record states it."
-                    ), name
+                    )
+                    assert role in ROLES, (name, fix)
+                    # A spouse the widow-only rule doesn't cover is not recorded as a widow.
+                    if "spouse_not_covered" in death["codes"]:
+                        assert role != "widow's", (name, fix)
                 else:
                     assert fix == words[code][1], (name, code)

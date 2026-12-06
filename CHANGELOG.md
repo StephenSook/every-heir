@@ -6664,3 +6664,5 @@ One entry per change: what changed, why, and how it was checked.
   - Every fix except an election's is the catalog's.
   - Brittain Bros. Co. v. Davis and Jones v. Alexander carry their exact messages and fixes.
   - The test failed before the export wrote the fields and passes after.
+  - A Codex review found the first version passed with two messages swapped and with an "uncle's election". Now each message must hold a phrase only its own code's message holds, and every refused code must have one. Each election fix must name the widow's, husband's or spouse's election, and never the widow's beside `spouse_not_covered`. Both mutations fail it.
+  - The review's other two findings are the web side: the browser's replay and its remote-heirs parity test don't yet produce these fields. The web lane's port lands on this branch before it merges.
