@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
-import { readQueryPath } from './query-path';
+import { mergeQueryPaths, readQueryPath, type QueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
 import { PathDiagram, useDiagramMeasure } from './ShareDiamond';
 import './ask-graph.css';
@@ -81,19 +81,34 @@ function cellText(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => typeof item === 'bigint' ? item.toString() : item);
 }
 
-type QueryPath = NonNullable<ReturnType<typeof readQueryPath>>;
-
 // The worker sends up to 100 rows. Drawing every path would bury the table, so the first few are
 // drawn and the table keeps them all.
 const drawnPaths = 3;
+// Keep the merged drawing small enough to follow without scrolling past dozens of named boxes.
+const maxMergedNodes = 24;
 
 function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
   const measure = useDiagramMeasure();
-  const drawings = useMemo(() => Array.from(paths.values()).slice(0, drawnPaths).map(({ nodes, edges, label }) =>
-    ({ drawing: layoutPathDiagram(nodes, edges, measure), label })), [paths, measure]);
+  const [showMerged, setShowMerged] = useState(false);
+  const graph = useMemo(() => paths.size > 1 ? mergeQueryPaths(paths.values()) : undefined, [paths]);
+  const tooLarge = !!graph && graph.nodes.length > maxMergedNodes;
+  const merged = showMerged && !tooLarge ? graph : undefined;
+  const drawings = useMemo(() => {
+    if (merged) return [{ drawing: layoutPathDiagram(merged.nodes, merged.edges, measure), label: `All ${paths.size} paths as one graph` }];
+    return Array.from(paths.values()).slice(0, drawnPaths).map(({ nodes, edges, label }) =>
+      ({ drawing: layoutPathDiagram(nodes, edges, measure), label }));
+  }, [merged, paths, measure]);
+  const diagrams = drawings.map(({ drawing, label }, index) => <PathDiagram key={index} drawing={drawing} label={label} />);
   return <div class="ask-paths">
-    {paths.size > drawnPaths && <p class="ask-paths-note">{drawnPaths} of {paths.size} paths drawn. The table has them all.</p>}
-    {drawings.map(({ drawing, label }, index) => <PathDiagram key={index} drawing={drawing} label={label} />)}
+    {graph && <div class="ask-paths-controls">
+      {!merged && paths.size > drawnPaths && <p class="ask-paths-note">{drawnPaths} of {paths.size} paths drawn. The table has them all.</p>}
+      {/* Two action labels, not a pressed state: the label says what pressing does. */}
+      <button class="record-action" type="button" disabled={tooLarge}
+        onClick={() => setShowMerged((shown) => !shown)}>
+        {tooLarge ? 'Too large for one graph' : merged ? 'Draw each path' : 'Draw as one graph'}
+      </button>
+    </div>}
+    {merged ? <div class="ask-merged-path" tabIndex={0} role="group" aria-label="Merged path drawing">{diagrams}</div> : diagrams}
   </div>;
 }
 

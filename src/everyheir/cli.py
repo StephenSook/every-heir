@@ -575,7 +575,10 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     `everyheir holdings` does."""
     words = search.terms(text)
     if words is None:
-        print("nothing to search: the text holds no word of two letters or more", file=sys.stderr)
+        print(
+            "nothing to search: the text holds no run of two or more letters or digits",
+            file=sys.stderr,
+        )
         return EXIT_USAGE
     opened = _committed_store(root)
     if opened is None:

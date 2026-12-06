@@ -26,7 +26,7 @@ export type DiagramNode = Pick<DiamondNode, 'id' | 'kind'> & { label: string };
 const chars = (text: string) => Array.from(text);
 export const estimate: Measure = (text) => chars(text).length * charWidth;
 
-export type DiagramEdge = { from: string; to: string; label: string; held: boolean; arrow?: 'forward' | 'backward' };
+export type DiagramEdge = { id?: string; from: string; to: string; label: string; held: boolean; arrow?: 'forward' | 'backward' };
 type DiamondEdge = DiagramEdge & { points: Point[]; labelX: number; labelY: number; labelWidth: number };
 export type Diamond = { width: number; height: number; nodes: DiamondNode[]; edges: DiamondEdge[] };
 
@@ -64,7 +64,7 @@ function box(text: string[], measure: Measure) {
 const tractNode = '\u0000tract';
 
 export function layoutPathDiagram(nodes: DiagramNode[], edges: DiagramEdge[], measure: Measure = estimate): Diamond {
-  const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>()
+  const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>({ multigraph: true })
     .setGraph({ rankdir: 'TB', ranksep: 30, nodesep: 20, edgesep: 12, marginx: 2, marginy: 2 });
   const text = new Map<string, string[]>();
   for (const { id, label } of nodes) {
@@ -72,8 +72,8 @@ export function layoutPathDiagram(nodes: DiagramNode[], edges: DiagramEdge[], me
     text.set(id, wrapped);
     graph.setNode(id, box(wrapped, measure));
   }
-  for (const { from, to, label } of edges) {
-    graph.setEdge(from, to, { width: measure(label) + 4, height: lineHeight, labelpos: 'c' });
+  for (const { id, from, to, label } of edges) {
+    graph.setEdge(from, to, { width: measure(label) + 4, height: lineHeight, labelpos: 'c' }, id);
   }
   layout(graph);
   const { width, height } = graph.graph();
@@ -86,7 +86,7 @@ export function layoutPathDiagram(nodes: DiagramNode[], edges: DiagramEdge[], me
       return { id, x, y, width, height, text: text.get(id)!, kind };
     }),
     edges: edges.map((entry) => {
-      const { points, x, y } = graph.edge(entry.from, entry.to)!;
+      const { points, x, y } = graph.edge(entry.from, entry.to, entry.id)!;
       return { ...entry, points: points ?? [], labelX: x!, labelY: y!, labelWidth: measure(entry.label) + 4 };
     }),
   };

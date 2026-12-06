@@ -39,6 +39,8 @@ DO_NOT_TRACK=1 relate info --database data/every-heir.rl --json
 
 Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`. The `relate` lines need the relate CLI 1.5.0. The first runs the engine's own holdings query on the committed store, read-only. The `relate info` line reads the store file's counts without opening it: `"node_count":94,"rel_count":97`, then the store's 6 indexes and 100 constraints. To point your own agent at the same store, use the MCP config in [Ask the store yourself](../README.md#ask-the-store-yourself).
 
+Try these too, each with its command and what it prints: [the shares and owners that rest on a statute line](try-it.md#walk-from-the-law-to-the-owners), [how the records link each owner to the first holder](try-it.md#how-each-owner-is-linked-to-the-first-holder), and [every figure the court opinions state beside the engine's share, in Cypher](try-it.md#check-the-courts-figures-in-cypher).
+
 To see an agent do it, read [one real Claude Code session](mcp-session-real.md). It had only Relate's two MCP tools on the committed store. Three lines of its answer, unchanged:
 
 ```text

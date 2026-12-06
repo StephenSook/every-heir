@@ -89,7 +89,10 @@ COMMANDS = (
         "Replay each family and compare the shares with figures from its court opinion.",
         "Reads by default. Use `--development` to include unchecked eras. "
         "Use `--write` to write the mode's JSON report under `results/`. "
-        "Use `--seal --engine SHA256` to write the sealed replay record.",
+        "Use `--seal --engine SHA256` to write the sealed replay record. The same comparison runs"
+        " as one read-only Cypher query on `data/court-families.rl`,"
+        " `cypher/court/court_check.cypher`, in docs/try-it.md under \"Check the court's figures"
+        ' in Cypher".',
         (
             (0, "The replay finished. A mismatch can still appear without `--require-match`."),
             (1, "The seal record or a family failed to load, or the match gate failed."),
@@ -148,8 +151,8 @@ COMMANDS = (
             (0, "The lines, shares and owners were printed (none when no line holds the words)."),
             (
                 2,
-                "The text holds no word of two letters or more, Relate's full-text parser refused"
-                " the words, or the arguments are bad.",
+                "The text holds no run of two or more letters or digits, Relate's full-text parser"
+                " refused the words, or the arguments are bad.",
             ),
             (
                 3,

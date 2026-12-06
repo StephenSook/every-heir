@@ -542,3 +542,13 @@ def test_no_real_figure_comes_near_the_64_bit_limit() -> None:
     assert numbers and max(numbers) < 1000
     flat = " ".join(try_it_section().split())
     assert "No figure here comes near that limit." in flat
+
+
+def test_the_commands_page_points_check_opinions_at_the_cypher_check() -> None:
+    page = " ".join((REPO_ROOT / "docs" / "commands.md").read_text(encoding="utf-8").split())
+    section = page.split("## `everyheir check-opinions`", 1)[1].split(" ## ", 1)[0]
+    assert "`cypher/court/court_check.cypher`" in section
+    assert (REPO_ROOT / "cypher" / "court" / "court_check.cypher").is_file()
+    assert (
+        "### Check the court's figures in Cypher" in (REPO_ROOT / "docs" / "try-it.md").read_text()
+    )
