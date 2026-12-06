@@ -60,3 +60,28 @@ export function toSettleOn(found: ToSettle | undefined, facts: Facts, asof: stri
   for (const { person, line } of waiting) if (over(person)) shown.set(person, line);
   return shown;
 }
+
+/** The engine's own reasons for a court family's refused death, which name its people: to_settle's
+ * messages by code, index for index with its codes, where the death and its codes are the ones
+ * to_settle records. Otherwise none, and the catalog's general sentence stands. */
+export function recordedMessages(found: ToSettle | undefined, person: string, codes: readonly string[]):
+  ReadonlyMap<string, readonly string[]> | undefined {
+  if (!found || found.death !== person || found.codes.length !== codes.length
+    || found.codes.some((code, index) => code !== codes[index])) return undefined;
+  const byCode = new Map<string, string[]>();
+  found.codes.forEach((code, index) => byCode.set(code, [...byCode.get(code) ?? [], found.messages[index]]));
+  return byCode;
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const ended = (text: string) => text.endsWith('.') ? text : `${text}.`;
+
+/** A message as a sentence of its own. */
+export function messageSentence(message: string) {
+  return ended(capital(message));
+}
+
+/** One code's messages after "<name>'s death is not worked out:", as one string. */
+export function notWorkedOutFor(name: string, messages: readonly string[]) {
+  return `${name}'s death is not worked out: ${ended(messages.map((message, index) => index ? capital(message) : message).join('. '))}`;
+}

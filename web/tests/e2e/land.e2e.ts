@@ -74,12 +74,29 @@ test('court_family_param_opens_each_export', async ({ page }) => {
         await expect(bar.locator('[data-segment="owner"]').first()).toBeVisible();
         await expect(signatureOpener).toHaveText(`Whose signature (${rows.length})`);
       }
+      // The refused death to_settle records takes the engine's own messages, which name its people: one
+      // message as one line, several for a code as a list under "... for N reasons:". Others, the catalogue.
+      const recorded = family.to_settle;
+      const messagesFor = (person: string, code: string) => recorded?.death === person
+        ? recorded.messages.filter((_, index) => recorded.codes[index] === code) : [];
       const refusalLines = family.deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
-        [...new Set(codes)].map((code) => {
+        [...new Set(codes)].flatMap((code) => {
           expect(reasons.has(code), code).toBe(true);
           const name = family.facts.people.find(({ id }) => id === person)!.name;
-          return `${name}'s death is not worked out: ${reasons.get(code)}`;
+          const said = messagesFor(person, code);
+          if (said.length > 1) return [];
+          return [`${name}'s death is not worked out: ${said.length ? `${said[0]}.` : reasons.get(code)}`];
         }));
+      for (const { person, codes } of family.deaths.filter(({ settled }) => !settled)) {
+        for (const code of new Set(codes)) {
+          const said = messagesFor(person, code);
+          if (said.length < 2) continue;
+          const card = page.locator(`[data-stopped-death="${person}"]`);
+          await expect(card.getByText(`'s death is not worked out for ${said.length} reasons:`)).toBeVisible();
+          await expect(card.locator('.land-stop-messages li'))
+            .toHaveText(said.map((message) => `${message.charAt(0).toUpperCase()}${message.slice(1)}.`));
+        }
+      }
       const notices = page.getByText(/'s death is not worked out:/);
       await expect(notices).toHaveCount(refusalLines.length);
       if (refusalLines.length) await expect(notices).toHaveText(refusalLines);

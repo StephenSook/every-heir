@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { FamilyExport } from '../engine/export-types';
 import { parseExactJson } from '../engine/rational';
-import { toSettleLines, toSettleOn, toSettleRecord } from './to-settle-text';
+import { messageSentence, notWorkedOutFor, recordedMessages, toSettleLines, toSettleOn, toSettleRecord } from './to-settle-text';
 
 const read = (path: string) => parseExactJson(readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8'));
 const courts = ['bell-v-carter', 'brittain-bros-v-davis', 'frady-v-irvin', 'gigger-v-white', 'hughes-v-heard',
@@ -69,4 +69,21 @@ test("the land's card carries every line, as the record's final state", () => {
   expect(lines).toHaveLength(1 + found.waiting.length);
   expect(lines.slice(1).every((line) => line.startsWith('Waiting on the death of '))).toBe(true);
   expect(toSettleRecord(undefined, vector.facts)).toEqual([]);
+});
+
+test("the engine's messages stand in for the catalogue only on the death and codes to_settle records", () => {
+  const jones = courts.find(({ family_id }) => family_id === 'jones-v-alexander')!;
+  const found = jones.to_settle!;
+  const said = recordedMessages(found, found.death, found.codes)!;
+  expect([...said.keys()]).toEqual(['spouse_not_covered', 'election_unknown']);
+  expect(notWorkedOutFor('X', said.get('election_unknown')!))
+    .toBe("X's death is not worked out: the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part.");
+  // Another death, other codes, or no to_settle: none.
+  expect(recordedMessages(found, 'mollie-nunnally', found.codes)).toBeUndefined();
+  expect(recordedMessages(found, found.death, ['election_unknown'])).toBeUndefined();
+  expect(recordedMessages(undefined, found.death, found.codes)).toBeUndefined();
+  // Bell's five survivorship reasons stay five, one per child, in order.
+  const bell = courts.find(({ family_id }) => family_id === 'bell-v-carter')!.to_settle!;
+  expect(recordedMessages(bell, bell.death, bell.codes)!.get('survivorship_unclear')).toEqual(bell.messages);
+  expect(messageSentence(bell.messages[0])).toMatch(/^The record does not show whether .+\.$/);
 });

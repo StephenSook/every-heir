@@ -17,7 +17,7 @@ import { deathNotWorkedOut } from './refusal-text';
 import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 import { LegalHelp, NoOtherHeirs } from './WorksheetHelp';
-import { toSettleOn } from './to-settle-text';
+import { notWorkedOutFor, recordedMessages, toSettleOn } from './to-settle-text';
 
 const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -74,7 +74,11 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
     const stopped = row.died_unsettled ? deaths.find(({ person, settled }) => person === row.owner && !settled) : undefined;
     // The line names every tract the estate holds, so it goes in the owner's first section only.
     const settle = row.died_unsettled && rows.find(({ owner }) => owner === row.owner) === row ? toSettle.get(row.owner) : undefined;
-    const reasons = (stopped?.codes ?? []).map((code) => deathNotWorkedOut(people.get(row.owner)?.name ?? row.owner, code, !!ownStore));
+    const name = people.get(row.owner)?.name ?? row.owner;
+    // A court family's own reasons, naming its people, where its export gives them; else the catalog's.
+    const said = stopped && !ownStore && !edited ? recordedMessages(family.to_settle, row.owner, stopped.codes) : undefined;
+    const reasons = said ? [...said.values()].map((messages) => notWorkedOutFor(name, messages))
+      : (stopped?.codes ?? []).map((code) => deathNotWorkedOut(name, code, !!ownStore));
     return [...reasons, settle, status].filter(Boolean).join(' ');
   }
   // An owner whose own death isn't worked out keeps the share with that estate, as on the land bar.

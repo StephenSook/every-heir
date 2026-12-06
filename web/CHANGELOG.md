@@ -2,6 +2,9 @@
 
 ## 2026-12-06
 
+- A court family's refused death gives the engine's own reason for each code, which names its people, wherever the page states it: the land's stop card, the worksheet's "Facts still missing" and the what-if's list of estates not worked out. The catalogue's general sentence was false on our own data: Jones's election reason said "the widow" for a husband. The catalogue stays wherever the export has no message for the death and codes shown.
+  - Several reasons for one code (Bell's five children) list under "... is not worked out for 5 reasons:".
+  - Test: Jones's card, worksheet section and what-if list give his reasons and never call him a widow. Each stop card is checked against the export's messages, and a unit test matches messages to codes only on the recorded death and codes.
 - A court family that stops says what would settle the rest, from its export's to_settle: "To settle the rest, settle the death of ...", and the share it holds of each tract, by name. Each estate waiting on it gets "Waiting on the death of ...".
   - The engine's line also lists the refusal codes ("It is refused for 1 reason: election_unknown."). The page leaves that clause out, so no code reaches the screen. The reasons sit just above it in the page's own words.
   - On the land, the lines close the refused death's stop card, labeled "In the record:". The card is on screen at every date, the land's dates follow its worked-out deaths and need not reach the refused one, and a waiting estate may have no card of its own.

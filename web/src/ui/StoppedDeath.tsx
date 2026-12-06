@@ -1,10 +1,11 @@
 import { RefusalCodes } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
 import { deathNotWorkedOut, deathRefusalFix, nextStepText } from './refusal-text';
+import { messageSentence, notWorkedOutFor } from './to-settle-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages }: {
   person: string;
   name: string;
   codes: string[];
@@ -15,6 +16,9 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
   typedIn: boolean;
   // A court family's lines for what would settle the rest and the estates waiting on it (to-settle-text.ts).
   toSettle?: readonly string[];
+  // A court family's own reasons for each code, naming its people, where its export gives them
+  // (to-settle-text.ts recordedMessages); otherwise the catalog's sentence.
+  messages?: ReadonlyMap<string, readonly string[]>;
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
   const next = nextStepText(name, codes, typedIn);
@@ -25,7 +29,14 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
       const fix = deathRefusalFix(code, typedIn);
       const law = codes.map((other, index) => other === code ? laws[index] : null).find(Boolean);
       return <div key={code} class="land-stop-reason">
-        <p>{deathNotWorkedOut(name, code, typedIn)}</p>
+        {/* One message reads as one line; several for one code, as a short list. */}
+        {(() => {
+          const said = messages?.get(code);
+          if (!said?.length) return <p>{deathNotWorkedOut(name, code, typedIn)}</p>;
+          if (said.length === 1) return <p>{notWorkedOutFor(name, said)}</p>;
+          return <><p>{name}'s death is not worked out for {said.length} reasons:</p>
+            <ul class="land-stop-messages">{said.map((message, index) => <li key={index}>{messageSentence(message)}</li>)}</ul></>;
+        })()}
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
         {law && <RefusalLawLine law={law} />}
         {fix && <p>{fix}</p>}

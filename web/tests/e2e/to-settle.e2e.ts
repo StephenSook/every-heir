@@ -52,8 +52,8 @@ test("the worksheet's Facts still missing gives the line from the refused death 
   await expectReady(page);
   const missing = page.locator(`[data-worksheet-owner="${brittain.death}"] [data-missing-facts]`);
   await expect(missing).toContainText(brittain.card);
-  // The reason is the page's own sentence, once; the line adds no code.
-  expect((await missing.innerText()).toLowerCase().split('the record does not say whether the widow took dower').length - 1).toBe(1);
+  // The reason is the engine's own message, naming him, once; the line adds no code.
+  expect((await missing.innerText()).split('the widow of J. W. Davis took dower').length - 1).toBe(1);
   await expect(page.locator('[data-missing-facts]').filter({ hasText: brittain.card })).toHaveCount(1);
   await expect(missing).not.toContainText('election_unknown');
   // At her mother's 1924 death, Jones's daughter is alive and holds her third: no such line in her section.
@@ -87,4 +87,26 @@ test('an edited family has no such line', async ({ page }) => {
   await expect(page.getByText(/· Edited family/).first()).toBeVisible();
   await expect(page.locator(`[data-stopped-death="${death}"]`)).toBeVisible();
   await expect(page.locator('[data-to-settle]')).toHaveCount(0);
+});
+
+// The catalogue's sentence says "the widow"; Jones's daughter left a husband. The engine's own
+// messages name him, so Jones's card and worksheet never call him a widow. ("This rule era covers
+// widows only" is true, and stays.)
+test("a court family's reasons name its people: Jones's spouse is a husband, never a widow", async ({ page }) => {
+  const family = parseExport(readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8'));
+  const [, election] = family.to_settle!.messages;
+  expect(election).toBe("the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part");
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  await expect(page.locator('[data-stopped-death="nunnally-daughter"] .land-stop-reason p').filter({ hasText: election }))
+    .toHaveText(`a daughter of Mollie Nunnally (the wife who died in 1950)'s death is not worked out: ${election}.`);
+  await page.goto('about:blank');
+  await page.goto('./#/worksheet?family=jones-v-alexander&date=today');
+  await expectReady(page);
+  // Her section's reasons: the sheet's law titles still name the 1863 rule ("the widow elects ..."),
+  // which is the law, not a word about him.
+  const missing = page.locator('[data-worksheet-owner="nunnally-daughter"] [data-missing-facts]');
+  await expect(missing).toContainText(election);
+  expect(await missing.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
+  expect(await missing.innerText()).toMatch(/covers widows only/);
 });
