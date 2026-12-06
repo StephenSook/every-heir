@@ -47,10 +47,11 @@ export function OneHopCompare({ on, toggle, rows, every, busy, date, owners, nam
     <div class="one-hop-control">
       <button type="button" class="action-block one-hop-switch" aria-pressed={on} onClick={toggle}>One hop vs every hop</button>
       {!on && !busy && countText && <p class="one-hop-teaser">One hop finds {countText}</p>}
-      {/* Keep the status mounted so it announces each new reading. */}
-      {on && <p class="one-hop-count" role="status">{countText && <>{date ? `On ${date}, one` : 'Before any death, one'} hop finds {countText}</>}</p>}
     </div>
     {on && failed && <p role="alert">The one-hop query did not run.</p>}
+    {/* The status stays mounted while One hop is on, so a new reading is announced even when the
+        comparison below was cleared while it loaded. */}
+    {on && <p class="one-hop-count" role="status">{countText && <>{date ? `On ${date}, one` : 'Before any death, one'} hop finds {countText}</>}</p>}
     {on && rows && layout && <section aria-label="One hop against every hop" aria-busy={busy}>
       {/* A ref callback, not an effect, so the strip gets its columns each time it mounts. */}
       <div ref={(element) => { if (element) element.style.gridTemplateColumns = columns; }} class="one-hop-strip" aria-hidden="true">

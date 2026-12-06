@@ -192,7 +192,8 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
                 return <div class="land-court-figure" key={index}>
                   <p>{line}</p>
                   <details>
-                    <summary>Quote</summary>
+                    {/* Each Quote names its owner for a screen reader, so Reed's eight aren't eight alike. */}
+                    <summary>Quote<span class="visually-hidden"> for {name}</span></summary>
                     <blockquote>{figure.quote}</blockquote>
                     <a href={opinionPage(court.url)} target="_blank" rel="noreferrer">Read opinion</a>
                   </details>
