@@ -6849,7 +6849,7 @@ One entry per change: what changed, why, and how it was checked.
 
 - Codex round 1 found five medium cases, each checked against the code:
   - **Reporting after an edit.** `edit_then_settle` reports a death the edit's replay settled as settled, wherever it falls in the file, since that settlement is committed. Before, a refusal earlier in the file reported it as never replayed while its transfer was in the holdings. Only the deaths the edit left unsettled stop at the first refusal.
-  - **Phone fixtures.** The election edit cases moved from `vectors/edits.json` to `vectors/edit-elections.json`. The phone apps read edits.json, offer no election edit, and would have refused the new kinds. The engine and the page read both files.
+  - **Phone fixtures.** The election edit cases moved from `vectors/edits.json` to `vectors/edit-elections.json`. The phone apps read edits.json, offer no election edit, and would have refused the new kinds. The engine's tests read both files.
   - **The after-the-seal line.** It names the engine's change list only for the engine, since `docs/CHANGES-AFTER-SEAL.md` doesn't list rules changes. It says the deaths and holdings differ only when a reason says a prediction does, and that they match otherwise.
   - **Elections that aren't text.** `record_election` refuses a list or an object as `bad_value`, where it raised a TypeError. Its seal row is in `docs/CHANGES-AFTER-SEAL.md`.
   - The page's own fix wording is the web lane's port.
@@ -6859,3 +6859,12 @@ One entry per change: what changed, why, and how it was checked.
   - The election vectors include a list value.
   - The phone edit vectors are unchanged except for the engine digest.
   - The full suite passes except the fact sheet and the commands page, which are rebuilt after this commit.
+- Codex round 2 found three medium cases in those fixes:
+  - A replayed death that the edit left holding nothing no longer gives its heirs a share. Holders are built as settle_listed builds them: first holders, then a replayed settlement's heirs only where that decedent held a share. So an heir with no land waits, and can't block an estate that has some.
+  - The after-the-seal line (now `cli.after_the_seal`) counts only the deaths and holdings predictions. A difference in the equal-split baseline alone no longer reads as a change in the deaths or holdings.
+  - The edit-elections note and this changelog now say what reads that file: the engine's tests.
+- Checked: a stand-in graph test reproduces the redirected death, and three cases pin the line: an engine change, a rules change with only the baseline different, and no input changed.
+- Codex round 3, the last round, found two more:
+  - Holders now grow until nothing new is added. A single pass in replay order missed a child whose settlement replayed before its parent's. A stand-in test reproduces the case.
+  - The election vectors' note claims only what reads the file today.
+  It confirmed the after-the-seal fix.

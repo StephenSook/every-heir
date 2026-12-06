@@ -52,7 +52,19 @@ def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) 
     # wherever it falls in the file. Only the deaths it left unsettled follow settle_listed's
     # rules: a death whose person holds nothing yet waits, and the first refusal among them
     # stops the rest.
-    holders = cc.first_holders(raw) | {h.heir for s in edit.settlements for h in s.shares}
+    # Holders as settle_listed builds them: the first holders, then a replayed settlement's
+    # heirs only where that decedent holds a share. A death the edit left holding nothing still
+    # replays, and its heirs get no land from it. The passes repeat until nothing is added, so a
+    # child replayed before the parent who passes it land still passes it on.
+    holders = cc.first_holders(raw)
+    grew = True
+    while grew:
+        grew = False
+        for settled in edit.settlements:
+            heirs = {share.heir for share in settled.shares}
+            if settled.decedent in holders and not heirs <= holders:
+                holders |= heirs
+                grew = True
     out: list[tuple[str, Settlement | Refusal | None]] = []
     waiting: list[str] = []
     blocked = False

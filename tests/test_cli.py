@@ -252,3 +252,35 @@ def test_a_plain_sentence_says_what_changed_above_the_after_the_seal_reasons(
         " prediction. All 7 court-decided verdicts are the same."
     )
     assert any(line.startswith("  Same verdict on every court-decided figure") for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("why", "said"),
+    [
+        (
+            [
+                "the engine changed since sealing",
+                "the sealed prediction deaths differs from the replay",
+            ],
+            "  After the seal, the engine (each change is listed in docs/CHANGES-AFTER-SEAL.md)"
+            " changed, so the replay's deaths and holdings differ in detail from the sealed"
+            " prediction. All 7 court-decided verdicts are the same.",
+        ),
+        (
+            [
+                "the rules changed since sealing",
+                "the sealed prediction baseline_deaths differs from the replay",
+            ],
+            "  After the seal, the rules changed, and the replay's deaths and holdings match the"
+            " sealed prediction. All 7 court-decided verdicts are the same.",
+        ),
+        (["the family file changed since sealing"], None),
+    ],
+)
+def test_the_after_the_seal_line_says_only_what_the_reasons_show(
+    why: list[str], said: str | None
+) -> None:
+    """The rules point to no change list (the doc lists the engine's), the equal-split baseline
+    alone is not a difference in the deaths or holdings, and with neither input changed there's
+    no line."""
+    assert cli.after_the_seal(why, 7) == said
