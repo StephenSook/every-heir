@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { courtEvidence as evidence, courtFamilies as cases, verdictWord, type Counts } from './court-families';
+import { courtEvidence as evidence, courtFamilies as cases, opinionPage, verdictWord, type Counts } from './court-families';
 import { familyRoute } from './router';
 
 const verdictIcons = {
@@ -52,7 +52,7 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
       {cases.map(({ cite, url, verdict, figures, familyId, setLabel }) => (
         <section class="court-case" key={familyId}>
           <h2 tabIndex={-1} ref={familyId === caseId ? target : undefined}>
-            <a href={url} target="_blank" rel="noreferrer">{cite}</a>
+            <a href={opinionPage(url)} target="_blank" rel="noreferrer">{cite}</a>
           </h2>
           <p class="court-case-labels">
             <span class="court-verdict">

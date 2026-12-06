@@ -2,6 +2,15 @@
 
 ## 2026-12-06
 
+- From a judge's-eye audit of the live site:
+  - A stopped court family's date line names the death it stopped at ("Stopped at the death of J. W. Davis"), not "Before any recorded death" above that death's own date.
+  - Copy: no second period after an era title that has one; a typed-in family's next step says "no heir of Rachel Norman Reed entered here outlived that death" (J. C. Reed is entered only as J. J. Reed's child after the 1899 prefill); a role name takes "The death of ...", not "(...)'s death".
+  - Court opinions link their readable case.law page, not the JSON file, on Check, the statute links and a stop card's law line. All nine return HTTP 200 as HTML.
+  - The header links the repo on GitHub, and For judges step 3 copies `git clone https://github.com/StephenSook/every-heir && cd every-heir && bash scripts/judge-demo.sh`.
+  - Each route names its tab ("Court check · Every Heir", the land by its family's title, "Your family" for one typed in here). Escape closes the desktop path panel and returns focus. The header's "Verified in this tab" shows it opens Under the hood.
+  - The chosen owner's path line stops at the tree's "What if?" and "+" buttons instead of running through their labels. "How the graph worked this out" sits right under the sum, "1/2 + 1/8 = 5/8".
+  - The model test says where its 35, 20 and 15 come from, and names the 6 court families as Reed v. Norman, kept apart, and the 5 held-out families.
+  - The Reed worksheet prints on 13 Letter pages, not 14: J. C. Reed's section no longer spills two lines onto a page of its own.
 - Ask the graph holds the one family the land does. An empty answer now says so and names it ("No rows. This graph holds one family, Reed v. Norman (Ga. 1924)."), so a question about someone in another court family isn't left at "No rows.". An edited family's answer adds " · Edited family", as the land's headline does.
   - Test: two of Reed's people in one question give two rows, Mollie Nunnally (Jones v. Alexander) gives the one-family line, and after an edit it names the edited family, and `#/?family=no-such-family` names the missing family with Back to Reed and the nine court families, and no land.
 - A what-if that stops says why in the engine's own words, which name the people, with the engine's own fix. Tried under the 1863 Code, Jones's daughter's estate reads "The record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part." with "Add the husband's election if the record states it.", where the catalogue's sentence called him a widow. The words name the person, so the alert drops its separate "About ..." line.

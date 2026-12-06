@@ -6,7 +6,8 @@ import { ActionBlock } from './ActionBlock';
 import { AskGraph, type LinkYears } from './AskGraph';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
-const quickStart = 'bash scripts/judge-demo.sh';
+const repo = 'https://github.com/StephenSook/every-heir';
+const quickStart = `git clone ${repo} && cd every-heir && bash scripts/judge-demo.sh`;
 const cli = 'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31';
 const mcp = 'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data/every-heir.rl';
 const reedDecedent = 'jj-reed';
@@ -25,12 +26,21 @@ type AskContext = {
   years: LinkYears;
 };
 
+// A web address may also break after each slash, so a long one fits a phone; <wbr> adds no text.
+function Word({ word }: { word: string }) {
+  if (!word.includes('://')) return <span class="judge-word">{word}</span>;
+  // "https://github.com/", "StephenSook/", "every-heir": never inside "://".
+  const pieces = word.match(/.*?[^/:]\/|.+/g) ?? [word];
+  return <>{pieces.map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}<span class="judge-word">{piece}</span></Fragment>)}</>;
+}
+
 function Command({ command }: { command: string }) {
   const [message, setMessage] = useState('Copy');
-  // Each word keeps to one line, so a command breaks only at its spaces, never at a hyphen
-  // (judge-demo.sh) or inside a flag. The text is unchanged, so selecting it copies it exactly.
+  // Each word keeps to one line, so a command breaks only at its spaces (and a web address after a
+  // slash), never at a hyphen (judge-demo.sh) or inside a flag. The text is unchanged, so selecting
+  // it copies it exactly.
   return <div class="judge-command">
-    <code>{command.split(' ').map((word, index) => <Fragment key={index}>{index > 0 && ' '}<span class="judge-word">{word}</span></Fragment>)}</code>
+    <code>{command.split(' ').map((word, index) => <Fragment key={index}>{index > 0 && ' '}<Word word={word} /></Fragment>)}</code>
     <ActionBlock aria-label={`${message}: ${command}`} onClick={async () => {
       try {
         await navigator.clipboard.writeText(command);
@@ -59,7 +69,7 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
       </li>
       <li>
         <h2>Check the result</h2>
-        <p><a href="#/check">Open the court check</a> or run it from the repo.</p>
+        <p><a href="#/check">Open the court check</a> or run it from <a href={repo} target="_blank" rel="noopener noreferrer">the repo</a>.</p>
         <Command command={quickStart} />
       </li>
       <li>

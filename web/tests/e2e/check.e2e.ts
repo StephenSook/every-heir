@@ -66,9 +66,18 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   const full = (key: string) => String(facts[`model_test.full.${key}`].value);
   const families = Number(facts['model_test.held_out.families'].value) + 1;
   expect(families * 2 * Number(full('runs_per_case'))).toBe(Number(full('runs')));
-  await expect(main.getByText(`What was run: Claude answered each of ${families} court families ${full('runs_per_case')} times`
+  const heldOut = Number(facts['model_test.held_out.families'].value);
+  await expect(main.getByText(`What was run: Claude answered each of the ${families} court families: Reed v. Norman, kept apart,`
+    + ` and the ${heldOut} held-out families with a figure a court decided, ${full('runs_per_case')} times`
     + ` alone and ${full('runs_per_case')} times with the graph: ${full('runs')} runs in all, for $${full('usd')} of API use.`))
     .toBeVisible();
+  // Where the answer counts come from: each held-out figure, asked runs_per_case times per arm.
+  const targets = Number(facts['model_test.held_out.targets'].value);
+  expect(targets * Number(full('runs_per_case'))).toBe(Number(fact('A.total')));
+  expect(Number(fact('A.open_total')) + Number(fact('A.decided_total'))).toBe(Number(fact('A.total')));
+  await expect(main.locator('[data-model-test-counts]')).toHaveText(`Each arm answered the ${targets} figures a court decided in`
+    + ` the ${heldOut} held-out families ${full('runs_per_case')} times: ${fact('A.total')} answers. In ${fact('A.open_total')} of`
+    + ` them the recorded facts don't decide the share; in the other ${fact('A.decided_total')} they do.`);
   await expect(main.getByText('per case and arm')).toHaveCount(0);
   await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);
@@ -187,6 +196,28 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
     expect(owners.every(Boolean), name).toBe(true);
     await expect(section.locator('tbody th .court-owners')).toHaveText(owners);
   }
+});
+
+// Each case's citation opens the opinion as a page to read, the HTML beside the JSON file the court
+// evidence names (static.case.law serves both; each HTML page was fetched and read when this changed).
+test("each court case's citation opens the opinion's readable page", async ({ page }) => {
+  const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+    cases: { cite: string; url: string }[];
+  };
+  expect(cases).toHaveLength(9);
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({ has: page.getByText('Compare court figures', { exact: true }) });
+  await disclosure.getByText('Compare court figures', { exact: true }).click();
+  for (const { cite, url } of cases) {
+    const [, path, file] = /^https:\/\/static\.case\.law\/(.+)\/cases\/([^/]+)\.json$/.exec(url)!;
+    const link = disclosure.getByRole('heading', { name: cite, exact: true }).getByRole('link', { name: cite, exact: true });
+    await expect(link).toHaveAttribute('href', `https://static.case.law/${path}/html/${file}.html`);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  // No citation still points at a JSON file.
+  await expect(disclosure.locator('.court-case a')).toHaveCount(cases.length * 2);
+  await expect(disclosure.locator('.court-case a[href$=".json"]')).toHaveCount(0);
 });
 
 test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {

@@ -21,7 +21,8 @@ export function opinionSentences({ quote, evidence }: Pick<Person, 'quote' | 'ev
 export function pathDeathText({ from, death, era }: PathStep, names: ReadonlyMap<string, string>) {
   const date = death.from === death.to ? dateText(death.from)
     : `between ${dateText(death.from)} and ${dateText(death.to)}`;
-  return `${names.get(from) ?? from} died ${date}. ${era.title}.`;
+  // Two era titles end with their own period ("1985 amendment. Either surviving spouse takes a child's part.").
+  return `${names.get(from) ?? from} died ${date}. ${/[.?!]$/.test(era.title) ? era.title : `${era.title}.`}`;
 }
 
 export function formatPathLine({ initial, steps, product }: PathLine, names: ReadonlyMap<string, string>) {
