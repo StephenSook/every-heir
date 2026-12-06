@@ -111,8 +111,28 @@ test("after a replay each line walks into the family: Reed's wife line gave Rach
       'dj-norman 1/8', 'grandchild-1 1/40', 'grandchild-2 1/40', 'grandchild-3 1/40', 'grandchild-4 1/40', 'grandchild-5 1/40',
       'jb-norman 1/8', 'jc-reed 1/8',
     ]);
-    expect(walk.total).toEqual({ num: '1', den: '2' });
+    expect(walk.tracts).toEqual([{
+      tract: 'reed-premises', name: 'the premises in dispute, Catoosa County', owners: 8, total: { num: '1', den: '2' }, unsettled: 0,
+    }]);
     expect(walk.unclear).toEqual([]);
+    // The reply names the family the walk read.
+    expect(reply.family).toEqual({ title: 'Reed v. Norman (Ga. 1924)', edited: false });
+
+    // After an edit the walk reads the edited family and says so; after undo it is the court's again.
+    expect(await send({ kind: 'edit', asof: '2026-12-05', changes: [
+      { kind: 'add_person', id: 'reed-late-heir', name: 'Late heir (example)', born: ['1890-01-01', '1890-01-01'], alive_on: '1923-01-27' },
+      { kind: 'add_child', child: 'reed-late-heir', parent: 'rachel-norman-reed', eligible: 'yes' },
+    ] })).toMatchObject({ kind: 'edited' });
+    const afterEdit = await send({ kind: 'search_law', text: 'wife', asof: '2026-12-05' });
+    if (afterEdit.kind !== 'law_found') throw new Error(JSON.stringify(afterEdit));
+    expect(afterEdit.family).toEqual({ title: 'Reed v. Norman (Ga. 1924)', edited: true });
+    const editedWalk = afterEdit.found.find(({ statute }) => statute.key === 'ga-1863-widow-elects/spouse-and-descendants')!.walk!;
+    expect(editedWalk.owners.map(({ owner }) => owner)).toContain('reed-late-heir');
+    expect(editedWalk.tracts[0].total).toEqual({ num: '1', den: '2' });
+    expect(await send({ kind: 'undo', asof: '2026-12-05' })).toMatchObject({ kind: 'undone' });
+    const afterUndo = await send({ kind: 'search_law', text: 'wife', asof: '2026-12-05' });
+    if (afterUndo.kind !== 'law_found') throw new Error(JSON.stringify(afterUndo));
+    expect(afterUndo.family).toEqual({ title: 'Reed v. Norman (Ga. 1924)', edited: false });
 
     // Inside the year Rachel died, no owner can be named, and the share still shows.
     const unclear = await send({ kind: 'search_law', text: 'wife', asof: '1920-06-01' });
@@ -120,12 +140,13 @@ test("after a replay each line walks into the family: Reed's wife line gave Rach
     const line = unclear.found.find(({ statute }) => statute.key === 'ga-1863-widow-elects/spouse-and-descendants')!;
     expect(line.walk?.shares.length).toBe(1);
     expect(line.walk?.owners).toEqual([]);
-    expect(line.walk?.total).toBeNull();
+    expect(line.walk?.tracts).toEqual([]);
     expect(line.walk?.unclear).toEqual([{ id: 'rachel-norman-reed', name: 'Rachel Norman Reed' }]);
 
     // With no date, the search is the rules store's alone, as before.
     const plain = await send({ kind: 'search_law', text: 'wife' });
     if (plain.kind !== 'law_found') throw new Error(JSON.stringify(plain));
     expect(plain.found.every(({ walk }) => walk === undefined)).toBe(true);
+    expect(plain.family).toBeUndefined();
   });
 }, 30000);

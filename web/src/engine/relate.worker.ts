@@ -60,6 +60,9 @@ let startup: Promise<WorkerResponse> | undefined;
 let candidate: FamilyExport | undefined;
 let current: Replay | undefined;
 let undo: Replay | undefined;
+// Whether current and undo hold an edited family, as the page's own edited flag runs (Land.tsx).
+let currentEdited = false;
+let undoEdited = false;
 let own: OwnFamily | undefined;
 let ownDraft: OwnFamily | undefined;
 let courtConstraints: number | undefined;
@@ -225,15 +228,21 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     undo?.close();
     undo = undefined;
     current = next;
+    currentEdited = false;
+    undoEdited = false;
     return { kind: 'replayed', deaths: next.deaths };
   }
   if (data.kind === 'rule_eras') return { kind: 'rule_eras', eras: ruleEraChoices() };
   if (data.kind === 'search_law') {
     lawStore ??= openLawStore();
     const { sent, found } = searchQuotes(lawStore, data.text);
-    // The second step: each line found, on the family the page holds, when it holds one.
-    const walks = data.asof && current ? walkLines(current['db'], found.map(({ era, quote }) => ({ era, quote })), data.asof) : [];
-    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }, i) => {
+    // The second step: each line found, on the family the page holds, when it holds one. The reply
+    // names that family as it is now, edited or not, so the page labels the walk with the graph it read.
+    const walked = data.asof && current ? current : undefined;
+    const walks = walked ? walkLines(walked['db'], found.map(({ era, quote }) => ({ era, quote })), data.asof!,
+      new Map(walked.family.facts.tracts.map(({ id, name }) => [id, name]))) : [];
+    const family = walked ? { title: walked.family.title, edited: currentEdited } : undefined;
+    return { kind: 'law_found', text: data.text, sent, ...(family ? { family } : {}), found: found.map(({ quote, era, cite, source }, i) => {
       // The page shows the rule book's copy of the quote the store matched, so they must agree.
       const match = ruleQuote(era, quote);
       if (match?.statute.cite !== cite || match.statute.url !== source) throw new Error(`The rule book has no quote ${era}/${quote} as stored.`);
@@ -262,6 +271,8 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     undo?.close();
     undo = current;
     current = next;
+    undoEdited = currentEdited;
+    currentEdited = true;
     return result;
   }
   if (data.kind === 'undo') {
@@ -270,6 +281,8 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
     current.close();
     current = undo;
     undo = undefined;
+    currentEdited = undoEdited;
+    undoEdited = false;
     return result;
   }
   if (data.kind === 'holdings') return snapshot(current, data.asof);

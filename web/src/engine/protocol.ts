@@ -58,11 +58,13 @@ export type LawMatch = { statute: Statute; from: string; to: string | null; unus
 export type LawShare = { decedent: string; decedent_name: string; heir: string; heir_name: string; num: string; den: string };
 // An owner on asof and the part of their holding that came down through those shares.
 export type LawOwner = { tract: string; owner: string; name: string; num: string; den: string; died_unsettled: boolean };
-// The family half of a match, on asof. total: the owners' parts added up exactly, or null with no
-// owner. unclear: anyone whose death range holds asof, when no owner can be named.
+// The owners of one tract who hold land through a line: how many, their parts added up exactly,
+// and how many died with their estate not worked out.
+export type LawTract = { tract: string; name: string; owners: number; total: { num: string; den: string }; unsettled: number };
+// The family half of a match, on asof: the shares, each owner's part, one LawTract per tract with an
+// owner, and anyone whose death range holds asof, when no owner can be named.
 export type LawWalk = {
-  asof: string; shares: LawShare[]; owners: LawOwner[]; total: { num: string; den: string } | null;
-  unclear: { id: string; name: string }[];
+  asof: string; shares: LawShare[]; owners: LawOwner[]; tracts: LawTract[]; unclear: { id: string; name: string }[];
 };
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
@@ -110,7 +112,8 @@ export type WorkerResponse =
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'left_out'; persons: Record<string, LeftOut[]> }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
-  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
+  // family: the family the walk read, as the worker held it when it ran (absent with no walk).
+  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[]; family?: { title: string; edited: boolean } }
   // stopped: each death the what-if did not work out, with the codes it stopped on. A death the
   // court record never listed (replay.ts leftOut) has none.
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];

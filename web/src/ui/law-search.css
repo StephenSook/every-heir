@@ -32,3 +32,4 @@
 .law-walk p { margin-block: var(--s-1); }
 .law-walk details { margin-block-start: var(--s-1); }
 .law-walk ul { margin-block: var(--s-1); padding-inline-start: var(--s-4); }
+.law-walk-label { font-weight: 600; }

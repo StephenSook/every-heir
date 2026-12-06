@@ -85,10 +85,12 @@ test("the box opens with wife, and the line Reed v. Norman's shares rest on walk
   await expect(section.locator('.law-walk')).toHaveCount(1);
   const walk = section.locator('[data-law-match="ga-1863-widow-elects/spouse-and-descendants"] .law-walk');
   await expect(walk.locator('p').nth(0)).toHaveText("In Reed v. Norman (Ga. 1924): J. J. Reed's death gave Rachel Norman Reed 1/2 by this line.");
-  await expect(walk.locator('p').nth(1)).toHaveText('Today 8 owners hold 1/2 through it.');
+  await expect(walk.locator('p').nth(1)).toHaveText('Today 8 owners hold 1/2 through it, by the family record.');
   const details = walk.locator('details');
   await expect(details).not.toHaveAttribute('open', '');
   await details.locator('summary').click();
+  // Each list says what its fractions are parts of.
+  await expect(walk.locator('.law-walk-label')).toHaveText(['Each share of an estate', "Each owner's part of the land"]);
   await expect(walk.locator('.law-walk-shares li')).toHaveText(['J. J. Reed to Rachel Norman Reed: 1/2']);
   const owners = walk.locator('.law-walk-owners li');
   await expect(owners).toHaveCount(8);

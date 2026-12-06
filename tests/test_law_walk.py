@@ -483,11 +483,14 @@ def test_the_cli_refuses_a_date_before_the_record_as_holdings_does(
 
 def shared_blocks(text: str) -> list[str]:
     """The blocks law_walk.cypher and law_shares.cypher share: unclear and cited, then shares
-    and owners, whitespace folded."""
-    flat = re.sub(r"\s+", " ", text)
-    first = re.search(r"COLLECT \{ MATCH \(:Tract\)<-\[:HELD\]-\(g:Person\).*?\} AS cited", flat)
+    and owners, as written, every space and line break included."""
+    first = re.search(
+        r"COLLECT \{ MATCH \(:Tract\)<-\[:HELD\]-\(g:Person\).*?\} AS cited", text, re.DOTALL
+    )
     second = re.search(
-        r"COLLECT \{ MATCH \(d:Person\)-\[e:PASSED_TO\]->\(heir:Person\).*?\} AS owners", flat
+        r"COLLECT \{ MATCH \(d:Person\)-\[e:PASSED_TO\]->\(heir:Person\).*?\} AS owners",
+        text,
+        re.DOTALL,
     )
     assert first is not None and second is not None
     return [first.group(0), second.group(0)]
@@ -556,5 +559,5 @@ def test_the_docs_sentence_on_the_pages_walk_is_what_the_page_runs() -> None:
     engine = (REPO_ROOT / "web" / "src" / "engine" / "search.ts").read_text(encoding="utf-8")
     worker = (REPO_ROOT / "web" / "src" / "engine" / "relate.worker.ts").read_text(encoding="utf-8")
     ui = (REPO_ROOT / "web" / "src" / "ui" / "LawSearch.tsx").read_text(encoding="utf-8")
-    assert "'questions/law_shares'" in engine and "walkLines(current['db']" in worker
+    assert "'questions/law_shares'" in engine and "walkLines(walked['db']" in worker
     assert "asof: today" in ui and 'defaultValue="wife"' in ui
