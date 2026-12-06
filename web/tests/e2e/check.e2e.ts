@@ -67,7 +67,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   const families = Number(facts['model_test.held_out.families'].value) + 1;
   expect(families * 2 * Number(full('runs_per_case'))).toBe(Number(full('runs')));
   await expect(main.getByText(`What was run: Claude answered each of ${families} court families ${full('runs_per_case')} times`
-    + ` alone and ${full('runs_per_case')} times with the graph, ${full('runs')} answers in all, for $${full('usd')} of API use.`))
+    + ` alone and ${full('runs_per_case')} times with the graph: ${full('runs')} runs in all, for $${full('usd')} of API use.`))
     .toBeVisible();
   await expect(main.getByText('per case and arm')).toHaveCount(0);
   await expect(main.getByText('by assuming')).toHaveCount(0);

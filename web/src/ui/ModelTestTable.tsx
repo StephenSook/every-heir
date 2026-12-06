@@ -39,7 +39,7 @@ export function ModelTestTable() {
       When Claude entered the same facts into the Relate graph, the engine refused all {graph.open_total} times
       and named the missing fact.</p>
     <p>What was run: Claude answered each of {families} court families {full.runs_per_case} times alone and
-      {' '}{full.runs_per_case} times with the graph, {full.runs} answers in all, for {'$'}{full.usd} of API use.
+      {' '}{full.runs_per_case} times with the graph: {full.runs} runs in all, for {'$'}{full.usd} of API use.
       A first pilot asked once each: alone stopped {stoppedOf(pilot.held_out.A)}, with the
       graph {stoppedOf(pilot.held_out.B)}. Reed v. Norman, kept apart: alone {matchedOf(full.development.A)},
       with the graph {matchedOf(full.development.B)}. Registered in <code>{evidence.registration}</code>.</p>
