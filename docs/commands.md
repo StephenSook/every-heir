@@ -316,6 +316,82 @@ options:
   --asof ASOF    the date, YYYY-MM-DD
 ```
 
+## `everyheir law-search`
+
+Search the law by its own words on the committed store, then walk from each line to the shares that cite it and the owners whose land came down through those shares.
+
+```bash
+uv run --frozen everyheir law-search WORDS [--asof YYYY-MM-DD]
+```
+
+Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.
+
+- Exit `0` means the lines, shares and owners were printed (none when no line holds the words).
+- Exit `2` means the text holds no word of two letters or more, Relate's full-text parser refused the words, or the arguments are bad.
+- Exit `3` means a death's date range includes the date (`as_of_unclear`), named for the first tract by id that has one, as in `everyheir holdings`. Any shares still show, and no owners do.
+- Exit `4` means the committed store or its family file can't be read, or Relate failed on the store.
+- Exit `5` means the date is before the family file's earliest record, as in `everyheir holdings`.
+
+Help from `uv run --frozen everyheir law-search --help`.
+
+```text
+usage: everyheir law-search [-h] [--asof ASOF] words
+
+positional arguments:
+  words        words to find in the statute lines, such as wife
+
+options:
+  -h, --help   show this help message and exit
+  --asof ASOF  the date for the owners, YYYY-MM-DD (today)
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen everyheir law-search wife --asof 2026-12-05
+```
+
+Stdout
+
+```text
+Every Heir law search. Georgia only. Not legal advice.
+the committed store data/every-heir.rl: Reed v. Norman, 157 Ga. 183 (1924)
+words sent: wife
+
+Code of 1863 § 2452(3) [spouse-and-descendants] in ga-1863-widow-elects
+  source: https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+  shares that cite this line, at deaths settled under ga-1863-widow-elects:
+    jj-reed (J. J. Reed) to rachel-norman-reed (Rachel Norman Reed)  1/2
+  owners on 2026-12-05 whose land passed through those shares:
+    dj-norman  1/8  a son of Rachel Norman Reed by her first marriage
+    grandchild-1  1/40  Pranthia Robinson
+    grandchild-2  1/40  Fannie Middleton
+    grandchild-3  1/40  Ruth Davis
+    grandchild-4  1/40  Roland Reed
+    grandchild-5  1/40  Norman Reed
+    jb-norman  1/8  J. B. Norman
+    jc-reed  1/8  J. C. Reed
+
+  assumed: no sale or gift by an heir is recorded, and deeds are not read
+
+13 more lines hold those words, and no share in this family cites them at a death over by 2026-12-05:
+  Code of 1863 § 2452(2) [spouse-alone] in ga-1863-widow-elects
+  Code of 1933 § 113-903(3) [spouse-and-descendants-1933] in ga-1863-widow-elects
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [one-fifth] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [spouse-and-descendants] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [five-shares] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [spouse-alone] in ga-1982-ocga-53-4-2
+  Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093 [spouse-and-descendants] in ga-1969-widow-takes
+  O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image. [surviving-husband] in ga-1982-ocga-53-4-2
+  Ga. L. 1985, p. 1258, Section 1 [amended-paragraphs] in ga-1985-ocga-53-4-2
+  Code of 1933 § 113-903(1) [spouse-alone-1933] in ga-1863-widow-elects
+  Code of 1933 § 113-903(1) [spouse-alone] in ga-1969-widow-takes
+  Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1)) [spouse-alone] in ga-1985-ocga-53-4-2
+  Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2)) [spouse-and-descendants] in ga-1985-ocga-53-4-2
+
+Georgia only. Not legal advice.
+```
+
 ## `everyheir mcp`
 
 Serve the model test's seven family entry tools over MCP stdio.

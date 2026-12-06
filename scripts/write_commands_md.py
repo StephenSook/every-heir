@@ -139,6 +139,38 @@ COMMANDS = (
         help_command=f"{CLI} explain --help",
     ),
     Command(
+        "everyheir law-search",
+        f"{CLI} law-search WORDS [--asof YYYY-MM-DD]",
+        "Search the law by its own words on the committed store, then walk from each line to the"
+        " shares that cite it and the owners whose land came down through those shares.",
+        "Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.",
+        (
+            (0, "The lines, shares and owners were printed (none when no line holds the words)."),
+            (
+                2,
+                "The text holds no word of two letters or more, Relate's full-text parser refused"
+                " the words, or the arguments are bad.",
+            ),
+            (
+                3,
+                "A death's date range includes the date (`as_of_unclear`), named for the first"
+                " tract by id that has one, as in `everyheir holdings`. Any shares still show, and"
+                " no owners do.",
+            ),
+            (
+                4,
+                "The committed store or its family file can't be read, or Relate failed on the"
+                " store.",
+            ),
+            (
+                5,
+                "The date is before the family file's earliest record, as in `everyheir holdings`.",
+            ),
+        ),
+        example=f"{CLI} law-search wife --asof 2026-12-05",
+        help_command=f"{CLI} law-search --help",
+    ),
+    Command(
         "everyheir mcp",
         f"{CLI} mcp",
         "Serve the model test's seven family entry tools over MCP stdio.",
