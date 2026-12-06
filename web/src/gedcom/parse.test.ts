@@ -21,6 +21,9 @@ const child = person('C', '1 BIRT\n2 DATE 1 JAN 1890');
 const marriage = '0 @F@ FAM\n1 HUSB @A@\n1 WIFE @B@\n1 MARR';
 
 const answers: GedcomAnswers = { first_holder: '@A@', land_name: 'Test land', starting_share: '1/1' };
+// Every living person is asked when they were last known alive; a birth is never that day.
+const aliveIn1950 = (...ids: string[]): GedcomAnswers =>
+  ({ ...answers, known_alive: Object.fromEntries(ids.map((id) => [id, '1950-01-01'])) });
 
 function parsed(text: string) {
   const result = parseGedcom(text);
@@ -55,12 +58,43 @@ test('uses the earliest possible birth as the lower bound for a death before a d
   expect(family.death).toBe('1904-02-01 to 1904-02-29');
 });
 
-test('keeps an heir death as a range and recognizes an exact birth as a day known alive', () => {
-  const { family } = imported(gedcom([holder, person('B', '1 DEAT\n2 DATE 1904'), child].join('\n')));
+test('keeps an heir death as a range and asks a living heir with an exact birth for a day known alive', () => {
+  const source = gedcom([holder, person('B', '1 DEAT\n2 DATE 1904'), child].join('\n'));
+  // The exact birth is not a day known alive: it would let a child born after a death read as
+  // having outlived it.
+  const { draft, questions } = parsed(source);
+  expect(draft.knownAlivePersonIds).toEqual(['@C@']);
+  expect(questions.at(-1)).toMatchObject({ kind: 'known_alive', person: 'Test C' });
+  const { family } = imported(source, aliveIn1950('@C@'));
   expect(family.heirs).toEqual([
     { name: 'Test B', evidence: 'died', day: '1904-01-01', died_to: '1904-12-31' },
-    { name: 'Test C', evidence: 'alive', day: '1890-01-01' },
+    { name: 'Test C', evidence: 'alive', day: '1950-01-01' },
   ]);
+  // Without that answer the import stops instead of using the birth.
+  expect(completeGedcomFamily(draft, answers)).toMatchObject({ refused: [{ code: 'invalid_date' }] });
+});
+
+test('stops on a child who may have been born after a parent died, naming that child', () => {
+  const posthumous = person('C', '1 BIRT\n2 DATE 1 MAR 1900');
+  const source = gedcom([holder, posthumous, '0 @F@ FAM\n1 HUSB @A@\n1 CHIL @C@'].join('\n'));
+  const result = parseGedcom(source);
+  expect(result).toMatchObject({ refused: [{ code: 'born_after_parent_death' }] });
+  if (!('refused' in result)) throw new Error('expected a refusal');
+  // The line is the child's own record.
+  expect(source.split('\n')[result.refused[0].line! - 1]).toBe('0 @C@ INDI');
+  // A birth range that could fall on either side of the death stops too.
+  const unsure = gedcom([holder, person('C', '1 BIRT\n2 DATE 1900'), '0 @F@ FAM\n1 HUSB @A@\n1 CHIL @C@'].join('\n'));
+  expect(parseGedcom(unsure)).toMatchObject({ refused: [{ code: 'born_after_parent_death' }] });
+});
+
+test('a grandchild born after the holder died, while the parent lived, is asked for a day known alive', () => {
+  const parent = person('P', '1 BIRT\n2 DATE 1 JAN 1880');
+  const grandchild = person('G', '1 BIRT\n2 DATE 1 JAN 1920');
+  const source = gedcom([holder, parent, grandchild,
+    '0 @F1@ FAM\n1 HUSB @A@\n1 CHIL @P@', '0 @F2@ FAM\n1 HUSB @P@\n1 CHIL @G@'].join('\n'));
+  expect(parsed(source).draft.knownAlivePersonIds).toEqual(['@P@', '@G@']);
+  expect(imported(source, aliveIn1950('@P@', '@G@')).family.heirs.map(({ name, day }) => [name, day]))
+    .toEqual([['Test P', '1950-01-01'], ['Test G', '1950-01-01']]);
 });
 
 test('accepts GEDCOM 7, a BOM, CRLF, and legacy text continuations', () => {
@@ -82,10 +116,11 @@ test('asks for the holder, land name and share even with one candidate', () => {
     { kind: 'first_holder', prompt: expect.any(String), candidates: [{ name: 'Test A', died: '1900-01-01' }] },
     { kind: 'land_name', prompt: expect.any(String) },
     { kind: 'starting_share', prompt: expect.stringContaining('1/1') },
+    { kind: 'known_alive', person: 'Test C', prompt: expect.any(String) },
   ]);
   for (const { prompt } of result.questions) expect(prompt).toMatch(/^[^\r\n]+$/);
 
-  const { family, notes } = imported(source, { ...answers, starting_share: '2/3' });
+  const { family, notes } = imported(source, { ...aliveIn1950('@C@'), starting_share: '2/3' });
   expect(family.share).toBe('2/3');
   expect(family.tract).toBe('Test land');
   expect(family.children).toEqual([{ child: 1, parent: 'first-holder', eligible: '' }]);
@@ -101,7 +136,7 @@ test('lists parentless people with death dates in date order and uses the chosen
   expect(parsed(source).questions[0]).toMatchObject({ candidates: [
     { name: 'Test A', died: '1900-01-01' }, { name: 'Test D', died: '1904-01-01 to 1904-12-31' },
   ] });
-  const { family } = imported(source, { ...answers, first_holder: '@D@' });
+  const { family } = imported(source, { ...aliveIn1950('@B@'), first_holder: '@D@' });
   expect(family.holder).toBe('Test D');
   expect(family.children).toEqual([{ child: 2, parent: 1, eligible: '' }]);
 });
@@ -162,7 +197,7 @@ test('refuses a chosen holder with a recorded parent at completion', () => {
 test('checks which spouse needs a known sex after the holder is chosen', () => {
   const source = gedcom([holder, spouse.replace('SEX F', 'SEX U'), marriage].join('\n'));
   const { draft } = parsed(source);
-  expect(completeGedcomFamily(draft, answers)).toMatchObject({ refused: [{ code: 'unknown_spouse_sex', line: 10 }] });
+  expect(completeGedcomFamily(draft, aliveIn1950('@B@'))).toMatchObject({ refused: [{ code: 'unknown_spouse_sex', line: 10 }] });
 });
 
 test('refuses a marriage between heirs whose possible death dates overlap', () => {
@@ -228,7 +263,7 @@ test('keeps remarriages proven to follow a previous spouse death', () => {
 });
 
 test('uses a bounded marriage date without adding dates to the marriage row', () => {
-  const { family, notes } = imported(gedcom([holder, spouse, marriage + '\n2 DATE FEB 1890'].join('\n')));
+  const { family, notes } = imported(gedcom([holder, spouse, marriage + '\n2 DATE FEB 1890'].join('\n')), aliveIn1950('@B@'));
   expect(family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
   expect(notes.join(' ')).toMatch(/does not keep them/i);
 });
@@ -236,7 +271,7 @@ test('uses a bounded marriage date without adding dates to the marriage row', ()
 test('reads a child link from the person record when it names a family with a parent', () => {
   const { family } = imported(gedcom([
     holder, child + '\n1 FAMC @F@\n2 PEDI birth', '0 @F@ FAM\n1 HUSB @A@',
-  ].join('\n')));
+  ].join('\n')), aliveIn1950('@C@'));
   expect(family.children).toEqual([{ child: 1, parent: 'first-holder', eligible: '' }]);
 });
 

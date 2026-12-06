@@ -27,6 +27,7 @@ const reasons = {
   invalid_land_name: 'Enter a land name on one line, with 100 characters or fewer.',
   invalid_share: 'Enter a fraction greater than zero and at most one, such as 1/1.',
   alive_before_birth: 'The day known alive cannot be before the first possible birth date.',
+  born_after_parent_death: 'This person may have been born after a parent died. The family form cannot keep a birth date, so it cannot work out that share.',
   invalid_family_file: 'The completed family could not pass the family file checks.',
 };
 
@@ -210,7 +211,9 @@ function readPerson(record: Line, id: string, notes: Set<string>): Person {
   }
   const birthDate = single(birth, 'DATE');
   const born = birthDate && dateSpan(birthDate);
-  let alive = born && born.from === born.to ? born.from : undefined;
+  // A birth is never a day known alive: a person born after a death must not read as having
+  // outlived it. Only a Known alive event gives one; everyone else living is asked.
+  let alive: string | undefined;
   for (const event of record.children.filter(({ tag }) => tag === 'EVEN')) {
     const type = single(event, 'TYPE');
     const kind = (type?.value ?? event.value).trim();
@@ -241,9 +244,7 @@ function readPerson(record: Line, id: string, notes: Set<string>): Person {
     if (lower && lower > died.to) refuse('conflicting_dates', date);
     if (lower && lower > died.from) died = { from: lower, to: died.to };
   }
-  if (birth && (died || !born || born.from !== born.to || born.from !== alive)) {
-    notes.add('The family file did not keep birth dates as a separate field.');
-  }
+  if (birth) notes.add('The family file did not keep birth dates as a separate field.');
   return { id, record, name, sex: sex?.value.trim(), born, alive, died };
 }
 
@@ -429,6 +430,12 @@ export function parseGedcom(text: string): GedcomResult {
     }
     const { marriages, children } = readLinks(people, families, records, notes);
     checkParentLinks(children);
+    // The family form keeps no birth dates, so a child who may have been born after a parent died
+    // can't be worked out from the form (with the birth, the engine refuses posthumous_child). The
+    // import stops on that child instead of entering them as an heir who outlived the parent.
+    for (const { child, parent } of children) {
+      if (child.born && parent.died && child.born.to >= parent.died.from) refuse('born_after_parent_death', child.record);
+    }
     const members = [...people.values()];
     const deceased = members.filter((person): person is Person & { died: Span } => person.died !== undefined);
     if (!deceased.length) refuse('missing_holder', members[0]?.record ?? head);
