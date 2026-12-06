@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `4996c6b96dff`, on 2026-12-06. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `517da4e20431`, on 2026-12-06. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
@@ -177,8 +177,8 @@ Last built on top of commit `4996c6b96dff`, on 2026-12-06. MEASURED means the re
 | `relate.capability_families_in_code` | 13 | MEASURED | of those, the ones code on the judged path uses; the rest are only in command lines in the README or docs/try-it.md | uv run python scripts/relate_footprint.py |
 | `rules.eras` | 8 | MEASURED | Georgia rule eras in the rules file | rules/georgia.json, read by everyheir.rules.load_rules |
 | `rules.eras_checked` | 6 | MEASURED | eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read) | rules/georgia.json, read by everyheir.rules.load_rules |
-| `split_check.families` | 1000 | MEASURED | generated family trees settled through the graph | results/split-check.json (uv run python scripts/split_check.py, seed 20261207) |
-| `split_check.matched` | 1000 | MEASURED | of those, the graph gave exactly the plain recursive split's shares, or its refusal | results/split-check.json (uv run python scripts/split_check.py, seed 20261207) |
-| `split_check.refused` | 38 | MEASURED | families the walk refuses: no spouse and no surviving line, or no surviving child | results/split-check.json (uv run python scripts/split_check.py, seed 20261207) |
-| `split_check.settled` | 962 | MEASURED | of those, families the walk settles | results/split-check.json (uv run python scripts/split_check.py, seed 20261207) |
-| `split_check.shares` | 15510 | MEASURED | heir shares in those settled families | results/split-check.json (uv run python scripts/split_check.py, seed 20261207) |
+| `split_check.families` | 1000 | MEASURED | generated family trees settled through the graph | read from results/split-check.json, written by uv run python scripts/split_check.py --write (seed 20261207); settled, shares and refused are recounted from the seed |
+| `split_check.matched` | 1000 | MEASURED | of those, the graph gave exactly the plain recursive split's shares and read the same owners back with holdings.cypher, or gave its one refusal | read from results/split-check.json, written by uv run python scripts/split_check.py --write (seed 20261207); settled, shares and refused are recounted from the seed |
+| `split_check.refused` | 38 | MEASURED | families the walk refuses: no spouse and no surviving line, or no surviving child | read from results/split-check.json, written by uv run python scripts/split_check.py --write (seed 20261207); settled, shares and refused are recounted from the seed |
+| `split_check.settled` | 962 | MEASURED | of those, families the walk settles | read from results/split-check.json, written by uv run python scripts/split_check.py --write (seed 20261207); settled, shares and refused are recounted from the seed |
+| `split_check.shares` | 15510 | MEASURED | heir shares in those settled families | read from results/split-check.json, written by uv run python scripts/split_check.py --write (seed 20261207); settled, shares and refused are recounted from the seed |
