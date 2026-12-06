@@ -43,8 +43,9 @@ export type WorkerRequest =
   | { kind: 'what_if_era'; person: string; era: string; asof: string }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
-  // Search the law by its own words, in the rules store's quote_text index.
-  | { kind: 'search_law'; text: string }
+  // Search the law by its own words, in the rules store's quote_text index. With asof, each line
+  // found also walks into the family the page holds (cypher/questions/law_shares.cypher).
+  | { kind: 'search_law'; text: string; asof?: string }
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
@@ -52,7 +53,19 @@ export type GraphSize = { nodes: number; relationships: number };
 export type RuleEraChoice = { id: string; title: string; from: string; to: string; unused: string | null };
 // A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
 // before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
-export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };
+export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null; walk?: LawWalk };
+// One share at a death settled under a line's era that cites that line.
+export type LawShare = { decedent: string; decedent_name: string; heir: string; heir_name: string; num: string; den: string };
+// An owner on asof and the part of their holding that came down through those shares.
+export type LawOwner = { tract: string; owner: string; name: string; num: string; den: string; died_unsettled: boolean };
+// The owners of one tract who hold land through a line: how many, their parts added up exactly,
+// and how many died with their estate not worked out.
+export type LawTract = { tract: string; name: string; owners: number; total: { num: string; den: string }; unsettled: number };
+// The family half of a match, on asof: the shares, each owner's part, one LawTract per tract with an
+// owner, and anyone whose death range holds asof, when no owner can be named.
+export type LawWalk = {
+  asof: string; shares: LawShare[]; owners: LawOwner[]; tracts: LawTract[]; unclear: { id: string; name: string }[];
+};
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
@@ -99,7 +112,8 @@ export type WorkerResponse =
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'left_out'; persons: Record<string, LeftOut[]> }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
-  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[] }
+  // family: the family the walk read, as the worker held it when it ran (absent with no walk).
+  | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[]; family?: { title: string; edited: boolean } }
   // stopped: each death the what-if did not work out, with the codes it stopped on. A death the
   // court record never listed (replay.ts leftOut) has none.
   | { kind: 'what_if'; person: string; before: Snapshot; after: Snapshot; death?: FamilyExport['deaths'][number];

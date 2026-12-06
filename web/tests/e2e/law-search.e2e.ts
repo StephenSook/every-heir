@@ -71,3 +71,39 @@ test('a long search word wraps and the page keeps its width', async ({ page }) =
   expect(await status.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("the box opens with wife, and the line Reed v. Norman's shares rest on walks into them, today", async ({ page, browserName }, testInfo) => {
+  await page.goto('./#/check');
+  await expectReady(page);
+  const box = lawSearch(page);
+  await expect(box.getByRole('searchbox', { name: 'Words' })).toHaveValue('wife');
+  await box.getByRole('button', { name: 'Search' }).click();
+  const section = page.locator('section.law-search');
+  await expect(section.locator('[role="status"]')).toHaveText(/^\d+ matches for wife\.$/);
+  // Only the line J. J. Reed's widow took her half under walks on: no other Reed share cites a line
+  // that says "wife".
+  await expect(section.locator('.law-walk')).toHaveCount(1);
+  const walk = section.locator('[data-law-match="ga-1863-widow-elects/spouse-and-descendants"] .law-walk');
+  await expect(walk.locator('p').nth(0)).toHaveText("In Reed v. Norman (Ga. 1924): J. J. Reed's death gave Rachel Norman Reed 1/2 by this line.");
+  await expect(walk.locator('p').nth(1)).toHaveText('Today 8 owners hold 1/2 through it, by the family record.');
+  const details = walk.locator('details');
+  await expect(details).not.toHaveAttribute('open', '');
+  await details.locator('summary').click();
+  // Each list says what its fractions are parts of.
+  await expect(walk.locator('.law-walk-label')).toHaveText(['Each share of an estate', "Each owner's part of the land through this line"]);
+  await expect(walk.locator('.law-walk-shares li')).toHaveText(['J. J. Reed to Rachel Norman Reed: 1/2']);
+  const owners = walk.locator('.law-walk-owners li');
+  await expect(owners).toHaveCount(8);
+  await expect(owners.first()).toHaveText('a son of Rachel Norman Reed by her first marriage: 1/8');
+  await expect(owners.last()).toHaveText('J. C. Reed: 1/8');
+  // "widow" still finds its two Seymour lines, which no Reed share cites, so nothing walks on.
+  await search(page, 'widow');
+  await expect(section.locator('[role="status"]')).toHaveText('2 matches for widow.');
+  await expect(section.locator('.law-walk')).toHaveCount(0);
+  // As in the test above, axe runs only outside Firefox after a law search.
+  if (browserName !== 'firefox') {
+    await search(page, 'wife');
+    await expect(section.locator('.law-walk')).toHaveCount(1);
+    await expectAccessibleFromTop(page, testInfo);
+  }
+});
