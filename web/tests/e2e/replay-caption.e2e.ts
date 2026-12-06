@@ -50,3 +50,17 @@ test('the line keeps one height on every date and shows its whole text', async (
   expect((await box.boundingBox())!.height).toBeCloseTo(height, 0);
   expect(await page.locator('[data-replay-caption]').evaluate((line) => line.scrollHeight <= line.clientHeight + 1)).toBe(true);
 });
+
+// On a 1440 x 900 laptop the line takes one row, so the first owner in the list is in full view
+// when the page opens, as it was before the line existed.
+test('on a laptop the line takes one row and the first owner row is in full view', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width < 900, 'Desktop layout only');
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await expect(page.locator('[data-holdings-asof="1920-12-31"]')).toBeVisible();
+  const box = page.locator('.replay-caption');
+  const lineHeight = await box.evaluate((element) => parseFloat(getComputedStyle(element).lineHeight));
+  expect((await box.boundingBox())!.height).toBeLessThanOrEqual(lineHeight + 1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('.land-owners [data-owner]').first().getByRole('button')).toBeInViewport({ ratio: 1 });
+});

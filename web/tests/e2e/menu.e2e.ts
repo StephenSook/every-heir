@@ -64,10 +64,20 @@ test('replay_starts_at_the_first_year_and_can_finish', async ({ page }) => {
   // The replay starts before any recorded death: the first holder's whole share, never a date
   // inside J. J. Reed's 1898 to 1899 death range.
   const start = page.locator('.land-case').getByText('Before any recorded death', { exact: true });
+  // With motion the start shows for about 160 ms before the first year, too short to catch by
+  // polling on a busy runner, so a watcher set before the press records that it showed.
+  await page.evaluate(() => {
+    const seen = { start: false };
+    (window as unknown as { replaySeen: typeof seen }).replaySeen = seen;
+    const look = () => {
+      seen.start ||= [...document.querySelectorAll('.land-case *')].some((element) => element.textContent === 'Before any recorded death');
+    };
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   await replay.click();
   await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
-  await expect(start).toBeVisible();
   await expect(replay).toBeVisible({ timeout: 8000 });
+  expect(await page.evaluate(() => (window as unknown as { replaySeen: { start: boolean } }).replaySeen.start)).toBe(true);
   await expect(answer).toHaveAttribute('data-holdings-asof', '1920-12-31');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
