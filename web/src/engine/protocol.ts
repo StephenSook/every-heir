@@ -25,7 +25,10 @@ export type WorkerRequest =
   | { kind: 'init'; wasm?: ArrayBuffer }
   | { kind: 'load_family'; export: string }
   | { kind: 'replay' }
-  | { kind: 'edit'; changes: EditChange[]; asof?: string }
+  // The page's edit settles again every stopped death the edit may have unblocked (edit_settle.py).
+  // settle: false runs engine.py Graph.edit alone, the contract vectors/edits.json pins; the page
+  // never sends it.
+  | { kind: 'edit'; changes: EditChange[]; asof?: string; settle?: false }
   | { kind: 'undo'; asof: string }
   | { kind: 'own_begin' | 'own_discard' | 'own_clear' }
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
@@ -110,6 +113,7 @@ export type WorkerResponse =
   | Snapshot
   | Refusal
   | AskResponse
+  // unsettled: the deaths left unsettled (replay.ts Replay.unsettled).
   | { kind: 'edited' | 'undone'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; unsettled: string[]; snapshot: Snapshot }
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'left_out'; persons: Record<string, LeftOut[]> }
