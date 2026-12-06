@@ -316,6 +316,45 @@ test('a path result is drawn beside the table, the first three when there are mo
   await expect(results.locator('.ask-paths-note')).toHaveText(`3 of ${shown} paths drawn. The table has them all.`);
 });
 
+test('the Reed owner routes can be drawn as one graph and split again', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/judge?asof=1920-12-31');
+  await expectReady(page);
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const results = ask.getByRole('region', { name: 'Results', exact: true });
+  const table = results.getByRole('table', { name: 'Results', exact: true });
+  const drawings = results.getByRole('img');
+  await expect(results.getByRole('status')).toHaveText('8 rows shown.');
+  await ask.getByRole('button', { name: /^How do the records link each owner/ }).click();
+  await expect(table.getByRole('columnheader', { name: 'route', exact: true })).toBeVisible();
+  await expect(drawings).toHaveCount(3);
+
+  const routes = await table.locator('tbody td:nth-child(5)').allTextContents();
+  expect(routes.length).toBeGreaterThan(3);
+  const people = new Set(routes.flatMap((route) =>
+    route.split(/<?-\[:(?:CHILD_OF|MARRIED)\]->?/).map((node) => node.slice(1, -1))));
+  expect(people.size).toBeGreaterThan(3);
+  const tableText = await table.innerText();
+
+  const combine = results.getByRole('button', { name: 'Draw as one graph', exact: true });
+  await expect(combine).toHaveAttribute('aria-pressed', 'false');
+  await combine.click();
+  await expect(drawings).toHaveCount(1);
+  const merged = drawings.and(results.getByRole('img', { name: `All ${routes.length} paths as one graph`, exact: true }));
+  await expect(merged).toBeVisible();
+  const names = await merged.locator('[data-diamond-node]').evaluateAll((nodes) => nodes.map((node) =>
+    Array.from(node.querySelectorAll('text'), (line) => line.textContent).join(' ')));
+  expect(names.sort()).toEqual([...people].sort());
+  await expectAccessibleFromTop(page, testInfo);
+
+  const split = results.getByRole('button', { name: 'Draw each path', exact: true });
+  await expect(split).toHaveAttribute('aria-pressed', 'true');
+  await split.click();
+  await expect(drawings).toHaveCount(3);
+  await expect(combine).toHaveAttribute('aria-pressed', 'false');
+  expect(await table.innerText()).toBe(tableText);
+});
+
 test('a question with a value the graph cannot give waits for it', async ({ page }) => {
   await page.goto('./#/?family=roach-v-roach');
   await expectReady(page);

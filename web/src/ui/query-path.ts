@@ -22,15 +22,18 @@ export function readQueryPath(value: unknown) {
   if (!Array.isArray(value) || value.length < 3 || value.length % 2 === 0) return undefined;
   let previous = pathNode(value[0]);
   if (!previous) return undefined;
-  const nodes: DiagramNode[] = [{ id: '0', label: previous.label, kind: previous.kind }];
-  const edges: DiagramEdge[] = [];
+  const nodes: (DiagramNode & { graphId: string })[] = [
+    { id: '0', graphId: String(previous.id), label: previous.label, kind: previous.kind },
+  ];
+  const edges: (DiagramEdge & { relationshipId: string })[] = [];
   const text = [`(${previous.label})`];
   const description: string[] = [];
 
   for (let i = 1; i < value.length; i += 2) {
     const next = pathNode(value[i + 1]);
     const relationship = record(value[i]);
-    if (!next || relationship?.kind !== 'relationship' || typeof relationship.type !== 'string') return undefined;
+    if (!next || relationship?.kind !== 'relationship' || typeof relationship.id !== 'bigint'
+      || typeof relationship.type !== 'string') return undefined;
     const properties = record(relationship.properties);
     if (!properties) return undefined;
 
@@ -42,9 +45,9 @@ export function readQueryPath(value: unknown) {
     const label = `${type}${share}`;
     const id = String(nodes.length);
     // Use the position so each visit to a node gets its own box.
-    edges.push({ from: nodes[nodes.length - 1].id, to: id, label, held: type === 'HELD',
+    edges.push({ from: nodes[nodes.length - 1].id, to: id, relationshipId: String(relationship.id), label, held: type === 'HELD',
       arrow: forward ? 'forward' : 'backward' });
-    nodes.push({ id, label: next.label, kind: next.kind });
+    nodes.push({ id, graphId: String(next.id), label: next.label, kind: next.kind });
     text.push(forward ? `-[:${label}]->` : `<-[:${label}]-`, `(${next.label})`);
     const [source, target] = forward ? [previous.label, next.label] : [next.label, previous.label];
     description.push(type === 'HELD' ? `${source} held${share} of ${target}`
@@ -53,4 +56,25 @@ export function readQueryPath(value: unknown) {
     previous = next;
   }
   return { nodes, edges, text: text.join(''), label: description.join('. ') };
+}
+
+export type QueryPath = NonNullable<ReturnType<typeof readQueryPath>>;
+
+export function mergeQueryPaths(paths: Iterable<QueryPath>) {
+  const nodes = new Map<string, DiagramNode>();
+  const edges = new Map<string, DiagramEdge>();
+  for (const path of paths) {
+    const ids = new Map<string, string>();
+    for (const { id, graphId, label, kind } of path.nodes) {
+      ids.set(id, graphId);
+      nodes.set(graphId, { id: graphId, label, kind });
+    }
+    for (const { from, to, relationshipId, label, held, arrow } of path.edges) {
+      if (edges.has(relationshipId)) continue;
+      // Use the relationship's direction even when a path visits its endpoints in reverse.
+      const [start, end] = arrow === 'backward' ? [to, from] : [from, to];
+      edges.set(relationshipId, { id: relationshipId, from: ids.get(start)!, to: ids.get(end)!, label, held, arrow: 'forward' });
+    }
+  }
+  return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
