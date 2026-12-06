@@ -219,7 +219,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // so the box keeps the tallest line's height on every date and the slider and family never move.
   const passedOn = new Set(snapshot.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
   const captionYears = privateFamily ? [] : [...new Set(dates.map(({ died_to }) => died_to!.slice(0, 4)))];
-  const captionFor = (year: string, form: 'current' | 'shares' | 'none') =>
+  const captionFor = (year: string, form: 'current' | 'shares' | 'none' | 'longest') =>
     replayCaption(captionDeaths({ dated: dates, deaths, names, passedOn, asof: snapshot.asof }, year, form));
   const captionYear = atStart || unclear ? undefined
     : dates.filter(({ died_to }) => died_to! <= snapshot.asof).at(-1)?.died_to!.slice(0, 4);
@@ -729,7 +729,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         close={closePath} />}>
       {captionYears.length > 0 && <div class="replay-caption">
         {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
-        {captionYears.flatMap((year) => (['shares', 'none'] as const).map((form) =>
+        {captionYears.flatMap((year) => (['shares', 'none', 'longest'] as const).map((form) =>
           <p key={`${year}-${form}`} aria-hidden="true">{captionFor(year, form)}</p>))}
       </div>}
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {

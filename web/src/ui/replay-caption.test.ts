@@ -43,3 +43,21 @@ test("the date's line tells only the deaths over by that date, and says when non
   expect(captionDeaths(context, '1899', 'shares')).toHaveLength(2);
   expect(captionDeaths(context, '1899', 'none').every(({ shares }) => shares === null)).toBe(true);
 });
+
+test("a year's longest form takes each death's longer sentence, so a mixed line still fits", async () => {
+  const { captionDeaths, replayCaption: caption } = await import('./replay-caption');
+  const dated = [
+    { id: 'a', name: 'A', died_from: '1899-01-01', died_to: '1899-01-01' },
+    { id: 'b', name: 'Someone with a much longer recorded name', died_from: '1899-06-01', died_to: '1899-06-01' },
+  ];
+  const deaths = [
+    { person: 'a', settled: true, era: 'x', codes: [], shares: [{ heir: 'h', num: '1', den: '1' }] },
+    { person: 'b', settled: true, era: 'x', codes: [], shares: [{ heir: 'h', num: '1', den: '1' }] },
+  ] as unknown as Parameters<typeof captionDeaths>[0]['deaths'];
+  const context = { dated, deaths, names: new Map([['h', 'H']]), passedOn: new Set(['a']), asof: '1899-12-31' };
+  const longest = caption(captionDeaths(context, '1899', 'longest'));
+  // The date's mixed line (A passed on, B didn't) is never longer than the longest form.
+  expect(caption(captionDeaths(context, '1899', 'current')).length).toBeLessThanOrEqual(longest.length);
+  expect(longest.length).toBeGreaterThanOrEqual(caption(captionDeaths(context, '1899', 'shares')).length);
+  expect(longest.length).toBeGreaterThanOrEqual(caption(captionDeaths(context, '1899', 'none')).length);
+});
