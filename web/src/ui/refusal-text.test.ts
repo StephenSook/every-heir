@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import refusalText from '../../../docs/refusals.json';
-import { deathRefusalFix, deathRefusalReason, nextStepText, refusalCopy } from './refusal-text';
+import { deathNotWorkedOut, deathOf, deathRefusalFix, deathRefusalReason, nextStepText, refusalCopy } from './refusal-text';
 
 test('as_of_unclear reads its catalogue row, which holds the wording agreed for all three clients', () => {
   const row = refusalText.refusals.find(({ code }) => code === 'as_of_unclear')!;
@@ -31,11 +31,20 @@ test('a stop card shows the catalogue fix, except where the typed-in line alread
 
 test('a typed-in death stopped only for want of entered heirs reads as a next step; a real refusal does not', () => {
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], true))
-    .toBe('Next: no one entered here outlived Rachel Norman Reed, so that death is not worked out. If a relative who did is missing, add them and work out shares again.');
+    .toBe('Next: no heir of Rachel Norman Reed entered here outlived that death, so it is not worked out. If an heir who did is missing, add them and work out shares again.');
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope', 'no_heirs_in_scope'], true)).toBeDefined();
   // A court family's no-heirs refusal is a fact about the record, and any other code is a real stop.
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], false)).toBeUndefined();
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope', 'election_unknown'], true)).toBeUndefined();
   expect(nextStepText('Rachel Norman Reed', ['election_unknown'], true)).toBeUndefined();
   expect(nextStepText('Rachel Norman Reed', [], true)).toBeUndefined();
+});
+
+test("a role the record names someone by takes \"the death of\", not a possessive on a parenthesis", () => {
+  expect(deathOf('J. W. Davis')).toBe("J. W. Davis's death");
+  expect(deathOf('James Payton, Sr.')).toBe("James Payton, Sr.'s death");
+  expect(deathOf('a daughter of Mollie Nunnally (the wife who died in 1950)', true))
+    .toBe('The death of a daughter of Mollie Nunnally (the wife who died in 1950)');
+  expect(deathOf('her husband (stepfather of her children)')).toBe('the death of her husband (stepfather of her children)');
+  expect(deathNotWorkedOut('a son of the decedent (appellant)', 'no_death_date', false)).toMatch(/^The death of a son of the decedent \(appellant\) is not worked out: /);
 });

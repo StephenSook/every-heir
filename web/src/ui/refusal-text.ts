@@ -27,9 +27,20 @@ export function deathRefusalFix(code: string, typedIn: boolean): string | undefi
 // states only what the engine found and makes adding someone conditional.
 export function nextStepText(name: string, codes: readonly string[], typedIn: boolean): string | undefined {
   if (!typedIn || !codes.length || codes.some((code) => code !== 'no_heirs_in_scope')) return undefined;
-  return `Next: no one entered here outlived ${name}, so that death is not worked out. If a relative who did is missing, add them and work out shares again.`;
+  // "No heir", not "no one": someone entered who outlived them but isn't entered as their heir makes
+  // "no one" untrue. The 1899 prefill enters J. C. Reed, alive in 1923, as J. J. Reed's child only
+  // (court-example.ts takes the holder's child links), so he is no heir of Rachel Norman Reed here.
+  return `Next: no heir of ${name} entered here outlived that death, so it is not worked out. If an heir who did is missing, add them and work out shares again.`;
+}
+
+// "J. W. Davis's death" for a name; "the death of a daughter of Mollie Nunnally (the wife who died in
+// 1950)" for a role the record names a person by (a lowercase start, or a closing parenthesis),
+// where "'s" would land on the parenthesis.
+export function deathOf(name: string, startsSentence = false) {
+  if (!/^[a-z]/.test(name) && !/\)$/.test(name)) return `${name}'s death`;
+  return `${startsSentence ? 'The' : 'the'} death of ${name}`;
 }
 
 export function deathNotWorkedOut(name: string, code: string, typedIn: boolean) {
-  return `${name}'s death is not worked out: ${deathRefusalReason(code, typedIn)}`;
+  return `${deathOf(name, true)} is not worked out: ${deathRefusalReason(code, typedIn)}`;
 }
