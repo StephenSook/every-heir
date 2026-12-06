@@ -19,10 +19,7 @@ PHRASE: dict[str, tuple[str, ...]] = {
     "all_children_predeceased": ("died first and no spouse survived",),
     "birth_unclear": ("birth date range overlaps",),
     "descent_too_deep": ("generations",),
-    "election_unknown": (
-        "took dower or a child's part",
-        "only a widow chooses dower or a child's part",
-    ),
+    "election_unknown": ("took dower or a child's part",),
     "era_span": ("the death date range",),
     "no_heirs_in_scope": (
         "no spouse or descendant survived",
@@ -98,8 +95,8 @@ def test_a_not_replayed_death_exists_to_check() -> None:
             [
                 "this rule era covers widows only; the husband of that daughter (grantor to B. M."
                 " Jones) is not recorded as one",
-                "only a widow chooses dower or a child's part under this rule era, and the husband"
-                " of that daughter (grantor to B. M. Jones) is not recorded as one",
+                "the record does not say whether the husband of that daughter (grantor to B. M."
+                " Jones) took dower or a child's part",
             ],
             ["Check the spouse's sex in the record.", NO_ELECTION_FIX],
         ),

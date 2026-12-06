@@ -223,8 +223,8 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
     jones = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
     assert jones["to_settle"]["codes"] == ["spouse_not_covered", "election_unknown"]
     assert jones["to_settle"]["messages"][1] == (
-        "only a widow chooses dower or a child's part under this rule era, and the husband of"
-        " that daughter (grantor to B. M. Jones) is not recorded as one"
+        "the record does not say whether the husband of that daughter (grantor to B. M. Jones)"
+        " took dower or a child's part"
     )
     assert (jones["to_settle"]["owners"], jones["to_settle"]["of_owners"]) == (1, 3)
     reed = json.loads((REPO_ROOT / "data/export/reed-v-norman.json").read_text())
@@ -299,6 +299,5 @@ def test_a_husband_under_a_widow_only_rule_is_told_no_election_applies() -> None
         assert isinstance(refusal, Refusal)
         assert [r.code for r in refusal.reasons] == ["spouse_not_covered", "election_unknown"]
         assert fixes(g, "x", refusal)[1] == NO_ELECTION_FIX
-        assert "took dower" not in refusal.reasons[1].message
     finally:
         g.close()

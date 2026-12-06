@@ -6828,3 +6828,10 @@ One entry per change: what changed, why, and how it was checked.
   - a refused edit changes no holding;
   - an already settled death isn't settled again (counted with a wrapped settle);
   - the first refusal stops the deaths after it.
+
+### Keep the registered sentence for an unknown election, and fix only the fix
+
+- What: the unknown-election sentence for a spouse a widow-only rule doesn't cover is back to the wording the model test registered. The fix still says no election applies for a husband, and asks for an election only if the record shows a widow when no sex is recorded.
+- Why: the model test's tools are frozen as registered, and they reply with the engine's sentence. The changed sentence made the replay of the recorded runs differ (Jones v. Alexander, arm B, tool call 19), and `everyheir model-test --check` failed. The stop's contradiction was its fix, which `to_settle.fixes` carries outside the frozen tools.
+- Also: `tests/test_wire_parity.py` sorts the new `election` parameter of `cypher/set_spouse_election.cypher` into the non-date parameters.
+- Checked: `everyheir model-test --check` passes and every arm B run replays. `tests/test_no_impossible_fix.py` still finds no fix asking for an election the rule can't use. `docs/CHANGES-AFTER-SEAL.md` has the row.
