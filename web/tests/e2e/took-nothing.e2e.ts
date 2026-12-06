@@ -68,6 +68,12 @@ test("Jones's 1924 step names the four whose line Mollie Nunnally's daughter too
   const marks = family(page).locator('[data-took-nothing-mark]');
   await expect(marks).toHaveText(Array(4).fill('Closer heir took it'));
   for (const mark of await marks.all()) await expect(mark).toHaveAttribute('data-took-nothing-mark', 'line_taken_by_closer');
+  // The marked cards are exactly the people the step's list names, whose lines match the CLI's above.
+  const listed = await at.locator('li').evaluateAll((items) => items.map((item) => item.getAttribute('data-took-nothing')).sort());
+  const marked = await family(page).locator('[data-person]:has([data-took-nothing-mark])')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-person')).sort());
+  expect(listed).toHaveLength(4);
+  expect(marked).toEqual(listed);
   // Two children share one recorded name, so each write carries the child's id and stays distinct.
   const writes = family(page).locator('[data-write-receipt="mollie-nunnally"]');
   const lines = (await writes.evaluate((element) => element.textContent ?? '')).split('\n');
