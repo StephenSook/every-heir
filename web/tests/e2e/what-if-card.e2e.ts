@@ -34,6 +34,7 @@ test('a death card asks what if that person had not died, and answers under the 
   await expect(result.getByText("Tried on a copy. The family's land is unchanged.", { exact: true })).toBeVisible();
   // The answer opens above the cards, so its heading takes focus.
   await expect(result.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(result.getByRole('heading', { level: 2 })).toBeInViewport();
   // Before and after as two bars, each owner in one pattern in both and beside its table row, and
   // each piece as wide as its share: J. C. Reed 5/8 before, 1/2 in the what-if.
   const strips = card.locator('.what-if-strip');
@@ -103,6 +104,20 @@ test('pressing the card again closes it, and another date clears it', async ({ p
   await page.evaluate(() => { location.hash = '#/?asof=1899-12-31'; });
   await expect(jj).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+test('a date chosen while a card what-if is on its way drops the answer', async ({ page }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const family = page.getByRole('region', { name: 'Family' });
+  await family.getByRole('button', { name: "What if Rachel Norman Reed hadn't died?", exact: true }).click();
+  const previous = page.getByRole('button', { name: 'Previous death' });
+  await previous.click();
+  await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1899');
+  await expectReady(page);
+  await expect(page.locator('.what-if-card')).toHaveCount(0);
+  await expect(page.locator('.what-if-card h2')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.closest('.what-if-card') ?? null)).toBeNull();
 });
 
 test('a family with no worked-out death has no what-if on its cards', async ({ page }) => {

@@ -236,7 +236,7 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
   const heading = asked.era ? `If the law for deaths ${asked.era.years.replace(/^Before/, 'before')} applied to ${name}`
     : !asked.died ? `If ${name} had no recorded death`
     : from === to ? `If ${name} died on ${longDate(from!)}` : `If ${name} died between ${longDate(from!)} and ${longDate(to!)}`;
-  if ('failed' in outcome) return <p class="what-if-result" role="alert">The what-if did not run.</p>;
+  if ('failed' in outcome) return <p class="what-if-result" role="alert" tabIndex={-1}>The what-if did not run.</p>;
   if ('refusal' in outcome) {
     return <div class="what-if-result">
       {askedHeading(level, heading)}

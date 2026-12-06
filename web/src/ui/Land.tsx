@@ -294,9 +294,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const cardWhatIfAnswer = cardWhatIfShown?.outcome;
   useEffect(() => {
     if (!cardWhatIfAnswer) return;
-    const card = document.querySelector<HTMLElement>('.what-if-card');
-    card?.scrollIntoView({ block: 'nearest' });
-    card?.querySelector<HTMLElement>('h2, [role="alert"]')?.focus({ preventScroll: true });
+    const heading = document.querySelector<HTMLElement>('.what-if-card :is(h2, [role="alert"])');
+    // The heading, not the whole card: a card taller than the screen would otherwise show its end.
+    heading?.scrollIntoView({ block: 'start' });
+    heading?.focus({ preventScroll: true });
   }, [cardWhatIfAnswer]);
 
   async function askCardWhatIf(person: string, button: HTMLButtonElement) {
@@ -422,7 +423,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     const nextYear = typeof year === 'number' ? year : year(activeYear);
     const start = !linkedDate && nextYear === firstYear && startDate !== undefined;
     const asof = linkedDate ?? (start && startDate ? startDate : asofForYear(nextYear, ticksByYear));
-    if (asof !== activeDate) setNotices([]);
+    if (asof !== activeDate) {
+      setNotices([]);
+      // A card's what-if belongs to the date it was asked on: a reply still on its way is dropped, so
+      // it can't open and take focus while the new date loads.
+      cardWhatIfTicket.current++;
+      setCardWhatIf(undefined);
+    }
     wanted.current = asof;
     wantedStart.current = start;
     if (reading.current) return;
