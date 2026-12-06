@@ -162,6 +162,10 @@ COMMANDS = (
                 "The committed store or its family file can't be read, or Relate failed on the"
                 " store.",
             ),
+            (
+                5,
+                "The date is before the family file's earliest record, as in `everyheir holdings`.",
+            ),
         ),
         example=f"{CLI} law-search wife --asof 2026-12-05",
         help_command=f"{CLI} law-search --help",
