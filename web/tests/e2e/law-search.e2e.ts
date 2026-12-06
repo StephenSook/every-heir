@@ -90,7 +90,7 @@ test("the box opens with wife, and the line Reed v. Norman's shares rest on walk
   await expect(details).not.toHaveAttribute('open', '');
   await details.locator('summary').click();
   // Each list says what its fractions are parts of.
-  await expect(walk.locator('.law-walk-label')).toHaveText(['Each share of an estate', "Each owner's part of the land"]);
+  await expect(walk.locator('.law-walk-label')).toHaveText(['Each share of an estate', "Each owner's part of the land through this line"]);
   await expect(walk.locator('.law-walk-shares li')).toHaveText(['J. J. Reed to Rachel Norman Reed: 1/2']);
   const owners = walk.locator('.law-walk-owners li');
   await expect(owners).toHaveCount(8);

@@ -32,7 +32,7 @@ type LawShareRow = { era: string; quote: string; shares: LawShare[]; owners: Law
 
 // Each tract's owners, their parts added up exactly, and how many died with the estate not worked
 // out. Parts of different tracts are never added together.
-function byTract(owners: LawOwner[], names: ReadonlyMap<string, string>): LawTract[] {
+export function byTract(owners: LawOwner[], names: ReadonlyMap<string, string>): LawTract[] {
   const tracts = [...new Set(owners.map(({ tract }) => tract))];
   return tracts.map((tract) => {
     const held = owners.filter((owner) => owner.tract === tract);

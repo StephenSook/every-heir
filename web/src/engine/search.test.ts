@@ -5,7 +5,7 @@ import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { parseExactJson } from './rational';
 import release from './rule-checks.json';
-import { openLawStore, searchQuotes, terms } from './search';
+import { byTract, openLawStore, searchQuotes, terms } from './search';
 
 // vectors/search-terms.json pins, for what a person might type, the words src/everyheir/search.py
 // sends to cypher/search_quotes.cypher and the quotes it finds on data/every-heir.rl. The page must
@@ -150,3 +150,17 @@ test("after a replay each line walks into the family: Reed's wife line gave Rach
     expect(plain.family).toBeUndefined();
   });
 }, 30000);
+
+test('owners are counted and added up per tract, never across tracts, with the unsettled ones counted', () => {
+  const owner = (tract: string, id: string, num: string, den: string, died_unsettled = false) =>
+    ({ tract, owner: id, name: id, num, den, died_unsettled });
+  const names = new Map([['north', 'the north field'], ['south', 'the south field']]);
+  expect(byTract([
+    owner('north', 'a', '1', '4'), owner('south', 'a', '1', '4'), owner('north', 'b', '1', '12', true),
+    owner('south', 'c', '1', '6', true), owner('south', 'd', '1', '12', true),
+  ], names)).toEqual([
+    { tract: 'north', name: 'the north field', owners: 2, total: { num: '1', den: '3' }, unsettled: 1 },
+    { tract: 'south', name: 'the south field', owners: 3, total: { num: '1', den: '2' }, unsettled: 2 },
+  ]);
+  expect(byTract([], names)).toEqual([]);
+});

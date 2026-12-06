@@ -55,7 +55,7 @@ function Walk({ walk, family }: { walk: LawWalk; family: string }) {
       <ul class="law-walk-shares">{walk.shares.map((share) => <li key={`${share.decedent}/${share.heir}`}>
         {share.decedent_name} to {share.heir_name}: {fraction(share)}</li>)}</ul>
       {walk.owners.length > 0 && <>
-        <p class="law-walk-label">Each owner's part of the land</p>
+        <p class="law-walk-label">Each owner's part of the land through this line</p>
         <ul class="law-walk-owners">{walk.owners.map((owner) => <li key={`${owner.tract}/${owner.owner}`}>
           {owner.name}: {fraction(owner)}{named && ` of ${tractName.get(owner.tract)}`}
           {owner.died_unsettled && <> <span class="what-if-tag">Estate not worked out</span></>}</li>)}</ul>
