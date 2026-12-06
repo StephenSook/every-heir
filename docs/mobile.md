@@ -411,9 +411,10 @@ refused death and explains the stop. The family opens on the latest last day amo
 deaths, as the page's `openingAsOf` does. On a tie it shows the later death in
 `cypher/deaths.cypher` order. With no death settled it opens on the first holder's death. So a
 settled death's range that ends after a later-starting death never leaves the opening date
-unclear. A stopped death's range still can, on the page too. The form reads the owners on that
-opening date before it shows the family, and if a share there does not fit 64 bits,
-`share_arithmetic_out_of_range` stops the form.
+unclear. A stopped death's range still can, on the page too. Before it shows the family, the
+form reads the owners on that opening date when the date can be answered (an unclear date reads
+none), and if a share there does not fit 64 bits, `share_arithmetic_out_of_range` stops the
+form.
 
 Each owner shows a living status: "Living on record" when the record has them alive on the date
 or later and any recorded birth range ends by that date, or when the record has them alive on the
@@ -429,7 +430,7 @@ engine's owners for those facts. On 1920-06-01 the engine refuses to read the ow
 (`as_of_unclear`). With the old rule, the last settled death in the list, the iPhone test opened
 on 1920-06-01 and failed. A second device test enters the same family with a first share of
 1/9223372036854775807. Each owner's share on 1920-12-31 does not fit 64 bits, so the form stops
-with `share_arithmetic_out_of_range` and the family is not shown.
+with `share_arithmetic_out_of_range` on that date and the family is not shown.
 
 On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
 child-link sentence on its share path. **Court families**, then Reed v. Norman, checks the shipped

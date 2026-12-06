@@ -28,7 +28,8 @@ test('opens on the last day of a settled heir death the record gives as a range'
 });
 
 // The cases both phones read too (vectors/opening-and-status.json). The page gives the date. The
-// phones also name the death they show on it (opens_after), which the date check here covers.
+// phones also check the death they show on it (opens_after). Only they can: on a tie, both
+// deaths end on the same date.
 interface SharedDeath { person: string; died_from: string; died_to: string; settled: boolean }
 interface OpeningCase { id: string; holder: string; deaths: SharedDeath[]; opens_on: string; opens_after: string }
 const shared = JSON.parse(readFileSync(new URL('../../../vectors/opening-and-status.json', import.meta.url), 'utf8')) as {

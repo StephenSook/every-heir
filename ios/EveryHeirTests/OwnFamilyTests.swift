@@ -744,6 +744,8 @@ final class OwnFamilyTests: XCTestCase {
         guard case .refused(let card)? = await session.startOwn(try overlappingRanges(share: "1/9223372036854775807"), eras: eras)
         else { return XCTFail("not refused") }
         XCTAssertEqual(card.code, "share_arithmetic_out_of_range")
+        // The opening date. 1899-12-31 overflows too, so only the date tells the two checks apart.
+        XCTAssertEqual(card.detail, "a share of \(OwnFamilyEntry.tractID) on 1920-12-31 does not fit in 64 bits")
         XCTAssertFalse(session.isOwn)
     }
 

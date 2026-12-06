@@ -730,6 +730,8 @@ class OwnFamilyTest {
         val attempt = store.startOwn(overlappingRanges(share = "1/9223372036854775807"), store.electionEras())
         val refused = attempt as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused: $attempt")
         assertEquals(Settle.outOfRange, refused.stop.code)
+        // The opening date. 1899-12-31 overflows too, so only the date tells the two checks apart.
+        assertEquals("a share of ${OwnFamilyEntry.tractId} on 1920-12-31 does not fit in 64 bits", refused.stop.detail)
     }
 
     /**
