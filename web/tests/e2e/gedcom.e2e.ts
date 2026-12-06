@@ -35,6 +35,7 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   let checking = false;
   context.on('request', (request) => { if (!checking) requests.push(request.url()); });
   const form = await startFamily(page);
+  await form.getByLabel('First holder share').fill('');
   const stored = await privateState(page, context);
   const ready = requests.length;
   const picker = page.getByLabel(importLabel, { exact: true });

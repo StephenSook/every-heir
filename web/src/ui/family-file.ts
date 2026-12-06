@@ -1,4 +1,5 @@
 import type { Heir } from './court-example';
+import { openedMarriages, savedMarriages, type MarriageRow } from './marriages';
 
 const fileFormat = 'every-heir-family';
 const fileVersion = 1;
@@ -25,6 +26,47 @@ export type FamilyFileValues = {
   // before 2026-12-04 is, opens with no answer, so nobody's answer passes to another widow.
   electionFor?: number[];
 };
+
+export type ChildLink = { id: string; child: string; parent: string; eligible: FamilyFileValues['children'][number]['eligible'] };
+type FamilyFormValues = Pick<FamilyFileValues, 'holder' | 'tract' | 'share' | 'death'> & {
+  heirs: Heir[];
+  marriages: MarriageRow[];
+  children: ChildLink[];
+  election: { answer: FamilyFileValues['electionAnswer']; widows: string[] };
+};
+
+export function saveFamilyValues({ heirs, marriages, children, election, ...fields }: FamilyFormValues): FamilyFileValues {
+  const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
+  const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
+  return {
+    ...fields,
+    heirs: heirs.map(savedHeir),
+    marriages: savedMarriages(marriages, firstHolder, heirNumber),
+    children: children.map(({ child, parent, eligible }) => ({
+      child: heirNumber(child), parent: parent === firstHolder ? firstHolder : heirNumber(parent), eligible,
+    })),
+    electionAnswer: election.answer,
+    ...(election.answer ? { electionFor: election.widows.map(heirNumber) } : {}),
+  };
+}
+
+export function openFamilyValues(
+  { heirs, marriages, children, electionAnswer, electionFor, ...fields }: FamilyFileValues,
+  newId: () => string,
+): FamilyFormValues {
+  const openedHeirs = heirs.map((heir) => openedHeir(heir, newId()));
+  const heirId = (number: number) => openedHeirs[number - 1].id;
+  return {
+    ...fields,
+    heirs: openedHeirs,
+    marriages: openedMarriages(marriages, firstHolder, heirId, newId),
+    children: children.map(({ child, parent, eligible }) => ({
+      id: newId(), child: heirId(child), parent: parent === firstHolder ? firstHolder : heirId(parent), eligible,
+    })),
+    // A file that names no widows opens with no answer.
+    election: { answer: electionFor ? electionAnswer : '', widows: electionFor?.map(heirId).sort() ?? [] },
+  };
+}
 
 // An heir row as the file stores it, and back. A death range from the record is kept as died_to.
 export function savedHeir({ name, evidence, day, dayTo }: Heir): FamilyFileValues['heirs'][number] {

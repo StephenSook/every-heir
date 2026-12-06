@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
+import type { FamilyFileValues } from './family-file';
 import { restoreFocusLater } from './focus';
 import { Land } from './Land';
 import { OwnFamilyForm } from './OwnFamilyForm';
@@ -21,8 +22,8 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const routeFamilyId = family.family_id === reedFamilyId ? undefined : family.family_id;
   const landHref = familyRoute('/', routeFamilyId);
   const startFromLink = path === '/' && params.get('start') === 'own';
-  const [entering, setEntering] = useState<'manual' | 'link'>();
-  const [own, setOwn] = useState<{ revision: number; result: OwnView }>();
+  const [entering, setEntering] = useState<{ from: 'manual' | 'link'; initialValues?: FamilyFileValues }>();
+  const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
   const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
 
@@ -38,23 +39,25 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
       if (entering) document.querySelector<HTMLElement>('#land .own-family > h1')?.focus();
       else {
         if (own) clearOwn();
-        setEntering('link');
+        setEntering({ from: 'link' });
       }
       history.replaceState(history.state, '', landHref);
       // replaceState does not fire the event our hash router listens for.
       window.dispatchEvent(new HashChangeEvent('hashchange'));
-    } else if (entering === 'link' && view !== '/') {
+    } else if (entering?.from === 'link' && view !== '/') {
       setEntering(undefined);
       void send({ kind: 'own_discard' }).catch(onError);
     }
   }, [startFromLink, entering, view, landHref, send, onError, own, clearOwn]);
 
-  function startOwn() {
+  function openEntry(initialValues?: FamilyFileValues) {
     if (own) clearOwn();
-    setEntering('manual');
+    setEntering({ from: 'manual', initialValues });
     goTo(landHref);
     window.scrollTo(0, 0);
   }
+
+  const startOwn = () => openEntry();
 
   function closeEntry() {
     setEntering(undefined);
@@ -108,9 +111,9 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
       hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
-        send={send} cancel={court}
-        onDraftInput={entering === 'link' ? () => setEntering('manual') : undefined} show={(result) => {
-        setOwn((previous) => ({ result, revision: (previous?.revision ?? 0) + 1 }));
+        initialValues={entering.initialValues} send={send} cancel={court}
+        onDraftInput={entering.from === 'link' ? () => setEntering({ from: 'manual' }) : undefined} show={(result, values) => {
+        setOwn((previous) => ({ result, values, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(undefined);
         onRead(result.snapshot);
       }} />
@@ -118,6 +121,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
       facts: own.result.facts, deaths: own.result.deaths }} initial={own.result.snapshot} hidden={!ownVisible}
       send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn} routeFamilyId={routeFamilyId}
-      privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court }} />}
+      privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court,
+        changeFamily: entering ? undefined : () => openEntry(own.values) }} />}
   </>;
 }

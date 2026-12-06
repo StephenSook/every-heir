@@ -116,6 +116,7 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
   // Opening a file replaces the example, so the help line stops naming the court record.
   const help = page.locator('.own-family > p').first();
   await expect(help).toHaveText(/^Filled from the 1899 court record\./);
+  await form.getByLabel('First holder share').fill('1/2');
   await open.setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
   await expectForm(form, saved);
   // The privacy notice at the top already says how to keep a family, so no help line repeats it.
@@ -147,7 +148,53 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
   expect(await ownerShares(page, saved.death)).toEqual(before);
 });
 
-test('refuses the wrong format and keeps the form empty', async ({ page }) => {
+test('changes the 1899 family in memory and works out the shares again', async ({ page, context }) => {
+  const { file } = JSON.parse(await readFile(new URL('../fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as {
+    file: FamilyFileValues;
+  };
+  const requests: string[] = [];
+  context.on('request', (request) => requests.push(request.url()));
+  const storage = async () => ({
+    ...(await page.evaluate(async () => ({
+      local: { ...localStorage }, session: { ...sessionStorage }, databases: await indexedDB.databases(),
+    }))),
+    cookies: await context.cookies(),
+  });
+  await page.goto('./');
+  const form = await startFamily(page);
+  const share = form.getByLabel('First holder share');
+  await expect(share).toHaveValue('1/1');
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const stored = await storage();
+  const ready = requests.length;
+
+  await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
+  const entered = { ...file, share: file.share.replace('/', ' / ') };
+  await share.fill(entered.share);
+  await form.getByLabel("Widow's election").selectOption(entered.electionAnswer);
+  const submit = form.getByRole('button', { name: 'Work out shares', exact: true });
+  await submit.click();
+  const before = await ownerShares(page, entered.death);
+
+  await page.getByRole('button', { name: 'Change this family', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Start your own family', exact: true })).toBeFocused();
+  await expectForm(form, entered);
+  await expect(form.locator('[data-death-range]')).toHaveText(/^Died between January 1, 1920 and December 31, 1920/);
+  const [firstDay] = entered.death.split(' to ');
+  await form.getByLabel('Date of death or range').fill(firstDay);
+  await submit.click();
+  expect(await ownerShares(page, firstDay)).toEqual(before);
+
+  await page.getByRole('button', { name: 'Start another family', exact: true }).click();
+  for (const label of familyFields) {
+    await expect(form.getByLabel(label, { exact: true })).toHaveValue(label === 'First holder share' ? '1/1' : '');
+  }
+  await expect(form.getByRole('group', { name: /^(Heir|Marriage|Child link) \d+$/ })).toHaveCount(0);
+  expect(requests.slice(ready)).toEqual([]);
+  expect(await storage()).toEqual(stored);
+});
+
+test('refuses the wrong format and keeps the form defaults', async ({ page }) => {
   await page.goto('./');
   const form = await startFamily(page);
   await form.getByLabel('Open family file').setInputFiles({
@@ -158,7 +205,9 @@ test('refuses the wrong format and keeps the form empty', async ({ page }) => {
   const alert = form.getByRole('alert');
   await expect(alert).toHaveCount(1);
   await expect(alert).toHaveText('This file is not an Every Heir family file.');
-  for (const label of familyFields) await expect(form.getByLabel(label, { exact: true })).toHaveValue('');
+  for (const label of familyFields) {
+    await expect(form.getByLabel(label, { exact: true })).toHaveValue(label === 'First holder share' ? '1/1' : '');
+  }
   await expect(form.getByRole('group', { name: /^(Heir|Marriage|Child link) \d+$/ })).toHaveCount(0);
   await expect(form.getByLabel("Widow's election")).toHaveCount(0);
 });
