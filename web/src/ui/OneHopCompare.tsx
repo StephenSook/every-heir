@@ -28,7 +28,9 @@ export function OneHopCompare({ on, toggle, rows, every, busy, date, owners, nam
   names: ReadonlyMap<string, string>;
   failed: boolean;
 }) {
-  const ordered = rows && orderLandRows(rows);
+  const countText = rows && (rows.length !== owners ? `${rows.length} of ${owners} owners.`
+    : owners === 1 ? 'the one owner.' : `all ${owners} owners.`);
+  const ordered = on && rows ? orderLandRows(rows) : undefined;
   const layout = ordered && layoutLandBar(ordered, 0);
   const columns = layout?.segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ') ?? '';
   const missing = layout?.segments.find((segment) => segment.kind === 'unrecorded');
@@ -36,18 +38,20 @@ export function OneHopCompare({ on, toggle, rows, every, busy, date, owners, nam
     const k = gcd(missing.weight, layout.denominator);
     return `${missing.weight / k}/${layout.denominator / k}`;
   })() : undefined;
-  const found = new Set(rows?.map(({ owner }) => owner));
-  const missed = every && orderLandRows(every).filter(({ owner }) => !found.has(owner));
+  const found = new Set(ordered?.map(({ owner }) => owner));
+  const missed = ordered && every && orderLandRows(every).filter(({ owner }) => !found.has(owner));
   const [onePrefix, oneToken] = patternParts(oneHop);
   const [everyPrefix, everyToken] = patternParts(everyHop);
 
   return <div class="one-hop">
-    <button type="button" class="one-hop-switch" aria-pressed={on} onClick={toggle}>One hop only</button>
+    <div class="one-hop-control">
+      <button type="button" class="one-hop-switch" aria-pressed={on} onClick={toggle}>One hop vs every hop</button>
+      {!on && !busy && countText && <p class="one-hop-teaser">One hop finds {countText}</p>}
+    </div>
     {on && failed && <p role="alert">The one-hop query did not run.</p>}
     {/* The status stays mounted while One hop is on, so a new reading is announced even when the
         comparison below was cleared while it loaded. */}
-    {on && <p class="one-hop-count" role="status">{rows && layout && <>{date ? `On ${date}, one` : 'Before any death, one'} hop
-      finds {rows.length !== owners ? `${rows.length} of ${owners} owners.` : owners === 1 ? 'the one owner.' : `all ${owners} owners.`}</>}</p>}
+    {on && <p class="one-hop-count" role="status">{countText && <>{date ? `On ${date}, one` : 'Before any death, one'} hop finds {countText}</>}</p>}
     {on && rows && layout && <section aria-label="One hop against every hop" aria-busy={busy}>
       {/* A ref callback, not an effect, so the strip gets its columns each time it mounts. */}
       <div ref={(element) => { if (element) element.style.gridTemplateColumns = columns; }} class="one-hop-strip" aria-hidden="true">
