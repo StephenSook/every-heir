@@ -124,9 +124,9 @@ test('a what-if under another law works one death out under the era it names, on
       .toMatchObject({ kind: 'refused', code: 'no_era' });
     // Someone not entered, and someone with no death date, are refused as engine.py refuses them.
     expect(await send({ kind: 'what_if_era', person: 'nobody', era: 'ga-ocga-53-2-1', asof }))
-      .toMatchObject({ kind: 'refused', code: 'unknown_person' });
+      .toMatchObject({ kind: 'refused', code: 'unknown_person', reasons: [{ reason: 'Nobody has not been entered.' }] });
     expect(await send({ kind: 'what_if_era', person: 'gigger-son', era: 'ga-ocga-53-2-1', asof }))
-      .toMatchObject({ kind: 'refused', code: 'no_death_date' });
+      .toMatchObject({ kind: 'refused', code: 'no_death_date', reasons: [{ reason: "A son of the decedent (appellant) has no recorded date of death." }] });
 
     // The family's own graph still reads the export's owners.
     expect(await send({ kind: 'holdings', asof })).toMatchObject({ kind: 'holdings', rows: expectedHoldings(gigger, asof) });

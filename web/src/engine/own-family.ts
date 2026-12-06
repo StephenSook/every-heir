@@ -10,7 +10,7 @@ import { parseShare, reducedShare, type Share } from './rational';
 import { readHoldings, writeDeath } from './replay';
 import { codeQuotes, type RefusalLaw } from './refusal-law';
 import { openRulesStore } from './rules-store';
-import { settle } from './settle';
+import { refusal, settle } from './settle';
 import { eligibilityRefusal } from './child-eligibility';
 
 type EntryStep = {
@@ -146,7 +146,8 @@ export class OwnFamily {
     } catch (error) {
       if (!isWasmTrap(error)) next.free();
       if (!(error instanceof ReplayRefusal)) throw error;
-      return { refused_codes: error.codes };
+      return { refused_codes: error.codes,
+        ...(error.messages.some(Boolean) ? { refused_messages: [...error.messages], refused_fixes: [...error.fixes] } : {}) };
     }
     this.db.free();
     this.db = next;
@@ -215,8 +216,8 @@ export class OwnFamily {
 
   whatIfEra(person: string, era: string) {
     const entered = this.facts.people.find(({ id }) => id === person);
-    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
-    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
+    if (!entered) throw refusal(person, 'unknown_person', `${person} has not been entered`);
+    if (!entered.died_from) throw refusal(person, 'no_death_date', `${entered.name} has no recorded date of death`);
     return this.replayWhatIf(this.entries, { person, era });
   }
 

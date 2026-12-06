@@ -46,7 +46,7 @@ const ROLES = new Map([['F', "widow's"], ['M', "husband's"]]);
 
 // Port of to_settle.fixes, given the sex of each surviving spouse. A code the catalogue lacks has
 // no fix, as the refusal card shows none for it (refusal-text.ts).
-function fixesFor(codes: readonly string[], survivingSexes: readonly (string | null)[] = []): string[] {
+export function fixesFor(codes: readonly string[], survivingSexes: readonly (string | null)[] = []): string[] {
   const role = survivingSexes.length === 1 ? ROLES.get(survivingSexes[0] ?? '') ?? "spouse's" : "spouse's";
   return codes.map((code) => code === 'election_unknown'
     ? `Add the ${role} election if the record states it.`
@@ -66,7 +66,12 @@ function pythonRepr(text: string): string {
 }
 
 function refuse(x: string, code: string, message: string): never {
-  throw new ReplayRefusal(x, [code], [null], undefined, [], [message], fixesFor([code]));
+  throw refusal(x, code, message);
+}
+
+// One code's refusal with the engine's sentence and fix, for a caller outside the settle port.
+export function refusal(x: string, code: string, message: string): ReplayRefusal {
+  return new ReplayRefusal(x, [code], [null], undefined, [], [message], fixesFor([code]));
 }
 
 function refuseAll(x: string, list: Named[], laws?: readonly (RefusalLaw | null)[],

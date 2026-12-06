@@ -10,27 +10,33 @@ import { loadCypher } from './queries';
 import { ownerPathsReader, type HoldingPaths, type StoreLink } from './paths';
 import { parseShare } from './rational';
 import { editRuleParameters, ruleParameters } from './rule-book';
-import { settle } from './settle';
+import { refusal, settle } from './settle';
 import type { Holding } from './verify';
 
 export function writeDeath(db: RelateDb, death: Death) {
   const shares = death.shares.map((share) => ({ heir: share.heir, quote: share.quote_id, ...parseShare(share) }));
   const { person: x, era: rule } = death;
+  // The decedent's name, for the engine's sentence: read only when the write refuses.
+  const name = () => query<{ name: string }>(db, 'death_context', { x })[0]?.name ?? x;
   let total: { num: string; den: string } | undefined;
   try {
     query(db, 'write_shares', { x, rule, shares });
     [total] = query<{ num: string; den: string }>(db, 'sum_shares', { x });
   } catch (error) {
     if (error instanceof Error && error.message.includes('integer out of range')) {
-      throw new ReplayRefusal(x, ['share_arithmetic_out_of_range']);
+      throw refusal(x, 'share_arithmetic_out_of_range', `a share in ${name()}'s estate is too small to write exactly in 64-bit integers`);
     }
     throw error;
   }
   if (total?.num !== '1' || total.den !== '1') {
-    throw new ReplayRefusal(death.person, ['shares_do_not_sum']);
+    throw refusal(x, 'shares_do_not_sum', `the shares for ${name()}'s death do not add up to exactly 1`);
   }
   const [chain] = query<{ over: boolean }>(db, 'chain_over_bound');
-  if (chain.over) throw new ReplayRefusal(death.person, ['chain_too_deep']);
+  if (chain.over) {
+    // engine.py CHAIN_BOUND, the 30 in chain_over_bound.cypher.
+    throw refusal(x, 'chain_too_deep', `settling ${name()}'s estate would pass a share through more than 30 deaths in a`
+      + ' row from its first holder, more than the holdings reads follow');
+  }
 }
 
 export function readHoldings(db: RelateDb, tract: string, asof: string, statement = loadCypher('holdings')) {
@@ -224,8 +230,8 @@ export class Replay {
   // engine.py refuses them.
   whatIfEra(person: string, era: string) {
     const entered = this.family.facts.people.find(({ id }) => id === person);
-    if (!entered) throw new ReplayRefusal(person, ['unknown_person']);
-    if (!entered.died_from) throw new ReplayRefusal(person, ['no_death_date']);
+    if (!entered) throw refusal(person, 'unknown_person', `${person} has not been entered`);
+    if (!entered.died_from) throw refusal(person, 'no_death_date', `${entered.name} has no recorded date of death`);
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
       { person, era });
   }
