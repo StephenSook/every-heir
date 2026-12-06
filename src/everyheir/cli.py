@@ -533,17 +533,21 @@ def _fraction(row: dict[str, Any]) -> str:
 
 
 def _committed_store(root: Path) -> tuple[Graph, str, list[str]] | None:
-    """data/every-heir.rl opened read-only, the line naming it and its court case, and its
-    tracts as the family file lists them, or None after saying why it can't be read."""
+    """data/every-heir.rl opened read-only, the line naming it and its court case, and the
+    tracts the store holds, by id, or None after saying why it can't be read."""
     path = root / store.STORE.relative_to(REPO_ROOT)
     family = root / "families" / f"{store.BUNDLED}.json"
     try:
-        raw = json.loads(family.read_text(encoding="utf-8"))
-        cite = raw["opinion"]["cite"]
-        tracts = sorted({h["tract"] for h in raw["holdings"]})
+        cite = json.loads(family.read_text(encoding="utf-8"))["opinion"]["cite"]
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+        print(f"the committed store can't be read: {error}", file=sys.stderr)
+        return None
+    try:
+        tracts = [r["id"] for r in graph.query(query("questions/store_tracts"))]
+    except RuntimeError as error:
+        graph.close()
         print(f"the committed store can't be read: {error}", file=sys.stderr)
         return None
     return graph, f"the committed store {store.shown(path, root)}: {cite}", tracts

@@ -419,3 +419,51 @@ def test_the_cli_names_a_store_fault_as_the_store_not_the_words(
     assert captured.err.startswith("the committed store can't be read: ")
     assert "IndexDoesNotExist" in captured.err
     assert captured.out == ""
+
+
+def store_root(tmp_path: Path, family_text: str | None = None) -> Path:
+    """A repo root holding a copy of the committed store and the family file it was built
+    from, or the given text in its place."""
+    (tmp_path / "families").mkdir()
+    (tmp_path / "data").mkdir()
+    family = f"families/{store.BUNDLED}.json"
+    text = family_text or (REPO_ROOT / family).read_text(encoding="utf-8")
+    (tmp_path / family).write_text(text, encoding="utf-8")
+    shutil.copyfile(store.STORE, tmp_path / "data" / "every-heir.rl")
+    return tmp_path
+
+
+def test_the_cli_reads_the_tracts_from_the_store_not_the_family_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The walk runs on the store, so the date check reads the store's tracts too: a family
+    file naming another tract doesn't hide Rachel's unclear date."""
+    family = (REPO_ROOT / "families" / f"{store.BUNDLED}.json").read_text(encoding="utf-8")
+    renamed = family.replace('"reed-premises"', '"other-premises"')
+    assert renamed != family
+    root = store_root(tmp_path, renamed)
+    code = cli.main(["law-search", "wife", "--asof", "1920-06-01"], root=root)
+    assert code == cli.EXIT_DATE_UNCLEAR
+    assert "as_of_unclear: Rachel Norman Reed died" in capsys.readouterr().out
+
+
+def test_the_cli_names_the_first_unclear_tract_by_id_as_holdings_does(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On a copy with a second tract, a-tract, whose holder Alice also died in 1920, both
+    tracts are unclear on 1920-06-01. Holdings names the first tract's people, by id."""
+    root = store_root(tmp_path)
+    db = relate.Database(str(root / "data" / "every-heir.rl"))
+    try:
+        db.execute(
+            "CREATE (:Person {id: 'alice', name: 'Alice', died_from: date('1920-01-01'),"
+            " died_to: date('1920-12-31')})-[:HELD {num: 1, den: 1}]->"
+            "(:Tract {id: 'a-tract', name: 'A tract'})"
+        )
+    finally:
+        db.close()
+    code = cli.main(["law-search", "wife", "--asof", "1920-06-01"], root=root)
+    assert code == cli.EXIT_DATE_UNCLEAR
+    out = capsys.readouterr().out
+    assert "as_of_unclear: Alice died in a date range that includes 1920-06-01" in out
+    assert "Rachel Norman Reed died in a date range" not in out
