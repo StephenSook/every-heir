@@ -6807,3 +6807,24 @@ One entry per change: what changed, why, and how it was checked.
   - recording on an unknown person, a bad value, then a valid election, a second one, a forget on an unknown person, and a forget;
   - forgetting a settled death's election, which is refused with `election_unknown` and changes nothing.
   The vectors now cover both new kinds.
+
+### Edit, then settle again what the edit unblocked
+
+- What: `everyheir.edit_settle.edit_then_settle(graph, raw, change)` runs `Graph.edit`, and if the edit commits, settles every death the family lists again in the file's order, under `court_check.settle_listed`'s rules.
+  - A death whose person holds nothing yet waits, and the first refusal stops the deaths after it.
+  - A death the edit's replay already settled keeps that settlement.
+  - `Graph.edit`'s own contract is unchanged.
+- `vectors/edit-settle.json` (written by `uv run python -m everyheir.edit_settle --write`) pins it on real court families for the page's port. Each case gives the deaths in the export's shape and the holdings after the step:
+  - Payton's other adult child known alive settles James Payton, Sr.
+  - Brittain's widow's election settles J. W. Davis.
+  - Bell with one of five children dated still refuses, with four reasons.
+  - Reed has nothing left to settle.
+  - An election that isn't one is refused and settles nothing.
+- Why: the UX audit found a stopped family still stopped after a person added the fact its card asked for.
+- Checked: `tests/test_edit_settle.py` checks:
+  - the vectors are current;
+  - Payton and Brittain settle;
+  - Bell refuses with fresh reasons;
+  - a refused edit changes no holding;
+  - an already settled death isn't settled again (counted with a wrapped settle);
+  - the first refusal stops the deaths after it.
