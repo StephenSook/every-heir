@@ -267,6 +267,24 @@ def summary_lines(
                     for reason in c.not_blind_because
                 }
             )
+            # The reasons below say the sealed prediction "differs from the replay", which reads
+            # like a broken seal. Say first, in plain words, what changed, and that the verdicts
+            # didn't: only when the figure-by-figure comparison above found them all the same.
+            inputs = [
+                what
+                for what, reason in (
+                    ("the engine", "the engine changed since sealing"),
+                    ("the rules", "the rules changed since sealing"),
+                )
+                if reason in why
+            ]
+            if sealed_run is not None and now == then and inputs:
+                lines.append(
+                    f"  After the seal, {' and '.join(inputs)} changed, each change listed in"
+                    " docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in"
+                    f" detail from the sealed prediction. All {r.decided_total} court-decided"
+                    " verdicts are the same."
+                )
             lines.append(f"  after the seal: {'; '.join(why)}")
             shown = True
         if not shown:

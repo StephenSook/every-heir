@@ -6835,3 +6835,12 @@ One entry per change: what changed, why, and how it was checked.
 - Why: the model test's tools are frozen as registered, and they reply with the engine's sentence. The changed sentence made the replay of the recorded runs differ (Jones v. Alexander, arm B, tool call 19), and `everyheir model-test --check` failed. The stop's contradiction was its fix, which `to_settle.fixes` carries outside the frozen tools.
 - Also: `tests/test_wire_parity.py` sorts the new `election` parameter of `cypher/set_spouse_election.cypher` into the non-date parameters.
 - Checked: `everyheir model-test --check` passes and every arm B run replays. `tests/test_no_impossible_fix.py` still finds no fix asking for an election the rule can't use. `docs/CHANGES-AFTER-SEAL.md` has the row.
+
+### Say what changed after the seal above the reasons the replay differs
+
+- What: `everyheir check-opinions` prints one plain line above the "after the seal:" reasons: "After the seal, the engine and the rules changed, each change listed in docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same."
+  - It names only the inputs that changed.
+  - It prints only when the figure-by-figure comparison finds every court-decided verdict the same.
+  - The Check page's last lines (`web/src/evidence/court.json`) carry it.
+- Why: the UX audit found the reasons ("the sealed prediction deaths differs from the replay") read like a broken seal.
+- Checked: `tests/test_cli.py` pins the line directly above the reasons on the repo, and checks it's absent when there's no sealed run to compare.

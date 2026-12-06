@@ -161,6 +161,8 @@ def test_a_rerun_is_labelled_and_kept_out_of_the_held_out_count(
     assert "Held-out test (engine" not in out  # a copied root carries no seal pin
     assert "as the sealed run:" not in out
     assert "from the sealed run:" not in out
+    # With no sealed run to compare, the plain sentence claims nothing.
+    assert "verdicts are the same" not in out
     assert cli.main(["check-opinions", "--seal", "--engine", cc.engine_sha256()], root=root) == 2
     assert json.loads(record_path.read_text(encoding="utf-8"))["engine_sha256"] == "0" * 64
 
@@ -233,3 +235,20 @@ def test_engine_without_seal_is_a_usage_error(capsys: pytest.CaptureFixture[str]
         cli.main(["check-opinions", "--engine", "0" * 64])
     assert stopped.value.code == 2
     assert "--engine needs --seal" in capsys.readouterr().err
+
+
+def test_a_plain_sentence_says_what_changed_above_the_after_the_seal_reasons(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The reasons say the sealed prediction "differs from the replay", which reads like a broken
+    seal. The line above them says what changed after the seal and that every court-decided
+    verdict is the same, computed from the replay and the seal, figure by figure."""
+    assert cli.main(["check-opinions"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith("  after the seal: "))
+    assert lines[at - 1] == (
+        "  After the seal, the engine and the rules changed, each change listed in"
+        " docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from"
+        " the sealed prediction. All 7 court-decided verdicts are the same."
+    )
+    assert any(line.startswith("  Same verdict on every court-decided figure") for line in lines)
