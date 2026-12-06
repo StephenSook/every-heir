@@ -1885,16 +1885,16 @@ docs/fact-sheet.md is current
 
 ## `scripts/verify.py`
 
-Check every published number and claims row with Python alone.
+Check the facts and the claims ledger with Python alone.
 
 ```bash
 uv run --frozen python -I -B scripts/verify.py
 ```
 
-Works out each fact in `facts/FACTS.json` again, checks the README and `docs/FACTS.md` numbers against it, and checks that each row of `claims/claims.yml` has its wording on its page, its proof in the files it names and the test it names. It doesn't run those tests. Changes no tracked file.
+Works out each fact in `facts/FACTS.json` again, checks `docs/FACTS.md` and the README's results, lookup and store blocks against it, and runs the ledger checks in `scripts/claims_grep.py` on each row of `claims/claims.yml`. It runs none of the tests the rows name. Changes no tracked file.
 
 - Exit `0` means every fact and claim held.
-- Exit `1` means a fact or claim failed.
+- Exit `1` means a fact or claim failed, or the committed store is missing or changed.
 - Exit `2` means the arguments are invalid.
 
 Not run for this page: it prints one line for each published fact and claims row.

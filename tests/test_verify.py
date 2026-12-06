@@ -1,4 +1,4 @@
-"""scripts/verify.py checks every published number and claims row with Python alone (no Node).
+"""scripts/verify.py checks the facts and the claims ledger with Python alone (no Node).
 
 Each fact in facts/FACTS.json is worked out again and compared, and each claims/claims.yml row
 is checked against its surface, proof file and test. One PASS or FAIL line each, then
@@ -236,29 +236,31 @@ def test_verify_fails_when_the_store_is_missing(
     assert "FAIL store data/every-heir.rl is missing" in lines
 
 
-def test_the_judges_guide_says_verify_checks_the_named_tests_exist_and_does_not_run_them() -> None:
-    """verify.py checks each claims row's wording, proof and named test exist (claims_grep), and
-    never runs a test, so the judges' guide says exactly that."""
-    import ast
-
+def test_the_judges_guide_says_what_verify_checks_and_verify_starts_no_test_run(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The guide says verify.py runs the ledger checks and none of the tests the rows name. A run
+    of verify.py with every process it starts recorded passes and starts no pytest."""
     judges = " ".join((ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8").split())
     assert (
-        "For each row of `claims/claims.yml`, it checks that the wording is on its page, the proof"
-        " is in the files it names and the test it names exists. It doesn't run those tests:"
-        " `uv run pytest` does." in judges
+        "For each row of `claims/claims.yml` it runs the ledger checks in `scripts/claims_grep.py`"
+        in judges
     )
+    assert "It runs none of those tests. `uv run pytest` runs the Python ones" in judges
     assert "re-run every published claim" not in judges.lower()
-    source = (ROOT / "scripts" / "verify.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    first = tree.body[0]
-    assert isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
-    strings = [
-        node.value
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Constant)
-        and isinstance(node.value, str)
-        and node is not first.value
-    ]
-    # Outside its own docstring, verify.py names no test runner it could start.
-    assert strings and not [s for s in strings if "pytest" in s]
-    assert "subprocess" not in source
+
+    started: list[list[str]] = []
+    real = subprocess.Popen
+
+    class Recorded(real):  # type: ignore[misc, valid-type]
+        def __init__(self, args: Any, *rest: Any, **kwargs: Any) -> None:
+            started.append(
+                [str(a) for a in args] if isinstance(args, (list, tuple)) else [str(args)]
+            )
+            super().__init__(args, *rest, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", Recorded)
+    assert load().main([]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "verify: PASS (0 failed)"
+    assert started, "verify.py starts git, so a recorder that saw nothing recorded nothing"
+    assert not [argv for argv in started if any("pytest" in part for part in argv)], started
