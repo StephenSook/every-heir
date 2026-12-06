@@ -15,7 +15,7 @@ Replay each family and compare the shares with figures from its court opinion.
 uv run --frozen everyheir check-opinions [--development] [--write] [--seal --engine SHA256] [--require-match]
 ```
 
-Reads by default. Use `--development` to include unchecked eras. Use `--write` to write the mode's JSON report under `results/`. Use `--seal --engine SHA256` to write the sealed replay record.
+Reads by default. Use `--development` to include unchecked eras. Use `--write` to write the mode's JSON report under `results/`. Use `--seal --engine SHA256` to write the sealed replay record. The same comparison runs as one read-only Cypher query on `data/court-families.rl`, `cypher/court/court_check.cypher`, in docs/try-it.md under "Check the court's figures in Cypher".
 
 - Exit `0` means the replay finished. A mismatch can still appear without `--require-match`.
 - Exit `1` means the seal record or a family failed to load, or the match gate failed.

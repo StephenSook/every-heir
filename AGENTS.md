@@ -73,6 +73,16 @@ Read the exit code first. For an error in a query, `relate` with `--mode jsonl` 
 | `everyheir holdings` | 3 | No owners are printed. A death's date range includes the date (`as_of_unclear`). | Ask about a date before that death's range starts or on or after its last day. Never guess a share. |
 | `everyheir holdings` | 4 | The family file can't be used: it can't be read or doesn't parse, the loader refused it, a fact in it can't be entered, or a share along a path to an owner on the date doesn't fit in 64 bits. A share too small to write when a death settles refuses that death, so it is 1. | Report the message. Don't retry the same command. |
 | `everyheir holdings` | 5 | The date is before the family file's earliest record. | Use the earliest date shown or a later date. |
+| `everyheir law-search` | 0 | The statute lines, their shares and owners were printed (none when no line holds the words). | Report the lines and owners. Say so if there are none. |
+| `everyheir law-search` | 2 | The text holds no word of two letters or more, Relate refused the words, or the arguments are bad. | Search for plain words, such as `wife`. |
+| `everyheir law-search` | 3 | No owners are printed. A death's date range includes the date (`as_of_unclear`). The shares still show. | Report the shares, and ask about a date outside that death's range for the owners. |
+| `everyheir law-search` | 4 | The committed store or its family file can't be read, or Relate failed on the store. | Report the message. Don't retry the same command. |
+| `everyheir law-search` | 5 | The date is before the family file's earliest record. | Use the earliest date shown or a later date. |
+| `everyheir route` | 0 | Each owner and one shortest route to the first holder were printed. | Report each route as written. |
+| `everyheir route` | 2 | There's no such tract in the committed store, or the arguments are bad. | Use a tract the message lists. |
+| `everyheir route` | 3 | No owners are printed. A death's date range includes the date (`as_of_unclear`). | Ask about a date outside that death's range. |
+| `everyheir route` | 4 | The committed store or its family file can't be read, or Relate failed on the store. | Report the message. Don't retry the same command. |
+| `everyheir route` | 5 | The date is before the family file's earliest record. | Use the earliest date shown or a later date. |
 
 For a refusal such as `election_unknown`, report its code, reason and fix as written in [docs/refusals.md](docs/refusals.md). Never guess a share.
 
@@ -89,6 +99,14 @@ For a family you enter with the entry tools (below), **read_holdings** gives eac
 
 Never compute, adjust or round a share. Never add shares across tracts or dates.
 If the graph has no row, say so.
+
+## More questions
+
+Three more read-only questions, each one statement in a file under `cypher/`. Run them the way the holdings query runs above, with the relate CLI or with `read_cypher`.
+
+- **Which shares rest on a statute line.** Run [cypher/questions/law_walk.cypher](cypher/questions/law_walk.cypher) on `data/every-heir.rl` with `q` set to the words to find and `as_of` to a date. Send words of letters and digits only, two or more long, lowercased and joined by spaces. Each row is one statute line: `shares` lists the shares that cite it at deaths settled under its era, and `owners` lists each owner's part of their holding that came down through those shares. If `unclear` names anyone, report `as_of_unclear` and no owners. `uv run everyheir law-search wife --asof 2026-12-05` prints the same, with each line's source.
+- **How the records link each owner to the first holder.** Run the unclear check above, then [cypher/questions/owner_route.cypher](cypher/questions/owner_route.cypher) with `tract` and `as_of`. Each row's `steps` is one shortest route of recorded child and marriage links, and another route may be as short. Report the route as written, never as a legal relationship such as step or half blood, and never as the reason an owner holds a share. `uv run everyheir route --asof 2026-12-05` prints it.
+- **What the courts found.** [cypher/court/court_check.cypher](cypher/court/court_check.cypher) takes no parameters and runs on `data/court-families.rl`, which the MCP config above doesn't serve, so use the relate CLI with `--database data/court-families.rl`. Each row puts one court figure beside the engine's share for the same owners on the same date, with its verdict: matched, mismatched, or refused with a reason. Report the verdict as given.
 
 ## Enter a family
 

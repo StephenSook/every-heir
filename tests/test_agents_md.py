@@ -50,10 +50,19 @@ EXIT_PROBES: dict[tuple[str, int], list[list[str]]] = {
     ],
     ("everyheir holdings", 3): [["--family", "reed-v-norman", "--asof", "1899-06-01"]],
     ("everyheir holdings", 5): [["--family", "reed-v-norman", "--asof", "1883-02-28"]],
+    ("everyheir law-search", 0): [["wife", "--asof", "2026-12-05"], ["telephone"]],
+    ("everyheir law-search", 2): [["+ -", "--asof", "2026-12-05"], ["--asof", "12/31/1920"]],
+    ("everyheir law-search", 3): [["wife", "--asof", "1920-06-01"]],
+    ("everyheir law-search", 5): [["wife", "--asof", "1800-01-01"]],
+    ("everyheir route", 0): [["--asof", "2026-12-05"]],
+    ("everyheir route", 2): [["--tract", "nowhere", "--asof", "2026-12-05"]],
+    ("everyheir route", 3): [["--asof", "1920-06-01"]],
+    ("everyheir route", 5): [["--asof", "1800-01-01"]],
 }
 # No committed family is one the loader refuses, so exit 4 is probed in
-# test_a_family_file_the_loader_refuses_exits_4 with the loader made to refuse.
-UNPROBED_EXITS = {("everyheir holdings", 4)}
+# test_a_family_file_the_loader_refuses_exits_4 with the loader made to refuse, and for law-search
+# and route on a copied store in tests/test_law_walk.py and tests/test_owner_route.py.
+UNPROBED_EXITS = {("everyheir holdings", 4), ("everyheir law-search", 4), ("everyheir route", 4)}
 
 
 # A code `everyheir holdings` prints that docs/refusals.json does not list, with the call that
@@ -68,8 +77,8 @@ def refusal_codes() -> set[str]:
 
 def run_cli(command: str, args: list[str]) -> subprocess.CompletedProcess[str]:
     executable = ["relate"] if command == "relate" else ["uv", "run", "--frozen", "everyheir"]
-    if command == "everyheir holdings":
-        executable.append("holdings")
+    if command.startswith("everyheir "):
+        executable.append(command.split(" ", 1)[1])
     env = os.environ.copy()
     env.pop("RELATE_PREVIEW", None)
     env["DO_NOT_TRACK"] = "1"
@@ -344,3 +353,52 @@ def test_the_entry_tool_limits_are_written_down_and_true() -> None:
         assert [(o["owner"], o["share"]) for o in early["owners"]] == [("h", "1/1")]
     finally:
         session.close()
+
+
+def test_the_more_questions_section_names_real_files_parameters_columns_and_commands() -> None:
+    """Each query the section names exists, takes the parameters it says, returns the columns it
+    names on the store it names, and each command it gives is one docs/try-it.md runs."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    section = guide.split("## More questions", 1)[1].split(" ## ", 1)[0]
+    try_it = (REPO_ROOT / "docs" / "try-it.md").read_text(encoding="utf-8")
+    from everyheir import search
+    from everyheir.cypher import query
+    from everyheir.engine import Graph
+
+    law, route, court = (
+        "cypher/questions/law_walk.cypher",
+        "cypher/questions/owner_route.cypher",
+        "cypher/court/court_check.cypher",
+    )
+    for path in (law, route, court):
+        assert f"]({path})" in section and (REPO_ROOT / path).is_file(), path
+    params = {
+        path: set(re.findall(r"\$(\w+)", (REPO_ROOT / path).read_text()))
+        for path in (law, route, court)
+    }
+    assert params == {law: {"q", "as_of"}, route: {"tract", "as_of"}, court: set()}
+    assert "takes no parameters" in section
+    graph = Graph.open(REPO_ROOT / "data" / "every-heir.rl")
+    try:
+        walked = graph.query(
+            query("questions/law_walk"), q=search.terms("wife"), as_of="2026-12-05"
+        )
+        routes = graph.query(
+            query("questions/owner_route"), tract="reed-premises", as_of="2026-12-05"
+        )
+    finally:
+        graph.close()
+    assert {"shares", "owners", "unclear"} <= set(walked[0]) and "steps" in routes[0]
+    court_graph = Graph.open(REPO_ROOT / "data" / "court-families.rl")
+    try:
+        checked = court_graph.query(query("court/court_check"))
+    finally:
+        court_graph.close()
+    assert {r["verdict"] for r in checked} <= {"matched", "mismatched", "refused"}
+    for command in (
+        "uv run everyheir law-search wife --asof 2026-12-05",
+        "uv run everyheir route --asof 2026-12-05",
+    ):
+        assert f"`{command}`" in section and command in try_it, command
+    assert "data/court-families.rl" not in json.dumps(readme_server())
+    assert search.terms("Widow's PART") == "widow part"

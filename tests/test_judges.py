@@ -114,3 +114,16 @@ def test_a_judge_without_uv_gets_the_pip_forms() -> None:
     text = " ".join(DOC.read_text(encoding="utf-8").split())
     assert "Without uv, run `.venv-pip/bin/python scripts/verify.py` after step 2." in text
     assert "Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`." in text
+
+
+def test_step_3_points_to_the_three_newer_questions() -> None:
+    """The law walk, the owner route and the court check, each a try-it.md section that runs
+    its command as printed (tests/test_law_walk.py, tests/test_owner_route.py,
+    tests/test_court_opinions.py)."""
+    step = text().split("## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
+    for anchor in (
+        "try-it.md#walk-from-the-law-to-the-owners",
+        "try-it.md#how-each-owner-is-linked-to-the-first-holder",
+        "try-it.md#check-the-courts-figures-in-cypher",
+    ):
+        assert f"]({anchor})" in step, anchor
