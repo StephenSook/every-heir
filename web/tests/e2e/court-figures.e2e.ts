@@ -23,6 +23,7 @@ function lineFromEvidence(figure: Figure) {
     'claimed, not decided': 'Claimed',
     'left open by the court': '',
   };
+  if (figure.ambiguous) return `Stated in the opinion: ${figure.court}`;
   const results = { matched: 'matched', mismatched: `graph ${figure.graph}`, refused: 'not worked out', left_open: '' };
   return `${kinds[figure.label]}: ${figure.court}, ${results[figure.verdict]}`;
 }
@@ -98,6 +99,18 @@ for (const family of families.filter(({ id }) => id !== reed.id)) {
     await expect(owners.locator('.land-court-figure')).toHaveCount(expected.length);
   });
 }
+
+// Roach's 1/6 is the share Joseph S. Roach III deeded away in December 1993 (the record marks the
+// figure AMBIGUOUS), so on the land it is stated, not matched, though the fractions agree.
+test("Roach's deeded-away sixth is stated, not matched", async ({ page }) => {
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  const roach = families.find(({ id }) => id === 'roach-v-roach')!;
+  expect(roach.figures.filter(({ ambiguous }) => ambiguous).map(({ owner_ids }) => owner_ids)).toEqual([['roach-child-1']]);
+  const line = page.locator('.land-owners li[data-owner="roach-child-1"] .land-court-figure p');
+  await expect(line).toHaveText('Stated in the opinion: 1/6');
+  await expect(page.locator('.land-owners .land-court-figure', { hasText: 'matched' })).toHaveCount(0);
+});
 
 test('a family entered on the page has owner rows without court figures', async ({ page }) => {
   await page.goto('./#/');

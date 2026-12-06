@@ -14,13 +14,17 @@ const figureKinds = {
   'left open by the court': undefined,
 };
 export type Figure = { label: keyof typeof figureKinds; owners: string[]; owner_ids: string[];
-  tract: string | null; as_of: string | null; quote: string; court: string | null; graph: string | null;
+  tract: string | null; as_of: string | null; ambiguous: boolean; quote: string; court: string | null; graph: string | null;
   verdict: 'matched' | 'mismatched' | 'refused' | 'left_open'; codes: string[];
   equal_split: string | null; equal_split_verdict: string };
 
-export function courtFigureLine({ label, court, graph, verdict }: Pick<Figure, 'label' | 'court' | 'graph' | 'verdict'>) {
+export function courtFigureLine({ label, court, graph, verdict, ambiguous }:
+  Pick<Figure, 'label' | 'court' | 'graph' | 'verdict' | 'ambiguous'>) {
   const kind = figureKinds[label];
   if (!kind || court === null || verdict === 'left_open') return;
+  // A figure whose date the record marks as uncertain may not describe the holdings on screen
+  // (Roach's 1/6 is the share the son deeded away in 1993), so it is stated, not matched.
+  if (ambiguous) return `Stated in the opinion: ${court}`;
   const result = verdict === 'matched' ? 'matched' : verdict === 'refused' ? 'not worked out' : `graph ${graph}`;
   return `${kind}: ${court}, ${result}`;
 }
