@@ -6621,3 +6621,31 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `tests/test_no_contest_wording.py` lists files with `git ls-files -z`, so a name git would quote (a non-ASCII one) is read as it is on disk instead of skipped. The `phone-ios-on-store` claims row proves "Version 1.4 is on the App Store" with Apple's 1.4 lookup in `docs/mobile.md`, not the 1.3 read-back. The phone table test in `tests/test_claims_ledger.py` checks the six feature names as well as their cells.
 - Checked: a planted `docs/café-probe.md` holding the word failed the wording test, and removing it passed. The claims, phone-store and wording tests pass.
+
+### Say what would settle the rest when a death is refused
+
+- What: when a holdings answer stops at a refused death, `everyheir holdings` now ends with what would settle the rest.
+  - Brittain Bros. Co. v. Davis: "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason, given above. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+  - Jones v. Alexander: "... It is refused for 2 reasons, given above. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+  - Bell v. Carter: "It is refused for 5 reasons, given above".
+  - Every other death the family file lists that is over and unsettled on that date gets "Waiting on the death of <first death>: the estate of <name>, <share>."
+  - "Given above" is the death's block, which prints each reason in the engine's own message, naming the people, as before. The line names no code: a test runs all five refused court families and fails on any refusal code in these lines.
+  - Under each reason the death's block now prints its fix. An unknown election's fix names the role the record gives the surviving spouse: "Add the widow's election if the record states it." for J. W. Davis, which is the catalog's own sentence, and "Add the husband's election if the record states it." for Jones, where the catalog's would be false. With no recorded sex it says "the spouse's". Every other fix is the catalog's. The export carries these as `fixes`, index for index with the codes.
+- Why only the death, its codes and its share: every client stops at the first refused death, so that's the only death whose reasons are known. A count of facts can be wrong either way: once the record shows a widow survived, it needs her election, and one exact death date can answer two reasons. "No fact you can add settles it" was false too: a recorded sex, a sixth surviving child or, from 1998 on, a surviving relative can each settle one. The refusal catalog's sentences are written for any family and can misstate this one: Jones's spouse is a husband, so "the widow took dower" would be wrong. So the line restates no reason and names no code.
+- How: `src/everyheir/to_settle.py`.
+  - The owners, shares and unsettled flags are `cypher/holdings.cypher`'s rows on the date asked (`Graph.holdings`), so the counts and the waiting owners come from the graph.
+  - A death the family file doesn't list is never replayed, so it isn't shown as waiting. It still counts among the owner rows.
+  - No line is printed when the refused death holds nothing yet on the date, or when a share there can't be read in 64 bits.
+  - The export carries the same as an optional `to_settle`, read once every listed death is over, with the engine's message for each code and the holdings command's lines. It's described in `data/export/schema.json` and the generated `web/src/engine/export-types.ts`. Bell, Brittain, Hughes v. Heard, Jones and Payton v. Johnson gain it.
+  - MCP replies are unchanged. The engine digest doesn't change, so no court result or seal row does, and no FACTS count moves.
+- Checked: `tests/test_to_settle.py`:
+  - runs the holdings command on Brittain (whose message is printed above the line), Jones, Bell and Payton v. Johnson for their lines, and on Reed v. Norman for none;
+  - builds a family of two half-holders whose first listed death refuses: the second waits only once its death range has ended, still waits when the replay never returned it, and doesn't wait when the family never lists its death;
+  - checks that a refused death holding nothing, or a share too large to read, prints no line and keeps the refusal;
+  - reads Brittain's and Jones's exports.
+- Reviews and fixes:
+  - Codex round 1 found one high and seven medium cases: a share too large to read crashed the line, "needs N facts" could be wrong either way, adding an heir after 1998 was ruled out, waiting owners came from the replay list instead of the graph, and an empty holding gave "0 of 1".
+  - Round 2 found "No fact you can add" still false in two more cases, and an owner whose death the file never lists shown waiting.
+  - Round 3 found the catalog's sentences misstating Jones's husband and a pre-1998 death whose mother survived.
+  - Each now has a test, or the claim is gone.
+  - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.

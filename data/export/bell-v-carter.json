@@ -206,5 +206,43 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1909-12-31",
+    "death": "mary-a-carter",
+    "codes": [
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear"
+    ],
+    "messages": [
+      "the record does not show whether one of the six children of Mary A. Carter (not named, 3 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+      "the record does not show whether one of the six children of Mary A. Carter (not named, 4 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+      "the record does not show whether one of the six children of Mary A. Carter (not named, 5 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+      "the record does not show whether one of the six children of Mary A. Carter (not named, 6 of 6) outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day",
+      "the record does not show whether James T. Carter outlived Mary A. Carter: no date places them alive, or dead, on a day after Mary A. Carter's last possible death day"
+    ],
+    "fixes": [
+      "Add a date when they were known to be alive, if the record shows one.",
+      "Add a date when they were known to be alive, if the record shows one.",
+      "Add a date when they were known to be alive, if the record shows one.",
+      "Add a date when they were known to be alive, if the record shows one.",
+      "Add a date when they were known to be alive, if the record shows one."
+    ],
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "carter-152-acres",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest, settle the death of Mary A. Carter. It is refused for 5 reasons, given above. It holds 1 of 1 owners' shares, the whole of carter-152-acres."
+    ]
+  }
 }
