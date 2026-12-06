@@ -637,8 +637,8 @@ def test_dies_tomorrow_names_a_person_the_family_does_not_have(
         ]
     )
     lines = capsys.readouterr().out.splitlines()
-    assert code == 2
+    assert code == 1
     assert lines == [
-        "hypothetical: no person nobody in bell-v-carter",
+        "hypothetical: nobody: unknown_person: nobody has not been entered",
         "hypothetical: the store was not changed.",
     ]

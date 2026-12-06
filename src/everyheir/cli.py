@@ -814,10 +814,12 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
             f"no tract {args.tract} in {args.family}. Its tracts are: {', '.join(tracts)}"
         )
     # The earlier deaths are replayed before a death tomorrow, so an unknown person would be
-    # reported as one of their refusals. Name it first.
+    # reported as one of their refusals. Name it first, the way the other two questions do.
     people = {p["id"] for p in raw["people"]}
     if args.dies_tomorrow is not None and args.dies_tomorrow not in people:
-        raise ValueError(f"no person {args.dies_tomorrow} in {args.family}")
+        who = args.dies_tomorrow
+        _hypothetical(f"{who}: unknown_person: {who} has not been entered")
+        return 1
     with closing(build_graph(raw, load_rules(root), args.development)) as graph:
         day = date.today() + timedelta(days=1) if args.dies_tomorrow is not None else None
         answer = graph.what_if(

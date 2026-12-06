@@ -92,6 +92,8 @@ def enter_family(g: Graph, spouse: bool, children: list[Node], tag: str = "") ->
     share no person and no link, so each settles on its own."""
     x = f"{tag}x"
     g.add_person(x, "decedent", died=DEATH)
+    # The decedent holds one whole tract, so the shares can be read back from the graph.
+    g.add_holding(x, f"{tag}t", "tract", 1, 1)
     if spouse:
         g.add_person(f"{tag}s", "spouse", alive_on=ALIVE, sex="F")
         g.add_marriage(x, f"{tag}s")
@@ -99,17 +101,30 @@ def enter_family(g: Graph, spouse: bool, children: list[Node], tag: str = "") ->
     return x
 
 
+def _once(pairs: list[tuple[str, Fraction]]) -> dict[str, Fraction] | None:
+    """The pairs as a dict, or None when a name comes twice, which a dict would hide."""
+    found = dict(pairs)
+    return found if len(found) == len(pairs) else None
+
+
 def settled_as_walked(g: Graph, x: str, spouse: bool, children: list[Node], tag: str = "") -> bool:
     """Settle the family's death through the graph: whether the engine gives exactly the walk's
-    shares, or its refusal."""
+    shares, each heir once, and holdings.cypher reads the same owners back from the graph on a
+    later date. A refusal must give the walk's one reason, and leave the tract with the
+    decedent."""
     want = expected(spouse, children, tag)
     got = g.settle(x)
+    held = g.holdings(f"{tag}t", ALIVE)
+    owners = _once([(h.owner, Fraction(h.num, h.den)) for h in held.owners])
+    if owners is None or held.unclear or held.total != 1:
+        return False
     if isinstance(want, str):
-        return isinstance(got, Refusal) and {r.code for r in got.reasons} == {want}
+        reasons = [r.code for r in got.reasons] if isinstance(got, Refusal) else []
+        return reasons == [want] and owners == {x: Fraction(1)}
     if not isinstance(got, Settlement):
         return False
-    shares = {s.heir: Fraction(s.num, s.den) for s in got.shares}
-    return shares == want and sum(shares.values()) == 1
+    shares = _once([(s.heir, Fraction(s.num, s.den)) for s in got.shares])
+    return shares is not None and shares == want == owners and sum(shares.values()) == 1
 
 
 def tree(rng: random.Random, depth: int) -> Node:
@@ -160,27 +175,44 @@ def outcomes(seed: int = SEED, count: int = COUNT) -> dict[str, int]:
 
 RECORD = Path("results/split-check.json")
 MODULE = Path("src/everyheir/split_check.py")
+RULES = Path("rules/georgia.json")
 
 
 def module_sha256(root: Path) -> str:
     return hashlib.sha256((root / MODULE).read_bytes()).hexdigest()
 
 
+def rules_sha256(root: Path) -> str:
+    """The rules file every family settles under, as its bytes."""
+    return hashlib.sha256((root / RULES).read_bytes()).hexdigest()
+
+
 def record_problems(doc: dict[str, Any], root: Path) -> list[str]:
     """Why a results/split-check.json no longer speaks for this checkout, or nothing: the
-    engine or this module changed since it was written, or its seed or count isn't this
-    module's, or its counts don't add up."""
+    engine, the rules, Relate or this module changed since it was written, its seed or count
+    isn't this module's, or its counts aren't the walk's own or can't be true."""
+    from importlib.metadata import version
+
     from everyheir import court_check as cc
 
     out = []
     if doc.get("engine_sha256") != cc.engine_sha256(root):
         out.append("the engine changed since it was written")
+    if doc.get("rules_sha256") != rules_sha256(root):
+        out.append(f"{RULES.as_posix()} changed since it was written")
+    if doc.get("relate_version") != version("relate-db"):
+        out.append("it was written with another Relate version")
     if doc.get("split_check_sha256") != module_sha256(root):
         out.append(f"{MODULE.as_posix()} changed since it was written")
     if doc.get("seed") != SEED or doc.get("families") != COUNT:
         out.append("its seed or count isn't the module's")
-    if doc.get("settled", 0) + doc.get("refused", 0) != doc.get("families"):
-        out.append("its settled and refused families don't add up to its families")
+    matched = doc.get("matched")
+    if not isinstance(matched, int) or isinstance(matched, bool) or not 0 <= matched <= COUNT:
+        out.append("its matched count isn't a count of its families")
+    # The walk's own outcomes come from the seed alone, without the graph, so they're
+    # recounted here rather than trusted.
+    if {k: doc.get(k) for k in ("settled", "shares", "refused")} != outcomes(SEED, COUNT):
+        out.append("its settled, shares and refused aren't the walk's own counts")
     return out
 
 

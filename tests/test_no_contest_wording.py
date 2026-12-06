@@ -42,16 +42,16 @@ def test_the_check_finds_the_word_and_passes_arrival() -> None:
 CAMPAIGN = re.compile(
     "|".join(
         (
-            r"\b(1st|2nd|3rd|first|second|third|grand)[- ](pl" + r"ace|pr" + r"ize)\b",
+            r"\b(1st|2nd|3rd|first|second|third|grand)[-\s]+(pl" + r"ace|pr" + r"ize)\b",
             r"\bwin" + r"ners?\b",
-            r"\b(we|to) w" + r"in\b",
-            r"\bjudges (will|want|would|look for|care|reward)\b",
+            r"\b(we|to)\s+w" + r"in\b",
+            r"\bjudges\s+(will|want|would|look\s+for|care|reward)\b",
             r"\bcamp" + r"aign",
             r"\bcompet" + r"itors?\b",
             r"\bleader" + r"board",
             r"\brub" + r"ric",
-            r"^#+ (Inspiration|How we built it|Challenges we ran into|Accomplishments that"
-            r" we|What we learned|What's next for)\b",
+            r"^#+\s*(Inspiration|How\s+we\s+built\s+it|Challenges\s+we\s+ran\s+into|Accomplishments"
+            r"\s+that\s+we|What\s+we\s+learned|What['\u2019]s\s+next\s+for)\b",
         )
     ),
     re.IGNORECASE | re.MULTILINE,
@@ -80,9 +80,11 @@ def test_the_campaign_check_finds_each_phrase_and_passes_engineering_wording() -
             "the launch " + "camp" + "aign",
             "every " + "compet" + "itor",
             "## " + "What we learned",
+            "first  " + "pl" + "ace",
+            "## What\u2019s " + "next for Every Heir",
         )
     )
-    assert len(campaign_hits(planted)) == 8
+    assert len(campaign_hits(planted)) == 10
     engineering = (
         "a refused death wins over an unclear date; the last row wins; the shell winning;"
         " nothing in between can win; ### Judging criteria at a glance; | What it does |;"

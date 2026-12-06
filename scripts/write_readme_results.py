@@ -192,18 +192,28 @@ ENCODED_BY = {"held-out": "held-out agent", "development": "builder session"}
 ANSWERS = "held-out-answers.json"
 
 
-def encoders(root: Path = ROOT) -> None:
+def encoders(held_out: int, root: Path = ROOT) -> None:
+    """Stop unless every family file names one of the two sets and that set's encoder, and the
+    held-out files number as many as the sentence says."""
+    seen: dict[str, int] = {}
     for path in sorted((root / "families").glob("*.json")):
-        # The court's answer file is never opened here.
+        # The court's answer file is never opened here, under its own name or through a link.
         if path.name == ANSWERS:
             continue
+        if path.is_symlink():
+            raise ValueError(f"families/{path.name} is a link, so it isn't read")
         family = json.loads(path.read_text(encoding="utf-8"))
-        want = ENCODED_BY.get(family.get("set", ""))
-        if family.get("encoded_by") != want:
+        kind = family.get("set") if isinstance(family, dict) else None
+        if kind not in ENCODED_BY:
+            raise ValueError(f"families/{path.name} names no set the sentence covers")
+        if family.get("encoded_by") != ENCODED_BY[kind]:
             raise ValueError(
                 f"families/{path.name} says it was encoded by {family.get('encoded_by')!r},"
-                f" not {want!r}"
+                f" not {ENCODED_BY[kind]!r}"
             )
+        seen[kind] = seen.get(kind, 0) + 1
+    if seen.get("held-out") != held_out or not seen.get("development"):
+        raise ValueError(f"the family files' sets don't match the sentence: {seen}")
 
 
 def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dict[str, Any]) -> str:
@@ -214,7 +224,7 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
     if fact("court.rerun.figures") != figures:
         raise ValueError("the equal split's figures are not the sealed check's figures")
     sealed_hashes()
-    encoders()
+    encoders(fact("court.sealed.families"))
     matched, mismatched = fact("court.sealed.matched"), fact("court.sealed.mismatched")
     split = fact("court.rerun.equal_split_matched")
     lines = [

@@ -124,8 +124,9 @@ def test_write_restores_applied_entries_and_preserves_reasons(copy: Path) -> Non
 
 
 LIMIT = (
-    "- Georgia's 2022 rules on a child born outside a marriage (HB 327) aren't applied: each"
-    " entered child link is treated as able to inherit, and every result says so. A death before"
+    "- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025)"
+    " aren't applied: each entered child link is treated as able to inherit, and each settled"
+    " death lists, as an assumption, every child link its shares pass through. A death before"
     " July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only."
 )
 

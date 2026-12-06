@@ -6721,3 +6721,27 @@ One entry per change: what changed, why, and how it was checked.
   - `.env.example` says which variables are read from the file and which from the shell.
   - Two new Limits bullets: an absent spouse or child, and an owner with no recorded death.
 - Checked: `claims_grep.py` passes, and the tests that pin each sentence were updated with it.
+
+### The review's fixes to batch 4
+
+- Codex round 1 on the batch found two high and six medium cases. Each was checked against the code first.
+  - The split-check record now pins the rules file and the Relate version. It refuses an impossible matched count, and its settled, shares and refused counts are recounted from the seed. Before, a record could stay current after the rules changed, and a matched of -1 passed.
+  - The split check now refuses an heir named twice and a refusal with more than the walk's one reason. Each family's decedent holds a tract, and `holdings.cypher` must read the walk's owners back from the graph after the settle. So a write that stored a share under the wrong heir fails. All 1,000 families still match, and a run takes a few minutes.
+  - The MCP instructions now ask the eligibility question before each child link, as AGENTS.md does, and say a refused death is listed in an ok reply's deaths.
+  - `unknown_tract` comes only after the session's own answers (settle_all not run, a bad date, a blocked replay), and its fix no longer names a step the frozen session forbids.
+  - The README's who-encoded sentence stops unless every family file names a known set and its encoder, and the held-out count matches. It refuses a linked family file, so it can't reach the answer file through a link.
+  - The README sameness test counts only top-level tests that assert something. It needs each listed sentence to appear once, and its mutation test calls the checks it mutates.
+  - Lows fixed:
+    - `what-if --dies-tomorrow` reports an unknown person the way the other modes do (`unknown_person`, exit 1).
+    - A quote id given twice is refused.
+    - The wording guard catches double spaces and a curly apostrophe.
+    - The macOS job checks relate is on PATH before it checks the printed lines.
+  - Wording fixed:
+    - The split-check facts say which counts are read and which are recounted.
+    - The Compose teardown sets the build SHA.
+    - A Limits line says each settled death lists the child links it assumed. Another says when the page shows "Living status unknown".
+    - The 30-generation limit is described both ways.
+    - The CI docs say a hand-started run needs `run_public_jobs`.
+    - `.env.example` says the values are read from `.env`.
+  - Accepted, not changed: `law-search` and `route` take the earliest date from `families/reed-v-norman.json`, which the store's pin doesn't cover. That check came before this batch, and changing it needs an edited family file.
+- Checked: each fix has a test. The record and encoder tests plant the bad input and watch it fail. The split check reran all 1,000 families.

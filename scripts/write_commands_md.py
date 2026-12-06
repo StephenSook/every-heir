@@ -671,14 +671,14 @@ COMMANDS = (
         "[--write | --check]",
         "Settle 1,000 generated families through the graph and compare each with a plain"
         " recursive split worked out without it.",
-        "Reads nothing committed by default. Use `--write` to record the result in"
+        "Reads the rules and the engine's Cypher. Use `--write` to record the result in"
         " `results/split-check.json`, or `--check` to compare the run with that record.",
         (
             (0, "Every family matched, and with `--check` the record is current."),
             (1, "A family didn't match, or the record is missing or stale."),
             BAD_ARGS,
         ),
-        skip="a run settles 1,000 families and takes about a minute and a half.",
+        skip="a run settles 1,000 families and takes a few minutes.",
         has_help=True,
     ),
     python_script(

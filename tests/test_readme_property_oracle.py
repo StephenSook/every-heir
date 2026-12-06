@@ -37,7 +37,8 @@ def test_the_readme_gives_the_oracles_example_count_and_command() -> None:
         " a plain recursive walk of the family tree in Python, without the graph."
         f" `uv run python scripts/split_check.py` settles {split_check.COUNT:,} generated"
         " families through the graph and prints how many match the walk, as the results table"
-        " above shows, in about a minute and a half."
+        " above shows. Both the shares the engine returns and the owners `cypher/holdings.cypher`"
+        " reads back from the graph must equal the walk's, and a run takes a few minutes."
         " [tests/test_properties.py](tests/test_properties.py) draws"
         f" {n} more trees with Hypothesis on every test run, the same {n} in CI."
     )
@@ -47,4 +48,5 @@ def test_the_readme_gives_the_oracles_example_count_and_command() -> None:
     assert "from everyheir.split_check import" in PROPERTIES.read_text(encoding="utf-8")
     walk = (REPO_ROOT / "src/everyheir/split_check.py").read_text(encoding="utf-8")
     assert "def expected(spouse: bool, children: list[Node]" in walk
-    assert "return shares == want and sum(shares.values()) == 1" in walk
+    assert "return shares is not None and shares == want == owners" in walk
+    assert 'held = g.holdings(f"{tag}t", ALIVE)' in walk

@@ -302,7 +302,8 @@ def _court_graph(root: Path) -> list[Fact]:
 def _split_check(root: Path) -> list[Fact]:
     """The property run: generated family trees settled through the graph and checked against a
     plain recursive split worked out without it, as results/split-check.json records them.
-    A record the engine or the walk has outgrown is refused."""
+    A record the engine, the rules, Relate or the walk has outgrown is refused, and its settled,
+    shares and refused counts are recounted from the seed, so only matched is read as recorded."""
     from everyheir import split_check
 
     path = root / split_check.RECORD
@@ -315,8 +316,9 @@ def _split_check(root: Path) -> list[Fact]:
             f"{split_check.RECORD.as_posix()} is stale: {'; '.join(problems)}: {rerun}"
         )
     src = (
-        f"{split_check.RECORD.as_posix()} (uv run python scripts/split_check.py,"
-        f" seed {doc['seed']})"
+        f"read from {split_check.RECORD.as_posix()}, written by uv run python"
+        f" scripts/split_check.py --write (seed {doc['seed']}); settled, shares and refused are"
+        " recounted from the seed"
     )
     return [
         Fact(
@@ -328,7 +330,8 @@ def _split_check(root: Path) -> list[Fact]:
         Fact(
             "split_check.matched",
             doc["matched"],
-            "of those, the graph gave exactly the plain recursive split's shares, or its refusal",
+            "of those, the graph gave exactly the plain recursive split's shares and read the same"
+            " owners back with holdings.cypher, or gave its one refusal",
             src,
         ),
         Fact("split_check.settled", doc["settled"], "of those, families the walk settles", src),

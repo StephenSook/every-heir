@@ -42,6 +42,7 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quotes: str) -> tuple[P
     [
         (f"{ERA['quotes'][0]['id']},nope", f"no quote nope in {ERA['id']}"),
         (",", "give at least one quote id"),
+        (f"{ERA['quotes'][0]['id']},{ERA['quotes'][0]['id']}", "give each quote id once"),
     ],
 )
 def test_unknown_or_missing_quote_ids_are_refused_and_nothing_is_written(

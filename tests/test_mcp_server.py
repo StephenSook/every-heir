@@ -286,14 +286,30 @@ with patch('everyheir.modeltest.tools.Session.call', side_effect=RuntimeError):
 
 def test_the_instructions_say_which_tool_to_call_first_and_what_to_tell_on_a_refusal() -> None:
     """A client that reads only the instructions learns the order (facts, then settle_all once,
-    then read_holdings) and to name the missing fact when a death is refused."""
+    then read_holdings), the question to ask before each child link, where a refused death shows
+    in settle_all's reply, and to name the missing fact."""
     assert mcp_server.WORKFLOW_NOTICE == (
-        "To work out shares, enter the facts first: add_person for each person, add_child_link"
-        " for each child link, add_marriage for each marriage, record_election where the record"
-        " states an election, and set_first_owner for each original share. Then call settle_all"
-        " once, with every death in the order they died, and read_holdings for a tract and a"
-        " date. When settle_all refuses a death, tell the person the missing fact each refused"
-        " reason names, and give no share for that death."
+        "To work out shares, enter the facts first: add_person for each person. Before each child"
+        " link, ask whether the child is a birth child able to inherit from that parent: not"
+        " adopted out, not born outside the marriage without proof, not the parent's killer. On a"
+        " yes, call add_child_link. On a no, leave the link out and say the shares leave that"
+        " child out. If the person doesn't know, stop and say the link is unconfirmed. Then"
+        " add_marriage for each marriage, record_election where the record states an election,"
+        " and set_first_owner for each original share. Then call settle_all once, with every"
+        " death in the order they died, and read_holdings for a tract and a date. A death"
+        " settle_all refuses is listed in its reply's deaths with a refused list, though the"
+        " reply is ok: tell the person the missing fact each refused reason names, and give no"
+        " share for that death."
+    )
+    # The question is the one docs/family-format.md asks before every child link.
+    asked = (ROOT / "docs/family-format.md").read_text(encoding="utf-8")
+    assert (
+        "not adopted out, not born outside the marriage without proof, not the parent's killer"
+        in asked
+    )
+    assert (
+        "not adopted out, not born outside the marriage without proof, not the parent's killer"
+        in (mcp_server.WORKFLOW_NOTICE)
     )
     with start_server() as client:
         said = client.initialize()["instructions"]
@@ -322,6 +338,9 @@ def test_read_holdings_refuses_a_tract_no_first_owner_holds() -> None:
         client.initialize()
         assert client.call("add_person", person) == ({"ok": True}, False)
         assert client.call("set_first_owner", owner) == ({"ok": True}, False)
+        # Before settle_all the session's own refusal comes first, whatever the tract.
+        early, is_error = client.call("read_holdings", {"tract": "t2", "as_of": "1900-01-01"})
+        assert is_error is True and [r["code"] for r in early["refused"]] == ["settle_first"]
         assert client.call("settle_all", {"deaths": []})[1] is False
         reply, is_error = client.call("read_holdings", {"tract": "t1", "as_of": "1900-01-01"})
         assert is_error is False and [o["owner"] for o in reply["owners"]] == ["owner"], reply

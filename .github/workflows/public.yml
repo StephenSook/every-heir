@@ -200,8 +200,11 @@ jobs:
         if: always()
         run: cat "$RUNNER_TEMP/demo.txt"
 
+      # The check wants the relate rows only when relate is on PATH, so it must be.
       - name: It printed the README's lines
-        run: python3 -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
+        run: |
+          command -v relate
+          python3 -I scripts/judge_path_check.py "$RUNNER_TEMP/demo.txt"
 
       - name: Verify with Python alone (the README's step 2)
         run: .venv-pip/bin/python -I scripts/verify.py
