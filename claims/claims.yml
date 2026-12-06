@@ -211,7 +211,7 @@
   test: "tests/test_store.py::test_the_store_is_one_rl_file_holding_the_bundled_family"
   status: WIRED
 - id: relate-db-pin
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "the `relate-db` Python package 1.5.0, which runs the engine"
   technology: "relate-db 1.5.0"
   proof: "relate-db==1.5.0"
@@ -219,7 +219,7 @@
   test: "tests/test_version.py::test_relate_db_is_pinned_to_1_5_0"
   status: WIRED
 - id: relate-cli-writes-stores
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "the `relate` CLI 1.5.0, which writes the stores"
   technology: "relate CLI 1.5.0"
   proof: "\"clone\""
@@ -283,7 +283,7 @@
   test: "tests/test_holdings_command.py::test_the_earliest_record_answers_with_the_undated_holding_assumption"
   status: WIRED
 - id: store-opens-read-only
-  surface: "README.md"
+  surface: "docs/sources.md"
   says: "`uv run python scripts/store_opens.py data/every-heir.rl`"
   technology: "read-only store check"
   proof: "did not open read-only"
@@ -315,7 +315,7 @@
   untested: "CI does not run Docker. compose.yaml maps the page to 127.0.0.1:8080, and tests/test_dockerfile.py checks the image copies every file the page needs."
   status: WIRED
 - id: rebuild-check
-  surface: "README.md"
+  surface: "docs/engine.md"
   says: "uv run python scripts/build_store.py --check"
   technology: "store rebuild check"
   proof: "\"--check\""
@@ -355,7 +355,7 @@
   test: "tests/test_scale.py::test_a_six_generation_family_settles_every_death_within_the_stated_time"
   status: WIRED
 - id: sources-manifest
-  surface: "README.md"
+  surface: "docs/sources.md"
   says: "Every source's URL, SHA-256 and the span read from it are in `sources/manifest.json`."
   technology: "source manifest"
   proof: "\"sha256\""
@@ -363,8 +363,8 @@
   test: "tests/test_rules.py::test_an_edited_source_file_unverifies_the_era"
   status: WIRED
 - id: source-pages
-  surface: "README.md"
-  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page)."
+  surface: "docs/sources.md"
+  says: "Find a readable page for each statute quote and each court opinion in [`sources/pages.json`](../sources/pages.json) (an Internet Archive scan page, a Code section, a session-law record, a Google Books volume or a case.law page)."
   technology: "source page index"
   proof: "\"statutes\": ["
   in: ["sources/pages.json"]
@@ -547,7 +547,7 @@
   test: "ios/EveryHeirTests/EngineShellTests.swift::testTheVersionComesFromTheBundledStatementAndIsThePinnedRelease"
   status: WIRED
 - id: phone-ios-approved
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice."
   technology: "App Review"
   proof: "Apple approved build 12 on December 5, 2026"
@@ -587,7 +587,7 @@
   test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
   status: WIRED
 - id: phone-android-engine-unreleased
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "That commit is on relatedb/relate main, 41 commits after the v1.5.0 release, and isn't a release itself."
   technology: "relate-android AAR 1.5.1"
   proof: "commits_after_base_release=41"
@@ -595,7 +595,7 @@
   test: "tests/test_relate_android_version.py::test_the_readme_names_the_android_engine_precisely"
   status: WIRED
 - id: phone-android-engine-reports-1-5-1
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
   technology: "relate-android AAR 1.5.1"
   proof: "assertEquals(lockVersion, version)"
@@ -603,7 +603,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/EngineShellTest.kt::theVersionComesFromTheBundledStatementAndEqualsTheLockFile"
   status: WIRED
 - id: phone-android-engine-cell-1-5-1
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
   technology: "relate-android AAR 1.5.1"
   proof: "tag(\"engine-cell\").assertTextEquals(\"RELATE $version / VERIFIED ON THIS PHONE\")"
@@ -611,7 +611,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyScreensTest.kt::launchShowsTheCourtFamilysHeadline"
   status: WIRED
 - id: phone-ios-engine-cell-1-5-0
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
   technology: "Relate Swift package 1.5.0"
   proof: "XCTAssertEqual(session.engineLine, \"RELATE 1.5.0 / VERIFIED ON THIS PHONE\")"
@@ -619,7 +619,7 @@
   test: "ios/EveryHeirTests/FamilySessionTests.swift::testTheShippedStoreVerifiesOnThisPhone"
   status: WIRED
 - id: phone-android-engine-parity
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
   technology: "relate-android AAR 1.5.1"
   proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
@@ -627,7 +627,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/StoreParityTest.kt::everyExportMatchesTheVerifiedStore"
   status: WIRED
 - id: phone-android-engine-parity-courts
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
   technology: "relate-android AAR 1.5.1"
   proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
@@ -635,7 +635,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/CourtVerdictTest.kt::everyCourtFamilyMatchesItsExport"
   status: WIRED
 - id: phone-android-engine-parity-search
-  surface: "README.md"
+  surface: "docs/relate-notes.md"
   says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
   technology: "relate-android AAR 1.5.1"
   proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
@@ -651,7 +651,7 @@
   untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
 - id: phone-worksheet-questions
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "The web worksheet and the phone worksheets end with the same questions for a lawyer."
   technology: "lawyer questions"
   proof: "Ask your lawyer: who must sign for each owner listed here?"
@@ -659,7 +659,7 @@
   test: "tests/test_web_copy.py::test_the_phone_worksheets_ask_the_web_worksheets_questions"
   status: WIRED
 - id: phone-worksheet-questions-predate
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice."
   technology: "App Store release"
   proof: "Source `a17ccb1`"
@@ -667,7 +667,7 @@
   untested: "An App Store state. The builds table in docs/mobile.md shows that the questions first reached the App Store in 1.3 (12). The public release record names 1.4 (13) as the live App Store build. No offline test can read which build a phone installs."
   status: WIRED
 - id: phone-ios-court-families
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "court families"
   proof: "try CourtFamilies.enter(facts, tx)"
@@ -675,7 +675,7 @@
   test: "ios/EveryHeirTests/CourtFamiliesTests.swift::testEachFamilyOpensThroughTheAppsPathAsItsExportSays"
   status: WIRED
 - id: phone-android-court-families
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "court families"
   proof: "enterCourtFacts(queries, conn, family.getJSONObject(\"facts\"))"
@@ -683,7 +683,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/CourtVerdictTest.kt::everyCourtFamilyMatchesItsExport"
   status: WIRED
 - id: phone-ios-law-search
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "full-text search"
   proof: "search_quotes"
@@ -691,7 +691,7 @@
   test: "ios/EveryHeirTests/LawSearchTests.swift::testSearchFindsTheEngineQuotesForEveryVectorInOrder"
   status: WIRED
 - id: phone-android-law-search
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "full-text search"
   proof: "search_quotes"
@@ -699,7 +699,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/LawSearchTest.kt::matchesEverySearchVectorAndTheStoreMetadata"
   status: WIRED
 - id: phone-ios-will-notice
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "will notice"
   proof: "Stop if the person who died signed a will."
@@ -707,7 +707,7 @@
   test: "ios/EveryHeirUITests/OwnFamilyUITests.swift::testAnEnteredFamilyGetsSharesAndTheWorksheetSaysWhatItAssumes"
   status: WIRED
 - id: phone-android-will-notice
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form."
   technology: "will notice"
   proof: "Stop if the person who died signed a will."
@@ -715,7 +715,7 @@
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/Android14ScreensTest.kt::willNoticeGoesOnTheFormAndItsLandOnly"
   status: WIRED
 - id: phone-court-families-search-will-predate
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice."
   technology: "App Store release"
   proof: "MARKETING_VERSION: \"1.4\""
@@ -723,7 +723,7 @@
   untested: "An App Store state. The builds table in docs/mobile.md shows that the nine court families, law search and will notice first reached the App Store in 1.4 (13), the live App Store build. No offline test can read which build a phone installs."
   status: WIRED
 - id: phone-ios-device
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
   technology: "real-phone run"
   proof: "6 of 6 tests passed on Stephen's iPhone 17 Pro"
@@ -755,7 +755,7 @@
   test: "tests/test_aura_rebuild.py::test_the_export_rebuilds_the_committed_stores_data"
   status: WIRED
 - id: phone-android-devices
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16."
   technology: "real-phone run"
   proof: "31 of 31 on the Pixel 10 and 31 of 31 on the Galaxy A16"
@@ -763,7 +763,7 @@
   untested: "Runs on Stephen's own Pixel 10 and Galaxy A16, recorded in docs/mobile-test.md."
   status: WIRED
 - id: phone-no-network-guard
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "Neither app makes a network call."
   technology: "no-network guard"
   proof: "\"ios/EveryHeir\","
@@ -771,7 +771,7 @@
   test: "ios/scripts/ci-local-ios.sh::guard-network"
   status: WIRED
 - id: phone-network-guard-runs
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission."
   technology: "no-network guard"
   proof: "check guard-network python3 -I ios/scripts/guards.py network"
@@ -779,7 +779,7 @@
   test: "ios/scripts/ci-local-ios.sh::guard-network-ctl"
   status: WIRED
 - id: phone-apk-internet
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission."
   technology: "Android release"
   proof: "check apk-permissions \"$here/check-apk.sh\" \"$apk\""
@@ -787,7 +787,7 @@
   test: "android/scripts/release-android.sh::apk-permissions"
   status: WIRED
 - id: phone-apk-internet-fails
-  surface: "README.md"
+  surface: "docs/mobile.md"
   says: "A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission."
   technology: "Android release"
   proof: "FAIL: the APK requests android.permission.INTERNET"

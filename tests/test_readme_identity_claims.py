@@ -5,7 +5,10 @@ test, which must exist. Prose (a caption, a pointer, a license line) says why it
 
 A new sentence of this kind fails here until it's listed, and a listed sentence that leaves the
 README fails too. The generated blocks are left out: each is written from FACTS or the results by
-its own script, and that script's --check, run by scripts/verify.py, keeps it current."""
+its own script, and that script's --check, run by scripts/verify.py, keeps it current.
+
+The sections that moved from the README to docs (Where Relate runs, Other ways into the store,
+Rebuild the data and Phone apps) are held to the same rule in MOVED, one list per doc."""
 
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ from everyheir.rules import REPO_ROOT
 README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 FACTS = json.loads((REPO_ROOT / "facts/FACTS.json").read_text(encoding="utf-8"))["facts"]
 SAYS_SAME = re.compile(r"\b(identical|same|match(es|ed)?|byte for byte)\b", re.IGNORECASE)
+ANDROID_TESTS = "android/app/src/androidTest/kotlin/com/stephensookra/everyheir"
 
 
 def fact(key: str) -> object:
@@ -99,38 +103,7 @@ BACKED: dict[str, Callable[[], bool]] = {
             "tests/test_aura_rebuild.py", "test_the_export_rebuilds_the_committed_stores_data"
         )
     ),
-    "CLI and the MCP server open the same file with": lambda: (
-        "relate --database data/every-heir.rl --read-only" in README
-        and '"--read-only", "--database", "data/every-heir.rl"' in README
-    ),
-    'The match is the "verified on this phone" line.': prose("names the line each phone shows"),
-    "| Android | The same check.": lambda: (
-        "DigestOutputStream"
-        in text("android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt")
-    ),
-    "The working copy settles every death again and must match the reference.": lambda: (
-        "actual != reference.owners"
-        in text("android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt")
-    ),
-    "| Same as the iPhone.": prose("a table cell pointing at the iPhone row"),
-    "All four clients run their Cypher from the same": lambda: (
-        "- path: ../cypher" in text("ios/project.yml")
-        and 'rootDir.resolve("../cypher")' in text("android/app/build.gradle.kts")
-        and "'../../../cypher/*.cypher'" in text("web/src/engine/queries.ts")
-    ),
-    "its parity tests get the same shares": lambda: (
-        # A device run, recorded in docs/mobile.md. The vectors it compares against are
-        # committed, and the test is in the repo.
-        (
-            REPO_ROOT
-            / "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/StoreParityTest.kt"
-        ).is_file()
-        and "StoreParityTest" in text("docs/mobile.md")
-    ),
-    "for a Neo4j driver on the same machine.": prose("says where a driver can connect from"),
-    "and its owners match the engine's": lambda: has_test(
-        "tests/test_csv_import.py", "test_an_imported_family_owns_what_the_engine_says"
-    ),
+    "All four clients run their Cypher from the same": lambda: shared_cypher_folder(),
     "and every figure the court decided matches.": lambda: (
         fact("court.development.matched") == fact("court.development.figures") == 9
     ),
@@ -159,29 +132,123 @@ BACKED: dict[str, Callable[[], bool]] = {
         has_test("tests/test_mcp_door.py", "test_the_readme_config_serves_the_store_read_only")
         and 'assert body["rows"] == cli_rows()' in text("tests/test_mcp_door.py")
     ),
-    "So the check compares the exports byte for byte": lambda: (
-        "compares the same things with a rebuild" in text("scripts/build_store.py")
-    ),
-    "end with the same questions for a lawyer.": lambda: has_test(
-        "tests/test_web_copy.py", "test_the_phone_worksheets_ask_the_web_worksheets_questions"
-    ),
     "That matches the Caselaw Access Project": prose("a license line"),
     "shared on the same terms": prose("a license line"),
 }
 
 
+# Sections that moved from the README to docs keep the same rule. Each region runs from its
+# heading to the next heading of its level, or, in docs/try-it.md, to the first line the page had
+# before the move.
+REGIONS: dict[str, tuple[str, str | None]] = {
+    "docs/relate-notes.md": ("\n## Where Relate runs\n", "\n## "),
+    "docs/try-it.md": ("\n## Other ways into the store\n", "\nAn unknown tract id prints nothing"),
+    "docs/engine.md": ("\n## Rebuild the data\n", "\n## "),
+    "docs/mobile.md": ("\n## Phone apps\n", "\n## "),
+}
+
+
+def region(path: str, page: str | None = None) -> str:
+    """The moved section of a doc."""
+    start, end = REGIONS[path]
+    body = (text(path) if page is None else page).split(start, 1)[1]
+    return body.split(end, 1)[0] if end else body
+
+
+# Each fragment is part of exactly one sentence of its doc's moved section.
+MOVED: dict[str, dict[str, Callable[[], bool]]] = {
+    "docs/relate-notes.md": {
+        "CLI and the MCP server open the same file with": lambda: (
+            "relate --database data/every-heir.rl --read-only" in README
+            and '"--read-only", "--database", "data/every-heir.rl"' in README
+        ),
+        'The match is the "verified on this phone" line.': prose("names the line each phone shows"),
+        "| Android | The same check.": lambda: (
+            "DigestOutputStream"
+            in text(
+                "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt"
+            )
+        ),
+        "The working copy settles every death again and must match the reference.": lambda: (
+            "actual != reference.owners"
+            in text("android/app/src/main/kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt")
+        ),
+        "| Same as the iPhone.": prose("a table cell pointing at the iPhone row"),
+        "All four clients run their Cypher from the same": lambda: shared_cypher_folder(),
+        "its parity tests get the same shares": lambda: (
+            # A device run, recorded in docs/mobile.md. The vectors it compares against are
+            # committed, and the test is in the repo.
+            (REPO_ROOT / ANDROID_TESTS / "StoreParityTest.kt").is_file()
+            and "StoreParityTest" in text("docs/mobile.md")
+        ),
+    },
+    "docs/try-it.md": {
+        "for a Neo4j driver on the same machine.": prose("says where a driver can connect from"),
+        "and its owners match the engine's": lambda: has_test(
+            "tests/test_csv_import.py", "test_an_imported_family_owns_what_the_engine_says"
+        ),
+    },
+    "docs/engine.md": {
+        "So the check compares the exports byte for byte": lambda: (
+            "compares the same things with a rebuild" in text("scripts/build_store.py")
+        ),
+    },
+    "docs/mobile.md": {
+        "end with the same questions for a lawyer.": lambda: has_test(
+            "tests/test_web_copy.py", "test_the_phone_worksheets_ask_the_web_worksheets_questions"
+        ),
+    },
+}
+
+
+def shared_cypher_folder() -> bool:
+    return (
+        "- path: ../cypher" in text("ios/project.yml")
+        and 'rootDir.resolve("../cypher")' in text("android/app/build.gradle.kts")
+        and "'../../../cypher/*.cypher'" in text("web/src/engine/queries.ts")
+    )
+
+
 def test_every_sameness_sentence_is_listed_once_and_every_listing_is_in_the_readme() -> None:
     said = sentences()
-    assert len(said) >= 30, "the walk must find the README's sentences"
+    # 24 after the moves to docs. With the moved sections the walk finds 35, and the test below
+    # holds the two together to the 30 this floor was before.
+    assert len(said) >= 20, "the walk must find the README's sentences"
     unlisted = [s for s in said if sum(f in s for f in BACKED) != 1]
     assert unlisted == []
     stale = [f for f in BACKED if not any(f in s for s in said)]
     assert stale == []
 
 
+def test_every_sameness_sentence_in_a_moved_section_is_listed_once() -> None:
+    found = 0
+    for path, backed in MOVED.items():
+        said = sentences(region(path))
+        assert said, f"the walk found no sentence in {path}'s moved section"
+        found += len(said)
+        unlisted = [s for s in said if sum(f in s for f in backed) != 1]
+        assert unlisted == [], path
+        stale = [f for f in backed if not any(f in s for s in said)]
+        assert stale == [], path
+    assert found + len(sentences()) >= 30, "the walk must find the README's and the docs' sentences"
+
+
 def test_every_listed_sentence_holds() -> None:
     failed = [fragment for fragment, check in BACKED.items() if not check()]
     assert failed == []
+    moved = [f for backed in MOVED.values() for f, check in backed.items() if not check()]
+    assert moved == []
+
+
+def test_a_new_sameness_sentence_in_a_moved_section_must_be_listed() -> None:
+    path = "docs/mobile.md"
+    page = text(path).replace(
+        "\n## Phone apps\n", "\n## Phone apps\n\nThe phone gives the same answer as the page.\n", 1
+    )
+    said = sentences(region(path, page))
+    assert [s for s in said if not any(f in s for f in MOVED[path])] == [
+        "The phone gives the same answer as the page."
+    ]
 
 
 def test_a_new_sameness_sentence_must_be_listed() -> None:
