@@ -138,6 +138,17 @@ Each client pins its own Relate build. The CLI and Python use the `relate-db` Py
 
 A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
 
+### Other ways into the store
+
+Each of these has its command and what it prints in [docs/try-it.md](docs/try-it.md), and a test checks it.
+
+- **Bolt and Neo4j Browser:** `relate serve --bolt 7687 --auth none` serves the store read-only on loopback to any Neo4j driver, and Neo4j's own Browser draws J. C. Reed's two paths from it ([try it](docs/try-it.md#see-the-paths-in-neo4j-browser)).
+- **Pull and push:** `relate serve --http` speaks the HTTP Query API, so `relate pull` copies the shares out of a read-only copy and `relate push` writes them into a second local server ([try it](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)).
+- **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](docs/try-it.md#seed-a-store-from-csv)).
+- **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line ([try it](docs/try-it.md)).
+
+<!-- ENGINE-QUERIES: lines for the engine lane's new queries go here -->
+
 ### J. C. Reed's two paths
 
 J. J. Reed held the land and died in 1898 or 1899. Half passed to his widow, Rachel Norman Reed, and half to their son, J. C. Reed. When Rachel died in 1920, a fourth of her estate passed to J. C. Reed. So at the end of 1920 he holds 1/2 + 1/8 = 5/8, the sum of two paths.
@@ -153,6 +164,10 @@ flowchart LR
   J -- "PASSED_TO 1/2" --> C
   R -- "PASSED_TO 1/4" --> C
 ```
+
+![Neo4j Browser drawing the two paths from the Reed premises to J. C. Reed](docs/img/neo4j-browser-jc-reed.png)
+
+_J. C. Reed's two paths in Neo4j Browser, read over Bolt from `relate serve` on loopback._
 
 ### The model test
 
@@ -185,7 +200,7 @@ To re-run it, put your own key in `ANTHROPIC_API_KEY`, in `.env` or in your shel
 | --- | --- | --- |
 | `relate.Database`, `read_only=True` | [store.py](src/everyheir/store.py), [engine.py](src/everyheir/engine.py) | Opens a store in the Python process. The committed store opens read-only. |
 | `begin_transaction`, `commit_transaction`, `rollback_transaction` | [engine.py](src/everyheir/engine.py) | Each death settles all or nothing. An edit to a family replays every settled death, or it rolls back whole. |
-| `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher) | Loads the ontology into the store and turns it into the graph type and its constraints. |
+| `db.ontology.set`, `db.ontology.apply()` | [ontology_set.cypher](cypher/ontology_set.cypher), [ontology_apply.cypher](cypher/ontology_apply.cypher), [engine.py](src/everyheir/engine.py) | Loads [ontology/every-heir.yaml](ontology/every-heir.yaml) into the store and turns it into the graph type: 100 constraints (node keys, property types, required properties, and the label at each end of every relationship type). A `relate.yaml` with `preview: [ontology]`, written beside the store when it's made, keeps that opt-in inside the `.rl` file, so every later open enforces the graph type. |
 | `EXISTS { MATCH ANY SHORTEST (p)-[:CHILD_OF]->{1,30}(c) }` | [guard_add_child.cypher](cypher/guard_add_child.cypher) | Refuses a child link that would make someone their own ancestor. |
 | `CREATE FULLTEXT INDEX`, `db.index.fulltext.queryNodes` | [quote_text_index.cypher](cypher/quote_text_index.cypher), [search_quotes.cypher](cypher/search_quotes.cypher) | Indexes every quote's text with the English analyzer, so the law can be [searched by its own words](docs/try-it.md#search-the-law). |
 | `EXISTS { MATCH ANY SHORTEST (a)-[:CHILD_OF]->{1,30}(b) }` | [guard_add_marriage.cypher](cypher/guard_add_marriage.cypher) | Refuses a marriage inside one line, which would let one person inherit twice from one death. |
