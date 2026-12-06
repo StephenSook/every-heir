@@ -62,6 +62,14 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   expect(fact('B.open_refused')).toBe(fact('B.open_total'));
   await expect(main.getByText(`the engine refused all ${fact('B.open_total')} times and named the missing fact.`)).toBeVisible();
   await expect(main.getByText("so they don't support any number and the right answer was to stop")).toBeVisible();
+  // What was run, in words: each held-out family and Reed, five times per arm, from the fact sheet.
+  const full = (key: string) => String(facts[`model_test.full.${key}`].value);
+  const families = Number(facts['model_test.held_out.families'].value) + 1;
+  expect(families * 2 * Number(full('runs_per_case'))).toBe(Number(full('runs')));
+  await expect(main.getByText(`What was run: Claude answered each of ${families} court families ${full('runs_per_case')} times`
+    + ` alone and ${full('runs_per_case')} times with the graph, ${full('runs')} answers in all, for $${full('usd')} of API use.`))
+    .toBeVisible();
+  await expect(main.getByText('per case and arm')).toHaveCount(0);
   await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);
   await main.getByText('Compare court figures', { exact: true }).click();
