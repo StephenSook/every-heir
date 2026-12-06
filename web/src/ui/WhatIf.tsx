@@ -211,6 +211,7 @@ function ShareStrip({ label, rows, patterns }: { label: string; rows: Holding[];
     {/* A ref callback, not an effect, so the strip gets its columns each time it mounts. */}
     <div class="what-if-strip" ref={(element) => { if (element) element.style.gridTemplateColumns = columns; }}>
       {segments.map((segment, index) => <span key={segment.kind === 'owner' ? segment.row.owner : segment.kind} data-segment={segment.kind}
+        data-strip-owner={segment.kind === 'owner' ? segment.row.owner : undefined}
         data-pattern={segment.kind === 'owner' ? patterns.get(segment.row.owner) : landPattern(segment, index)} />)}
     </div>
   </div>;
@@ -218,7 +219,7 @@ function ShareStrip({ label, rows, patterns }: { label: string; rows: Holding[];
 
 // The asked question as a heading at the result's level.
 function askedHeading(level: 2 | 3, heading: string) {
-  return level === 2 ? <h2 class="what-if-asked">{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
+  return level === 2 ? <h2 class="what-if-asked" tabIndex={-1}>{heading}</h2> : <h3 class="what-if-asked">{heading}</h3>;
 }
 
 export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
@@ -277,7 +278,7 @@ export function WhatIfOutcome({ outcome, people, names, dismiss, level = 3 }: {
     .filter((step) => step.from === asked.person && !seen.has(step.to) && seen.add(step.to));
   return <section class="what-if-result" aria-label="What-if result">
     <div class="what-if-heading">
-      {level === 2 ? <h2>{heading}</h2> : <h3>{heading}</h3>}
+      {level === 2 ? <h2 tabIndex={-1}>{heading}</h2> : <h3>{heading}</h3>}
       <button type="button" aria-label="Hide what-if result" onClick={dismiss}>Hide</button>
     </div>
     <p class="what-if-count" role="status">{changed === 0 ? `${asked.era ? 'Same shares under this law' : 'No share changes'} on ${dateText(asked.asof)}.`

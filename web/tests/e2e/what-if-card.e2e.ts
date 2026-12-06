@@ -32,12 +32,21 @@ test('a death card asks what if that person had not died, and answers under the 
   await expect(result.getByRole('status')).toHaveText('9 owners change on December 31, 1920.');
   await expect(result.locator('[data-what-if-owner="jb-norman"] td')).toHaveText(['1/8', 'No share']);
   await expect(result.getByText("Tried on a copy. The family's land is unchanged.", { exact: true })).toBeVisible();
-  // Before and after as two bars, each owner in one pattern in both.
+  // The answer opens above the cards, so its heading takes focus.
+  await expect(result.getByRole('heading', { level: 2 })).toBeFocused();
+  // Before and after as two bars, each owner in one pattern in both and beside its table row, and
+  // each piece as wide as its share: J. C. Reed 5/8 before, 1/2 in the what-if.
   const strips = card.locator('.what-if-strip');
   await expect(strips).toHaveCount(2);
   await expect(strips.nth(0).locator('[data-segment="owner"]')).toHaveCount(reed.expected['1920-12-31'].length);
-  const jcPatterns = await card.locator('[data-what-if-owner="jc-reed"] .land-swatch').getAttribute('data-pattern');
-  expect(jcPatterns).toBeTruthy();
+  const swatch = await card.locator('[data-what-if-owner="jc-reed"] .land-swatch').getAttribute('data-pattern');
+  expect(swatch).toBeTruthy();
+  for (const [index, share] of [[0, 5 / 8], [1, 1 / 2]] as const) {
+    const piece = strips.nth(index).locator('[data-strip-owner="jc-reed"]');
+    await expect(piece).toHaveAttribute('data-pattern', swatch!);
+    const [whole, part] = await Promise.all([strips.nth(index).boundingBox(), piece.boundingBox()]);
+    expect(part!.width / whole!.width).toBeCloseTo(share, 1);
+  }
   await expect(rachel).toHaveAttribute('aria-pressed', 'true');
   // The land itself is unchanged.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(headline!);
@@ -74,10 +83,26 @@ test('pressing the card again closes it, and another date clears it', async ({ p
   await expect(jj).toBeFocused();
   await jj.click();
   await expect(stopped).toBeVisible();
+  // Another date clears it for good: coming back does not bring it back.
   await page.getByRole('button', { name: 'Previous death' }).click();
   await expect(card).toHaveCount(0);
-  // At the end of 1899 only J. J. Reed's death is over, so only his card asks.
+  // At the end of 1899 only J. J. Reed's death is over, so only his card asks. It asks what the form
+  // asks, over the whole record, so it stops on the same later death.
   await expect(family.locator('[data-what-if]')).toHaveCount(asking('1899-12-31').length);
+  await page.getByRole('button', { name: 'Next death' }).click();
+  await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1920');
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Previous death' }).click();
+  await expect(page.getByRole('slider', { name: 'Year' })).toHaveValue('1899');
+  await jj.click();
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('If J. J. Reed had no recorded death');
+  await expect(stopped).toContainText('Death of Rachel Norman Reed');
+  // Leaving the land clears it too.
+  await page.evaluate(() => { location.hash = '#/check'; });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/court check/i);
+  await page.evaluate(() => { location.hash = '#/?asof=1899-12-31'; });
+  await expect(jj).toBeVisible();
+  await expect(card).toHaveCount(0);
 });
 
 test('a family with no worked-out death has no what-if on its cards', async ({ page }) => {
