@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { parseFamilyFile, serializeFamilyFile, type FamilyFileValues } from './family-file';
+import { openFamilyValues, parseFamilyFile, saveFamilyValues, serializeFamilyFile, type FamilyFileValues } from './family-file';
 
 const family: FamilyFileValues = {
   holder: ' First holder ',
@@ -91,6 +91,27 @@ test('opens and saves the shared round-trip file unchanged, and refuses its back
   for (const { file: refused, message } of shared.refused) {
     expect(() => parseFamilyFile(JSON.stringify(refused))).toThrow(message);
   }
+});
+
+test('saving and reopening the form keeps every family field', () => {
+  const { file } = JSON.parse(readFileSync(new URL('../../tests/fixtures/family-file-roundtrip.json', import.meta.url), 'utf8')) as {
+    file: object;
+  };
+  const original = parseFamilyFile(JSON.stringify(file));
+  const withIds = (prefix: string) => {
+    let next = 0;
+    return () => `${prefix}-${++next}`;
+  };
+  const form = openFamilyValues(original, withIds('first'));
+  const saved = saveFamilyValues(form);
+  expect(saved).toEqual(original);
+
+  const reopened = openFamilyValues(saved, withIds('reopened'));
+  const [widow, child] = reopened.heirs;
+  expect(reopened.marriages).toEqual([{ id: 'reopened-3', partner: 'first-holder', spouse: widow.id, sex: 'F' }]);
+  expect(reopened.children).toEqual([{ id: 'reopened-4', child: child.id, parent: 'first-holder', eligible: 'yes' }]);
+  expect(reopened.election).toEqual({ answer: 'child_part', widows: [widow.id] });
+  expect(saveFamilyValues(reopened)).toEqual(saved);
 });
 
 test('refuses bad JSON in one line', () => {

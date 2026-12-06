@@ -12,11 +12,11 @@ import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
-  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedHeir, parseFamilyFile,
-  savedHeir, serializeFamilyFile, shareMessage, shareParts, type FamilyFileValues,
+  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openFamilyValues, parseFamilyFile,
+  saveFamilyValues, serializeFamilyFile, shareMessage, shareParts, type ChildLink, type FamilyFileValues,
 } from './family-file';
 import {
-  holderMarriages, marriageCalls, openedMarriages, repeatedMarriage, savedMarriages, sexConflict, type MarriageRow,
+  holderMarriages, marriageCalls, repeatedMarriage, sexConflict, type MarriageRow,
 } from './marriages';
 import { ownFamilyStatus } from './own-family-status';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
@@ -34,7 +34,6 @@ const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']
 const duplicateMarriage = Symbol('duplicate marriage');
 const importGedcomLabel = 'Import GEDCOM file';
 type Marriage = MarriageRow;
-type ChildLink = { id: string; child: string; parent: string; eligible: '' | 'yes' | 'no' };
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
 function readFamilyText(file: File) {
@@ -46,17 +45,18 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
+  initialValues?: FamilyFileValues;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
-  show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>) => void;
+  show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
   cancel: () => void;
   onDraftInput?: () => void;
 }) {
   const { view } = useRoute(false);
   const [holder, setHolder] = useState('');
   const [tract, setTract] = useState('');
-  const [share, setShare] = useState('');
+  const [share, setShare] = useState('1/1');
   const [death, setDeath] = useState('');
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
@@ -248,27 +248,21 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       ? { ...link, eligible: '' } : link));
   }
 
+  function currentFamilyValues() {
+    // The answer and the widows it was given for, so it opens only for them. While the first
+    // holder's status can't be read (a date being typed, one of her marriages entered twice), the
+    // answer is kept with the widows it was chosen for, as long as each is still an heir.
+    const chosenWidows = electionChoice.widows ? JSON.parse(electionChoice.widows) as string[] : [];
+    const keepChosen = chosenWidows.length > 0 && chosenWidows.every((id) => heirs.some((heir) => heir.id === id));
+    const saved = statusKnown
+      ? { answer: electionAnswer, widows: qualifyingWidowIds }
+      : { answer: keepChosen ? electionChoice.answer : '', widows: chosenWidows };
+    return saveFamilyValues({ holder, tract, share, death, heirs, marriages, children, election: saved });
+  }
+
   function saveFamilyFile() {
     try {
-      const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
-      const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
-      // The answer and the widows it was given for, so it opens only for them. While the first
-      // holder's status can't be read (a date being typed, one of her marriages entered twice), the
-      // answer is kept with the widows it was chosen for, as long as each is still an heir.
-      const chosenWidows = electionChoice.widows ? JSON.parse(electionChoice.widows) as string[] : [];
-      const keepChosen = chosenWidows.length > 0 && chosenWidows.every((id) => heirNumbers.has(id));
-      const saved = statusKnown
-        ? { answer: electionAnswer, widows: qualifyingWidowIds }
-        : { answer: keepChosen ? electionChoice.answer : '', widows: chosenWidows };
-      const text = serializeFamilyFile({
-        holder, tract, share, death, electionAnswer: saved.answer,
-        ...(saved.answer ? { electionFor: saved.widows.map(heirNumber) } : {}),
-        heirs: heirs.map(savedHeir),
-        marriages: savedMarriages(marriages, holderId, heirNumber),
-        children: children.map(({ child, parent, eligible }) => ({
-          child: heirNumber(child), parent: parent === holderId ? holderId : heirNumber(parent), eligible,
-        })),
-      });
+      const text = serializeFamilyFile(currentFamilyValues());
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -305,24 +299,17 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
   }
 
   function loadFamilyFile(values: FamilyFileValues) {
-    const openedHeirs = values.heirs.map((heir) => openedHeir(heir, crypto.randomUUID()));
-    const heirId = (number: number) => openedHeirs[number - 1].id;
-    const opened = openedMarriages(values.marriages, holderId, heirId, () => crypto.randomUUID());
-    const openedChildren = values.children.map(({ child, parent, eligible }) => ({
-      id: crypto.randomUUID(), child: heirId(child), parent: parent === holderId ? holderId : heirId(parent), eligible,
-    }));
-    // The saved answer belongs to the widows the file names. A file that names none opens with no answer.
-    const widows = values.electionFor?.map(heirId).sort();
-
-    setHolder(values.holder);
-    setTract(values.tract);
-    setShare(values.share);
-    setDeath(values.death);
-    setHeirs(openedHeirs);
-    setMarriages(opened);
-    setChildren(openedChildren);
-    setElectionChoice({ answer: widows ? values.electionAnswer : '', widows: widows ? JSON.stringify(widows) : '' });
-    checkOpenedAnswer.current = !!widows;
+    const opened = openFamilyValues(values, () => crypto.randomUUID());
+    const { answer, widows } = opened.election;
+    setHolder(opened.holder);
+    setTract(opened.tract);
+    setShare(opened.share);
+    setDeath(opened.death);
+    setHeirs(opened.heirs);
+    setMarriages(opened.marriages);
+    setChildren(opened.children);
+    setElectionChoice({ answer, widows: widows.length ? JSON.stringify(widows) : '' });
+    checkOpenedAnswer.current = widows.length > 0;
     focusedExample.current = 0;
     setExampleLoads(0);
     setExampleYear('');
@@ -333,6 +320,10 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
     setGedcomFileError('');
     onDraftInput?.();
   }
+
+  useLayoutEffect(() => {
+    if (initialValues) loadFamilyFile(initialValues);
+  }, [initialValues]);
 
   function pickGedcom(opener: Element | null) {
     gedcomOpener.current = opener instanceof HTMLElement ? opener : gedcomButton.current;
@@ -416,6 +407,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
 
     setPending('shares');
     try {
+      const values = currentFamilyValues();
       if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
       const steps: OwnStep[] = [
         { call: 'add_person', args: { id: holderId, died: dates, name: holder.trim(),
@@ -449,7 +441,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
       const result = await send({ kind: 'own_view', asof, commit: true });
       if (result.kind === 'refused') { setRefusal(result); return; }
       if (result.kind !== 'own_view') throw new Error('View failed.');
-      show(result);
+      show(result, values);
     } catch {
       setError('The family could not be worked out. Your entered facts are still here.');
     } finally {
@@ -505,7 +497,7 @@ export function OwnFamilyForm({ courtFacts, send, show, cancel, onDraftInput }: 
             {...marked(!holder.trim(), 'names')} onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); setRefusal(undefined); }} /></label>
           <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
             {...marked(!tract.trim(), 'names')} onInput={(event) => setTract(event.currentTarget.value)} /></label>
-          <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} placeholder="1/1"
+          <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share}
             {...marked(true, 'share')} onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
             {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>

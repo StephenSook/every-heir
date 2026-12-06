@@ -3,9 +3,35 @@ import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { askPresets, linkDate, personLink, presetNotes, queryParameters, splitQuery } from './AskGraph';
-import { readQueryPath } from './query-path';
+import { mergeQueryPaths, readQueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
 import { PathDiagram } from './ShareDiamond';
+
+test('the Reed paths merge shared nodes and relationships even when read in reverse', () => {
+  const node = (id: bigint, label: string, name: string) => ({ kind: 'node', id, labels: [label], properties: { name } });
+  const link = (id: bigint, type: string, start_node: bigint, end_node: bigint, den: bigint) =>
+    ({ kind: 'relationship', id, type, start_node, end_node, properties: { num: 1n, den } });
+  const tract = node(0n, 'Tract', 'the premises in dispute, Catoosa County');
+  const jj = node(1n, 'Person', 'J. J. Reed');
+  const jc = node(2n, 'Person', 'J. C. Reed');
+  const rachel = node(3n, 'Person', 'Rachel Norman Reed');
+  const held = link(0n, 'HELD', jj.id, tract.id, 1n);
+  const direct = [tract, held, jj, link(1n, 'PASSED_TO', jj.id, jc.id, 2n), jc];
+  const throughRachel = [tract, held, jj, link(2n, 'PASSED_TO', jj.id, rachel.id, 2n), rachel,
+    link(3n, 'PASSED_TO', rachel.id, jc.id, 4n), jc];
+  const paths = [direct.toReversed(), throughRachel, direct].map((value) => readQueryPath(value)!);
+  const { nodes, edges } = mergeQueryPaths(paths);
+  expect(nodes.map(({ id, label }) => [id, label]).sort()).toEqual([
+    ['0', tract.properties.name], ['1', jj.properties.name], ['2', jc.properties.name], ['3', rachel.properties.name],
+  ]);
+  expect(edges.map(({ from, to, label, arrow }) => [from, to, label, arrow]).sort()).toEqual([
+    ['1', '0', 'HELD 1/1', 'forward'], ['1', '2', 'PASSED_TO 1/2', 'forward'],
+    ['1', '3', 'PASSED_TO 1/2', 'forward'], ['3', '2', 'PASSED_TO 1/4', 'forward'],
+  ]);
+  const drawing = layoutPathDiagram(nodes, edges);
+  expect(drawing.nodes).toHaveLength(4);
+  expect(drawing.edges).toHaveLength(4);
+});
 
 test('a Reed result gives the table and the shared drawing the same path and shares', async () => {
   const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
