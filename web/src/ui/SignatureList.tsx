@@ -13,7 +13,10 @@ export const WorksheetHref = createContext('#/worksheet');
 
 export function ownerStatus(row: Holding, person: Person | undefined, snapshot: Snapshot) {
   if (row.died_unsettled) return { status: 'Estate unsettled', missing: 'Confirm the estate record and heirs.' };
-  if (snapshot.asof !== originalHoldingsDate && person?.alive_on && person.alive_on >= snapshot.asof) {
+  // Living on record: known alive on the date or later, and, when a birth range is recorded,
+  // born by the date at the latest. An owner who may have been born after it is not on record.
+  const bornBy = !person?.born_to || person.born_to <= snapshot.asof;
+  if (snapshot.asof !== originalHoldingsDate && person?.alive_on && person.alive_on >= snapshot.asof && bornBy) {
     return { status: 'Living on record', missing: '' };
   }
   return { status: 'Living status unknown', missing: 'Confirm whether the owner is living. If deceased, find the death and estate records.' };
