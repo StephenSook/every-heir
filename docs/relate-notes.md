@@ -6,7 +6,7 @@ What I learned about Relate 1.5.0 while building Every Heir. Each point was meas
 
 `RETURN gcd(12, 18)` fails with `UnknownFunction: unknown function gcd()`. Every share is an exact fraction, and adding fractions needs a gcd. So `cypher/holdings.cypher` and `cypher/sum_shares.cypher` run Euclid's algorithm as a bounded `reduce` over `range(1, 93)`. Ninety-three rounds is enough for any two 64-bit integers. The slowest pair below 2^63, two consecutive Fibonacci numbers, takes 90.
 
-Relate 1.5.0 does have local functions, behind the `local-callables` preview. With `--preview local-callables`, the relate CLI 1.5.0 runs `DEFINE FUNCTION gcd(a :: INTEGER, b :: INTEGER) :: INTEGER { ... }` and returns 6 for 12 and 18. The committed store refuses it with `preview feature 'local-callables' is not enabled`, because its `relate.yaml` turns on only the `ontology` preview. I left Euclid spelled out because the same holdings file runs as plain Cypher on Neo4j Aura, the page and both phones, and a function would need that preview turned on in every one of them.
+Relate 1.5.0 does have local functions, behind the `local-callables` preview. With `--preview local-callables`, the relate CLI 1.5.0 runs `DEFINE FUNCTION gcd(a :: INTEGER, b :: INTEGER) :: INTEGER { ... }` and returns 6 for 12 and 18. The committed store refuses it with `preview feature 'local-callables' is not enabled`, because its `relate.yaml` turns on only the `ontology` preview. I left Euclid spelled out because a function would make the holdings file Relate-only. `DEFINE FUNCTION` is a Relate preview clause, and the same file runs as plain Cypher on Neo4j Aura. The page and both phones would also each need the preview turned on.
 
 ## Integers stop at 64 bits
 

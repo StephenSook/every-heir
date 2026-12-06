@@ -99,6 +99,8 @@ def test_local_functions_need_their_preview_and_the_store_turns_on_only_ontology
     assert f"`{said}`" in text
     assert "`DEFINE FUNCTION gcd(a :: INTEGER, b :: INTEGER) :: INTEGER { ... }`" in text
     assert "returns 6 for 12 and 18" in text
+    assert "With `--preview local-callables`, the relate CLI 1.5.0 runs" in text
+    assert "`DEFINE FUNCTION` is a Relate preview clause" in text
     assert IN_BAND_CONFIG == "version: 1\npreview: [ontology]\n"
     for name in ("holdings", "sum_shares"):
         assert "DEFINE FUNCTION" not in query(name), name

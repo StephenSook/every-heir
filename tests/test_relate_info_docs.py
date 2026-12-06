@@ -58,12 +58,25 @@ def test_the_line_prints_what_the_page_shows_and_leaves_the_store_alone() -> Non
     assert sorted(p.name for p in store.STORE.parent.iterdir()) == files
 
 
+def judges_step_3_commands() -> list[str]:
+    """The lines in docs/JUDGES.md step 3's bash block, as a judge copies them."""
+    text = JUDGES.read_text(encoding="utf-8")
+    step = text.split("\n## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
+    (block,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", step)
+    return block.splitlines()
+
+
 def test_the_pages_state_the_counts_it_prints() -> None:
     text = " ".join(section().split())
-    assert "6 indexes (an id key for each of the five node labels" in text
-    assert "and its 100 constraints." in text
+    assert text.startswith(
+        "`relate info` reads a store file's own metadata and counts without opening the store."
+    )
+    assert (
+        "6 indexes (an id key for each of the five node labels, and the full-text index"
+        " `quote_text`) and its 100 constraints."
+    ) in text
+    assert LINE in judges_step_3_commands()
     judges = JUDGES.read_text(encoding="utf-8")
-    assert LINE in judges
     flat = " ".join(judges.split())
     said = '`"node_count":94,"rel_count":97`, then the store\'s 6 indexes and 100 constraints.'
     assert said in flat
