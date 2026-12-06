@@ -1365,7 +1365,7 @@ Stdout
 14 yes EXPLAIN and PROFILE shown to a user: src/everyheir/explain.py
 15 yes MCP driven by an agent host: web/src/ui/JudgePage.tsx
 16 yes agent skill: docs/try-it.md
-17 yes Bolt or HTTP: README.md
+17 yes Bolt or HTTP: docs/try-it.md
 18 yes pull and push: README.md
 19 yes WASM in a page: web/src/engine/edit-facts.ts
 20 no  extensions: -
