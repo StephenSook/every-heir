@@ -13,6 +13,8 @@ function firstScreen(page: Page) {
     const strip = document.querySelector('.land-stage .land-strip')!;
     return {
       caseLine: rect('.land-case'),
+      trigger: [document.querySelector('.case-picker-trigger')!.textContent, rect('.case-picker-trigger')],
+      date: [document.querySelector('.land-case time')!.textContent, rect('.land-case time')],
       context: [document.querySelector('.land-context')!.textContent, rect('.land-context')],
       answer: [document.querySelector('h1')!.textContent, rect('h1')],
       stage: rect('.land-stage'),
@@ -32,6 +34,7 @@ test('the first byte draws the bar the app draws, where the app draws it', async
     const before = await context.newPage();
     await before.goto('./');
     await expect(before.locator('#engine-status').getByRole('status')).toHaveText('Checking in this tab');
+    await expect(before.getByRole('button', { name: 'Reed v. Norman (Ga. 1924)' })).toBeDisabled();
     await expect(before.locator('.land-context')).toHaveText('J. J. Reed died in 1898 or 1899 with no will.');
     const prerendered = await firstScreen(before);
     expect(prerendered.segments).toHaveLength(8);
@@ -46,6 +49,7 @@ test('the first byte draws the bar the app draws, where the app draws it', async
     await expectReady(page);
     await expect(page.locator('.prerender-strip')).toHaveCount(0);
     await expect(page.locator('.one-hop-teaser')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reed v. Norman (Ga. 1924)' })).toBeEnabled();
     expect(await firstScreen(page)).toEqual(prerendered);
   } finally {
     await context.close();
