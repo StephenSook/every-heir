@@ -12,7 +12,14 @@ export type EditChange =
   | { kind: 'add_child'; child: string; parent: string; eligible?: '' | 'yes' | 'no' }
   | { kind: 'add_marriage'; a: string; b: string }
   | ({ kind: 'move_dates'; id: string } & Dates)
+  // The election recorded at that person's death, once the record states it (engine.py
+  // _record_election). One already recorded is refused: forget it first.
+  | { kind: 'record_election'; id: string; election: 'child_part' | 'dower' }
   | { kind: 'forget_election'; id: string };
+
+// engine.py RECORDABLE_ELECTIONS: the two elections a widow can make. 'none' is a fact the form
+// can enter with a person, not an election an edit records.
+const RECORDABLE_ELECTIONS: ReadonlySet<unknown> = new Set(['child_part', 'dower']);
 
 type Facts = FamilyExport['facts'];
 type Dated = Pick<Person, 'died_from' | 'died_to' | 'alive_on'>;
@@ -90,6 +97,20 @@ export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
       if (guard.married_in_line) refuse('married_in_line', marriageLoop(db, a, b));
       query(db, 'add_marriage', { a, b });
       facts.married.push({ a, b });
+      return;
+    }
+    case 'record_election': {
+      const { id, election } = change;
+      // The value is checked before the person, as the engine checks it: a list or an object from a
+      // caller is never a valid election, whoever it names.
+      if (typeof election !== 'string' || !RECORDABLE_ELECTIONS.has(election)) refuse('bad_value');
+      const [row] = query<{ name: string; before: string | null }>(db, 'set_spouse_election', { id, election });
+      if (!row) refuse('unknown_person');
+      // The statement keeps an election already there, so an edit never replaces a recorded fact
+      // without the user forgetting it first. The candidate graph is thrown away on this refusal.
+      if (row.before != null) refuse('bad_value');
+      const index = facts.people.findIndex((person) => person.id === id);
+      if (index >= 0) facts.people[index] = { ...facts.people[index], spouse_election: election };
       return;
     }
     case 'move_dates':
