@@ -66,9 +66,18 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   const full = (key: string) => String(facts[`model_test.full.${key}`].value);
   const families = Number(facts['model_test.held_out.families'].value) + 1;
   expect(families * 2 * Number(full('runs_per_case'))).toBe(Number(full('runs')));
-  await expect(main.getByText(`What was run: Claude answered each of ${families} court families ${full('runs_per_case')} times`
+  const heldOut = Number(facts['model_test.held_out.families'].value);
+  await expect(main.getByText(`What was run: Claude answered each of the ${families} court families: Reed v. Norman, kept apart,`
+    + ` and the ${heldOut} held-out families with a figure a court decided, ${full('runs_per_case')} times`
     + ` alone and ${full('runs_per_case')} times with the graph: ${full('runs')} runs in all, for $${full('usd')} of API use.`))
     .toBeVisible();
+  // Where the answer counts come from: each held-out figure, asked runs_per_case times per arm.
+  const targets = Number(facts['model_test.held_out.targets'].value);
+  expect(targets * Number(full('runs_per_case'))).toBe(Number(fact('A.total')));
+  expect(Number(fact('A.open_total')) + Number(fact('A.decided_total'))).toBe(Number(fact('A.total')));
+  await expect(main.locator('[data-model-test-counts]')).toHaveText(`Each arm answered the ${targets} figures a court decided in`
+    + ` the ${heldOut} held-out families ${full('runs_per_case')} times: ${fact('A.total')} answers. In ${fact('A.open_total')} of`
+    + ` them the recorded facts don't decide the share; in the other ${fact('A.decided_total')} they do.`);
   await expect(main.getByText('per case and arm')).toHaveCount(0);
   await expect(main.getByText('by assuming')).toHaveCount(0);
   await expect(main.getByText('Not run yet')).toHaveCount(0);
