@@ -9,7 +9,7 @@ const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url),
 const commandLines: string[] = readme.match(/^DO_NOT_TRACK=1 relate --database data\/every-heir\.rl .*cypher\/holdings\.cypher.*$/gm) ?? [];
 const questionsSection = engine.split(/^## Questions the graph answers$/m)[1]?.split(/^#{1,6} /m)[0] ?? '';
 const expectedQuestions = Array.from(
-  questionsSection.matchAll(/^\| (.+?) \| .+ \| \[[^\]]+\]\(\.\.\/cypher\/([^/)]+\.cypher)\) \|$/gm),
+  questionsSection.matchAll(/^\| (.+?) \| .+ \| \[[^\]]+\]\(\.\.\/cypher\/((?:questions\/)?[^/)]+\.cypher)\) \|$/gm),
   ([, question, file]) => ({ question, file }),
 );
 const formatCommand = createHoldingsCommandFormatter(holdingsCommand);

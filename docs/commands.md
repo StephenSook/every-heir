@@ -391,6 +391,58 @@ Code of 1863 § 2452(3) [spouse-and-descendants] in ga-1863-widow-elects
 Georgia only. Not legal advice.
 ```
 
+## `everyheir route`
+
+Show how the records link each owner of a tract on a date to its first holder, by the shortest route of child and marriage links.
+
+```bash
+uv run --frozen everyheir route [--tract TRACT] [--asof YYYY-MM-DD]
+```
+
+Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.
+
+- Exit `0` means each owner and their route were printed.
+- Exit `2` means there's no such tract in the committed store, or the arguments are bad.
+- Exit `3` means a death's date range includes the date (`as_of_unclear`), as in `everyheir holdings`. No owners are printed.
+- Exit `4` means the committed store or its family file can't be read.
+
+Help from `uv run --frozen everyheir route --help`.
+
+```text
+usage: everyheir route [-h] [--tract TRACT] [--asof ASOF]
+
+options:
+  -h, --help     show this help message and exit
+  --tract TRACT  the tract id
+  --asof ASOF    the date for the owners, YYYY-MM-DD (today)
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen everyheir route --asof 2026-12-05
+```
+
+Stdout
+
+```text
+Every Heir routes. Georgia only. Not legal advice.
+the committed store data/every-heir.rl: Reed v. Norman, 157 Ga. 183 (1924)
+
+owners of reed-premises on 2026-12-05, each linked to the first holder jj-reed:
+  dj-norman  J. J. Reed, married to Rachel Norman Reed, parent of a son of Rachel Norman Reed by her first marriage
+  grandchild-1  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Pranthia Robinson
+  grandchild-2  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Fannie Middleton
+  grandchild-3  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Ruth Davis
+  grandchild-4  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Roland Reed
+  grandchild-5  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Norman Reed
+  jb-norman  J. J. Reed, married to Rachel Norman Reed, parent of J. B. Norman
+  jc-reed  J. J. Reed, parent of J. C. Reed
+  shows the recorded child and marriage links only. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
+
+Georgia only. Not legal advice.
+```
+
 ## `everyheir mcp`
 
 Serve the model test's seven family entry tools over MCP stdio.

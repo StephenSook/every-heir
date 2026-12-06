@@ -56,22 +56,33 @@ RUNS: dict[str, tuple[dict[str, Any], Callable[[Rows], bool]]] = {
         lambda rows: rows == [{"person": "jj-reed", "num": "1", "den": "1"}],
     ),
     "engine_version": ({}, lambda rows: rows == [{"version": "1.5.0"}]),
+    "questions/owner_route": (
+        {"tract": "reed-premises", "as_of": "1920-12-31"},
+        lambda rows: (
+            next(r for r in rows if r["owner"] == "jc-reed")["steps"]
+            == "J. J. Reed, parent of J. C. Reed"
+        ),
+    ),
 }
 
 
 def table(readme: str) -> list[tuple[str, str, str]]:
-    """(question, pattern, file) for each body row."""
+    """(question, pattern, file) for each body row. A file is named as query() names it: its
+    path under cypher/ without .cypher, so a question asked of a committed store can live in
+    cypher/questions/. A pattern holding | is escaped as \\| in the table."""
     section = readme.split(HEADING, 1)[1].split("\n#", 1)[0]
     lines = [line for line in section.splitlines() if line.startswith("| ")]
     assert lines[:2] == ["| Question | Pattern | File |", "| --- | --- | --- |"], lines[:2]
     rows = []
     for line in lines[2:]:
         match = re.fullmatch(
-            r"\| (.+?) \| `([^`]+)` \| \[([\w.]+)\]\(\.\./cypher/([\w]+)\.cypher\) \|", line
+            r"\| (.+?) \| `([^`]+)` \| "
+            r"\[([\w.]+)\]\(\.\./cypher/((?:questions/)?[\w]+)\.cypher\) \|",
+            line,
         )
         assert match is not None, line
-        assert match[3] == f"{match[4]}.cypher", line
-        rows.append((match[1], match[2], match[4]))
+        assert match[3] == f"{match[4].rsplit('/', 1)[-1]}.cypher", line
+        rows.append((match[1], match[2].replace("\\|", "|"), match[4]))
     return rows
 
 
