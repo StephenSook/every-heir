@@ -470,8 +470,9 @@ body:has(.worksheet) > footer {
 .judge-command code {
   flex: 1 1 32ch;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
+
+.judge-word { white-space: nowrap; }
 
 @media (max-width: 899px) {
   .site-header a,
