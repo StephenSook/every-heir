@@ -311,3 +311,57 @@ def test_the_committed_store_is_what_a_rebuild_holds() -> None:
     ]
     assert len(docs) == 9
     assert court_store.problems(STORE, docs, families(), load_rules()) == []
+
+
+def counts(rows: list[dict[str, Any]]) -> tuple[int, int, int, int]:
+    verdicts = [r["verdict"] for r in rows]
+    return (len(rows), verdicts.count("matched"), verdicts.count("refused"),
+            verdicts.count("mismatched"))  # fmt: skip
+
+
+def held_out_decided(rows: dict[tuple[str, int], dict[str, Any]]) -> list[dict[str, Any]]:
+    """The figures a court decided in the families whose figures come from the held-out
+    answers: the registered held-out test."""
+    held_out = {
+        r["id"]
+        for r in read("MATCH (o:Opinion) RETURN o.id AS id, o.figures_from AS source")
+        if r["source"] == "families/held-out-answers.json"
+    }
+    assert len(held_out) == 8
+    return [r for (opinion, _), r in rows.items() if opinion in held_out and r["decided"]]
+
+
+def test_the_held_out_figures_in_the_graph_are_the_registered_result() -> None:
+    """FACTS records the sealed held-out test: 7 figures a court decided, 3 matched, 4
+    refused, 0 wrong. The graph's held-out decided figures must be those, exactly."""
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    registered = tuple(
+        facts[f"court.sealed.{key}"]["value"]
+        for key in ("figures", "matched", "refused", "mismatched")
+    )
+    assert counts(held_out_decided(check_rows())) == registered == (7, 3, 4, 0)
+
+
+def test_the_docs_line_states_the_counts_the_query_and_facts_give() -> None:
+    """The docs name all 33 figures and, in the same line, the registered 7 within them, with
+    no count typed by hand: each one is the query's or FACTS'."""
+    rows = check_rows()
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+    every = counts(list(rows.values()))
+    sealed = counts(held_out_decided(rows))
+    line = (
+        f"These are all {every[0]} figures the nine opinions state: {every[1]} match,"
+        f" {every[2]} are refused, and none is wrong. Within them are the"
+        f" {facts['court.sealed.figures']['value']} figures a court decided in the eight"
+        " held-out families, the registered held-out test, and they come out as"
+    )
+    result = (
+        f"{facts['court.sealed.matched']['value']} matched,"
+        f" {facts['court.sealed.refused']['value']} refused,"
+        f" {facts['court.sealed.mismatched']['value']} wrong."
+    )
+    assert every[3] == 0 and sealed[1:] == (3, 4, 0)
+    docs = " ".join(try_it_section().split())
+    assert f"{line} it recorded: {result}" in docs
+    changelog = " ".join((REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split())
+    assert f"{line} FACTS records it: {result}" in changelog

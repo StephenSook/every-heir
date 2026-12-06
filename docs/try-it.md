@@ -147,7 +147,7 @@ The same store also holds each family's court opinion as a node. `(:Opinion)-[:C
 DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only --mode jsonl --max-rows 0 "$(cat cypher/court/court_check.cypher)"
 ```
 
-It prints one row per figure, 33 in all:
+It prints one row per figure:
 
 ```text
 {"opinion":"bell-v-carter","figure":1,"figure_kind":"court","decided":true,"tract":"carter-152-acres","as_of":"1911-09-07","owners":["laura-e-carter"],"court":"1/6","engine":null,"verdict":"refused","reason":"death_unsettled","unsettled":["mary-a-carter"],"unclear":[]}
@@ -185,7 +185,7 @@ It prints one row per figure, 33 in all:
 {"opinion":"roach-v-roach","figure":1,"figure_kind":"court","decided":true,"tract":"floyd-county-tract","as_of":"1998-09-19","owners":["roach-child-1"],"court":"1/6","engine":"1/6","verdict":"matched","reason":null,"unsettled":[],"unclear":[]}
 ```
 
-A figure is refused the way `everyheir check-opinions` refuses it: when a death in the family that the engine didn't settle has begun by the figure's date (`unsettled` names it), or a death's date range holds that date (`unclear`). Otherwise the owners' shares are added up with the holdings query's own arithmetic, and the figure matches when the fractions are equal. 17 figures match, 16 are refused, and none is a mismatch. `tests/test_court_opinions.py` checks every verdict against `everyheir check-opinions` in release mode.
+A figure is refused the way `everyheir check-opinions` refuses it: when a death in the family that the engine didn't settle has begun by the figure's date (`unsettled` names it), or a death's date range holds that date (`unclear`). Otherwise the owners' shares are added up with the holdings query's own arithmetic, and the figure matches when the fractions are equal. These are all 33 figures the nine opinions state: 17 match, 16 are refused, and none is wrong. Within them are the 7 figures a court decided in the eight held-out families, the registered held-out test, and they come out as it recorded: 3 matched, 4 refused, 0 wrong. `tests/test_court_opinions.py` checks every verdict against `everyheir check-opinions` in release mode, and these counts against the query and against FACTS.
 
 Reed v. Norman's figures come from its own family file. The other eight families were the held-out test, and their figures come from `families/held-out-answers.json`. That file was added in commit 0d6fec78 on 2026-12-02, three minutes after the release run was sealed in `results/held-out-sealed.json` (commit 2da54fc0), and the same commit recorded the blind comparison in `results/check-opinions-release.json`. The figures are read only after the file matches the SHA-256 committed before the seal, and this store is the only place outside `everyheir check-opinions` that uses them.
 
