@@ -425,3 +425,31 @@ def test_the_more_questions_section_names_real_files_parameters_columns_and_comm
     for command in ("law-search", "route"):
         row = re.search(rf"\| `everyheir {command}` \| 3 \| ([^|]+) \|", table)
         assert row is not None and row[1].startswith("No owners are printed."), command
+
+
+def test_the_guide_says_the_web_page_answers_a_refused_date_differently() -> None:
+    """After a refused death the web page keeps the dead person's share and says it isn't worked
+    out, on the land bar, the worksheet and the what-if, while the CLI and read_holdings refuse.
+    Each surface's words are in its code."""
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    limits = guide.split("### What the entry tools don't do", 1)[1].split(" ## ", 1)[0]
+    assert (
+        "The web page answers a date after a refused death differently. It keeps that person's"
+        " share with them and says it isn't worked out, on the land bar, the worksheet and the"
+        " what-if. `everyheir holdings` and **read_holdings** list no owners for that date and"
+        " refuse, so report the refusal, not the web page's owners." in limits
+    )
+    ui = REPO_ROOT / "web" / "src" / "ui"
+    land = (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    answer = (ui / "answer.ts").read_text(encoding="utf-8")
+    worksheet = (ui / "Worksheet.tsx").read_text(encoding="utf-8")
+    what_if = (ui / "WhatIf.tsx").read_text(encoding="utf-8")
+    text = (ui / "refusal-text.ts").read_text(encoding="utf-8")
+    assert "estate not worked out" in land and "The split is not worked out." in answer
+    assert "deathNotWorkedOut(" in worksheet and "'s death is not worked out: " in text
+    assert "Estate not worked out" in what_if
+    # The CLI's side is the exit-code table's row 1 for holdings, which a probe above runs.
+    assert (
+        "| `everyheir holdings` | 1 | No owners are printed. A death on or before the date was"
+        " refused" in AGENTS.read_text(encoding="utf-8")
+    )
