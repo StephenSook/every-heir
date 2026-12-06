@@ -6754,3 +6754,4 @@ One entry per change: what changed, why, and how it was checked.
   - The Limits line names where the assumed child links appear: `everyheir holdings` and the page's worksheet. The MCP replies don't list them.
   - Also: `tests/test_ci_config.py` allows `macos-15`, the macOS judge path's pinned image.
 - Checked: each case has a test that plants it. The split check reran all 1,000 families: 1,000 matched.
+- Codex round 3 confirmed the five other fixes. It found AGENTS.md still telling an agent that a No leaves the child out of the shares. AGENTS.md and `docs/family-format.md` now say no share passes to the child through that parent, as the MCP instructions do.

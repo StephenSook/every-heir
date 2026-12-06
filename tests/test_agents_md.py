@@ -299,7 +299,11 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
         " **settle_all** or **read_holdings**, because that child could change every share."
         in section
     )
-    assert "On a no, don't link that child, and say the shares leave them out." in section
+    # A child left out through one parent can still inherit through the other.
+    assert (
+        "On a no, don't make that link, and say no share passes to the child through that parent."
+        in section
+    )
     # The question's step comes before settling, and a yes is what links the child.
     # Where the instructions sit in the text, not the numbers typed beside them.
     asked = section.index("before-each-child-link-required")

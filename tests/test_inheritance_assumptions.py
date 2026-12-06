@@ -119,8 +119,8 @@ def test_the_format_page_gives_no_and_unknown_their_own_outcomes() -> None:
     step = section.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0]
     step = " ".join(step.split())
     assert (
-        "If the answer is no, the client doesn't call `add_child`. The child isn't counted, and"
-        " the shares leave them out." in step
+        "If the answer is no, the client doesn't call `add_child` for that link, so no share"
+        " passes to the child through that parent." in step
     )
     assert "`child_not_eligible`" in step
     assert (
