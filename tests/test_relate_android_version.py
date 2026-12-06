@@ -25,6 +25,7 @@ MOBILE = REPO_ROOT / "docs" / "mobile.md"
 MOBILE_TEST = REPO_ROOT / "docs" / "mobile-test.md"
 ANDROID_MAIN = REPO_ROOT / "android" / "app" / "src" / "main"
 ENGINE_VERSION_KT = ANDROID_MAIN / "kotlin/com/stephensookra/everyheir/engine/EngineVersion.kt"
+ANDROID_TESTS = REPO_ROOT / "android/app/src/androidTest/kotlin/com/stephensookra/everyheir"
 ENGINE_SHELL_TEST = (
     REPO_ROOT / "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/EngineShellTest.kt"
 )
@@ -34,16 +35,23 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def visible(text: str) -> str:
+    """The text a reader sees: HTML comments removed."""
+    return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+
+
 def flat(path: Path) -> str:
-    """The file with every run of whitespace as one space, so wrapped lines read as one."""
-    return " ".join(read(path).split())
+    """The visible file with every run of whitespace as one space, so wrapped lines read as one."""
+    return " ".join(visible(read(path)).split())
 
 
 def lock() -> dict[str, str]:
+    """The lock file's key=value lines. A key given twice is refused, as Gradle's .single does."""
     values: dict[str, str] = {}
     for line in read(LOCK).splitlines():
         if line and not line.startswith("#") and "=" in line:
             key, _, value = line.partition("=")
+            assert key not in values, f"relate-android.lock gives {key}= twice"
             values[key] = value
     return values
 
@@ -64,6 +72,12 @@ def test_the_lock_file_names_the_unreleased_engine() -> None:
     assert re.fullmatch(r"[0-9a-f]{40}", pins["version_commit"])
     assert re.fullmatch(r"[0-9a-f]{40}", pins["source_commit"])
     assert int(pins["commits_after_base_release"]) > 0
+    # Read from GitHub on 2026-12-05 (the lock file's comment has the command). Changing any of
+    # these needs a new upstream read, so the test names them too.
+    assert pins["source_commit"] == "567c79367b47c22fe0f706a25dbabed9d6cb4d69"
+    assert pins["base_release_commit"] == "2e1b4ad81adb06a7d248f861cfc788a4fb9dfc68"
+    assert pins["version_commit"] == "ad250dedd1fc585ebc09f26c3b1f74d8b4a3fc44"
+    assert pins["commits_after_base_release"] == "41"
     text = read(LOCK)
     assert "The engine inside is unreleased too." in text
     compare = (
@@ -124,26 +138,49 @@ def test_the_banner_is_read_from_the_engine_not_typed() -> None:
     assert 'BundledCypher.text(assets, "engine_version")' in code
     assert '"RELATE ${read(it, assets)}"' in code
     statement = read(REPO_ROOT / "cypher" / "engine_version.cypher")
-    assert "CALL dbms.components()" in statement
+    assert "CALL dbms.components() YIELD name, versions" in statement
+    assert "WITH name, versions WHERE name = 'Relate'" in statement
+    assert "RETURN versions[0] AS version" in statement
     sources = sorted(ANDROID_MAIN.rglob("*.kt"))
     assert len(sources) >= 10, f"walked only {len(sources)} Kotlin files"
     typed = [p for p in sources if re.search(r"RELATE \d", read(p))]
     assert typed == []
     shell = read(ENGINE_SHELL_TEST)
-    assert "assertEquals(lockVersion, version)" in shell
+    assert re.search(r"^\s+assertEquals\(lockVersion, version\)$", shell, re.MULTILINE)
+    # The cell on screen: every snapshot's version comes from the engine, and the screen test
+    # checks the rendered text against the lock file's version.
+    screens = read(ANDROID_MAIN / "kotlin/com/stephensookra/everyheir/Screens.kt")
+    assert 'else -> "RELATE ${snapshot.version} / VERIFIED ON THIS PHONE"' in screens
+    family_store = read(ANDROID_MAIN / "kotlin/com/stephensookra/everyheir/engine/FamilyStore.kt")
+    assert family_store.count("EngineVersion.read(conn, assets)") == 3
+    screen_test = read(ANDROID_TESTS / "FamilyScreensTest.kt")
+    assert re.search(
+        r'^\s+tag\("engine-cell"\)\.assertTextEquals\('
+        r'"RELATE \$version / VERIFIED ON THIS PHONE"\)$',
+        screen_test,
+        re.MULTILINE,
+    )
+    assert 'getArguments().getString("relateLockVersion")' in screen_test
     gradle = read(REPO_ROOT / "android" / "app" / "build.gradle.kts")
     assert '.single { it.startsWith("version=") }' in gradle
     assert 'testInstrumentationRunnerArguments["relateLockVersion"] = relateLockVersion' in gradle
 
 
+WRONG_ANDROID_ENGINE = re.compile(
+    r"engine 1\.5\.0|1\.5\.0 engine"
+    r"|android app (?:runs|uses|is built on|ships)(?: on)?(?: the)? relate(?: engine)? 1\.5\.0\b"
+    r"|android app shows relate 1\.5\.0\b",
+    re.IGNORECASE,
+)
+
+
 def android_engine_called_1_5_0(text: str) -> list[str]:
-    """Sentences that put the Android app or relate-android beside a 1.5.0 engine."""
-    sentences = re.split(r"(?<=[.!?])\s+", text.replace("\n", " "))
+    """Visible sentences that put the Android app or relate-android beside a 1.5.0 engine."""
+    sentences = re.split(r"(?<=[.!?])\s+", " ".join(visible(text).split()))
     return [
         s
         for s in sentences
-        if re.search(r"android", s, re.IGNORECASE)
-        and re.search(r"engine 1\.5\.0|1\.5\.0 engine", s, re.IGNORECASE)
+        if re.search(r"android", s, re.IGNORECASE) and WRONG_ANDROID_ENGINE.search(s)
     ]
 
 
@@ -153,13 +190,37 @@ def test_the_engine_sentence_check_catches_a_planted_sentence() -> None:
         "The Android app runs relate-android 1.5.1 (Relate engine 1.5.0)."
     ]
     assert android_engine_called_1_5_0("The iPhone app runs the Relate engine 1.5.0.") == []
+    assert android_engine_called_1_5_0("The Android app runs Relate 1.5.0.") == [
+        "The Android app runs Relate 1.5.0."
+    ]
+    assert android_engine_called_1_5_0("So the Android app shows RELATE 1.5.0 on launch.") == [
+        "So the Android app shows RELATE 1.5.0 on launch."
+    ]
+    # The README's own sentence names both apps and must pass.
+    assert (
+        android_engine_called_1_5_0(
+            "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone"
+            " app shows RELATE 1.5.0."
+        )
+        == []
+    )
 
 
 def test_no_doc_calls_the_android_engine_1_5_0() -> None:
-    docs = [README, *sorted((REPO_ROOT / "docs").glob("*.md"))]
+    docs = [README, *sorted((REPO_ROOT / "docs").rglob("*.md"))]
     assert len(docs) >= 10, f"walked only {len(docs)} docs"
     found = {p.name: android_engine_called_1_5_0(read(p)) for p in docs}
     assert {name: hits for name, hits in found.items() if hits} == {}
+
+
+def test_the_iphone_cell_shows_its_own_engine_version() -> None:
+    sessions = read(REPO_ROOT / "ios" / "EveryHeirTests" / "FamilySessionTests.swift")
+    assert (
+        f'XCTAssertEqual(session.engineLine, "RELATE {ios_relate_version()} / VERIFIED ON THIS'
+        ' PHONE")' in sessions
+    )
+    engine = read(REPO_ROOT / "ios" / "EveryHeir" / "Engine" / "EngineVersion.swift")
+    assert 'BundledCypher.statement(named: "engine_version", in: bundle)' in engine
 
 
 def test_the_mobile_doc_names_the_app_versions_the_build_files_set() -> None:
