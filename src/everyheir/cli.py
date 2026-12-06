@@ -142,10 +142,35 @@ def _reasons(codes: dict[str, int]) -> str:
     return " (" + ", ".join(f"{c}: {n}" for c, n in codes.items()) + ")" if codes else ""
 
 
+def _decided_tally(s: cc.Summary) -> str:
+    return (
+        f"{s.decided_matched} of {s.decided_total} matched,"
+        f" {s.decided_mismatched} mismatched, {s.decided_refused} refused"
+    )
+
+
+def _decided_verdicts(families: Sequence[cc.FamilyCheck]) -> Counter[tuple[str, ...]]:
+    """Each court-decided figure with its verdict: which family, kind, tract, date, owners and
+    death it is for, so two figures that trade verdicts still count as a change."""
+    return Counter(
+        (
+            c.id,
+            f.figure_kind,
+            str(f.tract),
+            str(f.as_of),
+            ",".join(f.owners),
+            str(f.death),
+            f.verdict,
+        )
+        for c in families
+        for f in c.figures
+        if f.figure_kind in cc.DECIDED
+    )
+
+
 def _tally(s: cc.Summary) -> str:
     return (
-        f"figures a court decided: {s.decided_matched} of {s.decided_total} matched,"
-        f" {s.decided_mismatched} mismatched, {s.decided_refused} refused"
+        f"figures a court decided: {_decided_tally(s)}"
         f"{_reasons(s.refused_codes)}; the equal split matched {s.baseline_matched} of"
         f" {s.decided_total}"
     )
@@ -196,8 +221,10 @@ def summary_lines(
             if c.set == set_name and c.blind is False
         ]
         shown = False
+        sealed_run: sealed.Result | None = None
         if set_name == "held-out" and found is not None and pin is not None:
             lines += sealed_lines(found, pin)
+            sealed_run = found
             shown = True
         if s.families:
             lines.append(f"{set_name} set: {_count(s.families)}; {_tally(s)}")
@@ -208,6 +235,22 @@ def summary_lines(
             lines.append(
                 f"Rerun with the current engine (after the seal): {_count(r.families)}; {_tally(r)}"
             )
+            if sealed_run is not None:
+                # Figure by figure, not by count, so "same" means every verdict is the same.
+                now = _decided_verdicts(reruns)
+                then = _decided_verdicts([c for c in sealed_run.families if c.set == set_name])
+                if now == then:
+                    lines.append(
+                        "  Same verdict on every court-decided figure as the sealed run:"
+                        f" {_decided_tally(r)}."
+                    )
+                else:
+                    changed = max(sum((now - then).values()), sum((then - now).values()))
+                    lines.append(
+                        f"  Different from the sealed run on {changed} court-decided"
+                        f" figure{'' if changed == 1 else 's'}: {_decided_tally(r)}; sealed:"
+                        f" {_decided_tally(sealed_run.summary)}."
+                    )
             lines.append(_families(r))
             why = sorted(
                 {
