@@ -11,6 +11,14 @@ export function answerText(rows: Holding[]): string {
   return `${owners}. Smallest share ${smallest.num}/${smallest.den}.`;
 }
 
+const holderList = new Intl.ListFormat('en-US');
+
+export function stoppedHoldingText(rows: readonly Pick<Holding, 'owner'>[], names: ReadonlyMap<string, string>) {
+  const holders = [...new Set(rows.map(({ owner }) => owner))].map((owner) => names.get(owner) ?? owner);
+  const holding = holders.length ? `${holderList.format(holders)} held the land. ` : '';
+  return `${holding}The split is not worked out.`;
+}
+
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });

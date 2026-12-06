@@ -26,7 +26,7 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing, refusal }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -37,6 +37,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   path: ComponentChildren;
   signatures: ComponentChildren;
   refusal?: ComponentChildren;
+  stoppedLabel?: string;
+  // Shown right under the bar: a what-if read from a death card.
+  under?: ComponentChildren;
   children: ComponentChildren;
   crossing?: LandCrossing;
   childLinks: FamilyExport['facts']['child_of'];
@@ -53,7 +56,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const [measureLabel, setMeasureLabel] = useState<(text: string) => number>();
   const [openTail, setOpenTail] = useState(false);
   const ordered = orderLandRows(rows);
-  const layout = refusal ? undefined : layoutLandBar(ordered, width);
+  const layout = refusal || stoppedLabel ? undefined : layoutLandBar(ordered, width);
   const segments = layout?.segments ?? [];
   const labels = layout && measureLabel ? planLandLabels(layout, names, width, measureLabel, newHeir) : [];
   const pieces = segments.map((segment, index) => ({
@@ -114,8 +117,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   }
 
   return <>
-    <div class="land-stage" aria-hidden="true" ref={stage}>
-      <div class={refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
+    <div class="land-stage" aria-hidden={stoppedLabel ? undefined : 'true'} ref={stage}>
+      <div class={stoppedLabel ? 'land-strip land-strip-stopped' : refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
+        {stoppedLabel && <p>{stoppedLabel}</p>}
         {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
             below the bar gives the reason, so this stays out of the reading order. */}
         {refusal && <p>No shares on this date. <span class="land-empty-wide">See why on the right.</span>
@@ -140,6 +144,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
         </div>)}
       </div>
     </div>
+    {under}
     {children}
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
@@ -152,7 +157,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
       <div class="land-rail" ref={ownerRail}>
         {path}
         {signatures}
-        {refusal ?? <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
+        {refusal ?? (!stoppedLabel && <ol class="land-owners" role="list" aria-label={asof ? `Owners of the tract on ${dateText(asof)}` : 'Original owners of the tract'}
           data-holdings-asof={asof}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -176,7 +181,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
               </button>
             </li>;
           })}
-        </ol>}
+        </ol>)}
       </div>
       {family(patterns)}
     </div>

@@ -115,6 +115,17 @@ test('the worker reads the live graph and refuses writes without changing it', a
     expect(rawHoldings).toMatchObject({ kind: 'ask_result', rows: expect.arrayContaining([
       expect.objectContaining({ owner: reed.owner, num: String(reed.num), den: String(reed.den) }),
     ]) });
+    // The route preset, from cypher/questions/, on the page's own replay: Rachel is J. J. Reed's
+    // widow and still alive on this date, J. C. Reed his child.
+    const routeFile = 'questions/owner_route.cypher';
+    expect(await send({ kind: 'ask_preset', file: routeFile })).toEqual({
+      kind: 'ask_preset', file: routeFile, statement: loadCypher('questions/owner_route'),
+    });
+    const routes = await ask(loadCypher('questions/owner_route'), { tract: reed.tract, as_of: asof });
+    expect(routes).toMatchObject({ kind: 'ask_result', rows: [
+      expect.objectContaining({ owner: 'jc-reed', first_holder: 'jj-reed', steps: 'J. J. Reed, parent of J. C. Reed' }),
+      expect.objectContaining({ owner: 'rachel-norman-reed', steps: 'J. J. Reed, married to Rachel Norman Reed' }),
+    ] });
 
     const large = await ask('UNWIND range(1, 105) AS n RETURN n ORDER BY n');
     expect(large).toMatchObject({ kind: 'ask_result', columns: ['n'], cut: 5 });

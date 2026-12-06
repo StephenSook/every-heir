@@ -14,6 +14,10 @@ everyheir law-search WORDS [--asof YYYY-MM-DD]
                                          search the law by its own words on the committed store
                                          data/every-heir.rl, and walk from each line into the
                                          shares that cite it and the owners whose land rests on it
+everyheir route [--tract TRACT] [--asof YYYY-MM-DD]
+                                         how the records link each owner of a tract on the
+                                         committed store to its first holder, by the shortest
+                                         route of child and marriage links
 everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
                                          show Relate's PROFILE plan for the holdings query
 everyheir mcp                            serve the model test's seven entry tools over MCP
@@ -537,9 +541,11 @@ def _committed_store(root: Path) -> tuple[Graph, str, list[str], dict[str, Any]]
     try:
         raw = json.loads(family.read_text(encoding="utf-8"))
         cite = raw["opinion"]["cite"]
+        # Read the dates now, so a family file the date checks can't read is refused here.
+        _earliest_record(raw)
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as error:
         print(f"the committed store can't be read: {error}", file=sys.stderr)
         return None
     try:
@@ -636,6 +642,69 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     print()
     print("Georgia only. Not legal advice.")
     return EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
+
+
+ROUTE_NOTE = (
+    "  shows one shortest route of recorded child and marriage links for each owner. Another"
+    " route may be as short. It names no legal relationship, and it isn't why anyone holds a"
+    " share: everyheir holdings shows that."
+)
+
+
+def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
+    """Each owner of a tract on the committed store on `as_of`, and a shortest route of
+    recorded child and marriage links from the tract's first holder to them
+    (cypher/questions/owner_route.cypher). Dates refuse as in `everyheir holdings`: exit 3
+    inside a death range, 5 before the family file's earliest record."""
+    opened = _committed_store(root)
+    if opened is None:
+        return EXIT_FAMILY_REFUSED
+    graph, named, tracts, raw = opened
+    if tract not in tracts:
+        graph.close()
+        known = ", ".join(tracts)
+        print(f"no tract {tract} in the committed store; it holds {known}", file=sys.stderr)
+        return EXIT_USAGE
+    if too_early := _before_the_record(raw, as_of):
+        graph.close()
+        print(too_early, file=sys.stderr)
+        return EXIT_BEFORE_RECORD
+    try:
+        reason = _unclear_reason(graph, [tract], as_of)
+        rows = (
+            []
+            if reason
+            else graph.query(query("questions/owner_route"), tract=tract, as_of=str(as_of))
+        )
+    # RuntimeError: relate.RelateNativeError, for a store Relate opens and then fails on.
+    except RuntimeError as error:
+        print(f"the committed store can't be read: {error}", file=sys.stderr)
+        return EXIT_FAMILY_REFUSED
+    finally:
+        graph.close()
+    print("Every Heir routes. Georgia only. Not legal advice.")
+    print(named)
+    print()
+    if reason:
+        print(f"no owners on {as_of}: {reason}")
+        print()
+        print("Georgia only. Not legal advice.")
+        return EXIT_DATE_UNCLEAR
+    for holder in dict.fromkeys(r["first_holder"] for r in rows):
+        print(f"owners of {tract} on {as_of}, each linked to the first holder {holder}:")
+        for row in (r for r in rows if r["first_holder"] == holder):
+            qualifier = DIED_UNSETTLED if row["died_unsettled"] else ""
+            if row["steps"] is None:
+                print(
+                    f"  {row['owner']}  no route of 30 or fewer child and marriage links to"
+                    f" {holder}{qualifier}"
+                )
+                continue
+            print(f"  {row['owner']}  {row['steps']}{qualifier}")
+    print(ROUTE_NOTE)
+    print()
+    print("Georgia only. Not legal advice.")
+    return EXIT_OWNERS
 
 
 def _date(text: str) -> date:
@@ -766,6 +835,14 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     law.add_argument(
         "--asof", type=_date, default=None, help="the date for the owners, YYYY-MM-DD (today)"
     )
+    linked = commands.add_parser(
+        "route",
+        help="how the records link each owner of a tract on data/every-heir.rl to its first holder",
+    )
+    linked.add_argument("--tract", default="reed-premises", help="the tract id")
+    linked.add_argument(
+        "--asof", type=_date, default=None, help="the date for the owners, YYYY-MM-DD (today)"
+    )
     profile = commands.add_parser("explain", help="show Relate's PROFILE plan for holdings")
     profile.add_argument("--tract", default="reed-premises", help="the tract id")
     profile.add_argument("--asof", default="1920-12-31", type=_date, help="the date, YYYY-MM-DD")
@@ -789,6 +866,8 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         return explain(args.tract, args.asof, root)
     if args.command == "law-search":
         return law_search(args.words, args.asof or date.today(), root)
+    if args.command == "route":
+        return route(args.tract, args.asof or date.today(), root)
     if args.command == "mcp":
         from everyheir import mcp_server
 

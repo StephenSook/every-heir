@@ -77,7 +77,7 @@ test('totals_equal_evidence_json', async ({ page }, testInfo) => {
   await expectAccessible(page, testInfo);
 });
 
-test('model_test_leads_with_big_numbers', async ({ page }) => {
+test('model_test_leads_with_unsupported_figures', async ({ page }) => {
   type Arm = {
     decided_right: number;
     decided_total: number;
@@ -88,6 +88,7 @@ test('model_test_leads_with_big_numbers', async ({ page }) => {
   const { sets: { full } } = JSON.parse(
     readFileSync(new URL('../../src/evidence/model-test.json', import.meta.url), 'utf8'),
   ) as { sets: { full: { model: string; held_out: Record<'A' | 'B', Arm> } } };
+  const facts = JSON.parse(readFileSync(new URL('../../../facts/FACTS.json', import.meta.url), 'utf8')).facts;
 
   await page.goto('./#/check');
   await expectReady(page);
@@ -103,13 +104,17 @@ test('model_test_leads_with_big_numbers', async ({ page }) => {
     await expect(card.getByText(full.model, { exact: true })).toBeVisible();
 
     const { decided_right, decided_total, open_refused, open_total, stated_where_undecided } = full.held_out[arm];
+    const unsupportedLabel = "gave a figure the recorded facts don't support";
     const expected = [
-      [`${decided_right} of ${decided_total}`, 'matched the court where the recorded facts decide'],
+      [String(stated_where_undecided), unsupportedLabel],
       [`${open_refused} of ${open_total}`, "stopped where the recorded facts don't decide"],
-      [String(stated_where_undecided), "gave a figure the recorded facts don't support"],
+      [`${decided_right} of ${decided_total}`, 'matched the court where the recorded facts decide'],
     ];
     const lines = card.locator('p:has(strong)');
+    const unsupportedCount = facts[`model_test.full.held_out.${arm}.stated_where_undecided`].value;
+    await expect(lines.first()).toHaveText(`${unsupportedCount} ${unsupportedLabel}`);
     await expect(lines).toHaveText(expected.map(([number, words]) => `${number} ${words}`));
+    const figureSizes: number[] = [];
     for (const [index, [number, words]] of expected.entries()) {
       const line = lines.nth(index);
       const figure = line.getByText(number, { exact: true });
@@ -121,7 +126,10 @@ test('model_test_leads_with_big_numbers', async ({ page }) => {
         label.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
       ]);
       expect(figureSize, `${heading}: ${words}`).toBeGreaterThan(labelSize);
+      figureSizes.push(figureSize);
     }
+    const [leadSize, ...otherSizes] = figureSizes;
+    expect(leadSize, heading).toBeGreaterThan(Math.max(...otherSizes));
   }
 
   const summary = modelTest.getByText('The same numbers as a table', { exact: true });

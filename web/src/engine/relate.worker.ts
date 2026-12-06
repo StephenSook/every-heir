@@ -240,7 +240,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   }
   if (data.kind === 'ask_preset') {
     // An unknown name is a query error, never a fatal one: the engine keeps working.
-    const name = /^([\w-]+)\.cypher$/.exec(data.file)?.[1];
+    const name = /^((?:questions\/)?[\w-]+)\.cypher$/.exec(data.file)?.[1];
     const statement = name && loadedCypherFiles().includes(data.file) ? loadCypher(name) : undefined;
     return statement === undefined
       ? { kind: 'ask_error', code: 'query_error', message: `Unknown Cypher file: ${data.file}` }
