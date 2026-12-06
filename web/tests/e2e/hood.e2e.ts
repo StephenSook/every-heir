@@ -134,8 +134,6 @@ test('live_counts_match_the_graph', async ({ page }) => {
   expect(rows).toBe(await page.locator('.land-owners [data-owner]').count());
   const planText = live.locator('pre');
   await expect(planText).toHaveCount(1);
-  await expect(planText).toBeHidden();
-  await live.getByText('Query plan from Relate', { exact: true }).click();
   await expect(planText).toBeVisible();
   await expect(live.getByText(`PROFILE of the bundled holdings query for ${tract} on ${initial.replies[0].asof} (all owners): ${rows} rows`)).toBeVisible();
   await expect(live.getByText('Times change from run to run.', { exact: true })).toBeVisible();
@@ -147,12 +145,16 @@ test('live_counts_match_the_graph', async ({ page }) => {
   expect(lines[1].split(/\s+/)[0]).toBe(rootOperator);
   expect(lines.at(-1)).toMatch(/^Total DB hits \d+, elapsed \d+\.\d{3} ms$/);
 
+  await live.getByText('Query plan from Relate', { exact: true }).click();
+  await expect(planText).toBeHidden();
+
   const slider = page.getByRole('slider', { name: /Year/ });
   const year = Number(await slider.inputValue());
   await slider.press('ArrowLeft');
   await expect(slider).toHaveValue(String(year - 1));
   await expectQueryTime();
   expect((await traffic()).requests).toBe(1);
+  await expect(planText).toBeHidden();
 
   await page.getByRole('button', { name: 'Add a late heir', exact: true }).click();
   await page.getByRole('dialog', { name: 'Add a late heir' }).getByRole('button', { name: 'Yes', exact: true }).click();
@@ -164,6 +166,8 @@ test('live_counts_match_the_graph', async ({ page }) => {
   await expect(relationshipSplit).toHaveText(new RegExp(`^\\d+ family, ${rules.relationships.length} rule book$`));
   await expectQueryTime();
   expect((await traffic()).requests).toBe(2);
+  await expect(planText).toHaveCount(1);
+  await expect(planText).toBeHidden();
 
   await page.getByRole('button', { name: 'Undo edit' }).click();
   await expect(nodes).toHaveText(String(courtNodes));
@@ -227,7 +231,6 @@ test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {
   const hood = page.getByRole('region', { name: 'Under the hood' });
   await hood.getByText('Under the hood', { exact: true }).click();
   const live = hood.locator('.hood-live').filter({ has: page.getByRole('heading', { name: 'Live in this tab', exact: true }) });
-  await live.getByText('Query plan from Relate', { exact: true }).click();
   const plan = live.locator('pre');
   await expect(plan).toBeVisible();
   const box = await plan.evaluate((pre) => {
