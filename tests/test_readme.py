@@ -209,10 +209,21 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     # piece by its share, and the date slider moves it through the deaths
     assert "<LandBar rows={snapshot.rows}" in land and "<DateSlider" in land
     assert "layoutLandBar(ordered, width)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
-    # whose signature it may need: the signature list, opened from the land bar
+    # whose signature it may need: the signature list, opened from the land bar. Only a court
+    # family none of whose deaths is worked out shows the worksheet link there instead, since its
+    # dead holder is no signer; every family with a worked-out death keeps the list.
     signatures = (ui / "SignatureList.tsx").read_text(encoding="utf-8")
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
-    assert "signatures={<SignatureList snapshot={snapshot} people={people}" in land
+    assert "signatures={stoppedLabel ? " in land
+    assert ": <SignatureList snapshot={snapshot} people={people}" in land
+    assert (
+        "const stoppedLabel = stoppedFamily && !unclear"
+        " ? stoppedHoldingText(rows, names) : undefined;" in land
+    )
+    assert (
+        "const stoppedFamily = !privateFamily && deaths.length > 0"
+        " && deaths.every(({ settled }) => !settled);" in land
+    )
 
 
 def test_the_raw_relate_line_says_it_skips_the_unclear_check() -> None:
