@@ -6799,3 +6799,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `StoreParityTest.bundledRefusalCatalogHasThePinnedStopCopy` now expects 54 entries in the bundled `docs/refusals.json` and checks `unknown_tract`'s reason and fix word for word.
 - Why: #201 added `unknown_tract` for the model tools, and the test still pinned 53, so it failed on the emulator once main was merged into the 1.5 branch. GitHub CI runs no device test, so main didn't show it. The phones never raise this code.
 - Checked: the Android gate's new results check reported the failure on the merge (152 passed, 1 failed). After this change the device tests run again on the emulator (see the next gate record).
+
+### Record iPhone 1.5 (14) and its pre-submission audit
+
+- What: docs/mobile.md's builds table gets the 1.5 (14) row (source `77c26704`, archive UUID `BD2980AB`, IPA SHA-256, VALID), and docs/mobile-test.md gets the build 14 pre-submission audit: the binary checks, the iPhone SE and iPad Simulator runs, the unchanged privacy files and screenshots, the What's New, and App Store Connect's read-back of the prepared 1.5 version. It also names the Android 1.5.0 release's APK and AAB hashes from the same commit.
+- Open items it records: the Pixel 10 run of 1.5.0 is PENDING until the phone is back on USB. On iPad, the six own-family UI tests can't reach the form's first field in the phone-sized window, though the form works by hand there. That's a follow-up for the tests.
+- Checked: `uv run pytest -n auto` passed (2452), including the doc count and link tests.

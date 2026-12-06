@@ -333,6 +333,41 @@ emulator `everyheir_16k` (page size 16384 by `getconf PAGE_SIZE`) ran the 31 ins
 all passing, and the release APK opened to "VERIFIED ON THIS PHONE" and made the same edit
 ("8 owners got smaller. 1 new."). No real phone with 16 KB pages was used.
 
+## Build 14 (1.5): pre-submission audit
+
+1.4 (13) is live on the App Store, so build 14 is 1.5 (14). It was archived from `77c26704` (main
+with #199: the page's opening date for an entered family and the birth-range check for "Living on
+record") on 2026-12-06, after main's CI and Public push runs passed, 11 of 11 check-runs. Archive
+and IPA executable UUID `BD2980AB-7932-36B7-B49E-26E4CFB971BC`, IPA SHA-256
+`bf19ae3285374faa510619a77866038ca1f0619b74a0a9838fab9831033dc2ba`. Read back from App Store
+Connect as `processingState` VALID at 17:19:40 EST. The Android release from the same commit is
+1.5.0 (versionCode 3): APK SHA-256
+`20a679c290d66c883b97b28657125b52d7b3b5805a2748cfe4e5085543536bb0`, AAB SHA-256
+`8921e09ce1163aca2351a28b63cc3ab300fabe9cc4db9e2042e01711a69b6d21`, and every
+`release-android.sh` check exit 0.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The binary that is sent | PASS | `archive-ios.sh`: check-ipa passed on the export (1.5, build 14, export compliance false, both privacy manifests, 58 Cypher files byte for byte, Apple Distribution signature, get-task-allow false). `scan-binary.sh`: 0 network imports, no crypto, TLS or hash library, no CryptoKit, one Mach-O. `upload-ios.sh` matched the archive UUID before sending |
+| The changes, tested | PASS | Both phone cores and the web read the 18 cases in `vectors/opening-and-status.json`. A device test on each phone enters the court example with J. C. Reed's death inside Rachel Norman Reed's 1920 range: it opens on 1920-12-31 with the Python engine's owners, and with a first share of 1/9223372036854775807 it stops with `share_arithmetic_out_of_range` on that date. On #199's last head, `ci-local-ios.sh` passed 19 of 19 checks (158 unit tests, 19 UI tests with 1 skipped) and the emulator ran all 153 Android device tests |
+| The changes on a real Android phone | PENDING | The Pixel 10 was unplugged when the 1.5.0 APK was built. The mobile builder runs `StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` on it, then installs 1.5.0 over the 1.4.0 release, when it is back on USB |
+| First minute: the smallest supported iPhone | PASS | Every UI test on the iPhone SE Simulator, iOS 26.5, from build 14's source: 19 run, 1 skipped, 0 failed |
+| iPad (an iPhone-only app runs there in a phone-sized window) | PASS, with a test gap | On the iPad mini (A20 Pro) Simulator, iPadOS 27.2, `CourtFamiliesUITests` and `LawSearchUITests` passed, 3 of 3, as for build 13. The six `OwnFamilyUITests`, not run on iPad before, each failed to reach the form's first field under XCUITest. By hand on the same Simulator, "Start your own family" opened the whole form and took typed text. Follow-up: make the own-family UI tests reach the form in iPadOS's phone-sized window |
+| Slow or no network | PASS | No network code (`guard-network`). Build 14 adds no network code |
+| Review notes | PASS | Unchanged. `check_listing.py --final`: 93 sentences, 0 problems |
+| Privacy declaration matches the running app | PASS | `PrivacyInfo.xcprivacy` and `Info.plist` are unchanged since build 13: "Data Not Collected", no tracking, no SDK added |
+| Privacy policy reachable in the app and from the listing | PASS | About, then "Privacy policy", unchanged |
+| Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false, and App Store Connect reads build 14 back with `usesNonExemptEncryption` False |
+| Permission strings | N/A | The app asks for no permission |
+| Listing matches the build | PASS | `make_screenshots.sh` from build 14's source wrote the four screenshots byte for byte the same as the committed ones |
+| What's New | PASS | Three sentences for 1.5, each with its evidence (`check_listing.py`): the page's opening date for an entered family, the last of the overlapping dates, and "Living status unknown" for an owner who may have been born after the date |
+| Name, keywords, other platforms | PASS | Name "Every Heir" (10 characters), keywords 99 of 100, no mention of Android |
+| Nothing hidden behind a remote flag | PASS | No network code |
+| Accounts, deletion, Sign in with Apple | N/A | The app creates no account |
+| AI features | N/A | The app sends nothing to an AI |
+| Purchases | N/A | The app is free with no purchases |
+| App Store Connect | PASS | 1.4 is live, so 1.5 is a new version. `prepare 14 --path A --replace-screenshots` created version 1.5 and read back PREPARE_FOR_SUBMISSION, MANUAL release, the en-US text and What's New equal to the listing, the four screenshots COMPLETE and build 14 attached, VALID. It submitted nothing. The orchestrator then submitted 1.5 on 2026-12-06 (review submission 2917c070, WAITING_FOR_REVIEW), manual release, with 1.4 still live |
+
 ## Build 13 (1.4): pre-submission audit
 
 Apple approved 1.3 (12) and it was released on December 5, 2026, so build 13 is 1.4 (13). It was
