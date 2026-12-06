@@ -648,10 +648,11 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
     opened = _committed_store(root)
     if opened is None:
         return EXIT_FAMILY_REFUSED
-    graph, named, _ = opened
+    graph, named, tracts = opened
     try:
-        if not graph.query(query("tract_holders"), tract=tract):
-            print(f"no tract {tract} in the committed store", file=sys.stderr)
+        if tract not in tracts:
+            known = ", ".join(tracts)
+            print(f"no tract {tract} in the committed store; it holds {known}", file=sys.stderr)
             return EXIT_USAGE
         reason = _unclear_reason(graph, [tract], as_of)
         rows = (
