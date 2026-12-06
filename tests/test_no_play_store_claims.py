@@ -83,11 +83,14 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     assert re.search(r"\bAndroid app\b.*\bThe Android APK is not published yet\.", phone_apps), (
         "The phone apps paragraph must say where the Android APK stands."
     )
-    # Only what has a record: the newest release docs/mobile.md reads back from App Store Connect,
-    # the same record the fact sheet's App Store rows print, and the live listing.
-    version, _, _, approved = fact_sheet().app_store_release()
-    assert f"Apple approved version {version} on {approved}." in phone_apps
-    assert "It's on the [App Store](https://apps.apple.com/us/app/id6841860270)." in phone_apps
+    sheet = fact_sheet()
+    version, _, release_date = sheet.public_app_store_release()
+    assert (
+        f"Version {version} is on the [App Store](https://apps.apple.com/us/app/id6841860270), "
+        f"released {release_date}."
+    ) in phone_apps
+    header = f"| Feature | Web page | iPhone (App Store {version}) | Android (not published) |"
+    assert header in readme
     assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
 
 
@@ -125,11 +128,10 @@ def fact_sheet() -> Any:
 
 
 def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
-    """docs/mobile.md's newest read-back names 1.3 with build 12, which Apple approved on
-    December 5, 2026. A planted later read-back becomes the release, so the README line has to
-    follow it."""
+    """The latest review read-back and the public release come from different records."""
     sheet = fact_sheet()
     assert sheet.app_store_release() == ("1.3", "12", "December 5, 2026", "December 5, 2026")
+    assert sheet.public_app_store_release() == ("1.4", "13", "December 5, 2026")
     (tmp_path / "docs").mkdir()
     planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
         "\nApple approved build 13 on December 7, 2026.\n"
@@ -143,3 +145,4 @@ def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
         "December 7, 2026",
         "December 7, 2026",
     )
+    assert sheet.public_app_store_release(tmp_path) == ("1.4", "13", "December 5, 2026")
