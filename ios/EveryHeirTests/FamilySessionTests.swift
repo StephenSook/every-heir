@@ -546,7 +546,7 @@ final class FamilySessionTests: XCTestCase {
             let people = snapshot.people.map { person in
                 guard person.id == "jj-reed" else { return person }
                 return FamilyRow.PersonRow(
-                    id: person.id, name: person.name, born_from: person.born_from,
+                    id: person.id, name: person.name, born_from: person.born_from, born_to: person.born_to,
                     died_from: omitStart ? nil : person.died_from, died_to: omitStart ? person.died_to : nil,
                     alive_on: person.alive_on)
             }
@@ -557,6 +557,38 @@ final class FamilySessionTests: XCTestCase {
                 XCTAssertEqual(error as? Worksheet.Failure, .missingDeathRange("jj-reed"))
             }
         }
+    }
+
+    /// The worksheet reads each owner's birth range: an owner alive in 1923 but born after the
+    /// date may not be living on it, as the page says (vectors/opening-and-status.json).
+    func testTheWorksheetAsksWhetherAnOwnerBornAfterTheDateIsLiving() async throws {
+        let session = try await opened()
+        let snapshot = try XCTUnwrap(session.snapshot)
+        let moment = try XCTUnwrap(snapshot.moments.last)
+        let rows = try await owners(session, at: moment)
+        let living = "Confirm whether the owner is living. If deceased, find the death and estate records."
+        func sheet(bornTo: String?) throws -> Worksheet {
+            // Test fixture: J. C. Reed's birth range ends on `bornTo` instead of in 1883.
+            let people = try snapshot.people.map { person in
+                guard person.id == "jc-reed" else { return person }
+                return FamilyRow.PersonRow(
+                    id: person.id, name: person.name, born_from: person.born_from,
+                    born_to: try bornTo.map { StoreDate(try XCTUnwrap(CivilDate(iso: $0))) },
+                    died_from: person.died_from, died_to: person.died_to, alive_on: person.alive_on)
+            }
+            let edited = Snapshot(
+                tract: snapshot.tract, tractName: snapshot.tractName, holders: snapshot.holders, moments: snapshot.moments,
+                people: people, children: snapshot.children, plans: snapshot.plans, quotes: snapshot.quotes)
+            return try Worksheet.build(
+                snapshot: edited, owners: rows, unclearRanges: [], asOf: moment.asOf, made: Date(), version: "1.5.0",
+                storeHash: session.storeHash, own: false, courtAssumptions: [:], refusals: nil)
+        }
+        let jc = { (sheet: Worksheet) in sheet.owners.first { $0.id == "jc-reed" }?.missing }
+        XCTAssertEqual(moment.asOf.description, "1920-12-31")
+        XCTAssertEqual(snapshot.people.first { $0.id == "jc-reed" }?.born_to?.civil.description, "1883-03-31")
+        XCTAssertEqual(jc(try sheet(bornTo: "1883-03-31")), [])
+        XCTAssertEqual(jc(try sheet(bornTo: "1921-01-01")), [living])
+        XCTAssertEqual(jc(try sheet(bornTo: "1920-12-31")), [])
     }
 
     /// The parts of a family's export the quote test reads: its people, each settled death's era

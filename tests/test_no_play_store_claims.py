@@ -89,8 +89,10 @@ def test_readme_says_where_the_android_apk_stands() -> None:
         f"Version {version} is on the [App Store](https://apps.apple.com/us/app/id6841860270), "
         f"released {release_date}."
     ) in phone_apps
+    # The feature table moved from the README to docs/mobile.md's Phone apps section.
+    mobile = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8")
     header = f"| Feature | Web page | iPhone (App Store {version}) | Android (not published) |"
-    assert header in readme
+    assert header in mobile.split("\n## Phone apps\n", 1)[1].split("\n## ", 1)[0]
     assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
 
 

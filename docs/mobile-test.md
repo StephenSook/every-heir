@@ -1,16 +1,16 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.4 (13). `android/app/build.gradle.kts` sets the Android
-app to 1.4.0 (2). The run records below apply to the builds and commits named in each record.
+`ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android
+app to 1.5.0 (3). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 149 |
+| `ios/EveryHeirTests` | 152 |
 | `ios/EveryHeirUITests` | 19 |
-| `android/app/src/androidTest` | 150 |
-| `android/core/src/test` | 29 |
+| `android/app/src/androidTest` | 153 |
+| `android/core/src/test` | 34 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
 Sum the file counts for each directory from these searches.

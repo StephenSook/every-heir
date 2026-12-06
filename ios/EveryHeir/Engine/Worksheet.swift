@@ -7,10 +7,10 @@ enum OwnerStatus: String {
     case livingOnRecord = "Living on record"
     case livingStatusUnknown = "Living status unknown"
 
-    init(_ row: OwnerRow, aliveOn: CivilDate?, asOf: CivilDate?) {
+    init(_ row: OwnerRow, aliveOn: CivilDate?, bornTo: CivilDate?, asOf: CivilDate?) {
         if row.died_unsettled {
             self = .estateUnsettled
-        } else if let asOf, asOf.description != "0001-01-01", let aliveOn, aliveOn >= asOf {
+        } else if Opening.livingOnRecord(aliveOn: aliveOn, bornTo: bornTo, asOf: asOf) {
             self = .livingOnRecord
         } else {
             self = .livingStatusUnknown
@@ -198,8 +198,8 @@ struct Worksheet: Equatable, Sendable {
         let sheetOwners = try readableOwners.map { row in
             let paths = try lines(
                 to: row.owner, in: snapshot, asOf: asOf, courtAssumptions: courtAssumptions, noSpouse: noSpouse)
-            let aliveOn = snapshot.people.first { $0.id == row.owner }?.alive_on?.civil
-            let status = OwnerStatus(row, aliveOn: aliveOn, asOf: asOf)
+            let person = snapshot.people.first { $0.id == row.owner }
+            let status = OwnerStatus(row, aliveOn: person?.alive_on?.civil, bornTo: person?.born_to?.civil, asOf: asOf)
             var missing: [String] = []
             if status == .estateUnsettled,
                 let death = snapshot.moments.first(where: { $0.id == row.owner && !$0.settled })

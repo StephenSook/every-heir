@@ -300,18 +300,29 @@ def test_the_repos_own_ledger_passes_and_covers_the_readme() -> None:
 
 
 def test_phone_apps_prose_and_feature_cells_match_the_ledger() -> None:
-    """Check the phone claims in prose and in the platform cells that replaced it."""
+    """Check the phone claims in prose and in the platform cells that replaced it. The README's
+    Phone apps section keeps the store lines, and docs/mobile.md's holds the feature table and
+    the rest. Each prose sentence in either is a ledger row on that surface."""
     cg = load_claims_grep()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("\n### Phone apps\n", 1)[1].split("\n### ", 1)[0]
+    mobile = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8")
+    parts = {
+        "README.md": readme.split("\n### Phone apps\n", 1)[1].split("\n### ", 1)[0],
+        "docs/mobile.md": mobile.split("\n## Phone apps\n", 1)[1].split("\n## ", 1)[0],
+    }
     rows = cg.parse_ledger((ROOT / "claims" / "claims.yml").read_text(encoding="utf-8"))
-    says = {r["says"] for r in rows if r["status"] == "WIRED" and r["surface"] == "README.md"}
-    prose = " ".join(line for line in section.splitlines() if not line.startswith("|"))
-    sentences = re.split(r"(?<=\.)\s+", " ".join(prose.split()))
-    assert len(sentences) >= 6
     places = ("The full record is in ",)
-    loose = [s for s in sentences if s not in says and not s.startswith(places)]
-    assert not loose
+    # The README keeps its four store and build sentences, and docs/mobile.md the six or more
+    # the README's section held before.
+    floors = {"README.md": 4, "docs/mobile.md": 6}
+    for surface, part in parts.items():
+        says = {r["says"] for r in rows if r["status"] == "WIRED" and r["surface"] == surface}
+        prose = " ".join(line for line in part.splitlines() if not line.startswith("|"))
+        sentences = re.split(r"(?<=\.)\s+", " ".join(prose.split()))
+        assert len(sentences) >= floors[surface], (surface, sentences)
+        loose = [s for s in sentences if s not in says and not s.startswith(places)]
+        assert not loose, (surface, loose)
+    section = parts["docs/mobile.md"]
 
     # The table repeats in cells what the claimed sentences say: every feature is in all three.
     table = [line.strip("|").split(" | ") for line in section.splitlines() if line.startswith("|")]

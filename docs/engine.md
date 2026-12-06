@@ -65,3 +65,16 @@ data/every-heir.rl SHA-256 unchanged and equal to data/MANIFEST.sha256
 `uv run python -m everyheir.fromempty` writes `vectors/from-empty.json`: a family with role names only, entered one call at a time into a new graph that holds the same rules as `data/rules-only.rl` (a test replays it on a copy of that file), with what each call gives, 3 calls the engine refuses, the settlement and the owners on two dates. It's a test fixture, not evidence. Add `--check` to compare without writing.
 
 `uv run python -m everyheir.vectors` writes `vectors/random.json`: 500 made-up families from a fixed seed, in the same format as the exports, with the engine's own results. Each one is labelled as test data, not evidence. Add `--check` to compare without writing.
+
+## Rebuild the data
+
+The committed data is built from the family files, the Georgia rules and the engine. `data/export/` holds one export per family, plus `rules-only.json`, which a client can build its empty graph from without opening a `.rl` file, and `schema.json`, which describes the export format.
+
+```
+uv run python scripts/build_store.py          # writes data/every-heir.rl, data/rules-only.rl, data/court-families.rl, data/export/*.json and data/MANIFEST.sha256
+uv run python scripts/build_store.py --check  # writes nothing and exits 1 if anything is stale
+```
+
+Writing a store needs the relate CLI 1.5.0, because each store is copied into one `.rl` file with `relate clone`. The check doesn't need it. A `.rl` file isn't byte-for-byte reproducible, because Relate 1.5.0 names a store's node segments at random. So the check compares the exports byte for byte, and compares what each store holds with a rebuild: every node and relationship, every constraint, and its ontology. It also checks that `data/rules-only.rl` holds exactly what `rules-only.json` says. It never compares a rebuilt `.rl` with the committed one by hash. `data/MANIFEST.sha256` pins the committed `.rl` files as they were built, along with every file in `data/export/` and the rules file.
+
+To start your own family, copy `data/rules-only.rl`, open the copy for writing, and make the calls in [docs/family-format.md](family-format.md#start-your-own-family-from-the-rules-only-store) in order. The test data commands are at the end of [Questions the graph answers](#questions-the-graph-answers), and the steps to port Every Heir to another state are in [docs/porting.md](porting.md#port-it-to-another-state).

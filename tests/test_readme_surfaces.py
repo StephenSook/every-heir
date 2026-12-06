@@ -1,14 +1,20 @@
-"""The README's "Where Relate runs" table: one row per surface, and every file a row links holds
-the literal that row quotes, so the table can't drift from the code that runs Relate."""
+"""The "Where Relate runs" tables. The full table, in docs/relate-notes.md, has one row per surface,
+and every file a row links holds the literal that row quotes, so the table can't drift from the
+code that runs Relate. The README keeps a short table: one row per client, the Relate build it
+runs, and one code link, which holds the literal that row quotes."""
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 
 from everyheir.rules import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
-HEADING = "### Where Relate runs"
+NOTES = REPO_ROOT / "docs" / "relate-notes.md"
+README_HEADING = "### Where Relate runs"
+HEADING = "## Where Relate runs"
 SURFACES = ["CLI and Python", "Web page", "iPhone", "Android"]
 ANDROID = "android/app/src/main/kotlin/com/stephensookra/everyheir/engine/"
 
@@ -24,28 +30,42 @@ CLAIMS = {
     ANDROID + "FamilyStore.kt": 'dir.resolve("working.rl")',
 }
 
+# The Relate build each client runs, as the README's short table names it.
+BUILDS = {
+    "CLI and Python": "`relate-db` 1.5.0",
+    "Web page": "`@relate/relate-wasm` 1.5.0",
+    "iPhone": "The Relate Swift package 1.5.0",
+    "Android": "relate-android 1.5.1",
+}
 
-def table(readme: str) -> list[list[str]]:
-    """The table's body rows, split into cells."""
-    section = readme.split(HEADING, 1)[1].split("\n#", 1)[0]
+
+def table(text: str, heading: str = HEADING) -> list[list[str]]:
+    """The body rows of the table under a heading, split into cells."""
+    section = text.split(f"\n{heading}\n", 1)[1].split("\n#", 1)[0]
     lines = [line for line in section.splitlines() if line.startswith("| ")]
-    assert len(lines) >= 3, "no table under " + HEADING
+    assert len(lines) >= 3, "no table under " + heading
     assert re.fullmatch(r"\|( --- \|)+", lines[1]), lines[1]
     return [[cell.strip() for cell in line.strip("|").split(" | ")] for line in lines[2:]]
 
 
-def problems(readme: str) -> list[str]:
-    """What is wrong with the table: a surface missing, a link with no claims row, a quoted
+def repo_path(link: str, page: Path) -> str:
+    """A link on a page, as a path from the repo root."""
+    return Path(os.path.relpath(os.path.normpath(page.parent / link), REPO_ROOT)).as_posix()
+
+
+def problems(notes: str) -> list[str]:
+    """What is wrong with the full table: a surface missing, a link with no claims row, a quoted
     literal missing from the row or from the file."""
     found: list[str] = []
-    rows = table(readme)
+    rows = table(notes)
     if [row[0] for row in rows] != SURFACES:
         found.append(f"surfaces {[row[0] for row in rows]}")
     linked: list[str] = []
     for row in rows:
         text = " | ".join(row)
         quoted = re.findall(r"`([^`]+)`", text)
-        for path in re.findall(r"\]\(([^)]+)\)", text):
+        for link in re.findall(r"\]\(([^)]+)\)", text):
+            path = repo_path(link, NOTES)
             linked.append(path)
             literal = CLAIMS.get(path)
             if literal is None:
@@ -61,15 +81,65 @@ def problems(readme: str) -> list[str]:
     return found
 
 
+def short_problems(readme: str) -> list[str]:
+    """What is wrong with the README's short table: a client missing, a row that doesn't name its
+    Relate build or has other than one code link, a link with no claims row, a quoted literal
+    missing from the row or from the file."""
+    found: list[str] = []
+    rows = table(readme, README_HEADING)
+    if [row[0] for row in rows] != SURFACES:
+        found.append(f"clients {[row[0] for row in rows]}")
+    for row in rows:
+        text = " | ".join(row)
+        build = BUILDS.get(row[0], "")
+        if not build or build not in text:
+            found.append(f"{row[0]}: does not name {build or 'a build'}")
+        links = re.findall(r"\]\(([^)]+)\)", text)
+        if len(links) != 1:
+            found.append(f"{row[0]}: {len(links)} code links")
+        quoted = re.findall(r"`([^`]+)`", text)
+        for link in links:
+            path = repo_path(link, README)
+            literal = CLAIMS.get(path)
+            if literal is None:
+                found.append(f"{path}: no claims row")
+                continue
+            if literal not in quoted:
+                found.append(f"{row[0]}: does not quote `{literal}`")
+            file = REPO_ROOT / path
+            if not file.is_file() or literal not in file.read_text(encoding="utf-8"):
+                found.append(f"{path}: does not hold {literal}")
+    return found
+
+
 def test_every_linked_file_holds_what_its_row_quotes() -> None:
-    assert problems(README.read_text(encoding="utf-8")) == []
+    assert problems(NOTES.read_text(encoding="utf-8")) == []
 
 
 def test_a_row_quoting_code_its_file_lacks_is_caught() -> None:
-    readme = README.read_text(encoding="utf-8")
-    planted = readme.replace("`new RelateDb()`", "`new RelateDb(path)`", 1)
-    assert planted != readme
+    notes = NOTES.read_text(encoding="utf-8")
+    planted = notes.replace("`new RelateDb()`", "`new RelateDb(path)`", 1)
+    assert planted != notes
     assert any("new RelateDb()" in problem for problem in problems(planted))
+
+
+def test_the_readme_short_table_names_each_build_and_its_code() -> None:
+    assert short_problems(README.read_text(encoding="utf-8")) == []
+    # The builds the short table names are the ones each client pins.
+    assert '"relate-db==1.5.0"' in read("pyproject.toml")
+    assert '"@relate/relate-wasm": "1.5.0"' in read("web/package.json")
+    assert "exactVersion: 1.5.0" in read("ios/project.yml")
+    assert "\nversion=1.5.1\n" in read("android/relate-android.lock")
+
+
+def test_a_short_row_with_a_wrong_build_or_code_is_caught() -> None:
+    readme = README.read_text(encoding="utf-8")
+    code = readme.replace("`verifiedURL`", "`verifiedURL(path)`", 1)
+    assert code != readme
+    assert any("verifiedURL" in problem for problem in short_problems(code))
+    build = readme.replace("| relate-android 1.5.1 ", "| relate-android 1.5.0 ", 1)
+    assert build != readme
+    assert any("relate-android 1.5.1" in problem for problem in short_problems(build))
 
 
 def test_the_manifest_pins_each_single_file_store() -> None:
@@ -80,8 +150,15 @@ def test_the_manifest_pins_each_single_file_store() -> None:
 
 
 def section() -> str:
+    """The full Where Relate runs section in docs/relate-notes.md, on one line."""
+    text = " ".join(NOTES.read_text(encoding="utf-8").split())
+    return text.split(f" {HEADING} ", 1)[1].split(" ## ", 1)[0]
+
+
+def readme_section() -> str:
+    """The README's short Where Relate runs section, on one line."""
     text = " ".join(README.read_text(encoding="utf-8").split())
-    return text.split(HEADING, 1)[1].split(" ### ", 1)[0]
+    return text.split(f" {README_HEADING} ", 1)[1].split(" ### ", 1)[0]
 
 
 def read(path: str) -> str:
@@ -90,12 +167,15 @@ def read(path: str) -> str:
 
 def test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_says() -> None:
     """All four clients load their statements from cypher/ and read owners with holdings.cypher.
-    Each draws an owner's lines of descent its own way, and the README says which."""
+    Each draws an owner's lines of descent its own way, and docs/relate-notes.md says which. The
+    README keeps the first sentence."""
     said = section()
-    assert (
-        "All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four"
-        " get who owns what from `holdings.cypher`." in said
+    shared = (
+        "All four clients run their Cypher from the same [cypher/]({}) folder, and all four"
+        " get who owns what from `holdings.cypher`."
     )
+    assert shared.format("cypher/") in readme_section()
+    assert shared.format("../cypher/") in said
     # The shared folder: the CLI's loader, the page's glob, the iPhone bundle, Android's assets.
     assert 'query("holdings")' in read("src/everyheir/engine.py")
     assert "cypher/*.cypher" in read("web/src/engine/queries.ts")
