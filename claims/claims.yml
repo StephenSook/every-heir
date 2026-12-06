@@ -516,7 +516,7 @@
   status: WIRED
 - id: judges-relate-cli
   surface: "docs/JUDGES.md"
-  says: "The `relate` line needs the relate CLI 1.5.0."
+  says: "The `relate` lines need the relate CLI 1.5.0."
   technology: "relate CLI 1.5.0"
   proof: "PIN = \"1.5.0\""
   in: ["scripts/relate_version_assert.py"]
