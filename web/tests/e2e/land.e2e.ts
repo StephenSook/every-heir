@@ -107,9 +107,10 @@ test('court_family_param_opens_each_export', async ({ page }) => {
       for (const { person, codes } of stopped) {
         const card = page.locator(`[data-stopped-death="${person}"]`);
         await expect(card.locator('code')).toHaveText([...new Set(codes)]);
-        for (const code of new Set(codes)) {
+        // Each fix in its own code's reason block, in the codes' order.
+        for (const [index, code] of [...new Set(codes)].entries()) {
           const own = recorded?.death === person ? recorded.fixes[recorded.codes.indexOf(code)] : undefined;
-          await expect(card).toContainText(own ?? fixes.get(code)!);
+          await expect(card.locator('.land-stop-reason').nth(index)).toContainText(own ?? fixes.get(code)!);
         }
       }
       expect(errors).toEqual([]);

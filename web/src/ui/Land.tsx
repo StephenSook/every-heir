@@ -202,8 +202,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // it goes on, it states the record, not the date: the land's dates follow its worked-out deaths and
   // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
   // edited family, whose deaths the export no longer describes.
-  const recorded = privateFamily || edited ? undefined : family.to_settle;
-  const toSettle = toSettleRecord(recorded, facts);
+  const toSettle = toSettleRecord(privateFamily || edited ? undefined : family.to_settle, facts);
+  // The recorded refused death's own reasons and fixes, naming its people. An edit or a what-if carries
+  // that refusal over unchanged, codes and all, so they stay with it; the line above doesn't, since the
+  // edit can change the shares it counts.
+  const recorded = privateFamily ? undefined : family.to_settle;
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;

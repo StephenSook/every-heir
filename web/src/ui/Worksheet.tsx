@@ -76,7 +76,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
     const settle = row.died_unsettled && rows.find(({ owner }) => owner === row.owner) === row ? toSettle.get(row.owner) : undefined;
     const name = people.get(row.owner)?.name ?? row.owner;
     // A court family's own reasons, naming its people, where its export gives them; else the catalog's.
-    const said = stopped && !ownStore && !edited ? recordedMessages(family.to_settle, row.owner, stopped.codes) : undefined;
+    const said = stopped && !ownStore ? recordedMessages(family.to_settle, row.owner, stopped.codes) : undefined;
     const reasons = said ? [...said.values()].map((messages) => notWorkedOutFor(name, messages))
       : (stopped?.codes ?? []).map((code) => deathNotWorkedOut(name, code, !!ownStore));
     return [...reasons, settle, status].filter(Boolean).join(' ');

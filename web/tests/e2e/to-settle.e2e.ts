@@ -72,8 +72,9 @@ test("the worksheet's Facts still missing gives the line from the refused death 
   await expect(page.locator('[data-missing-facts]').filter({ hasText: jones.card })).toHaveCount(1);
 });
 
-// An edit replays the family, and the export's line no longer describes it.
-test('an edited family has no such line', async ({ page }) => {
+// An edit replays the family, and the export's line no longer describes it. The refused death's own
+// reasons and fix stay: the edit carries that refusal over unchanged, so he is still never a widow.
+test('an edited family has no such line, and keeps its own reasons', async ({ page }) => {
   const { death, card } = engineLine('jones-v-alexander');
   await page.goto('./#/?family=jones-v-alexander');
   await expectReady(page);
@@ -85,8 +86,12 @@ test('an edited family has no such line', async ({ page }) => {
   await sheet.getByLabel('Date', { exact: true }).fill('1924-06-01');
   await sheet.getByRole('button', { name: 'Save and replay' }).click();
   await expect(page.getByText(/· Edited family/).first()).toBeVisible();
-  await expect(page.locator(`[data-stopped-death="${death}"]`)).toBeVisible();
+  const stop = page.locator(`[data-stopped-death="${death}"]`);
+  await expect(stop).toBeVisible();
   await expect(page.locator('[data-to-settle]')).toHaveCount(0);
+  await expect(stop).toContainText('the husband of that daughter (grantor to B. M. Jones) took dower');
+  await expect(stop).toContainText("Add the husband's election if the record states it.");
+  expect(await stop.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
 });
 
 // The catalogue's sentence says "the widow"; Jones's daughter left a husband. The engine's own

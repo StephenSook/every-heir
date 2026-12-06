@@ -84,7 +84,9 @@ export function recordedFixes(found: ToSettle | undefined, person: string, codes
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const ended = (text: string) => text.endsWith('.') ? text : `${text}.`;
+const ended = (text: string) => /[.?!]$/.test(text) ? text : `${text}.`;
+// A message's own closing period, dropped where messages are joined into sentences.
+const bare = (text: string) => text.replace(/\.$/, '');
 
 /** A message as a sentence of its own. */
 export function messageSentence(message: string) {
@@ -93,5 +95,5 @@ export function messageSentence(message: string) {
 
 /** One code's messages after "<name>'s death is not worked out:", as one string. */
 export function notWorkedOutFor(name: string, messages: readonly string[]) {
-  return `${name}'s death is not worked out: ${ended(messages.map((message, index) => index ? capital(message) : message).join('. '))}`;
+  return `${name}'s death is not worked out: ${ended(messages.map((message, index) => index ? capital(bare(message)) : bare(message)).join('. '))}`;
 }

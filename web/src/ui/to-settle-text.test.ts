@@ -87,3 +87,10 @@ test("the engine's messages stand in for the catalogue only on the death and cod
   expect(recordedMessages(bell, bell.death, bell.codes)!.get('survivorship_unclear')).toEqual(bell.messages);
   expect(messageSentence(bell.messages[0])).toMatch(/^The record does not show whether .+\.$/);
 });
+
+test('messages joined into sentences keep one closing mark each', () => {
+  expect(notWorkedOutFor('X', ['first reason.', 'second reason'])).toBe("X's death is not worked out: first reason. Second reason.");
+  expect(notWorkedOutFor('X', ['is the date known?'])).toBe("X's death is not worked out: is the date known?");
+  expect(messageSentence('is the date known?')).toBe('Is the date known?');
+  expect(messageSentence('a reason.')).toBe('A reason.');
+});
