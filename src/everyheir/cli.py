@@ -532,13 +532,15 @@ def _fraction(row: dict[str, Any]) -> str:
     return f"{row['num']}/{row['den']}"
 
 
-def _committed_store(root: Path) -> tuple[Graph, str, list[str]] | None:
-    """data/every-heir.rl opened read-only, the line naming it and its court case, and the
-    tracts the store holds, by id, or None after saying why it can't be read."""
+def _committed_store(root: Path) -> tuple[Graph, str, list[str], dict[str, Any]] | None:
+    """data/every-heir.rl opened read-only, the line naming it and its court case, the tracts
+    the store holds, by id, and the family file it was built from, or None after saying why it
+    can't be read."""
     path = root / store.STORE.relative_to(REPO_ROOT)
     family = root / "families" / f"{store.BUNDLED}.json"
     try:
-        cite = json.loads(family.read_text(encoding="utf-8"))["opinion"]["cite"]
+        raw = json.loads(family.read_text(encoding="utf-8"))
+        cite = raw["opinion"]["cite"]
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
@@ -550,7 +552,7 @@ def _committed_store(root: Path) -> tuple[Graph, str, list[str]] | None:
         graph.close()
         print(f"the committed store can't be read: {error}", file=sys.stderr)
         return None
-    return graph, f"the committed store {store.shown(path, root)}: {cite}", tracts
+    return graph, f"the committed store {store.shown(path, root)}: {cite}", tracts, raw
 
 
 def _unclear_reason(graph: Graph, tracts: list[str], as_of: date) -> str | None:
@@ -567,7 +569,8 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     """Each statute line the words find on the committed store, then the shares at deaths
     settled under its era that cite it, and the owners on `as_of` whose land passed through
     them (cypher/questions/law_walk.cypher). On a date inside a death range it names no owners
-    and exits 3, as `everyheir holdings` does."""
+    and exits 3, and on a date before the family file's earliest record it exits 5, as
+    `everyheir holdings` does."""
     words = search.terms(text)
     if words is None:
         print("nothing to search: the text holds no word of two letters or more", file=sys.stderr)
@@ -575,7 +578,11 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
     opened = _committed_store(root)
     if opened is None:
         return EXIT_FAMILY_REFUSED
-    graph, named, tracts = opened
+    graph, named, tracts, raw = opened
+    if too_early := _before_the_record(raw, as_of):
+        graph.close()
+        print(too_early, file=sys.stderr)
+        return EXIT_BEFORE_RECORD
     try:
         reason = _unclear_reason(graph, tracts, as_of)
         rows = search.walk(graph, text, as_of)

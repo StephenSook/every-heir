@@ -467,3 +467,15 @@ def test_the_cli_names_the_first_unclear_tract_by_id_as_holdings_does(
     out = capsys.readouterr().out
     assert "as_of_unclear: Alice died in a date range that includes 1920-06-01" in out
     assert "Rachel Norman Reed died in a date range" not in out
+
+
+def test_the_cli_refuses_a_date_before_the_record_as_holdings_does(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["law-search", "wife", "--asof", "1800-01-01"]) == cli.EXIT_BEFORE_RECORD
+    captured = capsys.readouterr()
+    assert captured.err == (
+        "1800-01-01 is before anything this family file records (its earliest date is"
+        " 1883-03-01). Ask for 1883-03-01 or later.\n"
+    )
+    assert captured.out == ""
