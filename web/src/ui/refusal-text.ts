@@ -22,6 +22,13 @@ export function deathRefusalFix(code: string, typedIn: boolean): string | undefi
   return typedIn && enteredHere[code] ? undefined : catalogue.get(code)?.fix;
 }
 
+// In a family typed in here, a later death stopped only because no spouse or child of that person
+// is entered yet is the next thing to enter, not an error: it reads as a next step.
+export function nextStepText(name: string, codes: readonly string[], typedIn: boolean): string | undefined {
+  if (!typedIn || !codes.length || codes.some((code) => code !== 'no_heirs_in_scope')) return undefined;
+  return `Next: add ${name}'s spouse or children to work out this death.`;
+}
+
 export function deathNotWorkedOut(name: string, code: string, typedIn: boolean) {
   return `${name}'s death is not worked out: ${deathRefusalReason(code, typedIn)}`;
 }

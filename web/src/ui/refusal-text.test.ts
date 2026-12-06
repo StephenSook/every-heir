@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import refusalText from '../../../docs/refusals.json';
-import { deathRefusalFix, deathRefusalReason, refusalCopy } from './refusal-text';
+import { deathRefusalFix, deathRefusalReason, nextStepText, refusalCopy } from './refusal-text';
 
 test('as_of_unclear reads its catalogue row, which holds the wording agreed for all three clients', () => {
   const row = refusalText.refusals.find(({ code }) => code === 'as_of_unclear')!;
@@ -27,4 +27,15 @@ test('a stop card shows the catalogue fix, except where the typed-in line alread
   expect(deathRefusalFix('no_heirs_in_scope', false)).toBe(noHeirs.fix);
   expect(deathRefusalFix('no_heirs_in_scope', true)).toBeUndefined();
   expect(deathRefusalFix('not_a_code', false)).toBeUndefined();
+});
+
+test('a typed-in death stopped only for want of entered heirs reads as a next step; a real refusal does not', () => {
+  expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], true))
+    .toBe("Next: add Rachel Norman Reed's spouse or children to work out this death.");
+  expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope', 'no_heirs_in_scope'], true)).toBeDefined();
+  // A court family's no-heirs refusal is a fact about the record, and any other code is a real stop.
+  expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], false)).toBeUndefined();
+  expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope', 'election_unknown'], true)).toBeUndefined();
+  expect(nextStepText('Rachel Norman Reed', ['election_unknown'], true)).toBeUndefined();
+  expect(nextStepText('Rachel Norman Reed', [], true)).toBeUndefined();
 });

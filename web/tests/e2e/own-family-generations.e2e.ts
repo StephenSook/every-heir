@@ -161,7 +161,7 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   await expect(section.getByText(/^Facts still missing\./).locator('..')).toContainText(line);
 });
 
-test('the 1899 example names the 1920 death it cannot settle without claiming no heir lived', async ({ page }) => {
+test('the 1899 example names the 1920 death it cannot settle without claiming no heir lived', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
@@ -169,11 +169,14 @@ test('the 1899 example names the 1920 death it cannot settle without claiming no
   await page.getByRole('combobox', { name: "Widow's election" }).selectOption('child_part');
   await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
   await expect(page.locator('.land-owners')).toBeVisible();
-  await expect(page.getByText(
-    "Rachel Norman Reed's death is not worked out: No spouse or descendant of this person is entered here. Add them to work out this death.",
-    { exact: true },
-  )).toBeVisible();
+  // Nothing is entered after her death yet: that reads as the next step, not as a stop card.
+  const next = page.locator('[data-stopped-death][data-next-step]');
+  await expect(next).toHaveCount(1);
+  await expect(next).toHaveText("Next: add Rachel Norman Reed's spouse or children to work out this death.");
+  await expect(page.locator('.land-stop')).toHaveCount(0);
   await expect(page.getByText(reasons.get('no_heirs_in_scope')!)).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('next-step.png') });
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 for (const name of ['holders_widow', 'heirs_widow', 'both_widows', 'heir_no_spouse_entered']) {
