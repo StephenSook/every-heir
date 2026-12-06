@@ -311,7 +311,8 @@ test('a death the record refused for its law can be tried under another law only
   await expect(stop.locator('strong')).toContainText('What if stopped');
   const husband = 'the husband of that daughter (grantor to B. M. Jones)';
   await expect(stop.getByText(`The record does not say whether ${husband} took dower or a child's part.`)).toBeVisible();
-  await expect(stop.getByText("Add the husband's election if the record states it.")).toBeVisible();
+  // A husband has no election under that rule, so the fix says none applies (to_settle.NO_ELECTION_FIX).
+  await expect(stop.getByText("No election applies under this rule era, so adding one won't settle this death.")).toBeVisible();
   expect(await stop.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
   await stop.getByRole('button', { name: 'Dismiss' }).click();
 
