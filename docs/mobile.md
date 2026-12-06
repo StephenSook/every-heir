@@ -410,20 +410,26 @@ screen. Any change to the form removes the card, since it described the facts as
 refused death and explains the stop. The family opens on the latest last day among its settled
 deaths, as the page's `openingAsOf` does. On a tie it shows the later death in
 `cypher/deaths.cypher` order. With no death settled it opens on the first holder's death. So a
-death range that ends after a later-starting death never opens on a date that range leaves
-unclear. If an opening share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
+settled death's range that ends after a later-starting death never leaves the opening date
+unclear. A stopped death's range still can, on the page too. The form reads the owners on that
+opening date before it shows the family, and if a share there does not fit 64 bits,
+`share_arithmetic_out_of_range` stops the form.
 
 Each owner shows a living status: "Living on record" when the record has them alive on the date
 or later and any recorded birth range ends by that date, or when the record has them alive on the
 date itself, as the page's `ownerStatus` does. Otherwise it shows "Living status unknown", and an
 estate the engine did not settle shows "Estate unsettled". The opening rule and the living rule
-are `Opening` in each phone's core (`ios/EveryHeirCore`, `android/core`). Both cores and the web
-read the same 8 opening cases and 10 living cases from `vectors/opening-and-status.json`. On each
-phone, a device test enters the court example with Rachel Norman Reed's 1920 death range and
-J. C. Reed's death on 1920-06-01 inside it, both worked out. The family opens on 1920-12-31 with
-1/2 to each new heir, the Python engine's owners for those facts. On 1920-06-01 the engine
-refuses to read the owners (`as_of_unclear`). With the old rule, the last settled death in the
-list, the iPhone test opened on 1920-06-01 and failed.
+are `Opening` in each phone's core (`ios/EveryHeirCore`, `android/core`). Both cores and the
+web's `own-family-steps.test.ts` and `owner-status.test.ts` read the same 8 opening cases and 10
+living cases from `vectors/opening-and-status.json`. The page checks each case's date, and the
+phones also check which death they show on it. On each phone, a device test enters the court
+example with Rachel Norman Reed's 1920 death range and J. C. Reed's death on 1920-06-01 inside
+it, both worked out. The family opens on 1920-12-31 with 1/2 to each new heir, the Python
+engine's owners for those facts. On 1920-06-01 the engine refuses to read the owners
+(`as_of_unclear`). With the old rule, the last settled death in the list, the iPhone test opened
+on 1920-06-01 and failed. A second device test enters the same family with a first share of
+1/9223372036854775807. Each owner's share on 1920-12-31 does not fit 64 bits, so the form stops
+with `share_arithmetic_out_of_range` and the family is not shown.
 
 On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
 child-link sentence on its share path. **Court families**, then Reed v. Norman, checks the shipped
