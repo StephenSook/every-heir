@@ -88,3 +88,44 @@ test('the worker searches the law before any family is open, with each quote as 
     ]);
   });
 }, 20000);
+
+// The family half of the law search (cypher/questions/law_shares.cypher), on the family the page
+// replays. The same figures are pinned for the committed store in tests/test_law_walk.py.
+test("after a replay each line walks into the family: Reed's wife line gave Rachel her half, held by eight owners today", async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    await send({ kind: 'init' });
+    const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
+    expect(await send({ kind: 'load_family', export: reed })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const reply = await send({ kind: 'search_law', text: 'wife', asof: '2026-12-05' });
+    if (reply.kind !== 'law_found') throw new Error(JSON.stringify(reply));
+    expect(reply.found.length).toBeGreaterThan(1);
+    expect(reply.found.every(({ walk }) => walk?.asof === '2026-12-05')).toBe(true);
+    const walked = reply.found.filter(({ walk }) => walk && walk.shares.length > 0);
+    expect(walked.map(({ statute }) => statute.key)).toEqual(['ga-1863-widow-elects/spouse-and-descendants']);
+    const walk = walked[0].walk!;
+    expect(walk.shares).toEqual([{
+      decedent: 'jj-reed', decedent_name: 'J. J. Reed', heir: 'rachel-norman-reed', heir_name: 'Rachel Norman Reed', num: '1', den: '2',
+    }]);
+    expect(walk.owners.map(({ owner, num, den }) => `${owner} ${num}/${den}`)).toEqual([
+      'dj-norman 1/8', 'grandchild-1 1/40', 'grandchild-2 1/40', 'grandchild-3 1/40', 'grandchild-4 1/40', 'grandchild-5 1/40',
+      'jb-norman 1/8', 'jc-reed 1/8',
+    ]);
+    expect(walk.total).toEqual({ num: '1', den: '2' });
+    expect(walk.unclear).toEqual([]);
+
+    // Inside the year Rachel died, no owner can be named, and the share still shows.
+    const unclear = await send({ kind: 'search_law', text: 'wife', asof: '1920-06-01' });
+    if (unclear.kind !== 'law_found') throw new Error(JSON.stringify(unclear));
+    const line = unclear.found.find(({ statute }) => statute.key === 'ga-1863-widow-elects/spouse-and-descendants')!;
+    expect(line.walk?.shares.length).toBe(1);
+    expect(line.walk?.owners).toEqual([]);
+    expect(line.walk?.total).toBeNull();
+    expect(line.walk?.unclear).toEqual([{ id: 'rachel-norman-reed', name: 'Rachel Norman Reed' }]);
+
+    // With no date, the search is the rules store's alone, as before.
+    const plain = await send({ kind: 'search_law', text: 'wife' });
+    if (plain.kind !== 'law_found') throw new Error(JSON.stringify(plain));
+    expect(plain.found.every(({ walk }) => walk === undefined)).toBe(true);
+  });
+}, 30000);

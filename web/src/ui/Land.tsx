@@ -585,7 +585,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   if (routePath === '/check') return <>{menu}<article class="record-page">
     <h1 tabIndex={-1}>Court check</h1>
     <CourtCheckTable caseId={params.get('case')} />
-    <LawSearch send={send} />
+    <LawSearch send={send} family={edited ? `${family.title} · Edited family` : family.title} today={today} />
     <ModelTestTable />
     <RefusalCatalog />
     <StoreDownloads />

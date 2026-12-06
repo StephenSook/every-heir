@@ -479,3 +479,82 @@ def test_the_cli_refuses_a_date_before_the_record_as_holdings_does(
         " 1883-03-01). Ask for 1883-03-01 or later.\n"
     )
     assert captured.out == ""
+
+
+def shared_blocks(text: str) -> list[str]:
+    """The blocks law_walk.cypher and law_shares.cypher share: unclear and cited, then shares
+    and owners, whitespace folded."""
+    flat = re.sub(r"\s+", " ", text)
+    first = re.search(r"COLLECT \{ MATCH \(:Tract\)<-\[:HELD\]-\(g:Person\).*?\} AS cited", flat)
+    second = re.search(
+        r"COLLECT \{ MATCH \(d:Person\)-\[e:PASSED_TO\]->\(heir:Person\).*?\} AS owners", flat
+    )
+    assert first is not None and second is not None
+    return [first.group(0), second.group(0)]
+
+
+def test_the_pages_family_half_shares_law_walks_blocks_text_for_text() -> None:
+    assert shared_blocks(query("questions/law_shares")) == shared_blocks(
+        query("questions/law_walk")
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "as_of"),
+    [
+        ("wife", TODAY),
+        ("children", "1899-12-31"),
+        ("wife children", "1920-06-01"),
+        *[(t, TODAY) for t in search.TEXTS],
+    ],
+)
+def test_the_family_half_gives_the_walks_rows_for_the_lines_the_search_found(
+    text: str, as_of: str
+) -> None:
+    """The page's two steps, search on the rules store and then law_shares.cypher on the family,
+    give what law_walk.cypher gives in one statement, line for line."""
+    graph = Graph.open(store.STORE)
+    try:
+        lines = [{"era": r["era"], "quote": r["quote"]} for r in search.search(graph, text)]
+        walked = search.walk(graph, text, as_of)
+        family = graph.query(query("questions/law_shares"), lines=lines, as_of=as_of)
+    finally:
+        graph.close()
+    keys = ("era", "quote", "shares", "owners", "unclear")
+    assert [{k: r[k] for k in keys} for r in family] == [{k: r[k] for k in keys} for r in walked]
+
+
+def test_the_family_half_finds_nothing_for_an_era_or_line_the_family_does_not_hold() -> None:
+    graph = Graph.open(store.STORE)
+    try:
+        none = graph.query(query("questions/law_shares"), lines=[], as_of=TODAY)
+        rows = graph.query(
+            query("questions/law_shares"),
+            lines=[
+                {"era": "no-such-era", "quote": "spouse-and-descendants"},
+                {"era": ERA, "quote": "no-such-quote"},
+                {"era": ERA, "quote": "spouse-and-descendants"},
+            ],
+            as_of=TODAY,
+        )
+    finally:
+        graph.close()
+    assert none == []
+    assert [(r["era"], r["quote"], len(r["shares"]), len(r["owners"])) for r in rows] == [
+        ("no-such-era", "spouse-and-descendants", 0, 0),
+        (ERA, "no-such-quote", 0, 0),
+        (ERA, "spouse-and-descendants", 1, 8),
+    ]
+
+
+def test_the_docs_sentence_on_the_pages_walk_is_what_the_page_runs() -> None:
+    flat = " ".join(try_it_section().split())
+    assert (
+        "it searches its rules store, then runs `cypher/questions/law_shares.cypher`, which shares"
+        " these blocks text for text, on that family for today's date."
+    ) in flat
+    engine = (REPO_ROOT / "web" / "src" / "engine" / "search.ts").read_text(encoding="utf-8")
+    worker = (REPO_ROOT / "web" / "src" / "engine" / "relate.worker.ts").read_text(encoding="utf-8")
+    ui = (REPO_ROOT / "web" / "src" / "ui" / "LawSearch.tsx").read_text(encoding="utf-8")
+    assert "'questions/law_shares'" in engine and "walkLines(current['db']" in worker
+    assert "asof: today" in ui and 'defaultValue="wife"' in ui

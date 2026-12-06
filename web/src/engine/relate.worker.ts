@@ -16,7 +16,7 @@ import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
 import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
-import { openLawStore, searchQuotes } from './search';
+import { openLawStore, searchQuotes, walkLines } from './search';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
 import refusalText from '../../../docs/refusals.json';
@@ -231,11 +231,13 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   if (data.kind === 'search_law') {
     lawStore ??= openLawStore();
     const { sent, found } = searchQuotes(lawStore, data.text);
-    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }) => {
+    // The second step: each line found, on the family the page holds, when it holds one.
+    const walks = data.asof && current ? walkLines(current['db'], found.map(({ era, quote }) => ({ era, quote })), data.asof) : [];
+    return { kind: 'law_found', text: data.text, sent, found: found.map(({ quote, era, cite, source }, i) => {
       // The page shows the rule book's copy of the quote the store matched, so they must agree.
       const match = ruleQuote(era, quote);
       if (match?.statute.cite !== cite || match.statute.url !== source) throw new Error(`The rule book has no quote ${era}/${quote} as stored.`);
-      return match;
+      return walks.length ? { ...match, walk: walks[i] } : match;
     }) };
   }
   if (data.kind === 'ask_preset') {

@@ -9,10 +9,13 @@
 // as in holdings.cypher. unclear lists each person in a tract's chain whose death date range
 // contains $as_of, as holdings_unclear.cypher does. It is not known then whether their share had
 // passed, so while unclear holds anyone, owners is empty: the date has no answer, as in
-// `everyheir holdings`. $q takes the words src/everyheir/search.py's terms() sends.
+// `everyheir holdings`. $q takes the words src/everyheir/search.py's terms() sends. The four
+// blocks that read unclear, cited, shares and owners are law_shares.cypher's, text for text: the
+// page searches its rules store, then runs that file on the family it holds.
 CALL db.index.fulltext.queryNodes('quote_text', $q) YIELD node, score
 MATCH (rule)-[l:QUOTES|STATED_BY]->(node)
-WITH rule, l, node, score,
+WITH rule, l.id AS quote_id, node, score
+WITH rule, quote_id, node, score,
      COLLECT { MATCH (:Tract)<-[:HELD]-(g:Person)
                MATCH (g)-[:PASSED_TO]->{0,30}(o:Person)
                WHERE o.died_from IS NOT NULL AND o.died_from <= date($as_of)
@@ -21,9 +24,9 @@ WITH rule, l, node, score,
                ORDER BY person.id } AS unclear,
      COLLECT { MATCH (d:Person)-[:SETTLED_UNDER]->(rule)
                MATCH (d)-[e:PASSED_TO]->(:Person)
-               WHERE e.rule = rule.id AND e.quote = l.id AND e.died_to <= date($as_of)
+               WHERE e.rule = rule.id AND e.quote = quote_id AND e.died_to <= date($as_of)
                RETURN e } AS cited
-WITH rule, l, node, score, cited, unclear,
+WITH rule, quote_id, node, score, cited, unclear,
      COLLECT { MATCH (d:Person)-[e:PASSED_TO]->(heir:Person)
                WHERE e IN cited
                RETURN {decedent: d.id, decedent_name: d.name, heir: heir.id, heir_name: heir.name,
@@ -54,6 +57,6 @@ WITH rule, l, node, score, cited, unclear,
                        num: toString(total[0]), den: toString(total[1]),
                        died_unsettled: o.died_to IS NOT NULL AND o.died_to <= date($as_of)} AS owner
                ORDER BY t.id, o.id } AS owners
-RETURN l.id AS quote, rule.id AS era, node.cite AS cite, node.url AS source, shares, owners,
+RETURN quote_id AS quote, rule.id AS era, node.cite AS cite, node.url AS source, shares, owners,
        unclear
 ORDER BY score DESC, era, quote

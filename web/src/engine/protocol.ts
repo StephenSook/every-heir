@@ -43,8 +43,9 @@ export type WorkerRequest =
   | { kind: 'what_if_era'; person: string; era: string; asof: string }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
-  // Search the law by its own words, in the rules store's quote_text index.
-  | { kind: 'search_law'; text: string }
+  // Search the law by its own words, in the rules store's quote_text index. With asof, each line
+  // found also walks into the family the page holds (cypher/questions/law_shares.cypher).
+  | { kind: 'search_law'; text: string; asof?: string }
   | AskRequest;
 
 export type GraphSize = { nodes: number; relationships: number };
@@ -52,7 +53,17 @@ export type GraphSize = { nodes: number; relationships: number };
 export type RuleEraChoice = { id: string; title: string; from: string; to: string; unused: string | null };
 // A quote the law search found, for one rule that quotes it. unused: the refusal the engine gives
 // before settling under that rule (rule_date_disputed, unverified_era, ...), or null.
-export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null };
+export type LawMatch = { statute: Statute; from: string; to: string | null; unused: string | null; walk?: LawWalk };
+// One share at a death settled under a line's era that cites that line.
+export type LawShare = { decedent: string; decedent_name: string; heir: string; heir_name: string; num: string; den: string };
+// An owner on asof and the part of their holding that came down through those shares.
+export type LawOwner = { tract: string; owner: string; name: string; num: string; den: string; died_unsettled: boolean };
+// The family half of a match, on asof. total: the owners' parts added up exactly, or null with no
+// owner. unclear: anyone whose death range holds asof, when no owner can be named.
+export type LawWalk = {
+  asof: string; shares: LawShare[]; owners: LawOwner[]; total: { num: string; den: string } | null;
+  unclear: { id: string; name: string }[];
+};
 export type Snapshot = { kind: 'holdings'; asof: string; rows: Holding[]; unclear: string[]; paths: HoldingPaths[]; queryMs: number };
 export type HoodOperator = {
   operator?: string;
