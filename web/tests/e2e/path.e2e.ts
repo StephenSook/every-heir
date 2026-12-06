@@ -129,7 +129,7 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await expect(card).toBeFocused();
 
   await page.getByRole('button', { name: 'Previous death' }).click();
-  await expect(shareButton(page, 'jc-reed')).toHaveText('J. C. Reed1/2');
+  await expect(shareButton(page, 'jc-reed')).toHaveText('J. C. Reed 1/2');
   await card.click();
   await expect(panel.locator('[data-line-product]')).toHaveText(['1/2']);
   await expect(panel.locator('[data-path-step]')).toHaveCount(1);
@@ -138,7 +138,7 @@ test('jc_reed_has_two_lines_summing_to_five_eighths', async ({ page, viewport },
   await page.getByRole('slider', { name: 'Year' }).press('Home');
   // The first year is the start, before any recorded death: J. J. Reed holds the whole tract.
   await expect(page.locator('.land-case').getByText('Before any recorded death', { exact: true })).toBeVisible();
-  await expect(shareButton(page, 'jj-reed')).toHaveText('J. J. Reed1/1');
+  await expect(shareButton(page, 'jj-reed')).toHaveText('J. J. Reed 1/1');
   await expect(panel).toHaveCount(0);
   await expect(panel.locator('[data-path-step]')).toHaveCount(0);
 });

@@ -346,3 +346,62 @@ It prints:
 ```
 
 No quote says "widow". Seymour v. Presley says "widows", and the two eras that quote it come back, each with its cite and source page. The query is `cypher/search_quotes.cypher`, and `q=half-blood` finds the O.C.G.A. 53-2-1(b)(2) quote in the 1998 and 2022 eras.
+
+### Walk from the law to the owners
+
+Law search above stops at the rule. This one keeps going. One read-only statement, `cypher/questions/law_walk.cypher`, starts at the same full-text index. From each line it finds, it follows the deaths settled under that rule era (`SETTLED_UNDER`), takes the shares at those deaths that cite that exact line (`PASSED_TO` keeps the quote id), and walks the holdings paths to the owners on a date whose land came down through those shares. The fractions come from the same arithmetic as `cypher/holdings.cypher`. From the repo root:
+
+```bash
+uv run everyheir law-search wife --asof 2026-12-05
+```
+
+It prints:
+
+```text
+Every Heir law search. Georgia only. Not legal advice.
+the committed store data/every-heir.rl: Reed v. Norman, 157 Ga. 183 (1924)
+words sent: wife
+
+Code of 1863 § 2452(3) [spouse-and-descendants] in ga-1863-widow-elects
+  source: https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt
+  shares that cite this line, at deaths settled under ga-1863-widow-elects:
+    jj-reed (J. J. Reed) to rachel-norman-reed (Rachel Norman Reed)  1/2
+  owners on 2026-12-05 whose land passed through those shares:
+    dj-norman  1/8  a son of Rachel Norman Reed by her first marriage
+    grandchild-1  1/40  Pranthia Robinson
+    grandchild-2  1/40  Fannie Middleton
+    grandchild-3  1/40  Ruth Davis
+    grandchild-4  1/40  Roland Reed
+    grandchild-5  1/40  Norman Reed
+    jb-norman  1/8  J. B. Norman
+    jc-reed  1/8  J. C. Reed
+
+  assumed: no sale or gift by an heir is recorded, and deeds are not read
+
+13 more lines hold those words, and no share in this family cites them at a death over by 2026-12-05:
+  Code of 1863 § 2452(2) [spouse-alone] in ga-1863-widow-elects
+  Code of 1933 § 113-903(3) [spouse-and-descendants-1933] in ga-1863-widow-elects
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [one-fifth] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [spouse-and-descendants] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(2) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [five-shares] in ga-1982-ocga-53-4-2
+  O.C.G.A. § 53-4-2(1) (1982). 1982 Official Code, read from search snippets of two printings. No page image. [spouse-alone] in ga-1982-ocga-53-4-2
+  Code of 1933 § 113-903(3), as enacted by Ga. L. 1968, p. 1093 [spouse-and-descendants] in ga-1969-widow-takes
+  O.C.G.A. § 53-4-3 (1982). 1982 Official Code, read from search snippets of two printings. No page image. [surviving-husband] in ga-1982-ocga-53-4-2
+  Ga. L. 1985, p. 1258, Section 1 [amended-paragraphs] in ga-1985-ocga-53-4-2
+  Code of 1933 § 113-903(1) [spouse-alone-1933] in ga-1863-widow-elects
+  Code of 1933 § 113-903(1) [spouse-alone] in ga-1969-widow-takes
+  Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(1)) [spouse-alone] in ga-1985-ocga-53-4-2
+  Ga. L. 1985, p. 1258, Section 1 (O.C.G.A. § 53-4-2(2)) [spouse-and-descendants] in ga-1985-ocga-53-4-2
+
+Georgia only. Not legal advice.
+```
+
+Code of 1863 § 2452(3) is the line J. J. Reed's widow took her half under. That half went on to Rachel's heirs when she died, so the eight owners on that date hold 1/2 of the land through it between them. J. C. Reed holds 5/8 in all, and 1/8 of that came through his mother's estate. Every other line that says "wife" is listed at the end, because no share in this family cites it. On a date inside a death's date range, such as 1920-06-01 in the year Rachel died, it names no owners and exits 3, as `everyheir holdings` does.
+
+The same statement runs in the relate CLI, and through Relate's own MCP server (`read_cypher`, from the project's `.mcp.json`), on the committed store. This line needs the relate CLI 1.5.0:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param q=wife --param 'as_of="2026-12-05"' "$(cat cypher/questions/law_walk.cypher)"
+```
+
+It prints one JSON row for each line above, each with its `shares`, `owners` and `unclear` (the people whose death range holds the date). The rows come in law search's order: `everyheir law-search` moves the lines with shares to the top. `tests/test_law_walk.py` checks that the relate CLI, the MCP server and `everyheir law-search` give the same rows.

@@ -5,6 +5,7 @@ import type { FamilyExport } from '../engine/export-types';
 import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
 import { dateText } from './answer';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
+import { ownerButtonLabel } from './owner-button-label';
 
 // On a desktop the share path opens in the right column under the bar and the slider, which can
 // start near the bottom of a laptop screen. When less than this much of the panel is in the window,
@@ -166,10 +167,11 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
             const name = names.get(owner) ?? owner;
             return <li key={owner} data-owner={owner} data-num={String(num)} data-den={String(den)} data-paths={String(paths)}>
               <button type="button" aria-expanded={selected === owner}
-                aria-label={`${name}, ${num} over ${den}, ${paths} ${paths === 1n ? 'line' : 'lines'} of descent${unsettled ? ', estate not worked out' : ''}`}
+                aria-label={ownerButtonLabel(name, num, den, paths, !!unsettled)}
                 onClick={(event) => select(owner, event.currentTarget)}>
-                <span class="land-owner-name"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{name}</span>
-                {unsettled && <small class="land-owner-estate">estate not worked out</small>}
+                {/* The spaces keep the visible text readable as words, so it matches the spoken name. */}
+                <span class="land-owner-name"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{name}</span>{' '}
+                {unsettled && <><small class="land-owner-estate">estate not worked out</small>{' '}</>}
                 <strong>{num.toString()}/{den.toString()}</strong>
               </button>
             </li>;

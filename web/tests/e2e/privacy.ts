@@ -22,6 +22,12 @@ export async function expectAccessible(page: Page, testInfo: TestInfo) {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations).toEqual([]);
+  // Label in Name (WCAG 2.5.3): axe marks this rule experimental and skips it unless asked, and
+  // Lighthouse flagged it on the owner buttons. A control's spoken name must hold its visible text.
+  const labels = await new AxeBuilder({ page })
+    .options({ runOnly: { type: 'rule', values: ['label-content-name-mismatch'] }, rules: { 'label-content-name-mismatch': { enabled: true } } })
+    .analyze();
+  expect(labels.violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('app.png') });
 }
 
