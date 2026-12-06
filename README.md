@@ -61,6 +61,8 @@ How Claude does on 5 of these held-out cases, alone and entering the facts into 
 
 The shares aren't typed in. Each death is replayed under the Georgia rule in force that day, and `everyheir check-opinions` (which `bash scripts/judge-demo.sh` runs) checks the result against court cases. [docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered.
 
+A property test checks the engine against a second method. [tests/test_properties.py](tests/test_properties.py) makes 60 random family trees, works out each split with a plain recursive walk of the tree in Python, without the graph, and the engine's answer has to match it exactly, share for share. Run it with `uv run pytest tests/test_properties.py`. CI runs the same 60 trees every time.
+
 ### Judging criteria at a glance
 
 | Criterion | Where to look |
