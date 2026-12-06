@@ -287,12 +287,11 @@
       "survivorship_unclear",
       "survivorship_unclear"
     ],
-    "addable": true,
-    "facts": [
-      "whether each of 3 people outlived Tiskie Lindsey"
-    ],
-    "fact_count": 3,
+    "no_fact": false,
     "why_not": null,
+    "reasons": [
+      "The record does not show whether someone outlived the person who died (3 times)."
+    ],
     "owners": 1,
     "of_owners": 1,
     "holds": [
@@ -304,7 +303,7 @@
     ],
     "waiting": [],
     "lines": [
-      "To settle the rest: the death of Tiskie Lindsey needs 3 facts together (whether each of 3 people outlived Tiskie Lindsey). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
+      "To settle the rest, settle the death of Tiskie Lindsey. It is refused for 3 reasons: the record does not show whether someone outlived the person who died (3 times). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
     ]
   }
 }

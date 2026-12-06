@@ -354,10 +354,9 @@
       "spouse_not_covered",
       "election_unknown"
     ],
-    "addable": false,
-    "facts": [],
-    "fact_count": 0,
-    "why_not": "this era's rule covers widows only, and this spouse is not recorded as one.",
+    "no_fact": true,
+    "why_not": "This era's rule covers widows only, and this spouse is not recorded as one.",
+    "reasons": [],
     "owners": 1,
     "of_owners": 3,
     "holds": [

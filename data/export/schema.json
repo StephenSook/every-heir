@@ -168,18 +168,17 @@
       }
     },
     "to_settle": {
-      "description": "Only when a listed death is refused: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose missing facts are known, since the replay stops there. addable is true when every reason is one a fact you can add would answer: then facts names each once and fact_count counts them all, and why_not is null. Otherwise why_not is the refusal catalog's reason for the first reason no fact answers. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists each later listed death the replay never reached, with its holdings. lines is the holdings command's wording.",
+      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. no_fact is true when the refusal catalog says no fact you can add changes one of its reasons (its fix says nothing you can add changes it, or its case isn't built; spouse_not_covered too): then why_not is that reason and reasons is empty. Otherwise why_not is null and reasons is the catalog's reason for each code once, with (N times) where it repeats. No count of facts is given: supplying one can uncover another. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other owner whose death is over and unsettled on as_of, with its holdings. lines is the holdings command's wording.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["as_of", "death", "codes", "addable", "facts", "fact_count", "why_not", "owners", "of_owners", "holds", "waiting", "lines"],
+      "required": ["as_of", "death", "codes", "no_fact", "why_not", "reasons", "owners", "of_owners", "holds", "waiting", "lines"],
       "properties": {
         "as_of": { "$ref": "#/$defs/date" },
         "death": { "$ref": "#/$defs/id" },
         "codes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code" } },
-        "addable": { "type": "boolean" },
-        "facts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "fact_count": { "type": "integer", "minimum": 0 },
+        "no_fact": { "type": "boolean" },
         "why_not": { "type": ["string", "null"] },
+        "reasons": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "owners": { "type": "integer", "minimum": 1 },
         "of_owners": { "type": "integer", "minimum": 1 },
         "holds": {

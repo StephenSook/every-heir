@@ -146,10 +146,9 @@ export type FamilyExport = {
     as_of: Date;
     death: Id;
     codes: Array<Code>;
-    addable: boolean;
-    facts: Array<string>;
-    fact_count: bigint;
+    no_fact: boolean;
     why_not: string | null;
+    reasons: Array<string>;
     owners: bigint;
     of_owners: bigint;
     holds: Array<{
