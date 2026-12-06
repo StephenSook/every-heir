@@ -55,3 +55,18 @@
 .what-if-details summary { cursor: pointer; padding-block: var(--s-2); }
 .what-if-details ul { margin: 0; padding-inline-start: var(--s-4); }
 .what-if-details p { margin-block: var(--s-1); }
+
+/* The before and what-if readings as two thin bars, each owner in the same pattern in both. */
+.what-if-bars { display: grid; gap: var(--s-1); }
+.what-if-bar { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+.what-if-bar > span { font: 500 var(--fs-micro) / 1.4 var(--mono); text-transform: uppercase; }
+.what-if-strip { display: grid; height: 18px; border: 1px solid var(--ink); }
+.what-if-strip > span { min-width: 0; box-shadow: inset -1px 0 var(--ink); }
+.what-if-result th[scope="row"] .land-swatch { display: inline-block; margin-inline-end: var(--s-2); vertical-align: -1px; }
+
+/* The one-tap what-if, opened from a death card: it sits under the land bar, in a dashed box like
+   the one-hop comparison, since it is a reading on a copy, not the land. */
+.what-if-card { margin-block: var(--s-3); padding: var(--s-3); border: 1px dashed var(--ink); background: var(--paper); }
+.what-if-card .what-if-result { margin-block-end: 0; }
+.what-if-card .what-if-heading h2 { margin: 0; font-size: var(--fs-body); }
+.what-if-card > p[role="status"] { margin: 0; }
