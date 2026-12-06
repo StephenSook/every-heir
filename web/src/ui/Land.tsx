@@ -289,14 +289,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     cardWhatIfTicket.current++;
     setCardWhatIf(undefined);
   }, [cardWhatIfGone]);
-  // An answer opens above the cards, so it takes focus and scrolls into view: its heading reads first.
+  // An answer opens above the cards. Nothing on screen may move under a pointer when it arrives: the
+  // page scrolls to its heading only while the date controls are off screen (the heading sits just
+  // under them otherwise), and focus moves to it only if it is still on the button that asked.
   const cardWhatIfAnswer = cardWhatIfShown?.outcome;
   useEffect(() => {
     if (!cardWhatIfAnswer) return;
     const heading = document.querySelector<HTMLElement>('.what-if-card :is(h2, [role="alert"])');
+    const controls = document.querySelector('.date-slider')?.getBoundingClientRect();
+    const controlsOnScreen = !!controls && controls.bottom > 0 && controls.top < window.innerHeight;
     // The heading, not the whole card: a card taller than the screen would otherwise show its end.
-    heading?.scrollIntoView({ block: 'start' });
-    heading?.focus({ preventScroll: true });
+    if (!controlsOnScreen) heading?.scrollIntoView({ block: 'nearest' });
+    const active = document.activeElement;
+    if (!active || active === document.body || active === cardWhatIfOpener.current) heading?.focus({ preventScroll: true });
   }, [cardWhatIfAnswer]);
 
   async function askCardWhatIf(person: string, button: HTMLButtonElement) {

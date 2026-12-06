@@ -38,7 +38,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   signatures: ComponentChildren;
   refusal?: ComponentChildren;
   stoppedLabel?: string;
-  // Shown right under the bar: a what-if read from a death card.
+  // Shown under the bar's date controls: a what-if read from a death card.
   under?: ComponentChildren;
   children: ComponentChildren;
   crossing?: LandCrossing;
@@ -144,7 +144,6 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
         </div>)}
       </div>
     </div>
-    {under}
     {children}
     {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
       onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
@@ -153,6 +152,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
         data-segment-owners={JSON.stringify([row.owner])} class={row.owner === selected ? 'land-selected' : ''}
         onClick={() => chooseFromBar(row.owner)} />)}
     </div>}
+    {/* Under the date controls, not above them: an answer that arrives late must never push the
+        slider or Previous and Next death out from under a click. */}
+    {under}
     <div class="land-details">
       <div class="land-rail" ref={ownerRail}>
         {path}
