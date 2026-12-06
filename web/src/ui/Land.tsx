@@ -539,16 +539,24 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       return;
     }
     if (crossing) return;
-    // Step from one death's year to the next, holding on each, not through the years between, where
-    // nothing changes (Reed spent most of its replay on 1900 to 1919).
-    const next = ticks.find((tick) => tick.year > year);
-    if (year >= lastTick.year || !next) {
+    // Step from one death to the next, holding on each, not through the years between, where nothing
+    // changes (Reed spent most of its replay on 1900 to 1919). The steps are Previous and Next
+    // death's, one per death day, so two deaths in one year are two stops.
+    const next = steps.find((step) => step.asof > snapshot.asof);
+    if (!next) {
       setReplayMode(undefined);
       return;
     }
-    const timer = window.setTimeout(() => { void choose(next.year); }, year === firstYear ? REPLAY_START_HOLD : REPLAY_DEATH_HOLD);
+    const timer = window.setTimeout(() => {
+      // Reduced motion turned on during the hold stops the replay here, not one step later.
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setReplayMode(undefined);
+        return;
+      }
+      void choose(next.year, undefined, next.asof);
+    }, year === firstYear ? REPLAY_START_HOLD : REPLAY_DEATH_HOLD);
     return () => window.clearTimeout(timer);
-  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick, ticks]);
+  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick, steps, snapshot.asof]);
 
   useEffect(() => {
     setCrossing(undefined);
