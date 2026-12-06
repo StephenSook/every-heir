@@ -1,4 +1,4 @@
-"""scripts/verify.py re-runs every published claim with Python alone (no Node).
+"""scripts/verify.py checks the facts and the claims ledger with Python alone (no Node).
 
 Each fact in facts/FACTS.json is worked out again and compared, and each claims/claims.yml row
 is checked against its surface, proof file and test. One PASS or FAIL line each, then
@@ -234,3 +234,33 @@ def test_verify_fails_when_the_store_is_missing(
     assert _quiet_run(verify, tmp_path, lambda _root: {}) == 1
     lines = capsys.readouterr().out.splitlines()
     assert "FAIL store data/every-heir.rl is missing" in lines
+
+
+def test_the_judges_guide_says_what_verify_checks_and_verify_starts_no_test_run(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The guide says verify.py runs the ledger checks and none of the tests the rows name. A run
+    of verify.py with every process it starts recorded passes and starts no pytest."""
+    judges = " ".join((ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8").split())
+    assert (
+        "For each row of `claims/claims.yml` it runs the ledger checks in `scripts/claims_grep.py`"
+        in judges
+    )
+    assert "It runs none of those tests. `uv run pytest` runs the Python ones" in judges
+    assert "re-run every published claim" not in judges.lower()
+
+    started: list[list[str]] = []
+    real = subprocess.Popen
+
+    class Recorded(real):  # type: ignore[misc, valid-type]
+        def __init__(self, args: Any, *rest: Any, **kwargs: Any) -> None:
+            started.append(
+                [str(a) for a in args] if isinstance(args, (list, tuple)) else [str(args)]
+            )
+            super().__init__(args, *rest, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", Recorded)
+    assert load().main([]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "verify: PASS (0 failed)"
+    assert started, "verify.py starts git, so a recorder that saw nothing recorded nothing"
+    assert not [argv for argv in started if any("pytest" in part for part in argv)], started
