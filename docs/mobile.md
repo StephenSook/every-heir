@@ -600,6 +600,7 @@ The build 12 attachment was read from App Store Connect at 13:30 EST, and review
 Build 13 was submitted to App Review on December 5, 2026 at 1:20 PM ET (review submission 0204ff28), set for manual release.
 `asc_version.py prepare 13 --path A --replace-screenshots --submit` created version 1.4 from `528ac7cc`. App Store Connect
 read the submission back as `WAITING_FOR_REVIEW`, submitted at 18:20:04 UTC.
+On 2026-12-06, [Apple's public lookup](https://itunes.apple.com/lookup?id=6841860270&country=us) showed version 1.4 with `currentVersionReleaseDate` `2026-12-06T02:00:09Z`, or December 5, 2026 at 9:00 PM ET.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect

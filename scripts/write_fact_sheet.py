@@ -19,9 +19,11 @@ import shlex
 import subprocess
 import sys
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -230,8 +232,7 @@ def _count(name: str, value: Callable[[], int | str], proof: str) -> tuple[str, 
     return name, str(value()), proof
 
 
-# Each App Store read-back docs/mobile.md records, one per released version: the iPhone app on
-# the App Store is the latest of them, by version.
+# App Store Connect review records in docs/mobile.md, ordered by version.
 READBACK = (
     r"^App Store Connect read back on (December [0-9]+, 2026) at [0-9:]+ [A-Z]+: "
     r"(?:one )?App Store version,? ([0-9.]+), with build ([0-9]+) attached"
@@ -239,9 +240,7 @@ READBACK = (
 
 
 def app_store_release(root: Path = ROOT) -> tuple[str, str, str, str]:
-    """The newest App Store release docs/mobile.md records: its version, its build, the date App
-    Store Connect read it back as ready for sale, and the date Apple approved that build. The
-    fact sheet's App Store rows and the README's phone apps line both come from here."""
+    """The newest App Store Connect read-back, with the approval and ready-for-sale dates."""
     text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
     found = re.findall(READBACK, text, flags=re.MULTILINE)
     if not found:
@@ -253,6 +252,25 @@ def app_store_release(root: Path = ROOT) -> tuple[str, str, str, str]:
     if len(approved) != 1:
         raise ValueError(f"docs/mobile.md holds {len(approved)} approvals of build {build}, not 1")
     return version, build, date, approved[0]
+
+
+def public_app_store_release(root: Path = ROOT) -> tuple[str, str, str]:
+    """The public version, its build from the upload table, and its release date in ET."""
+    text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
+    lookup = re.findall(
+        r"^On \d{4}-\d{2}-\d{2}, \[Apple's public lookup\]\([^)]+\) showed version ([\d.]+) "
+        r"with `currentVersionReleaseDate` `([^`]+)`",
+        text,
+        flags=re.MULTILINE,
+    )
+    if len(lookup) != 1:
+        raise ValueError(f"docs/mobile.md holds {len(lookup)} public App Store lookups, expected 1")
+    version, timestamp = lookup[0]
+    builds = re.findall(rf"^\| {re.escape(version)} \| (\d+) \|", text, flags=re.MULTILINE)
+    if len(builds) != 1:
+        raise ValueError(f"docs/mobile.md holds {len(builds)} builds for public version {version}")
+    date = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("America/New_York"))
+    return version, builds[0], f"{date:%B} {date.day}, {date.year}"
 
 
 def code_counts(root: Path) -> list[tuple[str, str, str]]:
@@ -318,11 +336,14 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         ),
         _count(
             "iPhone app version on the App Store, with its build (docs/mobile.md)",
-            lambda: "{}, build {}".format(*app_store_release(root)[:2]),
-            code(f"sed -n '{readback_sed}/\\3, build \\4/p' docs/mobile.md | sort -V | tail -n 1"),
+            lambda: "{}, build {}".format(*public_app_store_release(root)[:2]),
+            code(
+                "uv run python -c 'from scripts.write_fact_sheet import public_app_store_release; "
+                'print("{}, build {}".format(*public_app_store_release()[:2]))\''
+            ),
         ),
         _count(
-            "Date Apple approved that build (docs/mobile.md)",
+            "Approval date for the last recorded App Store Connect read-back (docs/mobile.md)",
             lambda: app_store_release(root)[3],
             code(
                 f"b=$(sed -n '{readback_sed}/\\4/p' docs/mobile.md | sort -n | tail -n 1);"
@@ -331,7 +352,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             ),
         ),
         _count(
-            "Date App Store Connect read it back as ready for sale (docs/mobile.md)",
+            "Date of the last recorded App Store Connect read-back (docs/mobile.md)",
             lambda: app_store_release(root)[2],
             code(
                 f"sed -n '{readback_sed}/\\3 \\1/p' docs/mobile.md | sort -V | tail -n 1"

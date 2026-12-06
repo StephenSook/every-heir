@@ -138,14 +138,14 @@ def test_the_sheet_holds_the_values_the_film_shows() -> None:
 
 
 def test_the_sheet_holds_the_iphone_release_from_the_mobile_record() -> None:
-    """docs/mobile.md records each released version's read-back. The sheet names the newest by
-    version (1.3 over 1.2 and 1.1), with that build's approval date, not the first one written."""
+    """The public lookup supplies the version. Review dates come from the last read-back."""
     sheet = load()
     counts = {name: value for name, value, _ in sheet.code_counts(ROOT)}
     assert counts["iPhone app version on the App Store, with its build (docs/mobile.md)"] == (
-        "1.3, build 12"
+        "1.4, build 13"
     )
-    assert counts["Date Apple approved that build (docs/mobile.md)"] == "December 5, 2026"
-    assert counts["Date App Store Connect read it back as ready for sale (docs/mobile.md)"] == (
+    approval = "Approval date for the last recorded App Store Connect read-back (docs/mobile.md)"
+    assert counts[approval] == "December 5, 2026"
+    assert counts["Date of the last recorded App Store Connect read-back (docs/mobile.md)"] == (
         "December 5, 2026"
     )

@@ -57,6 +57,14 @@ export class OwnFamily {
   // The death settle_all stopped at, with the engine's codes and who each one is about. It holds
   // no shares and is never written.
   readonly stopped: (Death & { about?: (string | null)[] })[] = [];
+  // The stopped death's laws, each code's statute where one decides it, with their cite and source,
+  // which its code_quotes leave out. A what-if that refuses on that death passes them on.
+  private stoppedLaws: readonly (RefusalLaw | null)[] = [];
+
+  private clearStopped() {
+    this.stopped.splice(0, this.stopped.length);
+    this.stoppedLaws = [];
+  }
 
   electionEras() {
     return query<ElectionEra>(this.db, 'election_eras');
@@ -135,6 +143,8 @@ export class OwnFamily {
     this.db.free();
     this.db = next;
     this.deaths.push(death);
+    // A death settle_all stopped at, settled now on its own, is no longer stopped.
+    if (this.stopped[0]?.person === person) this.clearStopped();
     return { era: death.era, shares: Object.fromEntries(death.shares.map(({ heir, ...share }) => [heir, fraction(parseShare(share))])) };
   }
 
@@ -142,6 +152,8 @@ export class OwnFamily {
   // A death is settled only when the person holds a share: a first holder, or an heir a settled
   // death passed a share to. An heir who died before that death is predeceased instead.
   private settleAll(assumed?: AssumedEra): OwnOutcome {
+    // A run tried again on the same family reports only where it stops now, if it does.
+    this.clearStopped();
     const settled: SettledDeath[] = [];
     const holds = (id: string) => this.facts.held.some(({ person }) => person === id)
       || this.deaths.some(({ shares }) => shares.some(({ heir }) => heir === id));
@@ -154,6 +166,7 @@ export class OwnFamily {
           ...(outcome.refused_about ? { about: outcome.refused_about } : {}),
           ...(outcome.refused_laws ? { code_quotes: codeQuotes(outcome.refused_laws) } : {}),
         });
+        this.stoppedLaws = outcome.refused_laws ?? [];
         return { refused_codes: outcome.refused_codes, ...(outcome.refused_about ? { refused_about: outcome.refused_about } : {}),
           ...(outcome.refused_laws ? { refused_laws: outcome.refused_laws } : {}), death: id, settled };
       }
@@ -207,7 +220,7 @@ export class OwnFamily {
       const [stopped] = next.stopped;
       // As in the court replay, a death being tried again can refuse the question.
       if (stopped && (stopped.person === assumed?.person || this.deaths.some(({ person }) => person === stopped.person))) {
-        throw new ReplayRefusal(stopped.person, stopped.codes, stopped.about);
+        throw new ReplayRefusal(stopped.person, stopped.codes, stopped.about, undefined, next.stoppedLaws);
       }
       return next;
     } catch (error) {

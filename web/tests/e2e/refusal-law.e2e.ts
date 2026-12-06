@@ -66,3 +66,74 @@ test("a stop whose spouse the rule doesn't cover quotes no law", async ({ page }
   await expect(card.locator('.land-stop-reason')).toHaveCount(2);
   await expect(card.locator('[data-refusal-law]')).toHaveCount(0);
 });
+
+// The what-if panel cites the rule too: Brittain's death under the 1863 law stops on the widow's
+// election, and the stop quotes that law, as the land's card does.
+test("a what-if that stops quotes the law that decides it", async ({ page }, testInfo) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  const form = page.locator('form.what-if-form');
+  await form.getByLabel('Change').selectOption('era');
+  await form.locator('select').nth(2).selectOption('ga-1863-widow-elects');
+  await form.getByRole('button', { name: 'Try it', exact: true }).click();
+  const stop = page.locator('.what-if-result').getByRole('alert');
+  const law = stop.locator('[data-refusal-law]');
+  await expect(law).toHaveCount(1);
+  await expect(law.locator('q')).toHaveText(election.sentence);
+  await expect(law.getByRole('link', { name: election.cite, exact: true })).toHaveAttribute('href', election.url);
+  const box = (await law.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expectAccessibleFromTop(page, testInfo);
+});
+
+// A what-if's list of estates it leaves open quotes each reason's law too. A family typed in here:
+// the parent's land goes to the son, whose widow made no election under the 1863 law, so his death
+// stops in the family and again in the what-if, which moves the parent's death a day.
+test("a what-if's open estates quote the law that leaves each open", async ({ page }, testInfo) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByLabel('First holder', { exact: true }).fill('Parent');
+  await page.getByLabel('Tract name').fill('Home');
+  await page.getByLabel('First holder share').fill('1/1');
+  await page.getByLabel('Date of death or range').fill('1865-06-01');
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  for (const [index, [name, evidence, day]] of ([
+    ['Son', 'died', '1870-06-01'], ['Widow', 'alive', '1900-01-01'], ['Grandchild', 'alive', '1900-01-01'],
+  ] as const).entries()) {
+    await heirs.getByRole('button', { name: 'Add an heir' }).click();
+    const row = heirs.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await row.getByLabel('Name or role').fill(name);
+    await row.getByRole('combobox', { name: 'Survival evidence' }).selectOption(evidence);
+    await row.getByLabel('Evidence date').fill(day);
+  }
+  await page.getByRole('button', { name: 'Add a marriage' }).click();
+  const marriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await marriage.getByRole('combobox', { name: 'Married to' }).selectOption({ label: 'Son' });
+  await marriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Widow' });
+  await marriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  for (const [index, [child, parent]] of ([['Son', 'Parent'], ['Grandchild', 'Son']] as const).entries()) {
+    await page.getByRole('button', { name: 'Add a child link' }).click();
+    const link = page.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
+    await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: child });
+    await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: parent });
+    await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+  }
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await page.locator('details.what-if > summary').click();
+  const form = page.locator('form.what-if-form');
+  await form.getByLabel('Person').selectOption({ label: 'Parent (1865)' });
+  await form.getByLabel('Change').selectOption('move');
+  await form.getByLabel('Date of death').fill('1865-06-02');
+  await form.getByRole('button', { name: 'Try it', exact: true }).click();
+  const open = page.locator('.what-if-result .what-if-open > li').filter({ hasText: "Son's death is not worked out" });
+  await expect(open).toHaveCount(1);
+  const law = open.locator('[data-refusal-law]');
+  await expect(law).toHaveCount(1);
+  await expect(law.locator('q')).toHaveText(election.sentence);
+  await expect(law.getByRole('link', { name: election.cite, exact: true })).toHaveAttribute('href', election.url);
+  const box = (await law.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expectAccessibleFromTop(page, testInfo);
+});

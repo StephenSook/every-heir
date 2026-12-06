@@ -89,7 +89,7 @@ def git(*args):
 
 private_path = re.compile(
     r"(?:^|/)(?:research|sandbox|private|submission-drafts|"
-    r"ai-transcripts|rival-grades|\.claude|\.codex)(?:/|$)|"
+    r"ai-transcripts|[a-z]+-grades|\.claude|\.codex)(?:/|$)|"
     r"(?:^|/)(?:event-facts|extra-mile|handoff-to-ideation|all-grades|"
     r"top20-verified|kickoff-prompt)\.md$",
     re.IGNORECASE,
