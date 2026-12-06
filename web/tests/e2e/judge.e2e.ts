@@ -87,3 +87,48 @@ test('the judge link focuses an open form and keeps its draft', async ({ page })
   await expect(holder).toBeVisible();
   await expect(holder).toHaveValue('Button draft holder');
 });
+
+// A command a judge copies breaks only at its spaces, never at a hyphen (judge-demo.sh) or inside a
+// flag, and reads exactly as it copies.
+test('each command on the judge page breaks only between words', async ({ page }) => {
+  await page.goto('./#/judge');
+  await expectReady(page);
+  // The CLI and MCP commands sit in a closed disclosure; open it, so every word is laid out.
+  await page.locator('details').evaluateAll((list) => list.forEach((details) => { (details as HTMLDetailsElement).open = true; }));
+  const commands = page.locator('.judge-command code');
+  await expect(commands).toHaveCount(3);
+  expect(await commands.allTextContents()).toEqual([
+    'bash scripts/judge-demo.sh',
+    'uv run everyheir holdings --family reed-v-norman --asof 1920-12-31',
+    'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data/every-heir.rl',
+  ]);
+  // Each word of the shown text, measured with a Range over the text itself: a word laid out on
+  // more than one line has boxes at more than one height.
+  const broken = await commands.evaluateAll((codes) => codes.flatMap((code) => {
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text);
+    const at = (offset: number): [Text, number] => {
+      for (const node of nodes) {
+        if (offset <= node.length) return [node, offset];
+        offset -= node.length;
+      }
+      throw new Error('offset past the text');
+    };
+    const text = nodes.map((node) => node.data).join('');
+    const out: string[] = [];
+    for (const match of text.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(...at(match.index!));
+      range.setEnd(...at(match.index! + match[0].length));
+      const lines = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top)));
+      if (lines.size > 1) out.push(match[0]);
+    }
+    return out;
+  }));
+  expect(broken).toEqual([]);
+  for (const command of await commands.all()) {
+    const box = (await command.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+});

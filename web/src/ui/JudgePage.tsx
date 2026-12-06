@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'preact';
+import { Fragment, type ComponentProps } from 'preact';
 import { useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import { reedFamilyId } from '../engine/verify';
@@ -25,8 +25,10 @@ type AskContext = {
 
 function Command({ command }: { command: string }) {
   const [message, setMessage] = useState('Copy');
+  // Each word keeps to one line, so a command breaks only at its spaces, never at a hyphen
+  // (judge-demo.sh) or inside a flag. The text is unchanged, so selecting it copies it exactly.
   return <div class="judge-command">
-    <code>{command}</code>
+    <code>{command.split(' ').map((word, index) => <Fragment key={index}>{index > 0 && ' '}<span class="judge-word">{word}</span></Fragment>)}</code>
     <ActionBlock aria-label={`${message}: ${command}`} onClick={async () => {
       try {
         await navigator.clipboard.writeText(command);
