@@ -70,7 +70,7 @@
   cursor: default;
 }
 
-.ask-graph :is(button, textarea, input, .ask-table):focus-visible {
+.ask-graph :is(button, textarea, input, .ask-table, .ask-merged-path):focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
@@ -97,7 +97,17 @@
   align-items: start;
 }
 
+.ask-paths-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
 .ask-paths-note { margin: 0; font: 500 var(--fs-micro) / 1.4 var(--mono); }
+
+.ask-merged-path { overflow-x: auto; }
+.ask-merged-path .share-diamond { max-width: none; }
 
 .ask-paths .share-diamond {
   margin-block: var(--s-2);

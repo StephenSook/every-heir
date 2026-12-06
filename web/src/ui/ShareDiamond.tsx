@@ -39,7 +39,7 @@ export function useDiagramMeasure() {
 export function PathDiagram({ drawing: { width, height, nodes, edges }, label }: { drawing: Diamond; label?: string }) {
   return <svg class="share-diamond" data-share-diamond viewBox={`0 0 ${width} ${height}`} width={width}
     {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })} focusable="false">
-    {edges.map(({ from, to, label, held, arrow, points, labelX, labelY, labelWidth }) => <g key={`${from}>${to}`}
+    {edges.map(({ id, from, to, label, held, arrow, points, labelX, labelY, labelWidth }) => <g key={id ?? `${from}>${to}`}
       data-diamond-edge={held ? `held ${to}` : `${from} ${to}`} class={held ? 'diamond-held' : 'diamond-passed'}>
       <polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />
       {arrow && <polygon points={arrowhead(arrow === 'backward' ? [...points].reverse() : points)} />}
