@@ -2,16 +2,26 @@
 .what-if > summary { cursor: pointer; min-height: var(--tap); padding-block: var(--s-3); font-weight: 600; }
 .what-if-form { display: grid; gap: var(--s-3); padding-block-end: var(--s-3); }
 .what-if-form label { display: grid; gap: var(--s-1); }
-.what-if-form :is(select, input[type="date"]) { min-height: var(--tap); max-width: 100%; }
+.what-if-form :is(select, input[type="date"]) {
+  width: min(100%, 22.5rem);
+  min-height: var(--tap);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  color: var(--ink);
+  padding: var(--s-2) var(--s-3);
+  font: inherit;
+}
 .what-if-dates { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .what-if-try {
   justify-self: start;
   min-height: var(--tap);
   padding-inline: var(--s-4);
-  border: 1px solid var(--ink);
-  background: var(--ink);
+  border: 1px solid var(--green);
+  border-radius: var(--radius);
+  background: var(--green);
   color: var(--paper);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 .what-if-try[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
