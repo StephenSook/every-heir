@@ -42,10 +42,13 @@ Checked on 8 Georgia court cases: the engine answered 3 of the 7 court figures a
 | Held-out test: 8 Georgia court cases | 3 of 7 court figures matched, 0 wrong, 4 refused |
 | An equal split among the descendants, on the same 7 figures | 1 of 7 matched |
 | Reed v. Norman, the development case | 9 of 9 court figures matched |
+| 1,000 generated family trees, each worked out again by a plain recursive walk without the graph | 1,000 of 1,000 matched: 962 settled with the same 15,510 shares, 38 refused for the same reason |
 
 3 of the 8 cases have no figure the court decided, so the 7 figures come from the other 5. Those 5 are the families the model test uses. The engine refused 4 because the record doesn't show whether an heir outlived the person who died (3 figures), it doesn't say whether the widow took dower or a child's part (1), and that era's rule covers only widows and the spouse isn't recorded as one (1). One figure has two of these reasons.
 
 What was sealed: the engine's predictions were committed in `2da54fc` on December 2, 2026, with SHA-256 hashes of the engine, the rules and the court's answer file, before that answer file was added to the repo. The opinions, which state the court's figures, were already in `sources/`. So the predictions came before the answer file, not before anyone could read the cases.
+
+Who encoded the cases: a separate Claude Code agent found the 8 held-out cases and wrote their facts from the opinions, with the court's figures only in the answer file. Reed v. Norman was encoded in the Claude Code session I built the engine in. Each family file's `encoded_by` says which.
 
 95% Wilson intervals: matched 16% to 75%, wrong 0% to 35%, and the equal split 3% to 51%. They treat every figure as independent. Figures from one family aren't, so the true ranges are wider. The development case has none, since the engine was built against it.
 

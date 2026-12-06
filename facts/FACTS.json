@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "e9b003dfca05423c53258ccd2b22b58bbbff2661",
+  "built_at_commit": "4996c6b96dff7cb42f09091774f943297808ee5f",
   "built_on": "2026-12-06",
   "facts": {
     "court.development.figures": {
@@ -1028,6 +1028,36 @@
       "tag": "MEASURED",
       "what": "eras whose quotes match their source text and that carry a recorded check that still counts (a second-copy cross-check by a Claude session Stephen delegated the check to, or Stephen's own read)",
       "source": "rules/georgia.json, read by everyheir.rules.load_rules"
+    },
+    "split_check.families": {
+      "value": 1000,
+      "tag": "MEASURED",
+      "what": "generated family trees settled through the graph",
+      "source": "results/split-check.json (uv run python scripts/split_check.py, seed 20261207)"
+    },
+    "split_check.matched": {
+      "value": 1000,
+      "tag": "MEASURED",
+      "what": "of those, the graph gave exactly the plain recursive split's shares, or its refusal",
+      "source": "results/split-check.json (uv run python scripts/split_check.py, seed 20261207)"
+    },
+    "split_check.refused": {
+      "value": 38,
+      "tag": "MEASURED",
+      "what": "families the walk refuses: no spouse and no surviving line, or no surviving child",
+      "source": "results/split-check.json (uv run python scripts/split_check.py, seed 20261207)"
+    },
+    "split_check.settled": {
+      "value": 962,
+      "tag": "MEASURED",
+      "what": "of those, families the walk settles",
+      "source": "results/split-check.json (uv run python scripts/split_check.py, seed 20261207)"
+    },
+    "split_check.shares": {
+      "value": 15510,
+      "tag": "MEASURED",
+      "what": "heir shares in those settled families",
+      "source": "results/split-check.json (uv run python scripts/split_check.py, seed 20261207)"
     }
   }
 }
