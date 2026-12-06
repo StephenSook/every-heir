@@ -36,8 +36,9 @@ export function CourtCheckTable({ caseId }: { caseId: string | null }) {
   return <>
     <div class="court-ledger">
       <CourtScore heading="Sealed court check" counts={evidence.sealed}>
-        {/* The sealed record has no equal-split count; this one is from the rerun after the seal. */}
-        <p class="court-baseline">Equal split in the rerun with the current engine: <strong>{String(evidence.equal_split.matched)} of {String(evidence.equal_split.total)}</strong></p>
+        {/* The sealed record has no equal-split count; this one is from the rerun after the seal. It
+            names the split, so it can't read as the engine's own score beside the count above. */}
+        <p class="court-baseline">An equal split among the descendants matched <strong>{String(evidence.equal_split.matched)} of {String(evidence.equal_split.total)}</strong>, counted in the rerun after the seal.</p>
         <p>Sealed means the engine answers were saved before the court answer file was added.</p>
       </CourtScore>
       <CourtScore heading="Development check: Reed v. Norman" counts={evidence.development} />

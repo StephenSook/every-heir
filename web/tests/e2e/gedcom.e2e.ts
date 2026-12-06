@@ -43,6 +43,10 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
 
   const review = page.getByRole('dialog', { name: reviewTitle });
   await expect(review.getByRole('heading', { name: reviewTitle })).toBeFocused();
+  // Its heading is set in the display face, like the page's own headings.
+  const font = (element: Element) => getComputedStyle(element).fontFamily;
+  expect(await review.getByRole('heading', { name: reviewTitle }).evaluate(font))
+    .toBe(await page.getByRole('heading', { level: 1 }).first().evaluate(font));
   await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
   await expect(review.getByText('J. J. Reed and Rachel Norman Reed', { exact: true })).toBeVisible();
   await expect(review.getByText('J. C. Reed is a child of J. J. Reed', { exact: true })).toBeVisible();
