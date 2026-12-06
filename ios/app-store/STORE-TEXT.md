@@ -61,13 +61,11 @@ Everything runs on your phone, with no account and no sign-in. It works with no 
 
 Georgia law only. A worksheet to bring to a lawyer. Not legal advice.
 
-## What's New in This Version (581 characters)
+## What's New in This Version (286 characters)
 
-New: the nine Georgia court families from the web page. Tap "Court families" on the first screen to open any of them. When a court record leaves a death unclear, the app says the shares are not worked out and shows a card for each death that stopped.
+A family you enter now opens on the same date the web page shows. When one death's dates run past a later death's, it opens on the last of those dates, where the owners can be read.
 
-New: Search the law. Type a word such as widow to find the statute and court quotes that use it, each with the deaths its rule covers and a link to its source.
-
-New: the form for your own family opens with a notice to stop if the person who died signed a will. The shares follow Georgia's rules for a person who died without one.
+An owner who may have been born after the date now shows "Living status unknown", as the web page does.
 
 ## Review notes (3679 characters)
 

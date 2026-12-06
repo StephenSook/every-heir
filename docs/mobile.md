@@ -5,8 +5,8 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.4 (13). `android/app/build.gradle.kts` sets the Android
-app to 1.4.0 (2). See [the phone test record](mobile-test.md) for the source tested in each run.
+`ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android
+app to 1.5.0 (3). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
 |---|---|---|---|
