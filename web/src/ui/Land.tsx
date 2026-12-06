@@ -46,6 +46,9 @@ import { recordedFixes, recordedMessages, toSettleRecord } from './to-settle-tex
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
+// How long a replay holds on its start, and on each death once its shares have moved.
+const REPLAY_START_HOLD = 700;
+const REPLAY_DEATH_HOLD = 1100;
 type Deaths = FamilyExport['deaths'];
 const phoneLayout = '(width < 900px)';
 
@@ -536,13 +539,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       return;
     }
     if (crossing) return;
-    if (year >= lastTick.year) {
+    // Step from one death's year to the next, holding on each, not through the years between, where
+    // nothing changes (Reed spent most of its replay on 1900 to 1919).
+    const next = ticks.find((tick) => tick.year > year);
+    if (year >= lastTick.year || !next) {
       setReplayMode(undefined);
       return;
     }
-    const timer = window.setTimeout(() => { void choose(year + 1); }, 145);
+    const timer = window.setTimeout(() => { void choose(next.year); }, year === firstYear ? REPLAY_START_HOLD : REPLAY_DEATH_HOLD);
     return () => window.clearTimeout(timer);
-  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick]);
+  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick, ticks]);
 
   useEffect(() => {
     setCrossing(undefined);
