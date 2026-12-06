@@ -50,7 +50,8 @@ test("the land's stop card quotes the law under the widow's election reason", as
   await expect(law.getByRole('link', { name: election.cite, exact: true })).toHaveAttribute('href', election.url);
   // It sits in the election reason's block, after that reason.
   const block = card.locator('.land-stop-reason').filter({ has: page.locator('[data-refusal-law]') });
-  await expect(block.locator('p').first()).toContainText('widow took dower');
+  // The engine's own reason, naming him.
+  await expect(block.locator('p').first()).toContainText('the widow of J. W. Davis took dower');
   const box = (await law.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await expectAccessibleFromTop(page, testInfo);
