@@ -2,9 +2,12 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
 import { answerText, dateText, notWorkedOutAnswer, unclearAnswer } from './answer';
+import { CasePicker } from './CasePicker';
+import type { MenuAction } from './CommandMenu';
 
-export function AnswerHeadline({ title, context, asof, beforeDeaths = false, rows, unclear, stopped = false, editStopped, chip }: {
+export function AnswerHeadline({ title, context, asof, beforeDeaths = false, rows, unclear, stopped = false, editStopped, chip, families }: {
   title: string; context?: string; asof?: string; rows: Holding[]; unclear: boolean; editStopped: boolean;
+  families?: MenuAction[];
   // No death could be worked out, so a count of the first holders would read as an answer.
   stopped?: boolean;
   // Shown on the date line on a desktop and on its own line under the answer on a phone. CSS
@@ -32,7 +35,7 @@ export function AnswerHeadline({ title, context, asof, beforeDeaths = false, row
 
   return <>
     <div class="land-case">
-      <p class="case-label">{title}</p>
+      {families ? <CasePicker title={title} families={families} /> : <p class="case-label">{title}</p>}
       <p class="case-label">{asof && !beforeDeaths ? <>As of <time dateTime={asof}>{dateText(asof)}</time></> : 'Before any recorded death'}</p>
       {chip && <div class="case-chip-desktop">{chip}</div>}
       {context && <p class="land-context">{context}</p>}
