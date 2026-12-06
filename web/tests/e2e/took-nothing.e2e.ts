@@ -39,8 +39,11 @@ test("the family chart marks who took nothing at the step's death, in the CLI's 
   expect(await step.locator('[data-write-receipt]').evaluate((element) => element.textContent)).toBe(receipt('rachel-norman-reed'));
   const at = family(page).locator('[data-took-nothing-at="rachel-norman-reed"]');
   await expect(at.locator('li')).toHaveText(cli['reed-v-norman']['rachel-norman-reed'].map(shown));
+  // Each mark says why in a few words: both died before Rachel Norman Reed.
   for (const person of ['elizabeth-norman-reed', 'jj-reed']) {
-    await expect(family(page).locator(`[data-person="${person}"] [data-took-nothing-mark]`)).toHaveText('Took nothing');
+    const mark = family(page).locator(`[data-person="${person}"] [data-took-nothing-mark]`);
+    await expect(mark).toHaveText('Died first');
+    await expect(mark).toHaveAttribute('data-took-nothing-mark', 'died_before');
   }
   await expect(family(page).locator('[data-took-nothing-mark]')).toHaveCount(2);
   await expectAccessible(page, testInfo);

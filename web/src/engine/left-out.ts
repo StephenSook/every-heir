@@ -15,6 +15,17 @@ export const leftOutWording = {
 } as const;
 export type LeftOutReason = keyof typeof leftOutWording;
 
+// The same reasons in a few words, for a family card: short enough to sit beside a share.
+export const leftOutMark: Record<LeftOutReason, string> = {
+  died_before: 'Died first',
+  treated_as_died_before: 'Treated as died first',
+  took_dower: 'Took dower',
+  no_election: 'Made no election',
+  line_taken_by_closer: 'Closer heir took it',
+  outside_the_line_that_took: 'Estate went elsewhere',
+  unexplained: 'Took nothing',
+};
+
 export type LeftOut = { person: string; name: string; reason: LeftOutReason; why: string };
 
 /** Each spouse, descendant, parent and sibling who took no share at this settled death, by id. */

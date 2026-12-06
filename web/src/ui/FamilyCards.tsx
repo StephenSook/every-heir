@@ -1,7 +1,7 @@
 import type { Point } from '@dagrejs/dagre';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
-import { leftOutLine, type LeftOut } from '../engine/left-out';
+import { leftOutLine, leftOutMark, type LeftOut, type LeftOutReason } from '../engine/left-out';
 import type { Share } from '../engine/rational';
 import type { Holding } from '../engine/verify';
 import { layoutFamily } from './family-layout';
@@ -67,7 +67,7 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
-  stepDeaths = [], tookNothingMarks = new Set(), addHeir }: {
+  stepDeaths = [], tookNothingMarks = new Map(), addHeir }: {
   facts: FamilyExport['facts'];
   asof: string;
   rows: Holding[];
@@ -84,7 +84,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   // it, and the cards to mark.
   stepDeaths?: readonly { person: string; name: string; rows: readonly LeftOut[];
     written?: { passed: number; sum: Share; lines: readonly string[] } }[];
-  tookNothingMarks?: ReadonlySet<string>;
+  // Relatives who took nothing at the step's one death, with why, said in a few words on the card.
+  tookNothingMarks?: ReadonlyMap<string, LeftOutReason>;
   choose?: (owner: string, button: HTMLButtonElement) => void;
   // The dead people whose card offers a late heir, and what pressing it does.
   addHeir?: { parents: ReadonlySet<string>; busy: boolean; add: (parent: string) => void };
@@ -164,9 +165,11 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                         <span class="land-swatch" data-pattern={patterns.get(id)} aria-hidden="true" />
                         <strong>{`${holding.num}/${holding.den}`}</strong>
                       </span>}
-                      {highlighted.has(id) && <small>Line</small>}
+                      {/* On the chosen owner's path: a share passed to them through this person. */}
+                      {highlighted.has(id) && <small>On path</small>}
                       {looped?.has(id) && <small>Loop</small>}
-                      {tookNothingMarks.has(id) && <small data-took-nothing-mark>Took nothing</small>}
+                      {tookNothingMarks.has(id) && <small data-took-nothing-mark={tookNothingMarks.get(id)}>
+                        {leftOutMark[tookNothingMarks.get(id)!]}</small>}
                     </div>}
                   </button>
                   {addHeir?.parents.has(id) && <button type="button" class="family-add-heir" data-add-heir={id}
