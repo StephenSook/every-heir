@@ -119,8 +119,8 @@ def test_the_format_page_gives_no_and_unknown_their_own_outcomes() -> None:
     step = section.split("### Before each child link (required)", 1)[1].split("\n### ", 1)[0]
     step = " ".join(step.split())
     assert (
-        "If the answer is no, the client doesn't call `add_child`. The child isn't counted, and"
-        " the shares leave them out." in step
+        "If the answer is no, the client doesn't call `add_child` for that link, so no share"
+        " passes to the child through that parent." in step
     )
     assert "`child_not_eligible`" in step
     assert (
@@ -155,9 +155,9 @@ def test_the_holdings_command_prints_the_deeds_line_for_each_tract(
 
 MOTHER = (
     "The eligibility question also refuses a child born outside the marriage who's linked to"
-    " the mother, though Georgia lets that child inherit from the mother. That rule is quoted"
-    " for deaths from July 1, 2022 (HB 327) but isn't applied, and its text for earlier deaths"
-    " isn't encoded."
+    " the mother, though Georgia lets that child inherit from the mother. That rule, from HB 327"
+    " (2025, effective July 1, 2025), is quoted but isn't applied, and its text for earlier"
+    " deaths isn't encoded."
 )
 
 

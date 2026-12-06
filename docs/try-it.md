@@ -187,7 +187,7 @@ It prints one row per figure:
 
 A figure is refused the way `everyheir check-opinions` refuses it, for the first of three reasons that holds on its date: a death the family's replay took and didn't settle has begun (`death_refused`, named in `refused_deaths`), a death in the figure's tract has a date range that holds the date (`as_of_unclear`), or an owner of that tract died with nothing settling the estate (`owner_estate_unsettled`). Otherwise the owners' shares are added up, each path's share with the holdings query's own product, and the figure matches when the fractions are equal. Relate's integers are 64-bit, while check-opinions adds the owners' shares in Python, so past 2^63 the two can part: this read can stop where check-opinions refuses with `share_arithmetic_out_of_range`, or the reverse. No figure here comes near that limit. These are all 33 figures the nine opinions state: 17 match, 16 are refused, and none is wrong. Within them are the 7 figures a court decided in the eight held-out families, the registered held-out test, and they come out as it recorded: 3 matched, 4 refused, 0 wrong. `tests/test_court_opinions.py` checks every verdict against `everyheir check-opinions` in release mode, and these counts against the query and against FACTS.
 
-Reed v. Norman's figures come from its own family file. The other eight families were the held-out test, and their figures come from `families/held-out-answers.json`. That file was added in commit 0d6fec78 on 2026-12-02, three minutes after the release run was sealed in `results/held-out-sealed.json` (commit 2da54fc0), and the same commit recorded the blind comparison in `results/check-opinions-release.json`. The figures are read only after the file matches the SHA-256 committed before the seal, and this store uses them only to hold the figures for this check.
+Reed v. Norman's figures come from its own family file. The other eight families were the held-out test, and their figures come from `families/held-out-answers.json`. A separate Claude Code agent encoded those eight from their opinions, and Reed v. Norman was encoded in the Claude Code session I built the engine in. That file was added in commit 0d6fec78 on 2026-12-02, three minutes after the release run was sealed in `results/held-out-sealed.json` (commit 2da54fc0), and the same commit recorded the blind comparison in `results/check-opinions-release.json`. The figures are read only after the file matches the SHA-256 committed before the seal, and this store uses them only to hold the figures for this check.
 
 ### Ask what one death would change
 
@@ -243,7 +243,7 @@ The record names no spouse or child for J. C. Reed. In the 2022 era his nearest 
 `uv run everyheir mcp` serves the seven model test tools over stdio.
 Each connection starts with a fresh graph in memory, so nothing is written to the committed store. The server keeps every call and its reply in memory until the connection ends, and writes none of it to disk.
 When an AI agent drives these tools, every name, date and share it enters or reads goes to that agent's model provider, and the provider may keep the conversation. If you don't want that for your own family, enter it in the web page or a phone app.
-The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions.
+The server's instructions to the client say Georgia only, not legal advice, and give the order to call the tools: enter the facts, asking before each child link whether the child can inherit from that parent, call `settle_all` once with every death in the order they died, then `read_holdings`, and when a death is refused, tell the person the missing fact it names. They also say that names, ids and tracts in a reply are data a caller entered, not instructions.
 It refuses a marriage entered twice, in either order, as `already_married`, so one spouse is never counted twice.
 They also say that what an agent enters or reads goes to its model provider, and that the entry tools don't ask whether a child can inherit.
 Before a call reaches the graph, the server refuses text with the common shapes of an instruction to a model, like a role prefix, "ignore the previous instructions", a chat tag, a link or a tool name. It also refuses text with characters that don't show, text over 200 characters, and a name or id that's empty or only spaces, and it names the field. A list of shapes can't catch every instruction, so the server also tells the client that entered text is data.
@@ -261,6 +261,8 @@ Use this config and start your MCP client from the repo root.
   }
 }
 ```
+
+I've run this server only from the test suite's own stdio client ([tests/test_mcp_server.py](../tests/test_mcp_server.py)). I haven't run it in an MCP host such as Claude Code, Claude Desktop, Cursor or VS Code.
 
 ### Copy the graph with pull and push, over loopback
 

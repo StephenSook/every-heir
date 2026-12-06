@@ -184,10 +184,18 @@ def render_block(root: Path = ROOT) -> str:
             deaths = [_death_record(d) for d in check.deaths]
             label = "development"
         eras += [d["era"] for d in deaths if d["settled"]]
+        cell = deaths_cell(deaths)
+        if check.set == "held-out":
+            # A replay that differs from the seal says so in its own row, not only below the
+            # table, so a reader who runs the row's command first isn't surprised.
+            now = [_death_record(d) for d in check.deaths]
+            if deaths_cell(now) != cell:
+                cell = f"sealed: {cell}<br>today: {deaths_cell(now)}"
+                eras += [d["era"] for d in now if d["settled"]]
         cells = (
             shown.cite,
             label,
-            deaths_cell(deaths),
+            cell,
             figures_cell(shown.figures),
             shown.verdict,
             replay(check.id, shown.figures),
@@ -200,6 +208,13 @@ def render_block(root: Path = ROOT) -> str:
     }
     agree = closing_line(today.families, blind.families, record)
     out = [START, *HEADER, *(row for _, row in sorted(rows)), ""]
+    # Who wrote each row's facts, as each family file's encoded_by says.
+    # scripts/write_readme_results.py stops if a family file says otherwise.
+    out += [
+        "A separate Claude Code agent encoded the held-out cases from their opinions. Reed v."
+        " Norman was encoded in the Claude Code session I built the engine in.",
+        "",
+    ]
     out += ["The rule eras in the table, from `rules/georgia.json`:", ""]
     out += [f"- `{era}`: {titles[era]}" for era in dict.fromkeys(sorted(eras))]
     out += ["", agree, END]

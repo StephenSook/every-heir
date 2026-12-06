@@ -6,6 +6,8 @@ The engine digest covers `src/everyheir/` `engine.py`, `rules.py`, `families.py`
 
 Restoring an obsolete person check needs a committer to rewrite sources/manifest.json and paste an old record into rules/georgia.json; fetch_sources --check detects the manifest change, and CI does not run it because it needs the network.
 
+The reviews named below ("review round", "Codex review") were AI code reviews, as the README's AI use section describes. Each finding was checked against the code before it changed anything.
+
 | Commit | Engine after | What changed | Can it change a result? |
 |---|---|---|---|
 | 3921da0 | `17930a2f247025f8110328e8a471e303eecc515eb23abc6cc140babb4b7bab16` | The two reads that compare a store with a rebuild moved from `store.py` into `cypher/store_nodes.cypher` and `cypher/store_relationships.cypher`. | No. Only `scripts/build_store.py` runs them. Every family's shares, refusals and court figures came out the same. |

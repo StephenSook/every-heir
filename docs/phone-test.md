@@ -63,7 +63,8 @@ The page area only. The status bars, Chrome's address bar and the home screens a
   checked: the page links its manifest as `<link rel="manifest" href="./manifest.webmanifest">`
   with no `crossorigin="use-credentials"`, so Chrome fetches the manifest without the share
   cookie and the protected deployment refuses it. The generic icon fits that. Safari read the
-  same manifest. This is for the web lane.
+  same manifest. This is for the web lane. `76d29bdd` since added `crossorigin="use-credentials"`
+  to that link in `web/index.html`. The install wasn't tested again.
 - The iPhone's Control Center shows the Airplane Mode tile on screen, but its accessibility
   element sits off screen (y -1601). XCUITest will not tap it, so Stephen switched Airplane Mode
   himself.

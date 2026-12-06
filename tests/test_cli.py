@@ -224,3 +224,12 @@ def test_the_header_says_predicted_only_for_a_held_out_case_with_a_sealed_entry(
     assert predicted not in cli.family_lines(replace(reed, seen_before_freeze=False))[0]
     unsealed = replace(bell, not_blind_because=("the sealed record has no entry for this family",))
     assert predicted not in cli.family_lines(unsealed)[0]
+
+
+def test_engine_without_seal_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    """--engine names the digest a seal is checked against. Without --seal it was dropped in
+    silence, so a reader could think the digest had been checked."""
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["check-opinions", "--engine", "0" * 64])
+    assert stopped.value.code == 2
+    assert "--engine needs --seal" in capsys.readouterr().err

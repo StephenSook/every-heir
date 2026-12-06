@@ -454,7 +454,7 @@ def test_cli_uses_tomorrow_at_each_call(
             return cls.current
 
     monkeypatch.setattr(cli, "date", Clock)
-    family = {"deaths": [], "holdings": [{"tract": "land"}]}
+    family = {"deaths": [], "holdings": [{"tract": "land"}], "people": [{"id": "owner"}]}
     monkeypatch.setattr(cli, "load_family", lambda *_: family)
     monkeypatch.setattr(cli, "build_graph", lambda *_: owners())
     args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
@@ -479,7 +479,11 @@ def test_what_if_cli_marks_a_dead_co_owner(
     g.add_child("child", "owner")
     for holder in ("dead", "owner"):
         g.add_holding(holder, "land", "land", 1, 2)
-    raw = {"holdings": [{"tract": "land", "tract_name": "land"}], "deaths": []}
+    raw = {
+        "holdings": [{"tract": "land", "tract_name": "land"}],
+        "deaths": [],
+        "people": [{"id": p} for p in ("dead", "owner", "child")],
+    }
     lines, _ = cli._owner_lines(g, raw, DAY)
     dead_row = next(line for line in lines if line.startswith("  dead"))
     qualifier = dead_row[dead_row.index("  (died by this date") :]
@@ -537,7 +541,7 @@ def test_cli_reports_counts_when_an_earlier_death_refuses(
         "--family",
         "bell-v-carter",
         "--dies-tomorrow",
-        "owner",
+        "laura-e-carter",
         "--tract",
         "carter-152-acres",
     ]
@@ -614,3 +618,27 @@ def test_an_unknown_person_gets_the_unknown_person_refusal_on_every_question(
     assert code == 1, out
     assert "hypothetical: nobody-here: unknown_person: nobody-here has not been entered" in out
     assert "hypothetical: 'nobody-here'" not in out
+
+
+def test_dies_tomorrow_names_a_person_the_family_does_not_have(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The earlier deaths are replayed first, so an unknown person was reported as an earlier
+    death's refusal. It's named before any replay, as the other what-if questions do."""
+    code = cli.main(
+        [
+            "what-if",
+            "--family",
+            "bell-v-carter",
+            "--dies-tomorrow",
+            "nobody",
+            "--tract",
+            "carter-152-acres",
+        ]
+    )
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 1
+    assert lines == [
+        "hypothetical: nobody: unknown_person: nobody has not been entered",
+        "hypothetical: the store was not changed.",
+    ]

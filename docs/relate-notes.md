@@ -1,6 +1,6 @@
 # Relate 1.5.0 notes
 
-What I learned about Relate 1.5.0 while building Every Heir. Each point was measured on relate-db 1.5.0 and the relate CLI 1.5.0, and `tests/test_relate_notes.py` measures it again on every CI run.
+What I learned about Relate 1.5.0 while building Every Heir. Each point was measured on relate-db 1.5.0 and the relate CLI 1.5.0. `tests/test_relate_notes.py` measures most of them again on every CI run: no gcd, local functions behind their preview, the 64-bit limit, the read-only refusal, safe mode, when the size cap binds, and push stopping on the endpoint constraints with `--dry-run`. `tests/test_store.py` measures the two builds that differ in bytes. These were measured once by hand: the `used=258 limit=20000` numbers, `DependentConstraintManagedIndividually`, push with `--labels`, `--types` or `--query`, and the warning `relate pull` prints. The Aura sections say what CI checks of them.
 
 ## No gcd function
 

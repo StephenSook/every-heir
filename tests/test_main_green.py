@@ -509,7 +509,13 @@ def test_every_workflow_that_runs_on_push_to_main_is_required() -> None:
     public = next(w for w in found if w.file == "public.yml")
     # Public as #114 shards it: the floor is the matrix's four legs, the aggregator and the two
     # judge paths, read from the committed file.
-    assert public.jobs == [*SHARDS, "e2e", "judge path (no uv)", "judge path (Windows, uv)"]
+    assert public.jobs == [
+        *SHARDS,
+        "e2e",
+        "judge path (no uv)",
+        "judge path (macOS, no uv)",
+        "judge path (Windows, uv)",
+    ]
 
 
 def test_every_workflow_file_is_read_beside_ci(tmp_path: Path) -> None:
