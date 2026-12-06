@@ -51,11 +51,16 @@ def settle_in_order(
 def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
     """Each death's outcome in replay order (settle_in_order); a death not replayed because an
     earlier one was refused is recorded as earlier_death_refused."""
-    return deaths_of(settle_in_order(graph, raw))
+    return deaths_of(settle_in_order(graph, raw), graph)
 
 
-def deaths_of(results: list[tuple[str, Settlement | Refusal | None]]) -> list[dict[str, Any]]:
-    """The export's deaths for a replay's results, in their order."""
+def deaths_of(
+    results: list[tuple[str, Settlement | Refusal | None]], graph: Graph
+) -> list[dict[str, Any]]:
+    """The export's deaths for a replay's results, in their order. A death the engine refused
+    carries, index for index with its codes, the engine's message for each (it names the people)
+    and its fix (to_settle.fixes). A death never replayed carries neither: no engine reason was
+    given for it."""
     deaths: list[dict[str, Any]] = []
     for person, result in results:
         if result is None:
@@ -63,6 +68,8 @@ def deaths_of(results: list[tuple[str, Settlement | Refusal | None]]) -> list[di
             continue
         if isinstance(result, Refusal):
             death = _death(person, None, tuple(r.code for r in result.reasons))
+            death["messages"] = [r.message for r in result.reasons]
+            death["fixes"] = list(to_settle.fixes(graph, person, result))
             laws = code_quotes(result)
             if laws is not None:
                 death["code_quotes"] = laws
@@ -246,7 +253,7 @@ def document(
     graph = build_graph(raw, book)
     try:
         results = settle_in_order(graph, raw)
-        deaths = deaths_of(results)
+        deaths = deaths_of(results, graph)
         doc = {
             "note": note,
             "family_id": family_id,
