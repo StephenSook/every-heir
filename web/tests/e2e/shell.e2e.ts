@@ -110,6 +110,71 @@ test('two_address_changes_in_one_step_end_on_the_last', async ({ page }) => {
   await expect(current).toHaveText('Land');
 });
 
+// The source is one click from every page on a desktop. A phone's header keeps only the brand, the
+// status and the menu, as it hides the route links; For judges links the repository there.
+test('the header links the repository on GitHub', async ({ page, viewport }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const link = page.getByRole('banner').getByRole('link', { name: 'Source on GitHub', exact: true, includeHidden: true });
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveText('GitHub');
+  await expect(link).toHaveAttribute('href', 'https://github.com/StephenSook/every-heir');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link).not.toHaveAttribute('aria-current', /.*/);
+  if ((viewport?.width ?? 0) < 900) {
+    await expect(link).toBeHidden();
+    return;
+  }
+  await expect(link).toBeVisible();
+  // Styled as the route links beside it, and the header stays one row.
+  const forJudges = page.getByRole('banner').getByRole('link', { name: 'For judges', exact: true });
+  await expect(link).toHaveCSS('font-family', await forJudges.evaluate((element) => getComputedStyle(element).fontFamily));
+  const [linkBox, judgesBox] = [(await link.boundingBox())!, (await forJudges.boundingBox())!];
+  expect(linkBox.y).toBe(judgesBox.y);
+  expect(linkBox.height).toBe(judgesBox.height);
+  // The links don't follow the route: the page itself stays on the land.
+  await page.goto('./#/judge');
+  await expect(link).not.toHaveAttribute('aria-current', /.*/);
+});
+
+// Each route names its own tab, the land by the court family on it.
+test('each route names its tab', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect(page).toHaveTitle('Reed v. Norman (Ga. 1924) · Every Heir');
+  const routes = [
+    ['#/check', 'Court check · Every Heir'],
+    ['#/judge', 'For judges · Every Heir'],
+    ['#/judge?section=under-the-hood', 'For judges · Every Heir'],
+    ['#/worksheet', 'Worksheet · Every Heir'],
+    ['#/owner/jc-reed?asof=1920-12-31', 'Reed v. Norman (Ga. 1924) · Every Heir'],
+    ['#/?family=roach-v-roach', 'Roach v. Roach (Ga. 2009) · Every Heir'],
+    ['#/check', 'Court check · Every Heir'],
+  ] as const;
+  for (const [hash, title] of routes) {
+    await page.evaluate((next) => { location.hash = next; }, hash);
+    await expect(page).toHaveTitle(title);
+  }
+  await page.goBack();
+  await expect(page).toHaveTitle('Roach v. Roach (Ga. 2009) · Every Heir');
+  // The family form on the land is named for itself, and the land again once it closes.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expectReady(page);
+  await expect(page).toHaveTitle('Reed v. Norman (Ga. 1924) · Every Heir');
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await expect(page).toHaveTitle('Start your own family · Every Heir');
+  await page.getByRole('button', { name: 'Back to court family', exact: true }).click();
+  await expect(page).toHaveTitle('Reed v. Norman (Ga. 1924) · Every Heir');
+});
+
+// Before the engine has verified, the route still names the tab.
+test('a direct route names its tab before the engine verifies', async ({ page }) => {
+  await page.route('**/build.json', (route) => route.abort());
+  await page.goto('./#/judge');
+  await expect(page).toHaveTitle('For judges · Every Heir');
+});
+
 test('header_nav_marks_a_direct_route_before_engine_verification', async ({ page }) => {
   await page.route('**/build.json', (route) => route.abort());
   await page.goto('./#/check');

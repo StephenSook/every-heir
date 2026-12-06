@@ -35,7 +35,7 @@ import { StoppedDeath } from './StoppedDeath';
 import { StoreDownloads } from './StoreDownloads';
 import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
-import { familyRoute, goTo, useRoute } from './router';
+import { familyRoute, goTo, pageTitle, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
@@ -402,6 +402,25 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     document.addEventListener('keydown', dismissOnEscape);
     return () => document.removeEventListener('keydown', dismissOnEscape);
   }, [hidden, editOpen, newestNotice]);
+
+  // Escape closes an owner's path as it closes a notice, and a notice on screen goes first. Focus
+  // goes back to the owner that opened it. On a phone the path is a modal dialog, which closes
+  // itself on Escape (PathView's cancel). A layout effect, so an Escape the moment the path opens
+  // isn't lost while the listener waits for the next frame.
+  const pathOpen = !!selected && !unclear && view === '/';
+  useLayoutEffect(() => {
+    if (hidden || editOpen || !pathOpen || newestNotice !== undefined) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog:modal')) closePath();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [hidden, editOpen, pathOpen, newestNotice, routePath, landHref]);
+
+  // The tab names the page on screen, and a court family's land by the family.
+  useEffect(() => {
+    if (!hidden) document.title = pageTitle(view, family.title);
+  }, [hidden, view, route, family.title]);
 
   function closeEdit() {
     setEditOpen(false);

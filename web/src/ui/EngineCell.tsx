@@ -16,11 +16,11 @@ export function EngineCell({ status, applyUpdate }: { status: EngineStatus; appl
   const text = <span role="status">{label}</span>;
   return <>
     {status.state === 'verified'
-      ? <button type="button" class="engine-open" aria-label={`${label} ${storeLabel}`}
-        aria-description="Open build details"
+      ? <button type="button" class="engine-open" aria-label={`${label} ${storeLabel}, open Under the hood in For judges`}
         onClick={() => goTo('#/judge?section=under-the-hood')}>
-        {/* The space keeps the visible text a match for the spoken name (WCAG 2.5.3). */}
-        {text}{' '}<small class="engine-source">{storeLabel}</small>
+        {/* The space keeps the visible text a match for the spoken name (WCAG 2.5.3). The arrow
+            marks it as a way to another page, as the menu's arrows do. */}
+        {text}<span class="engine-arrow" aria-hidden="true">{'\u00a0→'}</span>{' '}<small class="engine-source">{storeLabel}</small>
       </button>
       : text}
     {applyUpdate && <button type="button" onClick={applyUpdate}>Update ready</button>}

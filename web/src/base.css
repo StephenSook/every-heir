@@ -112,6 +112,12 @@ body {
 
 .engine-source { display: block; }
 
+/* It opens a page, so it reads as a link does: an arrow, and an underline under the pointer. */
+.engine-open:is(:hover, :focus-visible) [role="status"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
 @media (max-width: 899px) {
   .engine-source { display: none; }
 }

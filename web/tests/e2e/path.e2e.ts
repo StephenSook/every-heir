@@ -406,6 +406,61 @@ test('a_click_on_the_bar_opens_that_owners_path', async ({ page, viewport }, tes
   await expect(panel).toHaveCount(0);
 });
 
+// Escape closes an owner's path on any screen, as Close does, and focus goes back to the control
+// that opened it. On a desktop the path is not modal, so Escape works with focus anywhere on the
+// land, but a modal on top (the menu) takes the Escape for itself.
+test('escape_closes_the_path_and_returns_focus_to_its_opener', async ({ page, viewport }) => {
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  const panel = page.locator('[data-share-path]');
+  const heading = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
+  const row = shareButton(page, 'jc-reed');
+  await row.click();
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+
+  const card = page.getByRole('region', { name: 'Family' }).getByRole('button', { name: /J\. C\. Reed/ });
+  await card.click();
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(card).toBeFocused();
+
+  // A path opened from its own address closes back to the land's address.
+  await page.goto('./#/owner/jc-reed?asof=1920-12-31');
+  await expectReady(page);
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#\/owner\//);
+
+  if (viewport && viewport.width <= 899) return;
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await row.click();
+  await expect(heading).toBeFocused();
+  // Focus off the panel, on the land's heading: Escape still closes the path.
+  await page.getByRole('main').getByRole('heading', { level: 1 }).focus();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // The menu over an open path closes on Escape alone; the path stays.
+  await row.click();
+  await expect(panel).toBeVisible();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+});
+
 function committedStatutes() {
   const code = `
 import json
