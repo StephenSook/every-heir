@@ -43,6 +43,7 @@ test('the first byte draws the bar the app draws, where the app draws it', async
     await page.goto('./');
     await expectReady(page);
     await expect(page.locator('.prerender-strip')).toHaveCount(0);
+    await expect(page.locator('.one-hop-teaser')).toBeVisible();
     expect(await firstScreen(page)).toEqual(prerendered);
   } finally {
     await context.close();

@@ -20,7 +20,9 @@ const owners = reed.expected['1920-12-31'].length;
 const found = Number(facts['flat.reed.one_level_owners'].value);
 const [num, den] = share.split('/').map(BigInt);
 const missing = `${den - num}/${den}`;
-const oneLevel = (date: string) => `On ${date}, one hop finds ${found} of ${owners} owners.`;
+const teaserText = `One hop finds ${found} of ${owners} owners.`;
+const oneLevel = (date: string) => `On ${date}, ${teaserText.toLowerCase()}`;
+const toggleName = 'One hop vs every hop';
 
 function compare(page: Page) {
   return page.getByRole('region', { name: 'One hop against every hop', exact: true });
@@ -31,19 +33,24 @@ function count(page: Page) {
   return page.locator('.one-hop').getByRole('status');
 }
 
-test('one hop only shows what holdings.cypher finds at {0,1} above the real bar', async ({ page }, testInfo) => {
+test('the one-hop count is visible with the comparison closed and agrees with the open comparison', async ({ page }, testInfo) => {
   expect(holdings.split(every)).toHaveLength(2);
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
-  const toggle = page.getByRole('button', { name: 'One hop only', exact: true });
+  const toggle = page.getByRole('button', { name: toggleName, exact: true });
+  const teaser = page.locator('.one-hop-teaser');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(compare(page)).toHaveCount(0);
+  await expect(teaser).toBeVisible();
+  await expect(teaser).toHaveText(teaserText);
+  const closedCount = await teaser.innerText();
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(teaser).toHaveCount(0);
   const section = compare(page);
   // One hop finds J. C. Reed's first half; every other share passed on again and goes unfound.
-  await expect(count(page)).toHaveText(oneLevel('December 31, 1920'));
+  await expect(count(page)).toHaveText(`On December 31, 1920, ${closedCount.toLowerCase()}`);
   await expect(section.locator('[data-one-hop-owner]')).toHaveText([`${owner} ${share}`]);
   await expect(section.locator('[data-one-hop-missing]')).toHaveText(`Not found ${missing}`);
   // Every owner one hop misses is named beside the count, as a ghost: the export's own owners after
@@ -64,6 +71,7 @@ test('one hop only shows what holdings.cypher finds at {0,1} above the real bar'
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(section).toHaveCount(0);
+  await expect(teaser).toHaveText(teaserText);
 
   // Turned on again, the strip lays out its two halves side by side, each half as wide as the other.
   await toggle.click();
@@ -74,10 +82,10 @@ test('one hop only shows what holdings.cypher finds at {0,1} above the real bar'
   expect(Math.abs(second!.width - first!.width)).toBeLessThanOrEqual(1);
 });
 
-test('one hop only reads the date and the family on screen', async ({ page }) => {
+test('the comparison reads the date and the family on screen', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
-  await page.getByRole('button', { name: 'One hop only', exact: true }).click();
+  await page.getByRole('button', { name: toggleName, exact: true }).click();
   const status = count(page);
   await expect(status).toHaveText(oneLevel('December 31, 1920'));
   // Marks the status element, to show below that an edit keeps the same element (so it is announced).
@@ -98,12 +106,15 @@ test('one hop only reads the date and the family on screen', async ({ page }) =>
   await expect(status).toHaveAttribute('data-kept', '');
 });
 
-test('one hop only compares nothing on a date the land refuses, and a family with no worked-out death has none', async ({ page }) => {
+test('refused dates and fully refused families show no one-hop result', async ({ page }) => {
   await page.goto('./#/?asof=1920-06-01');
   await expectReady(page);
   await expectFoldedCode(page.locator('[data-holdings-asof="1920-06-01"]'), 'as_of_unclear');
   // The switch stays in place along the timeline, but there are no shares to compare on this date.
-  const toggle = page.getByRole('button', { name: 'One hop only', exact: true });
+  const toggle = page.getByRole('button', { name: toggleName, exact: true });
+  const teaser = page.locator('.one-hop-teaser');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(teaser).toHaveCount(0);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(compare(page)).toHaveCount(0);
@@ -111,11 +122,19 @@ test('one hop only compares nothing on a date the land refuses, and a family wit
   // A clear date reads it.
   await page.getByRole('slider', { name: 'Year' }).press('End');
   await expect(count(page)).toHaveText(oneLevel('December 31, 1921'));
+  await toggle.click();
+  await expect(teaser).toHaveText(teaserText);
+
+  // Going back to the refused date clears the earlier result.
+  await page.goto('./#/?family=reed-v-norman&asof=1920-06-01');
+  await expect(page.locator('[data-holdings-asof="1920-06-01"]')).toBeVisible();
+  await expect(teaser).toHaveCount(0);
 
   await page.goto('./#/?family=bell-v-carter');
   await expectReady(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'One hop only', exact: true })).toHaveCount(0);
+  await expect(toggle).toHaveCount(0);
+  await expect(teaser).toHaveCount(0);
 });
 
 test('the comparison stays on screen through a replay', async ({ page }) => {
@@ -123,7 +142,7 @@ test('the comparison stays on screen through a replay', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
-  await page.getByRole('button', { name: 'One hop only', exact: true }).click();
+  await page.getByRole('button', { name: toggleName, exact: true }).click();
   await expect(count(page)).toHaveText(oneLevel('December 31, 1920'));
   const replayLabel = await page.locator('.replay-action').textContent();
 
