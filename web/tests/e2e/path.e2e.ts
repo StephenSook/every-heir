@@ -436,6 +436,8 @@ test('escape_closes_the_path_and_returns_focus_to_its_opener', async ({ page, vi
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page).not.toHaveURL(/#\/owner\//);
+  // No row or card opened it, so focus lands on the land's answer heading, not the page body.
+  await expect(page.locator('#land h1')).toBeFocused();
 
   if (viewport && viewport.width <= 899) return;
   await page.goto('./#/?asof=1920-12-31');

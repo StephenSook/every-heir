@@ -175,7 +175,7 @@ test('the 1899 example names the 1920 death it cannot settle without claiming no
   const next = page.locator('[data-stopped-death][data-next-step]');
   await expect(next).toHaveCount(1);
   await expect(next).toBeVisible();
-  await expect(next).toHaveText('Next: no heir of Rachel Norman Reed entered here outlived that death, so it is not worked out. If an heir who did is missing, add them and work out shares again.');
+  await expect(next).toHaveText('Next: under the rules here, no one entered is an heir of Rachel Norman Reed who outlived that death, so it is not worked out. If one who did is missing, add them and work out shares again.');
   await expect(page.locator('.land-stop')).toHaveCount(0);
   await expect(page.getByText(reasons.get('no_heirs_in_scope')!)).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('next-step.png') });

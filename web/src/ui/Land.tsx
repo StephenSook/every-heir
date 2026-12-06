@@ -378,7 +378,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   useLayoutEffect(() => {
     if (selected || !restorePathFocus.current) return;
     restorePathFocus.current = false;
-    opener.current?.focus();
+    // A path opened from a link (#/owner/...) has no opener on the page: focus the land's answer
+    // heading, never leave it on the body.
+    const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('#land h1');
+    target?.focus();
   }, [selected]);
 
   function selectOwner(owner: string, button: HTMLButtonElement) {

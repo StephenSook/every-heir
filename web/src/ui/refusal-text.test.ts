@@ -31,7 +31,7 @@ test('a stop card shows the catalogue fix, except where the typed-in line alread
 
 test('a typed-in death stopped only for want of entered heirs reads as a next step; a real refusal does not', () => {
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], true))
-    .toBe('Next: no heir of Rachel Norman Reed entered here outlived that death, so it is not worked out. If an heir who did is missing, add them and work out shares again.');
+    .toBe('Next: under the rules here, no one entered is an heir of Rachel Norman Reed who outlived that death, so it is not worked out. If one who did is missing, add them and work out shares again.');
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope', 'no_heirs_in_scope'], true)).toBeDefined();
   // A court family's no-heirs refusal is a fact about the record, and any other code is a real stop.
   expect(nextStepText('Rachel Norman Reed', ['no_heirs_in_scope'], false)).toBeUndefined();

@@ -27,10 +27,11 @@ export function deathRefusalFix(code: string, typedIn: boolean): string | undefi
 // states only what the engine found and makes adding someone conditional.
 export function nextStepText(name: string, codes: readonly string[], typedIn: boolean): string | undefined {
   if (!typedIn || !codes.length || codes.some((code) => code !== 'no_heirs_in_scope')) return undefined;
-  // "No heir", not "no one": someone entered who outlived them but isn't entered as their heir makes
-  // "no one" untrue. The 1899 prefill enters J. C. Reed, alive in 1923, as J. J. Reed's child only
-  // (court-example.ts takes the holder's child links), so he is no heir of Rachel Norman Reed here.
-  return `Next: no heir of ${name} entered here outlived that death, so it is not worked out. If an heir who did is missing, add them and work out shares again.`;
+  // Not "no one": someone entered can outlive them without being their heir (the 1899 prefill enters
+  // J. C. Reed, alive in 1923, as J. J. Reed's child only). And "under the rules here": for a death
+  // before 1998 the rules look only at a spouse and descendants, so a living sibling entered here
+  // is not counted.
+  return `Next: under the rules here, no one entered is an heir of ${name} who outlived that death, so it is not worked out. If one who did is missing, add them and work out shares again.`;
 }
 
 // "J. W. Davis's death" for a name; "the death of a daughter of Mollie Nunnally (the wife who died in
