@@ -6649,3 +6649,20 @@ One entry per change: what changed, why, and how it was checked.
   - Round 3 found the catalog's sentences misstating Jones's husband and a pre-1998 death whose mother survived.
   - Each now has a test, or the claim is gone.
   - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.
+
+### Every refused death carries the engine's message and fix for each reason
+
+- What: in every export and in the random and remote-heirs vectors, a death the engine refused now carries `messages` and `fixes`, index for index with its codes.
+  - `messages` is the engine's own message for each reason, which names the people, for example "the record does not say whether the husband of that daughter (grantor to B. M. Jones) took dower or a child's part".
+  - `fixes` is the refusal catalog's fix, except an unknown election's, which names the surviving spouse's role as the record gives it (`to_settle.fixes`).
+  - A death the replay never reached (`earlier_death_refused`) carries neither: no engine reason was given for it.
+- Why: the web's TypeScript port of the engine has the codes but no message text, so its what-if alert fell back to the catalog and called Jones's surviving husband a widow. With the engine's words in the exports and vectors, the port can be checked against them word for word.
+- How: `export.deaths_of` writes both on each refused death. `data/export/schema.json` and the generated `web/src/engine/export-types.ts` describe them. No engine or Cypher file is touched, so the engine digest, the court results, the stores and the FACTS counts are unchanged.
+- Checked: `tests/test_refusal_messages.py` walks every export and all 535 random and remote-heirs vectors.
+  - Every engine refusal carries both, with lengths equal to its codes, and there are more than 50 of them.
+  - Every settled or never-replayed death carries neither, and at least one never-replayed death exists to check.
+  - Every fix except an election's is the catalog's.
+  - Brittain Bros. Co. v. Davis and Jones v. Alexander carry their exact messages and fixes.
+  - The test failed before the export wrote the fields and passes after.
+  - A Codex review found the first version passed with two messages swapped and with an "uncle's election". Now each message must hold a phrase only its own code's message holds, and every refused code must have one. Each election fix must name the widow's, husband's or spouse's election, and never the widow's beside `spouse_not_covered`. Both mutations fail it.
+  - The review's other two findings are the web side: the browser's replay and its remote-heirs parity test don't yet produce these fields. The web lane's port lands on this branch before it merges.
