@@ -301,7 +301,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         raise ValueError("vectors/random.json holds a different count than it says")
     return [
         _count(
-            "Relate version pinned for the engine",
+            "Relate version pinned for the Python engine (relate-db)",
             lambda: pin[1],
             code("sed -n 's/.*\"relate-db==\\([0-9.]*\\)\".*/\\1/p' pyproject.toml"),
         ),

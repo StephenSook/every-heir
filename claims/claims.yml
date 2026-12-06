@@ -586,6 +586,62 @@
   in: ["android/relate-android.lock"]
   test: "android/scripts/ci-local-android.sh::aar-fetch-ctl"
   status: WIRED
+- id: phone-android-engine-unreleased
+  surface: "README.md"
+  says: "That commit is on relatedb/relate main, 41 commits after the v1.5.0 release, and isn't a release itself."
+  technology: "relate-android AAR 1.5.1"
+  proof: "commits_after_base_release=41"
+  in: ["android/relate-android.lock"]
+  test: "tests/test_relate_android_version.py::test_the_readme_names_the_android_engine_precisely"
+  status: WIRED
+- id: phone-android-engine-reports-1-5-1
+  surface: "README.md"
+  says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
+  technology: "relate-android AAR 1.5.1"
+  proof: "assertEquals(lockVersion, version)"
+  in: ["android/app/src/androidTest/kotlin/com/stephensookra/everyheir/EngineShellTest.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/EngineShellTest.kt::theVersionComesFromTheBundledStatementAndEqualsTheLockFile"
+  status: WIRED
+- id: phone-android-engine-cell-1-5-1
+  surface: "README.md"
+  says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
+  technology: "relate-android AAR 1.5.1"
+  proof: "tag(\"engine-cell\").assertTextEquals(\"RELATE $version / VERIFIED ON THIS PHONE\")"
+  in: ["android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyScreensTest.kt"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyScreensTest.kt::launchShowsTheCourtFamilysHeadline"
+  status: WIRED
+- id: phone-ios-engine-cell-1-5-0
+  surface: "README.md"
+  says: "Its engine reports 1.5.1, so the Android app shows RELATE 1.5.1 where the iPhone app shows RELATE 1.5.0."
+  technology: "Relate Swift package 1.5.0"
+  proof: "XCTAssertEqual(session.engineLine, \"RELATE 1.5.0 / VERIFIED ON THIS PHONE\")"
+  in: ["ios/EveryHeirTests/FamilySessionTests.swift"]
+  test: "ios/EveryHeirTests/FamilySessionTests.swift::testTheShippedStoreVerifiesOnThisPhone"
+  status: WIRED
+- id: phone-android-engine-parity
+  surface: "README.md"
+  says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
+  technology: "relate-android AAR 1.5.1"
+  proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
+  in: ["docs/mobile-test.md"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/StoreParityTest.kt::everyExportMatchesTheVerifiedStore"
+  status: WIRED
+- id: phone-android-engine-parity-courts
+  surface: "README.md"
+  says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
+  technology: "relate-android AAR 1.5.1"
+  proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
+  in: ["docs/mobile-test.md"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/CourtVerdictTest.kt::everyCourtFamilyMatchesItsExport"
+  status: WIRED
+- id: phone-android-engine-parity-search
+  surface: "README.md"
+  says: "On the emulator and on two Android phones, its parity tests get the same shares, court checks and law search results as the Python engine on Relate 1.5.0."
+  technology: "relate-android AAR 1.5.1"
+  proof: "`StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17 on each"
+  in: ["docs/mobile-test.md"]
+  test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/LawSearchTest.kt::matchesEverySearchVectorAndTheStoreMetadata"
+  status: WIRED
 - id: phone-android-unpublished
   surface: "README.md"
   says: "The Android APK is not published yet."

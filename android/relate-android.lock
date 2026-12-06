@@ -5,6 +5,14 @@
 # the official Android library (relatedb/relate PR #1108), with the upstream
 # repository's own scripts. It reads stores written by Relate 1.5.0.
 #
+# The engine inside is unreleased too. source_commit is on relatedb/relate main,
+# commits_after_base_release commits after the base_release tag, and
+# version_commit moved main past v1.5.0 to 1.5.1, so the engine in this AAR
+# reports 1.5.1 (dbms.components(), which the app's engine cell shows), not
+# 1.5.0. Read on 2026-12-05 with:
+#
+#   gh api repos/relatedb/relate/compare/v1.5.0...567c79367b47c22fe0f706a25dbabed9d6cb4d69 --jq .ahead_by
+#
 # The AAR is not committed (20.5 MB). scripts/fetch-relate-aar.sh copies it and
 # its POM into android/local-maven/ (ignored by git) and refuses any file whose
 # SHA-256 differs from the values below.
@@ -17,6 +25,11 @@ version=1.5.1
 coordinate=ai.relatedb:relate-android:1.5.1
 source_repo=https://github.com/relatedb/relate
 source_commit=567c79367b47c22fe0f706a25dbabed9d6cb4d69
+base_release=v1.5.0
+base_release_commit=2e1b4ad81adb06a7d248f861cfc788a4fb9dfc68
+commits_after_base_release=41
+version_commit=ad250dedd1fc585ebc09f26c3b1f74d8b4a3fc44
+engine_version=1.5.1
 aar_file=relate-android-1.5.1.aar
 aar_bytes=20551800
 aar_sha256=a045cdc3e0f790807e3336f9a712c794d6cfed8ab4aa2509183db3dbf39db3f7
