@@ -163,3 +163,38 @@ test('every text field and select reads at 16 px or more', async ({ page }) => {
   expect(seen.length).toBeGreaterThanOrEqual(20);
   expect(small).toEqual([]);
 });
+
+// "Try it" and "Search" read at the page's own size in every browser, not a browser's default button
+// size (11 px in Safari), and still fit on one line in the window.
+test('the what-if and law search buttons read at the page size', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  const buttons = [page.locator('details.what-if').getByRole('button', { name: 'Try it', exact: true })];
+  const sizes: number[] = [];
+  const check = async () => {
+    const body = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+    for (const button of buttons.splice(0)) {
+      await expect(button).toBeVisible();
+      const { size, right, wrapped } = await button.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        // The label on one line: its text has one line box.
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+        return { size: parseFloat(getComputedStyle(element).fontSize), right: box.right, wrapped: lines.size > 1 };
+      });
+      expect(size).toBe(body);
+      expect(size).toBeGreaterThanOrEqual(13);
+      expect(right).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect(wrapped).toBe(false);
+      sizes.push(size);
+    }
+  };
+  await check();
+  await page.goto('./#/check');
+  await expectReady(page);
+  buttons.push(page.locator('.law-search').getByRole('button', { name: 'Search', exact: true }));
+  await check();
+  expect(sizes).toHaveLength(2);
+});

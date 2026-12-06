@@ -40,6 +40,7 @@ function readPlan(...[root, elapsedMs]: Parameters<typeof planTable>) {
 export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?: HoodSource }) {
   const band = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(true);
   const [read, setRead] = useState<{ facts: HoodSource['facts']; result?: HoodRead }>();
   const { facts, snapshot, send, privateFamily = false } = live ?? {};
   const asof = snapshot?.asof;
@@ -105,7 +106,8 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
           </dl> : <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
           {result && <p data-hood-note>A court family loads only the rule eras its deaths use. An edit or your own family
             loads every era, as the committed store does.</p>}
-          {result && !!plans?.length && <details>
+          {/* Open by default because the query plan is what judges come here to see. */}
+          {result && !!plans?.length && <details open={planOpen} onToggle={(event) => setPlanOpen(event.currentTarget.open)}>
             <summary>Query plan from Relate</summary>
             {plans.map(({ tract, text, rows }) => <div key={tract}>
               <p>PROFILE of the bundled holdings query for {tract} on {result.asof} (all owners): {rows} {rows === 1 ? 'row' : 'rows'}</p>

@@ -1,5 +1,9 @@
 # Web changes
 
+## 2026-12-06
+
+- Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
+
 ## 2026-12-05
 
 - A tab left open on today's worksheet moves to the new date at local midnight and reads the shares for that date. Before, the read was kept for the family's facts alone, so a page that rendered again after midnight showed the new date over the previous day's shares and papers. The date is checked when the timer is set and at most 15 minutes apart, so a render just before midnight or a time zone change can't leave the page on the old date.

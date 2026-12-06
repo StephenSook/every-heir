@@ -21,6 +21,8 @@
   border-radius: var(--radius);
   background: var(--green);
   color: var(--paper);
+  /* The page's own type: a browser's default button size is 13.3 px in Chromium and 11 px in Safari. */
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
 }

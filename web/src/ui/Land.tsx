@@ -39,6 +39,7 @@ import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
+import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 
@@ -54,13 +55,16 @@ function deathTimeline(facts: Facts, deaths: Deaths, withStopped = false) {
   const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
     .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
   const ticksByYear = new Map<number, DateTick>();
+  // Previous and Next death stop on each death's own last day, so two deaths in one year are two steps.
+  const stepsByDate = new Map<string, DateTick>();
   for (const { name, died_to } of dates) {
     const asof = died_to!;
     const year = Number(asof.slice(0, 4));
     const previous = ticksByYear.get(year);
     ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
+    stepsByDate.set(asof, { year, asof, deaths: [...(stepsByDate.get(asof)?.deaths ?? []), name] });
   }
-  return { dates, ticksByYear, ticks: [...ticksByYear.values()] };
+  return { dates, ticksByYear, ticks: [...ticksByYear.values()], steps: [...stepsByDate.values()] };
 }
 
 function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
@@ -178,7 +182,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const worksheetToday = routePath === '/worksheet' && params.get('date') === 'today';
   const today = new Date().toLocaleDateString('sv-SE');
   const todayResult = todayRead?.facts === facts && todayRead.asof === today ? todayRead : undefined;
-  const { dates, ticksByYear, ticks } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
+  const { dates, ticksByYear, ticks, steps } = useMemo(() => deathTimeline(facts, deaths, !!privateFamily), [facts, deaths, privateFamily]);
   const unclear = snapshot.unclear.length > 0;
   const rows = unclear ? [] : snapshot.rows;
   // A court family none of whose deaths could be worked out: the land shows the first holding, and
@@ -287,9 +291,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // on the same date (the end of every recorded death, so every later death is worked out too), on a
   // copy. A court family's settled deaths that are over by the date on screen.
   const settledDeaths = new Set(deaths.filter(({ settled }) => settled).map(({ person }) => person));
+  // A card whose what-if could only stop has no What if? (card-what-if.ts).
   const whatIfPeople = privateFamily || unclear || atStart ? new Set<string>()
-    : new Set(facts.people.filter(({ id, died_to }) => settledDeaths.has(id) && !!died_to && died_to <= snapshot.asof)
-      .map(({ id }) => id));
+    : new Set(facts.people.filter((person) => settledDeaths.has(person.id) && !!person.died_to
+      && person.died_to <= snapshot.asof && cardCanAnswer(person, facts.people, settledDeaths)).map(({ id }) => id));
   // An answer belongs to the family, the edits and the date on screen when it was asked, on the land.
   const cardWhatIfShown = cardWhatIf && !hidden && view === '/' && cardWhatIf.deaths === deaths
     && cardWhatIf.screen === snapshot.asof && whatIfPeople.has(cardWhatIf.person) ? cardWhatIf : undefined;
@@ -430,7 +435,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     }
   }
 
-  async function choose(year: number | ((activeYear: number) => number), linkedDate?: string) {
+  // linkedDate is a date read from the address; stepDate is a death's own day, from Previous or Next death.
+  async function choose(year: number | ((activeYear: number) => number), linkedDate?: string, stepDate?: string) {
     if (editing.current) return;
     setCrossing(undefined);
     const activeDate = reading.current ? wanted.current : snapshot.asof;
@@ -438,8 +444,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     const activeStart = reading.current ? wantedStart.current : atStart;
     const activeYear = activeStart && firstYear !== undefined ? firstYear : Number(activeDate.slice(0, 4));
     const nextYear = typeof year === 'number' ? year : year(activeYear);
-    const start = !linkedDate && nextYear === firstYear && startDate !== undefined;
-    const asof = linkedDate ?? (start && startDate ? startDate : asofForYear(nextYear, ticksByYear));
+    const start = !linkedDate && !stepDate && nextYear === firstYear && startDate !== undefined;
+    const asof = linkedDate ?? stepDate ?? (start && startDate ? startDate : asofForYear(nextYear, ticksByYear));
     if (asof !== activeDate) {
       setNotices([]);
       // A card's what-if belongs to the date it was asked on: a reply still on its way is dropped, so
@@ -734,9 +740,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
           // page's text: a date whose shares are not known shows no fraction anywhere.
           <p key={`${year}-${form}`} aria-hidden="true" data-size={captionFor(year, form)} />))}
       </div>}
-      {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
+      {shownDate && <DateSlider ticks={ticks} steps={steps} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year, date) => {
         setReplayMode(undefined);
-        void choose(year);
+        void choose(year, undefined, date);
       }} />}
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>

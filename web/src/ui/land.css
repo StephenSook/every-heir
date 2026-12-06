@@ -502,8 +502,11 @@ main p.land-stopped-band {
 .family .family-what-if[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; text-decoration: underline; }
 .family .family-what-if[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 /* Under the card's start, across from the late-heir +, and 24 px tall at any chart zoom. Clear, so a
-   family line under it still shows. */
+   family line under it still shows, even where the line bends or splits under it (Jones, Roach). A
+   paper halo around the letters keeps the words readable where a line crosses them (Reed): the line
+   breaks only at the letters. */
 .family-chart .family-what-if {
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 3px var(--paper);
   position: absolute;
   inset-block-start: calc(100% + 2px / var(--chart-zoom, 1));
   inset-inline-start: 0;
@@ -519,8 +522,10 @@ main p.land-stopped-band {
 /* The narration under the bar. Every year's line sits in the same grid cell and only the date's
    own line shows, so the box is as tall as the tallest line on every date: nothing below it moves,
    and no line is ever cut short. */
-.replay-caption { display: grid; margin: var(--s-2) 0 0; font-size: var(--fs-label); line-height: 1.4; }
-.replay-caption > p { grid-area: 1 / 1; margin: 0; overflow-wrap: anywhere; }
+/* One line on a laptop: the page's 48ch cap on paragraphs would wrap the longer forms and reserve a
+   second line, pushing the first owner row below a 900px window. */
+.replay-caption { display: grid; margin: var(--s-1) 0 0; font-size: var(--fs-label); line-height: 1.4; }
+.replay-caption > p { grid-area: 1 / 1; margin: 0; max-width: none; overflow-wrap: anywhere; }
 .replay-caption > p[aria-hidden="true"] { visibility: hidden; }
 .replay-caption > p[data-size]::before { content: attr(data-size); }
 .family-list li:has(> .family-add-heir) { display: flex; gap: var(--s-2); }
