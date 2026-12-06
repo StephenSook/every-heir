@@ -547,7 +547,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     if (privateFamily) { setSelected(undefined); return; }
     const owner = routePath.startsWith('/owner/') ? routePath.slice('/owner/'.length) : undefined;
     // The family on screen, with any edit, so a link to a person Edit family added opens their paths.
-    setSelected(owner && facts.people.some(({ id }) => id === owner) ? owner : undefined);
+    const routeOwner = owner && facts.people.some(({ id }) => id === owner) ? owner : undefined;
+    // A path the address opens has no row or card that opened it, so closing it focuses the land's
+    // heading, not a row clicked for an earlier path.
+    if (routeOwner) opener.current = null;
+    setSelected(routeOwner);
     const date = params.get('asof');
     const routeYear = Number(date?.slice(0, 4));
     // The slider's first stop is the day before the earliest death. When that falls in the year
