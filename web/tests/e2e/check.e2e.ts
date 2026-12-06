@@ -189,6 +189,28 @@ test('each court case shows its verdict icon and export set', async ({ page }) =
   }
 });
 
+// Each case's citation opens the opinion as a page to read, the HTML beside the JSON file the court
+// evidence names (static.case.law serves both; each HTML page was fetched and read when this changed).
+test("each court case's citation opens the opinion's readable page", async ({ page }) => {
+  const { cases } = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
+    cases: { cite: string; url: string }[];
+  };
+  expect(cases).toHaveLength(9);
+  await page.goto('./#/check');
+  await expectReady(page);
+  const disclosure = page.locator('details').filter({ has: page.getByText('Compare court figures', { exact: true }) });
+  await disclosure.getByText('Compare court figures', { exact: true }).click();
+  for (const { cite, url } of cases) {
+    const [, path, file] = /^https:\/\/static\.case\.law\/(.+)\/cases\/([^/]+)\.json$/.exec(url)!;
+    const link = disclosure.getByRole('heading', { name: cite, exact: true }).getByRole('link', { name: cite, exact: true });
+    await expect(link).toHaveAttribute('href', `https://static.case.law/${path}/html/${file}.html`);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  // No citation still points at a JSON file.
+  await expect(disclosure.locator('.court-case a')).toHaveCount(cases.length * 2);
+  await expect(disclosure.locator('.court-case a[href$=".json"]')).toHaveCount(0);
+});
+
 test('court_case_deep_link_opens_and_focuses_the_case', async ({ page }) => {
   await page.goto('./#/check?case=roach-v-roach');
   await expectReady(page);

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'preact/hooks';
 import type { Statute } from '../engine/paths';
+import { opinionPage } from './court-families';
 
 type SourcePage = { rule: string; quote: string; url: string; printed_page?: string | number };
 
@@ -55,7 +56,8 @@ export function StatuteQuote({ statute, fetchSourcePages, newTab = false, clamp 
   const sourcePage = pages?.find((page) => page?.rule === rule && `${rule}/${page.quote}` === key
     && typeof page.url === 'string' && /^https:\/\//i.test(page.url));
   return <div class="statute-quote">
-    <a href={url} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined}>{cite}</a>
+    {/* A quote read from a court opinion links its readable page, not the opinion's JSON file. */}
+    <a href={opinionPage(url)} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined}>{cite}</a>
     {/* A dot between the two links, so they do not read as one. */}
     {sourcePage && <>{' '}<span aria-hidden="true" data-source-separator>·</span>{' '}
       <a href={sourcePage.url} target="_blank" rel="noopener noreferrer">
