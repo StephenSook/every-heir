@@ -112,7 +112,7 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
   </div>;
 }
 
-export function AskGraph({ defaults, send, scope = '', people = [], family, years, unclearDate = false, reveal = false }: {
+export function AskGraph({ defaults, send, scope = '', people = [], family, familyTitle, years, unclearDate = false, reveal = false }: {
   defaults: Readonly<Record<string, string | undefined>>;
   // Opened from a link to this box (a path's "Run it in Ask the graph"): it scrolls to the top of the
   // page's view and takes focus on its heading.
@@ -126,6 +126,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
   people?: readonly string[];
   // The court family the graph holds, for its links, or nothing for Reed, the one the page opens on.
   family?: string;
+  // Its title, which an empty answer names: the graph holds this one family, so a question about
+  // someone in another gets no rows.
+  familyTitle?: string;
   // The years the land can show, so a link never names a date the land would ignore.
   years?: LinkYears;
   // The land refuses this date: a death's date range covers it.
@@ -316,7 +319,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, year
       <h3>Results</h3>
       <div role="status">
         {running && 'Running query.'}
-        {result?.kind === 'ask_result' && (result.rows.length === 0 ? 'No rows.' :
+        {result?.kind === 'ask_result' && (result.rows.length === 0
+          ? `No rows.${familyTitle ? ` This graph holds one family, ${familyTitle}.` : ''}` :
           `${result.rows.length} ${result.rows.length === 1 ? 'row' : 'rows'} shown.${result.cut ? ` ${result.cut} more left out.` : ''}`)}
       </div>
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}

@@ -2,6 +2,8 @@
 
 ## 2026-12-06
 
+- Ask the graph holds the one family the land does. An empty answer now says so and names it ("No rows. This graph holds one family, Reed v. Norman (Ga. 1924)."), so a question about someone in another court family isn't left at "No rows.".
+  - Test: two of Reed's people in one question give two rows, Mollie Nunnally (Jones v. Alexander) gives the one-family line, and `#/?family=no-such-family` names the missing family with Back to Reed and the nine court families, and no land.
 - Query plan from Relate opens with Under the hood. Closing the plan keeps it closed when the date or live counts change.
 - A stop quotes the statute that decides it, where one rule does, between its reason and its fix. It shows the one sentence the refusal turns on, verbatim, with the quote's cite linking its source, on the form's "Shares stopped" alert and the land's stop card.
   - Codes: the widow's election, an unsettled share count, a posthumous child. Under a widow-only rule a surviving husband gets none, since the quote would be loose.
