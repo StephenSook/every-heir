@@ -86,8 +86,10 @@ export class OwnFamily {
       return { owners: Object.fromEntries(this.read(tract, as_of).map((row) => [row.owner, fraction(row)])) };
     }
     if (step.call === 'settle') {
-      this.settledBy = 'one';
-      return this.settleDeath(step.args.decedent);
+      const outcome = this.settleDeath(step.args.decedent);
+      // Only a death that settled changes how the family was settled; a refused call wrote nothing.
+      if ('era' in outcome) this.settledBy = 'one';
+      return outcome;
     }
     if (step.call === 'settle_all') {
       this.settledBy ??= 'all';

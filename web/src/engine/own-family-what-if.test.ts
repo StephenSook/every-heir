@@ -102,3 +102,27 @@ test('a family settled one death at a time gets no what-if, since the copy would
     });
   });
 }, 20000);
+
+test('a refused single settle after settle_all leaves the what-if open', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    const steps: OwnStep[] = [
+      { call: 'add_person', args: { id: 'holder', name: 'Holder', died: ['2000-06-01', '2000-06-01'] } },
+      { call: 'add_person', args: { id: 'child', name: 'Child', died: ['2010-06-01', '2010-06-01'] } },
+      { call: 'add_person', args: { id: 'grandchild', name: 'Grandchild', alive_on: '2020-01-01' } },
+      { call: 'add_child', args: { child: 'child', parent: 'holder' } },
+      { call: 'add_child', args: { child: 'grandchild', parent: 'child' } },
+      { call: 'add_holding', args: { person: 'holder', tract: 'home', tract_name: 'Home', num: 1n, den: 1n } },
+    ];
+    expect(await send({ kind: 'own_begin' })).toMatchObject({ kind: 'own_started' });
+    for (const step of steps) {
+      expect(await send({ kind: 'own_call', step, eligible: 'yes' })).toMatchObject({ outcome: { ok: true } });
+    }
+    expect(await send({ kind: 'own_call', step: { call: 'settle_all' } })).toMatchObject({ outcome: { settled: expect.any(Array) } });
+    // Settling the holder again is refused and changes nothing.
+    expect(await send({ kind: 'own_call', step: { call: 'settle', args: { decedent: 'holder' } } }))
+      .toMatchObject({ outcome: { refused_codes: ['already_settled'] } });
+    expect(await send({ kind: 'own_view', asof: '2020-01-01', commit: true })).toMatchObject({ kind: 'own_view' });
+    const reply = await send({ kind: 'what_if', person: 'holder', died: ['2000-06-02', '2000-06-02'], asof: '2020-01-01', privateFamily: true });
+    expect(reply).toMatchObject({ kind: 'what_if', person: 'holder' });
+  });
+}, 20000);
