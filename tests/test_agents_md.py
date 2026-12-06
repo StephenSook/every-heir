@@ -326,8 +326,10 @@ def test_the_settle_step_asks_for_every_death_in_order_and_says_what_a_short_lis
     assert (
         "Call **settle_all** once after you enter the facts, with `deaths` set to the id of every"
         " person you entered with a death, in the order they died. It settles only the deaths you"
-        " list, and nothing tells you if one is missing. The order matters, because the first"
-        " refused death stops every death listed after it." in section
+        " list, and nothing tells you if one is missing. After a refused death it settles no more,"
+        " so the order can decide which deaths settle. If the record doesn't show who died first,"
+        " list them by the first day each death could have happened, and tell the person the order"
+        " is a guess." in section
     )
 
     def person(pid: str, died: str | None = None, alive_on: str | None = None) -> dict[str, Any]:
@@ -380,6 +382,9 @@ def test_the_settle_step_asks_for_every_death_in_order_and_says_what_a_short_lis
     # A short list answers ok, and on a later date the dead child still holds the land.
     assert owners(read(family, links, ["h"], ["h"], "2003-01-01")) == {"c": ("1/1", True)}
     assert owners(read(family, links, ["h"], ["h", "c"], "2003-01-01")) == {"g": ("1/1", False)}
+    # A death of someone who holds no share yet waits for one, so the child listed first still
+    # settles after the holder.
+    assert owners(read(family, links, ["h"], ["c", "h"], "2003-01-01")) == {"g": ("1/1", False)}
 
     # Two first holders. a died in 2000 and has a child; b died in 2001 with no heir in scope, so
     # b's death is refused. Listed in the order they died, a's death settles and a 2000 date reads.
@@ -407,7 +412,8 @@ def test_the_entry_tool_limits_are_written_down_and_true() -> None:
     for words in (
         "A refused death doesn't make the whole reply a refusal",
         "leaves out a death of someone who never held a share",
-        "every death listed later comes back as `earlier_death_refused`",
+        "it settles no more deaths: each death it hasn't reached comes back as"
+        " `earlier_death_refused`",
         "refuses every date from the first day of that death's range",
         "a refused death with no date stops every date",
         "doesn't check the earliest record you entered",

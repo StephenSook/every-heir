@@ -119,7 +119,7 @@ Everything you enter and every reply goes to your model provider as part of this
 3. Call **add_marriage** for each marriage.
 4. Call **record_election** for each recorded election. No source quote backs it, so its reply, the **settle_all** entry for that death and every **read_holdings** that rests on it carry an **entered_by_caller** field. Tell the person the election is taken as they entered it.
 5. Call **set_first_owner** for each original share.
-6. Call **settle_all** once after you enter the facts, with `deaths` set to the id of every person you entered with a death, in the order they died. It settles only the deaths you list, and nothing tells you if one is missing. The order matters, because the first refused death stops every death listed after it.
+6. Call **settle_all** once after you enter the facts, with `deaths` set to the id of every person you entered with a death, in the order they died. It settles only the deaths you list, and nothing tells you if one is missing. After a refused death it settles no more, so the order can decide which deaths settle. If the record doesn't show who died first, list them by the first day each death could have happened, and tell the person the order is a guess.
 7. Call **read_holdings** with a tract and date.
 
 A refusal in the tool's text reply has the form `{"refused": [{code, reason, fix}]}`.
@@ -131,6 +131,6 @@ The entry tools are fixed for the model test, so these limits stay. Work around 
 
 - **settle_all** puts each death under `deaths`, with `settled` and `refused`. A refused death doesn't make the whole reply a refusal, so check every death's `refused` list and report it.
 - **settle_all** settles only the deaths in its `deaths` list, and answers ok for a short list. A death you leave out isn't settled, so on a date after it **read_holdings** can show that person still holding their share, with **died_with_estate_unsettled** true, and nothing says the death wasn't listed. List every death, in the order they died.
-- **settle_all** leaves out a death of someone who never held a share: not a first owner, and given nothing by any settled death. There was nothing to settle. After a refusal, though, every death listed later comes back as `earlier_death_refused`, whether it held a share or not.
+- **settle_all** leaves out a death of someone who never held a share: not a first owner, and given nothing by any settled death. There was nothing to settle. After a refusal, though, it settles no more deaths: each death it hasn't reached comes back as `earlier_death_refused`, whether it held a share or not.
 - After a death is refused, **read_holdings** refuses every date from the first day of that death's range, and a refused death with no date stops every date. Ask about an earlier date, or fix the refused death and enter the family again.
 - **read_holdings** doesn't check the earliest record you entered. Don't ask about a date before the earliest birth, death or day known alive that you entered, because the tool would answer as if the first owner held the land then.
