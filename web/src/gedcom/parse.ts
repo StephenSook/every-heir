@@ -27,7 +27,8 @@ const reasons = {
   invalid_land_name: 'Enter a land name on one line, with 100 characters or fewer.',
   invalid_share: 'Enter a fraction greater than zero and at most one, such as 1/1.',
   alive_before_birth: 'The day known alive cannot be before the first possible birth date.',
-  born_after_parent_death: 'This person may have been born after a parent died. The family form cannot keep a birth date, so it cannot work out that share.',
+  born_after_death: 'This person may have been born after a death they would inherit from. The family form cannot keep birth dates, so it cannot work out that share.',
+  born_before_parent: 'This person is recorded as born before their parent.',
   invalid_family_file: 'The completed family could not pass the family file checks.',
 };
 
@@ -70,9 +71,9 @@ class GedcomRefusal extends Error {
   }
 }
 
-function refuse(code: keyof typeof reasons, at?: Line | number): never {
+function refuse(code: keyof typeof reasons, at?: Line | number, reason = reasons[code]): never {
   const line = typeof at === 'number' ? at : at?.line;
-  throw new GedcomRefusal({ code, reason: reasons[code], ...(line === undefined ? {} : { line }) });
+  throw new GedcomRefusal({ code, reason, ...(line === undefined ? {} : { line }) });
 }
 
 const pointer = /^@[^@\s]+@$/;
@@ -430,12 +431,6 @@ export function parseGedcom(text: string): GedcomResult {
     }
     const { marriages, children } = readLinks(people, families, records, notes);
     checkParentLinks(children);
-    // The family form keeps no birth dates, so a child who may have been born after a parent died
-    // can't be worked out from the form (with the birth, the engine refuses posthumous_child). The
-    // import stops on that child instead of entering them as an heir who outlived the parent.
-    for (const { child, parent } of children) {
-      if (child.born && parent.died && child.born.to >= parent.died.from) refuse('born_after_parent_death', child.record);
-    }
     const members = [...people.values()];
     const deceased = members.filter((person): person is Person & { died: Span } => person.died !== undefined);
     if (!deceased.length) refuse('missing_holder', members[0]?.record ?? head);
@@ -470,6 +465,52 @@ export function parseGedcom(text: string): GedcomResult {
   }
 }
 
+// The family form keeps no birth dates, and every living person in it reads as alive on the day
+// entered, so a recorded birth that could fall on or after a death would let that person inherit
+// from it (given the birth, the engine refuses: posthumous_child, birth_unclear, spouse_born_after,
+// child_born_before_parent). The import stops on such a birth, naming both people. A child, spouse
+// or parent is checked against the death they would inherit from. Anyone further out inherits from
+// a death only through a parent who died before it, so a birth after that death is also a birth
+// after the parent's, which the child link catches. Only people linked to the chosen holder count:
+// another family in the same file can't receive this land.
+function checkBirths(holder: Person, marriages: Marriage[], children: ChildLink[]) {
+  const linked = new Set([holder.id]);
+  const links: [Person, Person][] = [
+    ...marriages.map(({ left, right }): [Person, Person] => [left, right]),
+    ...children.map(({ child, parent }): [Person, Person] => [child, parent]),
+  ];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [one, other] of links) {
+      if (linked.has(one.id) === linked.has(other.id)) continue;
+      linked.add(one.id).add(other.id);
+      grew = true;
+    }
+  }
+  // Could the heir have been born on or after the decedent died? Not when the heir's own death
+  // shows they died first, which the engine reads before any birth.
+  const bornAfter = (heir: Person, decedent: Person) => !!heir.born && !!decedent.died
+    && heir.born.to >= decedent.died.from && !(heir.died && heir.died.to < decedent.died.from);
+  const check = (heir: Person, decedent: Person) => {
+    if (!bornAfter(heir, decedent)) return;
+    refuse('born_after_death', heir.record, `${heir.name} may have been born after ${decedent.name} died. `
+      + 'The family form cannot keep birth dates, so it cannot work out that share.');
+  };
+  for (const { child, parent } of children) {
+    if (!linked.has(child.id)) continue;
+    if (child.born && parent.born && child.born.to < parent.born.from) {
+      refuse('born_before_parent', child.record, `${child.name} is recorded as born before ${parent.name}, their parent.`);
+    }
+    check(child, parent);
+    check(parent, child);
+  }
+  for (const { left, right } of marriages) {
+    if (!linked.has(left.id)) continue;
+    check(left, right);
+    check(right, left);
+  }
+}
+
 export function completeGedcomFamily(draft: GedcomDraft, answers: GedcomAnswers): CompletedGedcom {
   try {
     const { people, marriages, children } = draft;
@@ -478,6 +519,7 @@ export function completeGedcomFamily(draft: GedcomDraft, answers: GedcomAnswers)
     const holderLink = children.find(({ child }) => child.id === holder.id);
     if (holderLink) refuse('holder_is_child', holderLink.at);
     if (!holder.died) refuse('invalid_holder');
+    checkBirths(holder, marriages, children);
 
     const tract = answers.land_name?.trim();
     if (!tract || tract.length > familyFieldLimits.name || /[\r\n]/.test(tract)) refuse('invalid_land_name');

@@ -133,11 +133,18 @@ test('an imported living heir with an exact birth is asked for a day known alive
 });
 
 // A child born after the parent's death is not entered as an heir who outlived them.
-test('an imported child born after the holder died stops the import and says why', async ({ page }) => {
+test('an imported child born after the holder died stops the import and names both people', async ({ page }) => {
   const form = await startFamily(page);
   await page.getByLabel(importLabel, { exact: true })
     .setInputFiles({ name: 'small.ged', mimeType: 'text/plain', buffer: smallGedcom('1 MAR 2000') });
-  await expect(form.getByRole('alert')).toContainText('may have been born after a parent died');
-  await expect(page.getByRole('dialog', { name: reviewTitle })).toHaveCount(0);
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await review.getByLabel('Who first held the land?').selectOption('@A@');
+  await review.getByLabel('What is the name of the land?').fill('Test land');
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill('1/1');
+  await review.getByLabel('When did you last know Test Child was alive?', { exact: false }).fill('2010-01-01');
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review.getByRole('alert')).toHaveText(
+    'Test Child may have been born after Test Holder died. The family form cannot keep birth dates, so it cannot work out that share.');
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
   await expect(form.getByLabel('Name or role')).toHaveCount(0);
 });
