@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from everyheir import store
-from everyheir.cypher import query
+from everyheir.cypher import IN_BAND_CONFIG, query
 from everyheir.rules import REPO_ROOT
 from test_readme import listed
 
@@ -78,6 +78,32 @@ def test_there_is_no_gcd_so_the_reads_run_euclid_in_93_rounds(
         steps += 1
     assert steps == 90 < 93
     assert "takes 90." in notes()
+
+
+LOCAL_GCD = (
+    "DEFINE FUNCTION gcd(a :: INTEGER, b :: INTEGER) :: INTEGER {"
+    " RETURN reduce(w = [a, b], i IN range(1, 93) |"
+    " CASE WHEN w[1] = 0 THEN w ELSE [w[1], w[0] % w[1]] END)[0] AS g LIMIT 1 }"
+    " RETURN gcd(12, 18) AS x"
+)
+
+
+def test_local_functions_need_their_preview_and_the_store_turns_on_only_ontology(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    said = "preview feature 'local-callables' is not enabled"
+    on = relate_run("--preview", "local-callables", "--mode", "jsonl", LOCAL_GCD)
+    assert on.returncode == 0 and on.stdout.strip() == '{"x":6}', on.stdout + on.stderr
+    assert said in error_of(LOCAL_GCD, monkeypatch)
+    text = " ".join(notes().split())
+    assert f"`{said}`" in text
+    assert "`DEFINE FUNCTION gcd(a :: INTEGER, b :: INTEGER) :: INTEGER { ... }`" in text
+    assert "returns 6 for 12 and 18" in text
+    assert "With `--preview local-callables`, the relate CLI 1.5.0 runs" in text
+    assert "`DEFINE FUNCTION` is a Relate preview clause" in text
+    assert IN_BAND_CONFIG == "version: 1\npreview: [ontology]\n"
+    for name in ("holdings", "sum_shares"):
+        assert "DEFINE FUNCTION" not in query(name), name
 
 
 def test_integers_stop_at_64_bits(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -34,9 +34,10 @@ To re-run every published claim with Python alone (no Node, no `relate` CLI), ru
 ```bash
 uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --max-rows 0 --param tract=reed-premises --param 'as_of="1920-12-31"' "$(cat cypher/holdings.cypher)"
+DO_NOT_TRACK=1 relate info --database data/every-heir.rl --json
 ```
 
-Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`. The `relate` line needs the relate CLI 1.5.0. It runs the engine's own holdings query on the committed store, read-only. To point your own agent at the same store, use the MCP config in [Ask the store yourself](../README.md#ask-the-store-yourself).
+Without uv, use `.venv-pip/bin/everyheir` in place of `uv run everyheir`. The `relate` lines need the relate CLI 1.5.0. The first runs the engine's own holdings query on the committed store, read-only. The `relate info` line reads the store file's counts without opening it: `"node_count":94,"rel_count":97`, then the store's 6 indexes and 100 constraints. To point your own agent at the same store, use the MCP config in [Ask the store yourself](../README.md#ask-the-store-yourself).
 
 To see an agent do it, read [one real Claude Code session](mcp-session-real.md). It had only Relate's two MCP tools on the committed store. Three lines of its answer, unchanged:
 

@@ -364,6 +364,22 @@ refused, exit 6
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
 
+### Read the store's counts without opening it
+
+`relate info` reads a store file's own metadata and counts without opening the store. This line needs the relate CLI 1.5.0 and runs from the repo root:
+
+```bash
+DO_NOT_TRACK=1 relate info --database data/every-heir.rl --json
+```
+
+It prints one JSON object on one line. It starts:
+
+```text
+{"layout":"bundle","superblock_version":1,"codec":"parquet","format_version":6,"checkpoint_lsn":37,"commit_ts":37,"total_bytes":159744,"wal_segments":1,"node_count":94,"rel_count":97,
+```
+
+Then it lists the store's 6 indexes (an id key for each of the five node labels, and the full-text index `quote_text`) and its 100 constraints.
+
 ### Search the law
 
 Every store keeps a full-text index over the text of every quote it holds, from the statutes and from the court opinions the rules quote. So you can look a rule up by its own words. The index uses Relate's English analyzer, so a word also finds its plural. This line needs the relate CLI 1.5.0 and runs from the repo root:

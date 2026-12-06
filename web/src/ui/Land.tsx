@@ -142,7 +142,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
-  // One hop only: what holdings.cypher finds at {0,1}, read for the snapshot on screen.
+  // Compare what holdings.cypher finds at {0,1} with every hop for the snapshot on screen.
   const [oneHopOn, setOneHopOn] = useState(false);
   // Each read keeps the family it was read on and whether its date was the first holding.
   const [oneHopRead, setOneHopRead] = useState<{ snapshot: Snapshot; rows?: Holding[]; facts: Facts; start: boolean }>();
@@ -193,13 +193,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
-  // One hop only belongs to a court family with recorded deaths. It stays in place on every step of
+  // The one-hop switch belongs to a court family with recorded deaths. It stays in place on every step of
   // the timeline, so the bar does not move as the replay or the slider goes; a date the land refuses
   // has no shares to compare, so it shows no comparison.
   const canSwitch = !privateFamily && !stoppedFamily && firstYear !== undefined;
   const canCompare = canSwitch && !unclear && rows.length > 0;
   useEffect(() => {
-    if (!oneHopOn || !canCompare) return;
+    if (!canCompare || hidden || view !== '/') return;
     let live = true;
     const asked = { snapshot, facts, start: atStart };
     send({ kind: 'one_hop', asof: asked.snapshot.asof }).then((reply) => {
@@ -207,9 +207,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       setOneHopRead({ ...asked, rows: reply.kind === 'one_hop' && reply.asof === asked.snapshot.asof ? reply.rows : undefined });
     }, () => { if (live) setOneHopRead(asked); });
     return () => { live = false; };
-  }, [oneHopOn, canCompare, snapshot, facts, atStart, send]);
-  // Until the snapshot on screen has its own read, the last read stays, marked busy and named by its
-  // own date, so the comparison does not blink out at every step. A read from before an edit is dropped.
+  }, [canCompare, hidden, view, snapshot, facts, atStart, send]);
   // The deaths on the slider's step: those in the year shown, on or before its date. The family
   // chart marks each relative who took nothing at them, in the CLI's words (cypher/left_out.cypher).
   const stepKey = atStart || unclear ? '' : dates.filter(({ died_to }) => died_to!.slice(0, 4) === snapshot.asof.slice(0, 4)
@@ -257,6 +255,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const tookNothingMarks = new Map(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
     .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
     .map(({ person, reason }) => [person, reason] as const)) : []);
+  // The open comparison can keep its last dated read while a new one loads. An edit drops that read.
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
   const landHref = familyRoute('/', routeFamilyId);
