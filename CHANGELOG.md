@@ -6592,3 +6592,9 @@ One entry per change: what changed, why, and how it was checked.
 
 - What: `web/CHANGELOG.md`'s entry of 2026-12-03 said "The sealed record itself has baseline_matched 0." The sealed record holds no equal-split comparison at all. `src/everyheir/sealed.py` recomputes it with every figure's equal split marked "not compared", so the summary's `baseline_matched` of 0 counts no comparison, not seven figures the equal split missed. That one line now says so (found in the web lane's judge walk). Nothing else in either changelog changed.
 - Checked: `web/src/evidence/court.json` shows the sealed summary's `baseline_matched` 0 beside `decided_total` 7, and `sealed.py` sets "not compared" for each figure's baseline verdict.
+
+### The README names the property test's oracle and how many trees it checks
+
+- What: under the judge itinerary, the README now says that `tests/test_properties.py` makes 60 random family trees, works out each split with a plain recursive walk of the tree in Python, without the graph, and requires the engine's answer to match it exactly. It gives the command, `uv run pytest tests/test_properties.py`, and says CI runs the same 60 trees every time.
+- How: the count is the oracle test's own `@settings(max_examples=60)`. A run with the CI profile's statistics showed 60 passing examples (and 8 invalid ones Hypothesis drew and threw away).
+- Checked: `tests/test_readme_property_oracle.py` reads `max_examples` from the oracle test's decorator with `ast`, requires the README line with that number in both places, and checks that the oracle compares exact fractions (`assert shares == want`) with a walk (`expected`) that takes only the generated tree.
