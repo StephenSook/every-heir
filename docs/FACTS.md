@@ -2,12 +2,17 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `285d7edee219`, on 2026-12-05. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `19d912f8fcff`, on 2026-12-06. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|
 | `court.development.figures` | 9 | MEASURED | Reed v. Norman decided figures | uv run everyheir check-opinions (the development set) |
 | `court.development.matched` | 9 | MEASURED | of those, matched | uv run everyheir check-opinions (the development set) |
+| `court.graph.figures` | 33 | MEASURED | figures those opinions state, decided or not | cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only) |
+| `court.graph.matched` | 17 | MEASURED | of those, the engine matched | cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only) |
+| `court.graph.mismatched` | 0 | MEASURED | of those, the engine got wrong | cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only) |
+| `court.graph.opinions` | 9 | MEASURED | Georgia court opinions in the court store whose figures the query reads | cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only) |
+| `court.graph.refused` | 16 | MEASURED | of those, the engine refused, with a reason | cypher/court/court_check.cypher on data/court-families.rl (relate-db, read-only) |
 | `court.rerun.equal_split_matched` | 1 | MEASURED | court-decided held-out figures an equal split among descendants matches (rerun after the seal) | uv run everyheir check-opinions (the rerun with the current engine, labelled after the seal) |
 | `court.rerun.figures` | 7 | MEASURED | court-decided held-out figures | uv run everyheir check-opinions (the rerun with the current engine, labelled after the seal) |
 | `court.sealed.commit` | 2da54fc | MEASURED | the commit that sealed the held-out replay, before the court's answer file was added | uv run everyheir check-opinions (the held-out test, recomputed from results/held-out-sealed.json) |

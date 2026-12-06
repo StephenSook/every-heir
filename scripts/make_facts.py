@@ -47,6 +47,8 @@ FACTS_MD = Path("docs") / "FACTS.md"
 TIMING_RECORD = Path("benchmarks/time-to-first-answer.json")
 TAGS = ("MEASURED", "SOURCED", "ESTIMATE", "NOT VERIFIED")
 STORE = Path("data") / "every-heir.rl"
+COURT_STORE = Path("data") / "court-families.rl"
+COURT_CHECK = Path("cypher") / "court" / "court_check.cypher"
 REED = "reed-v-norman"
 CHECK = "uv run everyheir check-opinions"
 MODEL_CHECK = "uv run everyheir model-test --check"
@@ -236,6 +238,56 @@ def _store(root: Path, result: cc.Run) -> list[Fact]:
             str(court[0].expected),
             "the plaintiffs' total the court set, which the graph matches",
             f"{CHECK} (the development set)",
+        ),
+    ]
+
+
+def _court_graph(root: Path) -> list[Fact]:
+    """Every figure the nine court opinions state, as cypher/court/court_check.cypher reads them
+    on the court store: how many, and how many the engine's shares match, refuse or get wrong.
+    The registered held-out test is the 7 court-decided figures within them (court.sealed.*)."""
+    if not (root / COURT_STORE).is_file():
+        from everyheir.store import missing
+
+        raise FactsError(missing(root / COURT_STORE, root))
+    statement = (root / COURT_CHECK).read_text(encoding="utf-8")
+    graph = Graph.open(root / COURT_STORE)
+    try:
+        rows = graph.query(statement)
+    finally:
+        graph.close()
+    if not rows:
+        raise FactsError(f"{COURT_CHECK.as_posix()} returned no figures")
+    verdicts = Counter(str(r["verdict"]) for r in rows)
+    unknown = sorted(set(verdicts) - {"matched", "mismatched", "refused"})
+    if unknown:
+        raise FactsError(f"{COURT_CHECK.as_posix()} returned an unknown verdict: {unknown}")
+    src = f"{COURT_CHECK.as_posix()} on {COURT_STORE.as_posix()} (relate-db, read-only)"
+    return [
+        Fact(
+            "court.graph.opinions",
+            len({r["opinion"] for r in rows}),
+            "Georgia court opinions in the court store whose figures the query reads",
+            src,
+        ),
+        Fact(
+            "court.graph.figures",
+            len(rows),
+            "figures those opinions state, decided or not",
+            src,
+        ),
+        Fact("court.graph.matched", verdicts["matched"], "of those, the engine matched", src),
+        Fact(
+            "court.graph.refused",
+            verdicts["refused"],
+            "of those, the engine refused, with a reason",
+            src,
+        ),
+        Fact(
+            "court.graph.mismatched",
+            verdicts["mismatched"],
+            "of those, the engine got wrong",
+            src,
         ),
     ]
 
@@ -639,6 +691,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_sealed(root),
         *_rerun(result),
         *_store(root, result),
+        *_court_graph(root),
         *_footprint(root),
         *_flat_lookup(root),
         *_rules(root),
