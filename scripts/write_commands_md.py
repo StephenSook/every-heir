@@ -667,6 +667,21 @@ COMMANDS = (
         has_help=True,
     ),
     python_script(
+        "scripts/split_check.py",
+        "[--write | --check]",
+        "Settle 1,000 generated families through the graph and compare each with a plain"
+        " recursive split worked out without it.",
+        "Reads nothing committed by default. Use `--write` to record the result in"
+        " `results/split-check.json`, or `--check` to compare the run with that record.",
+        (
+            (0, "Every family matched, and with `--check` the record is current."),
+            (1, "A family didn't match, or the record is missing or stale."),
+            BAD_ARGS,
+        ),
+        skip="a run settles 1,000 families and takes about a minute and a half.",
+        has_help=True,
+    ),
+    python_script(
         "scripts/time_first_answer.py",
         "--cache warm|cold [--runs N] [--repo PATH] [--machine NAME] [--out FILE]",
         "Time how long a fresh clone takes to print its first answer with the quick start.",
