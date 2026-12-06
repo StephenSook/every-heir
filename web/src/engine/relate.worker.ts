@@ -11,6 +11,7 @@ import { parseExactJson } from './rational';
 import { loadCypher, loadedCypherFiles } from './queries';
 import { Replay } from './replay';
 import { query, ReplayRefusal } from './graph';
+import { readRefusalQuotes } from './refusal-law';
 import { readHood } from './hood';
 import { readLeftOut } from './left-out';
 import { OwnFamily } from './own-family';
@@ -42,11 +43,15 @@ function reportFailure(error: unknown): WorkerResponse {
   const codes = error instanceof ReplayRefusal ? error.codes
     : message.includes('integer out of range') ? ['share_arithmetic_out_of_range'] : [];
   const about = error instanceof ReplayRefusal ? error.about : [];
-  // Each block keeps the catalogue's reason and fix, and names the person it is about.
+  const laws = error instanceof ReplayRefusal ? error.laws : [];
+  // Each block keeps the catalogue's reason and fix, names the person it is about, and quotes the
+  // statute that decides it, where one does.
   const reasons = codes.flatMap((code, index) => {
     const wording = wordingByCode.get(code);
     const who = about[index];
-    return wording ? [who ? { ...wording, about: who } : wording] : [];
+    const law = laws[index];
+    return wording ? [{ ...wording, ...(who ? { about: who } : {}),
+      ...(law ? { law: { sentence: law.sentence, cite: law.cite, url: law.url } } : {}) }] : [];
   });
   if (reasons.length && reasons.length === codes.length) {
     const death = error instanceof ReplayRefusal ? error.death : null;
@@ -180,15 +185,19 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
       ownDraft = undefined;
     }
     // A later death that settle_all stopped at is reported unsettled, as a court family's refused death is.
-    return { kind: 'own_view', facts: graph.facts, deaths: [...graph.deaths, ...graph.stopped], snapshot: read, sha256: rulesExportSha };
+    const deaths = [...graph.deaths, ...graph.stopped];
+    // The quotes the stopped death's laws cite, as a court export's refusal_quotes.
+    return { kind: 'own_view', facts: graph.facts, deaths, refusal_quotes: readRefusalQuotes(graph['db'], deaths),
+      snapshot: read, sha256: rulesExportSha };
   }
   if (data.kind === 'own_call') {
     if (!ownDraft) throw new Error('Start a family before entering facts.');
     const outcome = ownDraft.call(data.step, data.eligible);
     const codes = 'refused' in outcome ? [outcome.refused] : 'refused_codes' in outcome ? outcome.refused_codes : [];
     const about = 'refused_about' in outcome ? outcome.refused_about ?? [] : [];
+    const laws = 'refused_laws' in outcome ? outcome.refused_laws ?? [] : [];
     const refusal = codes.length
-      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about)) : undefined;
+      ? reportFailure(new ReplayRefusal('death' in outcome ? outcome.death : null, codes, about, undefined, laws)) : undefined;
     return { kind: 'own_step', outcome, ...(refusal?.kind === 'refused' ? { refusal } : {}) };
   }
   if (data.kind === 'hood') {

@@ -3,6 +3,7 @@ import { DataError, isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import { applyChange, type EditChange } from './edit-facts';
 import { query, queryStatement, ReplayRefusal, type Death } from './graph';
+import { codeQuotes } from './refusal-law';
 import { holdingsParameters } from './holdings-parameters';
 import { everyHop, oneHop } from './hops';
 import { loadCypher } from './queries';
@@ -48,6 +49,12 @@ export function oneHopStatement(statement = loadCypher('holdings')) {
 // The death a what-if works out under a rule era it names, not the era its dates fall in.
 type AssumedEra = { person: string; era: string };
 
+function withoutLaws(death: Death): Death {
+  const copy = { ...death };
+  delete copy.code_quotes;
+  return copy;
+}
+
 function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
   for (const change of changes) applyChange(db, family.facts, change);
   const rules = editRuleParameters(family.rules_sha256);
@@ -84,7 +91,11 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
       stopped = true;
-      outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [] });
+      // The statute that decides each code, where one does, as the engine writes it: the land's stop
+      // card quotes it.
+      const quotes = codeQuotes(error.laws);
+      outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [],
+        ...(quotes ? { code_quotes: quotes } : {}) });
       return;
     }
     // A refusal found once the shares are written stops the whole replay, as for any death worked
@@ -100,7 +111,9 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
     if (!previous?.settled && assumed?.person !== id && (!waiting || stopped)) {
       // A death the record never listed (someone who held nothing when they died) refused nothing.
       if (previous) stopped = true;
-      outcomes.set(id, previous ?? leftOut(id));
+      // A refusal carried over from the record isn't worked out again on the edited facts, so it
+      // keeps its reasons but quotes no statute: the record's law may not decide the edited death.
+      outcomes.set(id, previous ? withoutLaws(previous) : leftOut(id));
     } else if (waiting && assumed?.person !== id) {
       if (holders.has(id)) {
         workOut(id);
@@ -139,8 +152,12 @@ function reportedDeaths(links: StoreLink[], recorded: Death[]): Death[] {
     written.sort((a, b) => (order.get(a.heir) ?? Infinity) - (order.get(b.heir) ?? Infinity));
     return {
       person: death.person, settled: era !== null, era, shares: written,
-      // These are recorded evidence, refusal reasons and assumptions supplied by the release engine.
+      // These are recorded evidence, refusal reasons, the laws that decide them and assumptions,
+      // supplied by the release engine. They are copied, not worked out here, so a court replay's
+      // match with its export checks the copy; settle.ts's own laws are checked against the engine
+      // by parity-settle.test.ts (all random vectors), parity-remote.test.ts and refusal-law.test.ts.
       person_checked: death.person_checked, codes: death.codes,
+      ...(death.code_quotes ? { code_quotes: death.code_quotes } : {}),
       ...(death.assumptions ? { assumptions: death.assumptions } : {}),
     };
   });
