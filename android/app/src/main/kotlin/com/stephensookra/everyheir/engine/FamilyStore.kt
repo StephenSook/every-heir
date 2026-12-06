@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import com.stephensookra.everyheir.clearLaunchItem
 import com.stephensookra.everyheir.core.CivilDate
 import com.stephensookra.everyheir.core.Edit
+import com.stephensookra.everyheir.core.Opening
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.PathArithmetic
 import com.stephensookra.everyheir.core.Plan
@@ -29,11 +30,9 @@ internal enum class OwnerStatus(val label: String, val missing: String?) {
     );
 
     companion object {
-        private val originalHoldingsDate = CivilDate.of(1, 1, 1)
-
-        fun read(owner: StoreRunner.Owner, aliveOn: CivilDate?, asOf: CivilDate?): OwnerStatus = when {
+        fun read(owner: StoreRunner.Owner, aliveOn: CivilDate?, bornTo: CivilDate?, asOf: CivilDate?): OwnerStatus = when {
             owner.diedUnsettled -> EstateUnsettled
-            asOf != null && asOf != originalHoldingsDate && aliveOn != null && aliveOn >= asOf -> LivingOnRecord
+            Opening.livingOnRecord(aliveOn, bornTo, asOf) -> LivingOnRecord
             else -> LivingStatusUnknown
         }
     }
@@ -83,7 +82,7 @@ internal data class Holding(
     val owner: StoreRunner.Owner,
     val share: Rational,
     val paths: List<SharePath>,
-    val status: OwnerStatus = OwnerStatus.read(owner, null, null),
+    val status: OwnerStatus = OwnerStatus.read(owner, null, null, null),
     val refusalLines: List<String> = emptyList(),
 ) {
     val missing: List<String> get() = refusalLines + listOfNotNull(status.missing)
@@ -609,7 +608,8 @@ internal class FamilyStore(
                 check(lines.size.toLong() == owner.paths && lines.fold(Rational.zero) { sum, line -> sum + line.share } == share) {
                     "The paths and holding differ for ${owner.id} on $day."
                 }
-                val status = OwnerStatus.read(owner, peopleById[owner.id]?.day("alive_on"), day)
+                val person = peopleById[owner.id]
+                val status = OwnerStatus.read(owner, person?.day("alive_on"), person?.day("born_to"), day)
                 val notes = if (owner.diedUnsettled) refusalLines[owner.id].orEmpty() else emptyList()
                 Holding(owner, share, lines, status, notes)
             }

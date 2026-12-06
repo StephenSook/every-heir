@@ -11,6 +11,7 @@ import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnFamilyEntry.Checked
 import com.stephensookra.everyheir.engine.OwnFamilyEntry.Evidence
+import com.stephensookra.everyheir.engine.OwnerStatus
 import com.stephensookra.everyheir.engine.RefusalCopy
 import com.stephensookra.everyheir.engine.StoreRunner
 import java.io.File
@@ -674,5 +675,21 @@ class OwnFamilyTest {
         assertEquals(copy.reason, refused.stop.reason)
         assertEquals(copy.fix, refused.stop.fix)
         assertEquals("nothing was copied", 0, root.listFiles().orEmpty().size)
+    }
+
+    /**
+     * An owner's birth range decides whether they are living on record, as the page says
+     * (vectors/opening-and-status.json): alive after the date is not enough when they may have been
+     * born after it, unless the record has them alive on the date itself.
+     */
+    @Test
+    fun anOwnerBornAfterTheDateIsNotLivingOnRecord() {
+        val owner = StoreRunner.Owner("jc-reed", "J. C. Reed", "1", "2", 1, false)
+        val asOf = CivilDate.of(1920, 12, 31)
+        val alive = CivilDate.of(1923, 1, 27)
+        assertEquals(OwnerStatus.LivingOnRecord, OwnerStatus.read(owner, alive, CivilDate.of(1883, 3, 31), asOf))
+        assertEquals(OwnerStatus.LivingStatusUnknown, OwnerStatus.read(owner, alive, CivilDate.of(1921, 1, 1), asOf))
+        assertEquals(OwnerStatus.LivingOnRecord, OwnerStatus.read(owner, asOf, CivilDate.of(1921, 1, 1), asOf))
+        assertEquals(OwnerStatus.EstateUnsettled, OwnerStatus.read(owner.copy(diedUnsettled = true), alive, null, asOf))
     }
 }
