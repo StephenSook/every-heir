@@ -12,9 +12,9 @@ from typing import Any
 import pytest
 
 from everyheir import cli, export
-from everyheir.engine import AFTER_BORN, Graph, Reason, ShareRangeError, refusal_law
-from everyheir.rules import REPO_ROOT, load_rules
-from everyheir.to_settle import NO_FACT_CODES, catalog, lines, no_fact_settles, to_settle
+from everyheir.engine import Graph, ShareRangeError
+from everyheir.rules import REPO_ROOT
+from everyheir.to_settle import lines, to_settle
 
 WIDOW_1940 = (date(1940, 3, 1), date(1940, 3, 1))
 LATER = (date(1945, 6, 1), date(1945, 6, 1))
@@ -41,13 +41,19 @@ def test_brittain_names_the_death_its_reason_and_the_whole_tract(
     ) in out
 
 
-def test_jones_leads_with_why_no_fact_settles_it(capsys: pytest.CaptureFixture[str]) -> None:
+def test_jones_names_both_reasons_and_its_third_of_the_land(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """No line says no fact you can add settles a death: a recorded sex or another child can."""
     out = holdings_output(capsys, "jones-v-alexander", "1952-02-18")
     assert (
-        "No fact you can add settles the death of a daughter of Mollie Nunnally (the wife who"
-        " died in 1950): this era's rule covers widows only, and this spouse is not recorded as"
-        " one. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+        "To settle the rest, settle the death of a daughter of Mollie Nunnally (the wife who"
+        " died in 1950). It is refused for 2 reasons: this era's rule covers widows only, and"
+        " this spouse is not recorded as one. The record does not say whether the widow took"
+        " dower or a child's part, and this era's rule depends on that choice. It holds 1 of 3"
+        " owners' shares, 1/3 of polk-county-land."
     ) in out
+    assert not any("No fact you can add" in line for line in out)
 
 
 def test_bell_counts_one_reason_five_times(capsys: pytest.CaptureFixture[str]) -> None:
@@ -63,30 +69,6 @@ def test_a_settled_family_prints_no_line(capsys: pytest.CaptureFixture[str]) -> 
     assert cli.main(["holdings", "--family", "reed-v-norman", "--asof", "1923-01-27"]) == 0
     out = capsys.readouterr().out
     assert "To settle the rest" not in out and "No fact you can add" not in out
-
-
-def test_no_fact_settles_only_what_the_catalog_says_nothing_changes() -> None:
-    words = catalog()
-    era = next(e for e in load_rules().eras if e.id == "ga-ocga-53-2-1")
-    after_born = refusal_law(era, "posthumous_child")
-    assert after_born is not None and after_born.quote.id == AFTER_BORN
-
-    def blocks(code: str, law: object = None) -> bool:
-        return no_fact_settles(Reason(code, "", law), words)  # type: ignore[arg-type]
-
-    # A fact you can add answers these, though the record may then show another reason.
-    for code in ("election_unknown", "survivorship_unclear", "birth_unclear", "era_span"):
-        assert not blocks(code), code
-    # From 1998 on a relative the record shows survived settles it (the catalog's fix).
-    assert not blocks("no_heirs_in_scope")
-    # A child born after the death: built under the after-born rule, not before it.
-    assert not blocks("posthumous_child", after_born)
-    assert blocks("posthumous_child")
-    # The catalog says nothing you can add changes these, or that their case isn't built.
-    for code in ("shares_count_unsettled", "no_era", "two_spouses", "all_children_predeceased"):
-        assert blocks(code), code
-    assert blocks("rule_date_disputed")
-    assert {"spouse_not_covered"} == NO_FACT_CODES and blocks("spouse_not_covered")
 
 
 def two_holders(
@@ -153,13 +135,28 @@ def test_an_owner_whose_death_range_has_begun_but_not_ended_is_not_waiting() -> 
         g.close()
 
 
-def test_a_blocked_owner_the_replay_never_listed_still_waits() -> None:
-    """Waiting comes from the holdings rows (died_unsettled), not from the replay's list."""
+def test_an_owner_whose_death_the_family_never_lists_is_not_waiting() -> None:
+    """A death the file doesn't list is never replayed, so it doesn't wait on the refused one.
+    It still counts among the owner rows."""
     g, raw = two_holders(b_listed=False)
     try:
         results = export.settle_in_order(g, raw)
         assert [p for p, _ in results] == ["a"]
         found = to_settle(g, raw, results, date(1946, 1, 1))
+        assert found is not None and found.waiting == ()
+        assert (found.owners, found.of_owners) == (1, 2)
+    finally:
+        g.close()
+
+
+def test_a_listed_death_the_replay_deferred_still_waits() -> None:
+    """Waiting comes from the holdings rows (died_unsettled) for every listed death, not only
+    those the replay returned as not reached."""
+    g, raw = two_holders()
+    try:
+        results = export.settle_in_order(g, raw)
+        dropped = [(p, r) for p, r in results if p != "b"]
+        found = to_settle(g, raw, dropped, date(1946, 1, 1))
         assert found is not None and [w.person for w in found.waiting] == ["b"]
     finally:
         g.close()
@@ -202,8 +199,6 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
         "as_of": "1920-02-24",
         "death": "jw-davis",
         "codes": ["election_unknown"],
-        "no_fact": False,
-        "why_not": None,
         "reasons": [reason],
         "owners": 1,
         "of_owners": 1,
@@ -216,7 +211,8 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
         ],
     }
     jones = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
-    assert jones["to_settle"]["no_fact"] is True and jones["to_settle"]["reasons"] == []
+    assert jones["to_settle"]["codes"] == ["spouse_not_covered", "election_unknown"]
+    assert len(jones["to_settle"]["reasons"]) == 2
     assert (jones["to_settle"]["owners"], jones["to_settle"]["of_owners"]) == (1, 3)
     reed = json.loads((REPO_ROOT / "data/export/reed-v-norman.json").read_text())
     assert "to_settle" not in reed
