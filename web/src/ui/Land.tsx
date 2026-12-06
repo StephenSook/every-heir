@@ -119,7 +119,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   onError: () => void;
   hidden: boolean;
   startOwn?: () => void;
-  privateFamily?: { sha256: string; openCourt?: () => void };
+  privateFamily?: { sha256: string; openCourt?: () => void; changeFamily?: () => void };
   routeFamilyId?: string;
   // A court family's export digest, for the worksheet.
   exportSha256?: string;
@@ -620,6 +620,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const secondaryActions = <>
     {privateFamily ? <>
       <ActionBlock arrow onClick={() => { setSelected(undefined); goTo(worksheetHref); }}>Open worksheet</ActionBlock>
+      {privateFamily.changeFamily && <ActionBlock arrow onClick={privateFamily.changeFamily}>Change this family</ActionBlock>}
       {privateFamily.openCourt && <ActionBlock arrow onClick={privateFamily.openCourt}>Back to court family</ActionBlock>}
     </> : <ActionBlock ref={editOpener} onClick={() => { setReplayMode(undefined); setEditOpen(true); }}>Edit family</ActionBlock>}
     {startOwn && <ActionBlock arrow onClick={startOwn}>{privateFamily ? 'Start another family' : 'Start your own family'}</ActionBlock>}
