@@ -620,7 +620,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       : { label: title, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) });
   const menu = createPortal(<CommandMenu families={menuFamilies} actions={[
       { label: 'Land', arrow: true, run: () => goTo(landHref) },
-      ...(!privateFamily ? [{ label: 'Edit family', run: () => {
+      ...(!privateFamily ? [{ label: 'Edit family', arrow: true, run: () => {
         goTo(landHref);
         setReplayMode(undefined);
         setSelected(undefined);

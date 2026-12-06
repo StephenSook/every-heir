@@ -44,8 +44,11 @@ export function CommandMenu({ families, actions }: { families: MenuAction[]; act
   function action({ label, run, arrow, detail, current }: MenuAction) {
     return <ActionBlock key={label} arrow={arrow} data-menu-action="" aria-current={current || undefined}
       onClick={() => { close(); run(); }}>
-      {label}
-      {(detail || current) && <small class="menu-detail">{[detail, current && 'on screen'].filter(Boolean).join(' · ')}</small>}
+      {/* The name and its status in one column, so the status sits under the name, not between it
+          and the arrow. */}
+      <span class="menu-label">{label}
+        {(detail || current) && <small class="menu-detail">{[detail, current && 'on screen'].filter(Boolean).join(' · ')}</small>}
+      </span>
     </ActionBlock>;
   }
 

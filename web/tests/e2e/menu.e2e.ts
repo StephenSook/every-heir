@@ -120,7 +120,7 @@ test('the_menu_lists_the_nine_court_families_and_opens_one', async ({ page }, te
   await expect(buttons).toHaveCount(9);
   // Each button: the family title, and under it the verdict word (and "on screen" for this family).
   const rows = () => buttons.evaluateAll((items) => items.map((item) => {
-    const text = item.querySelector(':scope > span')!;
+    const text = (item.querySelector('.menu-label') ?? item.querySelector(':scope > span'))!;
     return [text.firstChild?.textContent, text.querySelector('.menu-detail')?.textContent, item.getAttribute('aria-current')];
   }));
   expect(await rows()).toEqual(families.map(({ title, verdict, id }) => id === 'reed-v-norman'
@@ -161,7 +161,7 @@ test('the case label opens the same court families as the menu', async ({ page }
   const menuChoices = menu.locator('section').filter({ has: page.getByRole('heading', { name: 'Families' }) }).getByRole('button');
   await expect(menuChoices).toHaveCount(9);
   const menuRows = await menuChoices.evaluateAll((items) => items.map((item) => {
-    const text = item.querySelector(':scope > span')!;
+    const text = (item.querySelector('.menu-label') ?? item.querySelector(':scope > span'))!;
     return [text.firstChild?.textContent?.trim(), text.querySelector('small')?.textContent, item.getAttribute('aria-current')];
   }));
   await page.keyboard.press('Escape');
@@ -218,4 +218,20 @@ test('the case label opens the same court families as the menu', async ({ page }
   await expect(bellTrigger).toBeVisible();
   await bellTrigger.click();
   await expect(list.locator('[aria-current="true"]')).toContainText(bell.title);
+});
+
+// Each family's status sits under its name, left-aligned with it, and every action that leaves for
+// another view, Edit family included, shows the arrow.
+test('the menu sets each status under its name, and Edit family has its arrow', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const rows = menu.locator('[data-menu-action]').filter({ has: page.locator('.menu-detail') });
+  expect(await rows.count()).toBeGreaterThanOrEqual(9);
+  for (const row of await rows.all()) {
+    const [name, detail] = await Promise.all([row.locator('.menu-label').boundingBox(), row.locator('.menu-detail').boundingBox()]);
+    expect(Math.abs(detail!.x - name!.x)).toBeLessThanOrEqual(1);
+  }
+  await expect(menu.getByRole('button', { name: 'Edit family' }).locator('.action-arrow')).toHaveCount(1);
 });
