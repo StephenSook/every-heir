@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from everyheir import court_check as cc
+from everyheir import to_settle
 from everyheir.cypher import query
 from everyheir.engine import Graph, Refusal, Settlement
 from everyheir.families import build_graph, check_family, date_range
@@ -50,8 +51,13 @@ def settle_in_order(
 def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
     """Each death's outcome in replay order (settle_in_order); a death not replayed because an
     earlier one was refused is recorded as earlier_death_refused."""
+    return deaths_of(settle_in_order(graph, raw))
+
+
+def deaths_of(results: list[tuple[str, Settlement | Refusal | None]]) -> list[dict[str, Any]]:
+    """The export's deaths for a replay's results, in their order."""
     deaths: list[dict[str, Any]] = []
-    for person, result in settle_in_order(graph, raw):
+    for person, result in results:
         if result is None:
             deaths.append(_death(person, None, ("earlier_death_refused",)))
             continue
@@ -239,7 +245,8 @@ def document(
     has already checked the family: build() for a family file, vectors.py for a test vector."""
     graph = build_graph(raw, book)
     try:
-        deaths = replay(graph, raw)
+        results = settle_in_order(graph, raw)
+        deaths = deaths_of(results)
         doc = {
             "note": note,
             "family_id": family_id,
@@ -257,6 +264,12 @@ def document(
         refused = refusal_quotes(graph, deaths)
         if refused:
             doc["refusal_quotes"] = refused
+        # What would settle the rest, read once every listed death is over.
+        spans = [date_range(p.get("died")) for p in raw["people"] if p["id"] in raw["deaths"]]
+        last = max((s[1] for s in spans if s is not None), default=None)
+        found = to_settle.to_settle(graph, raw, results, last) if last else None
+        if found is not None:
+            doc["to_settle"] = to_settle.as_json(found)
         return doc
     finally:
         graph.close()

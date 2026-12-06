@@ -346,5 +346,29 @@
         "died_unsettled": false
       }
     ]
+  },
+  "to_settle": {
+    "as_of": "1950-12-31",
+    "death": "nunnally-daughter",
+    "codes": [
+      "spouse_not_covered",
+      "election_unknown"
+    ],
+    "no_fact": true,
+    "why_not": "This era's rule covers widows only, and this spouse is not recorded as one.",
+    "reasons": [],
+    "owners": 1,
+    "of_owners": 3,
+    "holds": [
+      {
+        "tract": "polk-county-land",
+        "num": "1",
+        "den": "3"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "No fact you can add settles the death of a daughter of Mollie Nunnally (the wife who died in 1950): this era's rule covers widows only, and this spouse is not recorded as one. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+    ]
   }
 }

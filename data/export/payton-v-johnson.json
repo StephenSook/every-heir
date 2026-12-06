@@ -149,5 +149,30 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1941-12-31",
+    "death": "james-payton-sr",
+    "codes": [
+      "survivorship_unclear"
+    ],
+    "no_fact": false,
+    "why_not": null,
+    "reasons": [
+      "The record does not show whether someone outlived the person who died."
+    ],
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "bibb-county-farm",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest, settle the death of James Payton, Sr.. It is refused for 1 reason: the record does not show whether someone outlived the person who died. It holds 1 of 1 owners' shares, the whole of bibb-county-farm."
+    ]
+  }
 }

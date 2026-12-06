@@ -278,5 +278,32 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1936-10-25",
+    "death": "tiskie-lindsey",
+    "codes": [
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear"
+    ],
+    "no_fact": false,
+    "why_not": null,
+    "reasons": [
+      "The record does not show whether someone outlived the person who died (3 times)."
+    ],
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "fulton-county-10-acres",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest, settle the death of Tiskie Lindsey. It is refused for 3 reasons: the record does not show whether someone outlived the person who died (3 times). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
+    ]
+  }
 }
