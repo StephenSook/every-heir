@@ -83,6 +83,23 @@ export function recordedFixes(found: ToSettle | undefined, person: string, codes
   return byCode;
 }
 
+/** A death's own reasons and fixes by code, where it carries one of each per code: a refusal worked out
+ * on this graph, as the page's edit settles a stopped death again (replay.ts editThenSettle), names
+ * its people in the engine's own words even where the record's to_settle no longer matches its codes.
+ * Otherwise none. */
+export function ownWords(death: Pick<FamilyExport['deaths'][number], 'codes' | 'messages' | 'fixes'>):
+  { messages: ReadonlyMap<string, readonly string[]>; fixes: ReadonlyMap<string, string> } | undefined {
+  const { codes, messages, fixes } = death;
+  if (!codes.length || messages?.length !== codes.length || fixes?.length !== codes.length) return undefined;
+  const said = new Map<string, string[]>();
+  const fixed = new Map<string, string>();
+  codes.forEach((code, index) => {
+    said.set(code, [...said.get(code) ?? [], messages[index]]);
+    if (!fixed.has(code)) fixed.set(code, fixes[index]);
+  });
+  return { messages: said, fixes: fixed };
+}
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const ended = (text: string) => /[.?!]$/.test(text) ? text : `${text}.`;
 // A message's own closing period, dropped where messages are joined into sentences.
