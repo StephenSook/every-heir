@@ -188,7 +188,8 @@ test('the worksheet lists the no-other-heirs lines to confirm and where to get f
 // keeps that share with the estate, as the land bar does, and marks the row in words.
 test('an owner whose estate is not worked out is marked in the shares table', async ({ page }, testInfo) => {
   const jones = parseExport(readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8'));
-  const date = '1950-12-31';
+  // Today's worksheet, on a day pinned after the 1950 death, and the CLI asked about the same day.
+  const date = '1951-06-15';
   const open = jones.deaths.filter(({ person, settled }) => !settled
     && jones.facts.people.find(({ id }) => id === person)!.died_to! <= date).map(({ person }) => person);
   expect(open).toEqual(['nunnally-daughter']);
@@ -205,20 +206,25 @@ test('an owner whose estate is not worked out is marked in the shares table', as
   expect(cli).toContain(`no owners on ${date}`);
 
   // The slider stops at the last worked-out death, so a court family reaches this through today's worksheet.
+  await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
   await page.goto('./#/worksheet?family=jones-v-alexander&date=today');
   await expectReady(page);
-  const rows = page.locator('[data-worksheet] .worksheet-shares tbody tr');
-  await expect(rows).toHaveCount(3);
+  await expect(page.locator('[data-worksheet] time').first()).toHaveAttribute('datetime', date);
+  const table = page.locator('[data-worksheet] .worksheet-shares');
+  await expect(table.locator('tbody tr')).toHaveCount(3);
   const name = jones.facts.people.find(({ id }) => id === 'nunnally-daughter')!.name;
-  for (const row of await rows.all()) {
-    const header = row.locator('th');
-    if ((await header.innerText()).startsWith(name)) await expect(header).toHaveText(`${name} estate not worked out`);
-    else await expect(header.locator('.worksheet-estate')).toHaveCount(0);
-  }
-  await expect(page.locator('[data-worksheet-unsettled]'))
-    .toHaveText(`The estate of ${name} is not worked out, so that share stays with the estate.`);
+  await expect(table.getByRole('rowheader')).toHaveCount(3);
+  await expect(table.getByRole('rowheader', { name: `${name} estate not worked out`, exact: true })).toHaveCount(1);
+  await expect(table.locator('.worksheet-estate')).toHaveCount(1);
+  const line = page.locator('[data-worksheet-unsettled]');
+  await expect(line).toHaveText(`The estate of ${name} is not worked out, so that share stays with the estate.`);
   await expect(page.getByRole('button', { name: 'Print worksheet' })).toBeVisible();
   await expectAccessible(page, testInfo);
+  // Both marks print.
+  await page.emulateMedia({ media: 'print' });
+  await expect(table.locator('.worksheet-estate')).toBeVisible();
+  await expect(line).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
 
   // A date with every estate worked out marks nothing.
   await page.goto('about:blank');
