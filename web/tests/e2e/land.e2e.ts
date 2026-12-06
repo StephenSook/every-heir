@@ -124,6 +124,22 @@ test('bell_shows_the_original_holding_without_owners_or_signers', async ({ page 
   await expect(page.locator('.land-owners, .signature-opener, .signatures, .family-share')).toHaveCount(0);
 });
 
+// On a narrow phone the longest stopped line wraps, so the bar scrolls with the page there instead
+// of sticking over the controls under it.
+test('a stopped family bar does not stick over the page on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('./#/?family=payton-v-johnson');
+  await expectReady(page);
+  const stage = page.locator('.land-stage');
+  await expect(stage.locator('.land-strip-stopped')).toContainText('The split is not worked out.');
+  await expect(stage).toHaveCSS('position', 'static');
+  // Reed's bar still sticks, so the owners stay in view.
+  await page.goto('about:blank');
+  await page.goto('./#/');
+  await expectReady(page);
+  await expect(page.locator('.land-stage')).toHaveCSS('position', 'sticky');
+});
+
 test('unknown_court_family_stops_before_loading_the_engine', async ({ page }, testInfo) => {
   const requests: string[] = [];
   const errors: string[] = [];

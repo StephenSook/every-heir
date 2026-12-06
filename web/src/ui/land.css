@@ -482,6 +482,10 @@ main p.land-stopped-band {
   html:has(.land-stage) { scroll-padding-top: calc(var(--bar) + var(--phone-strip) + var(--land-label-height) + var(--s-2)); }
   .land-strip { height: var(--phone-strip); margin-block-start: var(--s-5); }
   .land-strip.land-strip-stopped { min-height: var(--phone-strip); }
+  /* A stopped family has no shares to keep in view, and its line can wrap to three lines on a
+     narrow phone, so its bar scrolls with the page instead of sticking over the controls. */
+  html:has(.land-strip-stopped) { scroll-padding-top: calc(var(--bar) + var(--s-2)); }
+  .land-stage:has(.land-strip-stopped) { position: static; }
   .land-stage {
     position: sticky;
     inset-block-start: var(--bar);
