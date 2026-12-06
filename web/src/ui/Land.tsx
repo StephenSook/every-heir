@@ -493,7 +493,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       } }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
       { label: 'Print worksheet', arrow: true, run: () => goTo(worksheetHref) },
-      { label: 'Judge path', arrow: true, run: () => goTo('#/judge') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
       { label: 'Under the hood', arrow: true, run: () => goTo('#/judge?section=under-the-hood') },
     ]} />, document.querySelector('#command-menu')!);
 

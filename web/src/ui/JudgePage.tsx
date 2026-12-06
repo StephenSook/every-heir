@@ -43,7 +43,7 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
 }) {
   return <article class="record-page">
     <p class="case-label">Three-minute walkthrough</p>
-    <h1 tabIndex={-1}>Judge</h1>
+    <h1 tabIndex={-1}>For judges</h1>
     <ol class="judge-steps">
       <li>
         <h2>Watch the land split</h2>

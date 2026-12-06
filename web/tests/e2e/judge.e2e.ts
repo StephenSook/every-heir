@@ -5,7 +5,7 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
   await page.goto('./#/judge');
   await expectReady(page);
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('For judges');
   await expect(main.locator('ol > li')).toHaveCount(4);
   await expectAccessible(page, testInfo);
   // The steps' links. Ask the graph opens with its first question run, and its person links are
@@ -24,7 +24,7 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
     await steps.and(main.locator(`a[href="${hash}"]`)).first().click();
     await expect(page.locator(selector).first()).toBeVisible();
     await page.goBack();
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Judge');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('For judges');
   }
 });
 
@@ -41,7 +41,7 @@ test('judge step four opens and focuses the family form once', async ({ page }) 
   await expect(page).toHaveURL(/#\/$/);
 
   await page.goBack();
-  await expect(main.getByRole('heading', { name: 'Judge', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'For judges', exact: true })).toBeVisible();
   await page.goForward();
   await expect(main.locator('[data-holdings-asof]')).toBeVisible();
   await expect(heading).toHaveCount(0);

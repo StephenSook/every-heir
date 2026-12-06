@@ -19,8 +19,8 @@ test('reload_offline_serves_whole_app', async ({ context, page }, testInfo) => {
 
   await openMenuAction(page, 'Court check');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Court');
-  await openMenuAction(page, 'Judge path');
-  await expect(page.getByRole('heading', { name: 'Judge', exact: true })).toBeVisible();
+  await openMenuAction(page, 'For judges');
+  await expect(page.getByRole('heading', { name: 'For judges', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /open J\. C\. Reed's two paths/i }).click();
   await expect(page.getByRole('dialog', { name: 'J. C. Reed' }).locator('[data-line-product]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Close path' }).click();
