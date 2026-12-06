@@ -30,11 +30,15 @@ function protectionCookie(origin) {
 }
 
 // A public deployment answers 200 itself and needs no cookie. A protected one answers with a
-// redirect to Vercel's sign-in, a 401 or a 403, and then the CLI mints the cookie.
+// redirect to Vercel's sign-in on another origin, a 401 or a 403, and then the CLI mints the
+// cookie. A redirect within the same origin is the site's own, so it needs no cookie either.
 async function needsProtectionCookie(origin) {
   const response = await fetch(origin.href, { redirect: 'manual', signal: AbortSignal.timeout(25_000) });
   if (response.status === 200) return false;
-  if ((response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403) return true;
+  if (response.status >= 300 && response.status < 400) {
+    return new URL(response.headers.get('location') ?? '', origin).origin !== origin.origin;
+  }
+  if (response.status === 401 || response.status === 403) return true;
   throw new Error(`Production request failed (HTTP ${response.status}).`);
 }
 
