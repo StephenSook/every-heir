@@ -1,0 +1,107 @@
+{
+ "note": "Test fixtures, not evidence. Made-up deaths and dates, no real family. Two page rules the web and both phones must apply the same way, each case read by web/src/ui/own-family-steps.test.ts, ios/EveryHeirCore/Tests/EveryHeirCoreTests/OpeningTests.swift and android/core/src/test/kotlin/com/stephensookra/everyheir/core/OpeningTest.kt.",
+ "opening": {
+  "rule": "An entered family opens on the latest last day among its settled deaths, as web/src/ui/own-family-steps.ts openingAsOf does. With no death settled it opens on the first holder's death. Deaths are listed in cypher/deaths.cypher order (died_from, died_to, name, id); when two settled deaths share the latest last day, the later one in that order is the one shown.",
+  "cases": [
+   {
+    "id": "only-the-first-holder-settled",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-01-01", "died_to": "1920-12-31", "settled": false}
+    ],
+    "opens_on": "1899-12-31",
+    "opens_after": "first-holder"
+   },
+   {
+    "id": "an-heir-death-given-as-a-range-opens-on-its-last-day",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-01-01", "died_to": "1920-12-31", "settled": true}
+    ],
+    "opens_on": "1920-12-31",
+    "opens_after": "widow"
+   },
+   {
+    "id": "an-heir-death-on-one-day",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-03-05", "died_to": "1920-03-05", "settled": true}
+    ],
+    "opens_on": "1920-03-05",
+    "opens_after": "widow"
+   },
+   {
+    "id": "a-range-that-ends-after-a-later-starting-death",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-01-01", "died_to": "1920-12-31", "settled": true},
+     {"person": "son", "died_from": "1920-06-01", "died_to": "1920-06-01", "settled": true}
+    ],
+    "opens_on": "1920-12-31",
+    "opens_after": "widow"
+   },
+   {
+    "id": "the-same-last-day-shows-the-later-death",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-01-01", "died_to": "1920-12-31", "settled": true},
+     {"person": "son", "died_from": "1920-12-31", "died_to": "1920-12-31", "settled": true}
+    ],
+    "opens_on": "1920-12-31",
+    "opens_after": "son"
+   },
+   {
+    "id": "the-same-range-shows-the-later-death",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1910-01-01", "died_to": "1910-12-31", "settled": true},
+     {"person": "daughter", "died_from": "1930-01-01", "died_to": "1930-12-31", "settled": true},
+     {"person": "son", "died_from": "1930-01-01", "died_to": "1930-12-31", "settled": true}
+    ],
+    "opens_on": "1930-12-31",
+    "opens_after": "son"
+   },
+   {
+    "id": "a-later-stopped-death-is-not-opened-on",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "first-holder", "died_from": "1898-01-01", "died_to": "1899-12-31", "settled": true},
+     {"person": "widow", "died_from": "1920-01-01", "died_to": "1920-12-31", "settled": true},
+     {"person": "son", "died_from": "1940-02-01", "died_to": "1940-02-01", "settled": false}
+    ],
+    "opens_on": "1920-12-31",
+    "opens_after": "widow"
+   },
+   {
+    "id": "nothing-settled-opens-on-the-first-holder",
+    "holder": "first-holder",
+    "deaths": [
+     {"person": "daughter", "died_from": "1949-06-01", "died_to": "1949-06-01", "settled": false},
+     {"person": "first-holder", "died_from": "1950-01-01", "died_to": "1950-12-31", "settled": false}
+    ],
+    "opens_on": "1950-12-31",
+    "opens_after": "first-holder"
+   }
+  ]
+ },
+ "living_on_record": {
+  "rule": "An owner whose estate is settled is living on record on a date when the record has them alive on that date or later and, when a birth range is recorded, born by that date at the latest, or alive on that date itself, as web/src/ui/SignatureList.tsx ownerStatus does. Never on the original holdings date, 0001-01-01.",
+  "cases": [
+   {"id": "alive-after-and-born-before", "as_of": "1920-12-31", "alive_on": "1923-01-27", "born_to": "1883-03-31", "living_on_record": true},
+   {"id": "alive-after-and-no-birth-range", "as_of": "1920-12-31", "alive_on": "1923-01-27", "born_to": null, "living_on_record": true},
+   {"id": "birth-range-ends-the-next-day", "as_of": "1920-12-31", "alive_on": "1923-01-27", "born_to": "1921-01-01", "living_on_record": false},
+   {"id": "birth-range-ends-a-month-after", "as_of": "1920-12-31", "alive_on": "1923-01-27", "born_to": "1921-01-31", "living_on_record": false},
+   {"id": "birth-range-ends-on-the-date", "as_of": "1920-12-31", "alive_on": "1923-01-27", "born_to": "1920-12-31", "living_on_record": true},
+   {"id": "alive-on-the-date-itself-whatever-the-birth-range", "as_of": "1920-12-31", "alive_on": "1920-12-31", "born_to": "1921-01-01", "living_on_record": true},
+   {"id": "alive-on-the-date-and-no-birth-range", "as_of": "1920-12-31", "alive_on": "1920-12-31", "born_to": null, "living_on_record": true},
+   {"id": "alive-only-before-the-date", "as_of": "1920-12-31", "alive_on": "1920-12-30", "born_to": null, "living_on_record": false},
+   {"id": "never-recorded-alive", "as_of": "1920-12-31", "alive_on": null, "born_to": null, "living_on_record": false},
+   {"id": "the-original-holdings-date", "as_of": "0001-01-01", "alive_on": "1923-01-27", "born_to": null, "living_on_record": false}
+  ]
+ }
+}
