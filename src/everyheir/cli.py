@@ -351,6 +351,7 @@ def _death_block(
     result: Settlement | Refusal | None,
     blocked: str | None,
     left_out: Sequence[LeftOut] = (),
+    fixes: Sequence[str] = (),
 ) -> list[str]:
     names = {p["id"]: p["name"] for p in raw["people"]}
     head = f"  {person} ({names[person]}), {_when(_span(raw, person))}: "
@@ -361,11 +362,13 @@ def _death_block(
         ]
     if isinstance(result, Refusal):
         lines = [head + "refused"]
-        for r in result.reasons:
+        for i, r in enumerate(result.reasons):
             lines.append(f"    {r.code}: {r.message}")
             if r.law is not None:
                 lines.append(f'      the law it turns on, {r.law.quote.cite}: "{r.law.sentence}"')
                 lines.append(f"      {r.law.quote.url}")
+            if i < len(fixes):
+                lines.append(f"      fix: {fixes[i]}")
         return lines
     mark = "" if result.person_checked else " (no recorded check yet)"
     lines = [
@@ -544,7 +547,8 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         blocked = None
         for person, result in counted:
             left_out = graph.left_out(person) if isinstance(result, Settlement) else []
-            print("\n".join(_death_block(raw, person, result, blocked, left_out)))
+            fixed = to_settle.fixes(graph, person, result) if isinstance(result, Refusal) else ()
+            print("\n".join(_death_block(raw, person, result, blocked, left_out, fixed)))
             if isinstance(result, Refusal):
                 blocked = person
         for person in later:

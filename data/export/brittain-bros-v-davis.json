@@ -273,6 +273,9 @@
     "messages": [
       "the record does not say whether the widow of J. W. Davis took dower or a child's part"
     ],
+    "fixes": [
+      "Add the widow's election if the record states it."
+    ],
     "owners": 1,
     "of_owners": 1,
     "holds": [
