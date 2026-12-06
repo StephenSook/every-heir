@@ -302,6 +302,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
 
   async function askCardWhatIf(person: string, button: HTMLButtonElement) {
     if (cardWhatIfShown?.person === person) return closeCardWhatIf();
+    // While another date loads, the cards on screen belong to the old date: they wait.
+    if (reading.current) return;
     const who = people.get(person);
     if (!who) return;
     setReplayMode(undefined);
@@ -698,7 +700,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
             setAskLateHeir({ parent, card: true });
           } } : undefined}
         whatIf={whatIfPeople.size ? { people: whatIfPeople, asked: cardWhatIfShown?.person,
-          busy: busy || !!replayMode || (!!cardWhatIfShown && !cardWhatIfShown.outcome), ask: askCardWhatIf } : undefined}
+          busy: busy || !!replayMode || reading.current || (!!cardWhatIfShown && !cardWhatIfShown.outcome), ask: askCardWhatIf } : undefined}
         choose={unclear ? undefined : selectOwner} />}
       path={!unclear && selected && <PathView key={selected} owner={selected} snapshot={snapshot}
         tracts={facts.tracts} names={names} person={people.get(selected)}
