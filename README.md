@@ -111,6 +111,20 @@ The committed store, `data/every-heir.rl`, holds Reed v. Norman's family with th
 
 Here's how the work splits. Relate walks the family and keeps every share. Its holdings query matches `(g)-[:PASSED_TO]->{0,30}(o:Person)` from the first holder, keeps only the deaths certainly over by `date($as_of)`, multiplies the fractions along each path and adds up the paths that end at the same person, all in one query. Relate 1.5.0 has no gcd function, so the query runs Euclid's algorithm inside a bounded `reduce` to keep every fraction in lowest terms and inside 64-bit integers. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it. Each share then goes into the graph as a `PASSED_TO` edge, inside one transaction per death. The full split, question by question, is in [docs/engine.md](docs/engine.md#what-relate-decides-what-python-decides).
 
+Here's the start and end of [cypher/holdings.cypher](cypher/holdings.cypher), with the arithmetic in the middle left out:
+
+```cypher
+MATCH (t:Tract {id: $tract})<-[h:HELD]-(g:Person)
+MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)
+WHERE all(e IN relationships(p) WHERE e.died_to <= date($as_of))
+  AND NOT EXISTS { MATCH (o)-[e2:PASSED_TO]->() WHERE e2.died_to <= date($as_of) }
+// ... the fractions multiplied along each path and added up per owner
+RETURN o.id AS owner, o.name AS name, toString(total[0]) AS num, toString(total[1]) AS den,
+       paths,
+       o.died_to IS NOT NULL AND o.died_to <= date($as_of) AS died_unsettled
+ORDER BY owner
+```
+
 A table with recursive SQL could list who might inherit too. What the graph adds on top is in [docs/engine.md](docs/engine.md#could-a-table-do-this): one owner's paths multiplied and added in one query, the rule and quote on every share edge, loop and same-line marriage guards, what-ifs that roll back, and one set of queries on every client.
 
 <!-- FLAT-LOOKUP:START -->

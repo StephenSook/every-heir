@@ -6598,3 +6598,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: under the judge itinerary, the README now says that `tests/test_properties.py` makes 60 random family trees, works out each split with a plain recursive walk of the tree in Python, without the graph, and requires the engine's answer to match it exactly. It gives the command, `uv run pytest tests/test_properties.py`, and says CI runs the same 60 trees every time.
 - How: the count is the oracle test's own `@settings(max_examples=60)`. A run with the CI profile's statistics showed 60 passing examples (and 8 invalid ones Hypothesis drew and threw away).
 - Checked: `tests/test_readme_property_oracle.py` reads `max_examples` from the oracle test's decorator with `ast`, requires the README line with that number in both places, and checks that the oracle compares exact fractions (`assert shares == want`) with a walk (`expected`) that takes only the generated tree.
+
+### The README shows the holdings query's own Cypher
+
+- What: under "How it uses Relate", after the paragraph on how the work splits, the README shows the start and end of `cypher/holdings.cypher` in a fenced `cypher` block: the match from the first holder over `PASSED_TO` up to 30 steps, the filter to deaths certainly over by the date, and the return of each owner's share, paths and unsettled flag. One comment line marks where the fraction arithmetic is left out.
+- How: the excerpt is nine lines copied from the file, not retyped.
+- Checked: `tests/test_readme_holdings_excerpt.py` finds the one excerpt in that section, requires 6 to 10 lines, and requires each run of lines between elisions to be in the file unchanged, contiguous and in order, with the elision standing for at least one real line. Changing `<=` to `<` in one excerpt line failed it, and restoring the line passed it.
