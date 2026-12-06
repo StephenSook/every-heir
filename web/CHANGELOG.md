@@ -2,6 +2,13 @@
 
 ## 2026-12-06
 
+- Audit batch B:
+  - Each owner on a court family carries the court's own figure for them, such as "Court: 5/8, matched" under J. C. Reed, with the quoted sentence and the opinion link behind a closed Quote. A figure shows while no death falls between its opinion date and the land's date, so Reed's 1923 figures show on the land's last date and none on 1899. A figure for several owners together (Reed's 3/8 for the seven plaintiffs) stays on Check. Never on a typed-in family or after an edit. court-evidence.py adds each figure's person ids, tract and as-of date; no number in court.json changed.
+  - Under the hood opens with Relate's PROFILE plan of the holdings query first and open, then the live counts. Each file links to it on GitHub, the WASM row names the pinned @relate/relate-wasm version, and cypher/holdings.cypher shows inline.
+  - "One hop vs every hop" is a labelled button with a full-size target; pressed, it fills and underlines its label. It doesn't open on its own: opening after load would push Reed's bar about 160 px below where the prerendered page draws it.
+  - The family form's sections read "Marriages" and "Children", and say "Add an heir first." while they wait for one.
+  - The menu sets each family's status word under its name, and Edit family has its arrow.
+  - A replay steps from one death's year to the next, holding 0.7 s on the start and 1.1 s on each death, instead of walking every year.
 - From a judge's-eye audit of the live site:
   - A stopped court family's date line names the death it stopped at ("Stopped at the death of J. W. Davis"), not "Before any recorded death" above that death's own date.
   - Copy: no second period after an era title that has one; a typed-in family's next step says "no heir of Rachel Norman Reed entered here outlived that death" (J. C. Reed is entered only as J. J. Reed's child after the 1899 prefill); a role name takes "The death of ...", not "(...)'s death".
