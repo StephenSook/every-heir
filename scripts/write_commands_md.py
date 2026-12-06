@@ -722,11 +722,16 @@ COMMANDS = (
     python_script(
         "scripts/verify.py",
         "",
-        "Re-run every published claim with Python alone: each fact and each claims ledger row.",
-        "Works out each fact in `facts/FACTS.json` again, checks the README and"
-        " `docs/FACTS.md` numbers against it, and checks each row of `claims/claims.yml`."
-        " Changes no tracked file.",
-        ((0, "Every fact and claim held."), (1, "A fact or claim failed."), BAD_ARGS),
+        "Check the facts and the claims ledger with Python alone.",
+        "Works out each fact in `facts/FACTS.json` again, checks `docs/FACTS.md` and the"
+        " README's results, lookup and store blocks against it, and runs the ledger checks in"
+        " `scripts/claims_grep.py` on each row of `claims/claims.yml`. It runs none of the tests"
+        " the rows name. Changes no tracked file.",
+        (
+            (0, "Every fact and claim held."),
+            (1, "A fact or claim failed, or the committed store is missing or changed."),
+            BAD_ARGS,
+        ),
         skip="it prints one line for each published fact and claims row.",
     ),
     python_script(
