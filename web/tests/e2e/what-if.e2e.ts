@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import copy from '../../../docs/refusals.json' with { type: 'json' };
 import { expectAccessibleFromTop, expectReady } from './privacy';
@@ -141,7 +142,7 @@ test('a what-if that leaves land with someone whose estate the record does not w
     .toHaveText(["The court record does not work out Elizabeth Norman Reed's estate."]);
 });
 
-test("a what-if says why a later death it could not work out was refused, in the refusal catalogue's words", async ({ page }, testInfo) => {
+test("a what-if says why a later death it could not work out was refused, in the engine's own words for this family", async ({ page }, testInfo) => {
   await page.goto('./#/?family=jones-v-alexander');
   await expectReady(page);
   await whatIf(page).locator('summary').click();
@@ -150,12 +151,18 @@ test("a what-if says why a later death it could not work out was refused, in the
   await tryIt(page, 'Mollie Nunnally (1924)', ['1924-01-01', '1924-12-31']);
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
   await expect(result.locator('[data-what-if-owner="nunnally-daughter"] td')).toHaveText(['1/3 Estate not worked out', '1/3 Estate not worked out']);
-  const reason = (code: string) => copy.refusals.find((refusal) => refusal.code === code)!.reason;
+  // The record's refused death keeps its own reasons, which name her husband: the catalogue's
+  // sentence would call him a widow.
+  const jones = JSON.parse(readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8')) as {
+    to_settle: { death: string; codes: string[]; messages: string[] };
+  };
+  expect(jones.to_settle.death).toBe('nunnally-daughter');
+  expect(jones.to_settle.codes).toEqual(['spouse_not_covered', 'election_unknown']);
   const daughter = 'a daughter of Mollie Nunnally (the wife who died in 1950)';
-  await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem')).toHaveText([
-    `${daughter}'s death is not worked out: ${reason('spouse_not_covered')}`,
-    `${daughter}'s death is not worked out: ${reason('election_unknown')}`,
-  ]);
+  const reasons = result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem');
+  await expect(reasons).toHaveText(jones.to_settle.messages.map((message) => `${daughter}'s death is not worked out: ${message}.`));
+  expect((await reasons.allInnerTexts()).join(' ')).not.toMatch(/\bwidow(?!s\b)/i);
+  expect(copy.refusals.find(({ code }) => code === 'election_unknown')!.reason).toContain('widow');
   // The codes themselves stay off the main result, in its Details, each once.
   await expect(result.locator('ul.what-if-open code')).toHaveCount(0);
   const listed = result.locator('.what-if-details [data-code-list]');
