@@ -24,7 +24,7 @@ _The same land and path on a phone._
 
 ![A dark card titled Shares stopped, about Rachel Norman Reed: the record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. The widow's election above it is set to Unknown.](docs/img/readme-shares-stopped.webp)
 
-_Start your own family with the 1899 court death and leave the widow's election unknown. It stops and says what's missing._
+_Load the 1899 court death into your own family and press Work out shares. The widow's election is unknown, so it stops and says what's missing._
 
 Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it.
 
@@ -140,10 +140,10 @@ A whole MCP session against the committed file, request by request, from a scrip
 
 ### Other ways into the store
 
-Each of these has its command and what it prints in [docs/try-it.md](docs/try-it.md), and a test checks it.
+The steps for each one are in [docs/try-it.md](docs/try-it.md).
 
-- **Bolt and Neo4j Browser:** `relate serve --bolt 7687 --auth none` serves the store read-only on loopback to any Neo4j driver, and Neo4j's own Browser draws J. C. Reed's two paths from it ([try it](docs/try-it.md#see-the-paths-in-neo4j-browser)).
-- **Pull and push:** `relate serve --http` speaks the HTTP Query API, so `relate pull` copies the shares out of a read-only copy and `relate push` writes them into a second local server ([try it](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)).
+- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j's own Browser, served locally, draws J. C. Reed's two paths from it ([try it](docs/try-it.md#see-the-paths-in-neo4j-browser)).
+- **Pull and push:** `uv run python scripts/loopback_copy.py` serves a read-only copy of the store over Relate's HTTP Query API, copies its shares into a new store with `relate pull`, and writes them into a second local server with `relate push` ([try it](docs/try-it.md#copy-the-graph-with-pull-and-push-over-loopback)).
 - **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](docs/try-it.md#seed-a-store-from-csv)).
 - **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line ([try it](docs/try-it.md)).
 
