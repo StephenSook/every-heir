@@ -308,7 +308,7 @@ def test_the_cli_prints_each_share_and_owner_under_its_statute_line(
 
 def test_the_cli_refuses_text_with_no_word_to_search(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["law-search", "+ -", "--asof", TODAY]) == cli.EXIT_USAGE
-    assert "no word of two letters or more" in capsys.readouterr().err
+    assert "no run of two or more letters or digits" in capsys.readouterr().err
 
 
 def test_the_cli_names_words_relate_refuses(capsys: pytest.CaptureFixture[str]) -> None:
