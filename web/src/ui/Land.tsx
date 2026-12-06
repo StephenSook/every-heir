@@ -289,13 +289,14 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     cardWhatIfTicket.current++;
     setCardWhatIf(undefined);
   }, [cardWhatIfGone]);
-  // An answer opens above the cards, so it takes focus and scrolls into view: its heading reads first.
+  // An answer opens above the cards, so it takes focus and its heading reads first. The page scrolls
+  // only when the heading is off screen, so controls on screen stay where they are.
   const cardWhatIfAnswer = cardWhatIfShown?.outcome;
   useEffect(() => {
     if (!cardWhatIfAnswer) return;
     const heading = document.querySelector<HTMLElement>('.what-if-card :is(h2, [role="alert"])');
     // The heading, not the whole card: a card taller than the screen would otherwise show its end.
-    heading?.scrollIntoView({ block: 'start' });
+    heading?.scrollIntoView({ block: 'nearest' });
     heading?.focus({ preventScroll: true });
   }, [cardWhatIfAnswer]);
 
