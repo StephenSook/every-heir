@@ -108,7 +108,9 @@ test("the rule-era question says an unedited page holds only this family's eras"
   await expect(ask.getByText(note, { exact: true })).toBeVisible();
   await expect(query).toHaveAccessibleDescription(note);
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status')).toHaveText('No rows.');
+  // The graph holds one family, so an empty answer names it.
+  await expect(ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status'))
+    .toHaveText(/^No rows\. This graph holds one family, Frady v\. Irvin \(.+\)\.$/);
   // A typed query is not the preset, so the note goes with it.
   await query.fill('RETURN 1 AS one');
   await expect(ask.getByText(note, { exact: true })).toHaveCount(0);
@@ -411,4 +413,38 @@ test('a date that changes while a question loads gets that question run for the 
   await page.evaluate(() => { location.hash = '#/judge?asof=1919-12-31'; });
   await expect(ask.getByLabel('$as_of', { exact: true })).toHaveValue('1919-12-31');
   await expect(rows.filter({ hasText: 'J. C. Reed' })).not.toHaveCount(0);
+});
+
+// The graph holds the one family the land does. Two of its people in one question answer both; a
+// person from another court family gets no rows, and the answer says which family the graph holds.
+test('a question about another family says the graph holds one family', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const run = ask.getByRole('button', { name: 'Run', exact: true });
+  const status = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status');
+  await query.fill("MATCH (p:Person) WHERE p.id IN ['jj-reed', 'rachel-norman-reed'] RETURN p.name AS name");
+  await run.click();
+  await expect(status).toHaveText('2 rows shown.');
+  // Mollie Nunnally is in Jones v. Alexander, not in Reed's graph.
+  await query.fill("MATCH (p:Person {id: 'mollie-nunnally'}) RETURN p.name AS name");
+  await run.click();
+  await expect(status).toHaveText(/^No rows\. This graph holds one family, Reed v\. Norman \(.+\)\.$/);
+
+  // An edited family's graph isn't the record's: the answer names it as the land's headline does.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Change a date' }).click();
+  await sheet.getByLabel('Person', { exact: true }).selectOption('rachel-norman-reed');
+  await sheet.getByLabel('Date', { exact: true }).fill('1919-06-01');
+  await sheet.getByRole('button', { name: 'Save and replay' }).click();
+  await expect(page.getByText(/· Edited family/).first()).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await query.fill("MATCH (p:Person {id: 'mollie-nunnally'}) RETURN p.name AS name");
+  await run.click();
+  await expect(status).toHaveText(/^No rows\. This graph holds one family, Reed v\. Norman \(.+\) · Edited family\.$/);
 });
