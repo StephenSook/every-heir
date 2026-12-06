@@ -9,7 +9,8 @@ from datetime import date
 
 import pytest
 
-from everyheir.engine import REFUSAL_LAW, Graph, Law, Refusal, refusal_law
+from everyheir.engine import REFUSAL_LAW, Graph, Law, Reason, Refusal, refusal_law
+from everyheir.export import code_quotes
 from everyheir.rules import REPO_ROOT, RuleEra, load_rules
 from test_engine_election import widow_family
 
@@ -70,7 +71,7 @@ def test_a_code_no_single_statute_decides_carries_no_law(code: str) -> None:
     assert all(refusal_law(era, code) is None for era in BOOK.eras)
 
 
-def test_a_settled_refusal_carries_its_law_and_its_other_reasons_none() -> None:
+def test_a_widow_only_rule_carries_no_law_for_a_surviving_husband() -> None:
     g = Graph.new()
     g.add_person("x", "decedent", died=(date(1896, 5, 1), date(1896, 5, 1)), sex="F")
     g.add_person("s", "spouse", alive_on=date(1900, 1, 1), sex="M")
@@ -78,11 +79,8 @@ def test_a_settled_refusal_carries_its_law_and_its_other_reasons_none() -> None:
     for i in (1, 2):
         g.add_person(f"c{i}", f"child {i}", alive_on=date(1900, 1, 1))
         g.add_child(f"c{i}", "x")
-    found = reasons(g.settle("x"))
-    assert found["spouse_not_covered"] is None
-    law = found["election_unknown"]
-    assert law is not None
-    assert (law.era_id, law.quote.id) == ("ga-1863-widow-elects", "spouse-and-descendants")
+    # The 1863 rule quotes a widow's election; a surviving husband has none for it to decide.
+    assert reasons(g.settle("x")) == {"spouse_not_covered": None, "election_unknown": None}
 
 
 def test_a_stand_in_era_with_no_quotes_refuses_with_no_law() -> None:
@@ -124,11 +122,31 @@ def test_the_export_points_each_refused_code_at_its_law() -> None:
     )
     assert sentence in row["reading_text"] and row["url"].startswith("https://")
 
+    # Jones v. Alexander's refused death has a surviving husband under the widow-only 1863 rule.
     jones = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
     (death,) = [d for d in jones["deaths"] if "election_unknown" in d["codes"]]
     assert death["codes"] == ["spouse_not_covered", "election_unknown"]
-    assert death["code_quotes"][0] is None
-    assert death["code_quotes"][1]["quote_id"] == "spouse-and-descendants"
+    assert "code_quotes" not in death and "refusal_quotes" not in jones
+
+
+def test_code_quotes_line_up_with_the_codes() -> None:
+    era = ERA["ga-ocga-53-2-1"]
+    law = refusal_law(era, "posthumous_child")
+    assert law is not None
+    refusal = Refusal(
+        "x",
+        (
+            Reason("survivorship_unclear", "a"),
+            Reason("posthumous_child", "b", law),
+            Reason("birth_unclear", "c"),
+        ),
+    )
+    assert code_quotes(refusal) == [
+        None,
+        {"era": era.id, "quote_id": "after-born-children", "sentence": law.sentence},
+        None,
+    ]
+    assert code_quotes(Refusal("x", (Reason("survivorship_unclear", "a"),))) is None
 
 
 def test_an_export_with_no_quoted_refusal_carries_neither_key() -> None:

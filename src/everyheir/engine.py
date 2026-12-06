@@ -2077,7 +2077,11 @@ def check_family(
         )
     rule = era.spouse
     if spouse is not None and rule is not None:
+        # A widow-only rule quotes a widow's share and her election. For a spouse it doesn't
+        # cover, those clauses don't decide anything, so the refusals below carry no law.
+        covered = True
         if rule.applies_to == "widow" and spouse.sex != "F":
+            covered = False
             reasons.append(
                 Reason(
                     "spouse_not_covered",
@@ -2089,7 +2093,7 @@ def check_family(
                 Reason(
                     "election_unknown",
                     f"the record does not say whether {spouse.name} took dower or a child's part",
-                    refusal_law(era, "election_unknown"),
+                    refusal_law(era, "election_unknown") if covered else None,
                 )
             )
         if (
@@ -2103,7 +2107,7 @@ def check_family(
                     f"{name} left a spouse and exactly {len(lines)} child lines; whether the"
                     " statute's count of shares includes the spouse is not settled, and the two"
                     " readings give different shares",
-                    refusal_law(era, "shares_count_unsettled"),
+                    refusal_law(era, "shares_count_unsettled") if covered else None,
                 )
             )
     return spouse, reasons

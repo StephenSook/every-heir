@@ -57,14 +57,9 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         if isinstance(result, Refusal):
             death = _death(person, None, tuple(r.code for r in result.reasons))
-            if any(r.law for r in result.reasons):
-                # Index-aligned with codes: the law each refused code turns on, or None.
-                death["code_quotes"] = [
-                    {"era": r.law.era_id, "quote_id": r.law.quote.id, "sentence": r.law.sentence}
-                    if r.law
-                    else None
-                    for r in result.reasons
-                ]
+            laws = code_quotes(result)
+            if laws is not None:
+                death["code_quotes"] = laws
             deaths.append(death)
             continue
         death = _death(person, result.era_id, ())
@@ -77,6 +72,19 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
         death["assumptions"] = list(result.assumptions)
         deaths.append(death)
     return deaths
+
+
+def code_quotes(refusal: Refusal) -> list[dict[str, str] | None] | None:
+    """Index-aligned with the refusal's codes: the law each code turns on, or None where no
+    single statute decides it. None in place of the list when no code has one."""
+    if not any(r.law for r in refusal.reasons):
+        return None
+    return [
+        {"era": r.law.era_id, "quote_id": r.law.quote.id, "sentence": r.law.sentence}
+        if r.law
+        else None
+        for r in refusal.reasons
+    ]
 
 
 def _death(person: str, era: str | None, codes: tuple[str, ...]) -> dict[str, Any]:
