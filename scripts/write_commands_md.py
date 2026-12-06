@@ -139,6 +139,20 @@ COMMANDS = (
         help_command=f"{CLI} explain --help",
     ),
     Command(
+        "everyheir law-search",
+        f"{CLI} law-search WORDS [--asof YYYY-MM-DD]",
+        "Search the law by its own words on the committed store, then walk from each line to the"
+        " shares that cite it and the owners whose land came down through those shares.",
+        "Reads `data/every-heir.rl` read-only. Without `--asof`, the owners are today's.",
+        (
+            (0, "The lines, shares and owners were printed (none when no line holds the words)."),
+            (2, "The text holds no word of two letters or more, or the arguments are bad."),
+            (4, "The committed store or its family file can't be read."),
+        ),
+        example=f"{CLI} law-search wife --asof 2026-12-05",
+        help_command=f"{CLI} law-search --help",
+    ),
+    Command(
         "everyheir mcp",
         f"{CLI} mcp",
         "Serve the model test's seven family entry tools over MCP stdio.",

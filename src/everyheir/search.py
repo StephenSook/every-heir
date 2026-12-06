@@ -18,6 +18,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,16 @@ def search(graph: Graph, text: str) -> list[dict[str, Any]]:
     """Each quote matching `text`, one row per era or survivorship rule that quotes it."""
     words = terms(text)
     return graph.query(query("search_quotes"), q=words) if words is not None else []
+
+
+def walk(graph: Graph, text: str, as_of: date | str) -> list[dict[str, Any]]:
+    """search()'s rows for `text`, each with the shares that cite its line at deaths settled
+    under its era, and the owners on `as_of` whose land passed through those shares, from one
+    read-only statement on a family store (cypher/questions/law_walk.cypher)."""
+    words = terms(text)
+    if words is None:
+        return []
+    return graph.query(query("questions/law_walk"), q=words, as_of=str(as_of))
 
 
 OUT = REPO_ROOT / "vectors" / "search-terms.json"

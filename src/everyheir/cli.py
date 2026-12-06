@@ -10,6 +10,10 @@ everyheir check-opinions --require-match exit 1 unless every figure a court deci
 everyheir holdings --family ID --asof YYYY-MM-DD [--development]
                                          who owns each tract of one family on a date, with
                                          every settled share's statute line and source
+everyheir law-search WORDS [--asof YYYY-MM-DD]
+                                         search the law by its own words on the committed store
+                                         data/every-heir.rl, and walk from each line into the
+                                         shares that cite it and the owners whose land rests on it
 everyheir explain [--tract TRACT] [--asof YYYY-MM-DD]
                                          show Relate's PROFILE plan for the holdings query
 everyheir mcp                            serve the model test's seven entry tools over MCP
@@ -19,6 +23,7 @@ everyheir mcp                            serve the model test's seven entry tool
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -30,8 +35,9 @@ from pathlib import Path
 from typing import Any, Never
 
 from everyheir import court_check as cc
-from everyheir import export, sealed
+from everyheir import export, sealed, search, store
 from everyheir.engine import (
+    DEEDS_NOT_READ,
     Graph,
     LeftOut,
     Refusal,
@@ -517,6 +523,72 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
     return code
 
 
+def _fraction(row: dict[str, Any]) -> str:
+    return f"{row['num']}/{row['den']}"
+
+
+def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
+    """Each statute line the words find on the committed store, then the shares at deaths
+    settled under its era that cite it, and the owners on `as_of` whose land passed through
+    them (cypher/questions/law_walk.cypher)."""
+    words = search.terms(text)
+    if words is None:
+        print("nothing to search: the text holds no word of two letters or more", file=sys.stderr)
+        return EXIT_USAGE
+    path = root / store.STORE.relative_to(REPO_ROOT)
+    family = root / "families" / f"{store.BUNDLED}.json"
+    try:
+        cite = json.loads(family.read_text(encoding="utf-8"))["opinion"]["cite"]
+        graph = Graph.open(path)
+    # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+        print(f"the committed store can't be read: {error}", file=sys.stderr)
+        return EXIT_FAMILY_REFUSED
+    try:
+        rows = search.walk(graph, text, as_of)
+    finally:
+        graph.close()
+    print("Every Heir law search. Georgia only. Not legal advice.")
+    print(f"the committed store {store.shown(path, root)}: {cite}")
+    print(f"words sent: {words}")
+    walked = [r for r in rows if r["shares"]]
+    others = [r for r in rows if not r["shares"]]
+    if not rows:
+        print()
+        print("no statute line holds those words")
+    for row in walked:
+        print()
+        print(f"{row['cite']} [{row['quote']}] in {row['era']}")
+        print(f"  source: {row['source']}")
+        print(f"  shares that cite this line, at deaths settled under {row['era']}:")
+        for share in row["shares"]:
+            print(
+                f"    {share['decedent']} ({share['decedent_name']}) to"
+                f" {share['heir']} ({share['heir_name']})  {_fraction(share)}"
+            )
+        if row["owners"]:
+            print(f"  owners on {as_of} whose land passed through those shares:")
+            for owner in row["owners"]:
+                qualifier = DIED_UNSETTLED if owner["died_unsettled"] else ""
+                print(f"    {owner['owner']}  {_fraction(owner)}  {owner['name']}{qualifier}")
+        else:
+            print(f"  no owner on {as_of} holds land through those shares")
+    if walked:
+        print()
+        print(f"  assumed: {DEEDS_NOT_READ}")
+    if others:
+        print()
+        print(
+            f"{len(others)} more lines hold those words, and no share in this family cites"
+            f" them at a death over by {as_of}:"
+        )
+        for row in others:
+            print(f"  {row['cite']} [{row['quote']}] in {row['era']}")
+    print()
+    print("Georgia only. Not legal advice.")
+    return EXIT_OWNERS
+
+
 def _date(text: str) -> date:
     try:
         return date.fromisoformat(text)
@@ -637,6 +709,14 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
     commands.add_parser("what-if", help="ask about a death and roll back every change")
+    law = commands.add_parser(
+        "law-search",
+        help="search the law by its words on data/every-heir.rl and walk into the shares",
+    )
+    law.add_argument("words", help="words to find in the statute lines, such as wife")
+    law.add_argument(
+        "--asof", type=_date, default=None, help="the date for the owners, YYYY-MM-DD (today)"
+    )
     profile = commands.add_parser("explain", help="show Relate's PROFILE plan for holdings")
     profile.add_argument("--tract", default="reed-premises", help="the tract id")
     profile.add_argument("--asof", default="1920-12-31", type=_date, help="the date, YYYY-MM-DD")
@@ -658,6 +738,8 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         return holdings(args.family, args.asof, args.development, root)
     if args.command == "explain":
         return explain(args.tract, args.asof, root)
+    if args.command == "law-search":
+        return law_search(args.words, args.asof or date.today(), root)
     if args.command == "mcp":
         from everyheir import mcp_server
 
