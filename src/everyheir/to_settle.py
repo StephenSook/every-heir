@@ -2,12 +2,16 @@
 
 Every client stops at the first refused death, so that's the one death whose reasons are known.
 On the date asked, the owners and their shares are cypher/holdings.cypher's rows
-(Graph.holdings). The line names the refused death, says why it is refused in the refusal
-catalog's own words, and gives the owner rows it holds of all of them, with the share of each
-tract. It claims no count of facts: supplying one can uncover another (a spouse's survival, then
-her election), and one exact date can answer two reasons. Where the catalog says nothing you
-can add changes a reason, or that its case isn't built, it leads with that. Every owner whose
-death is over on the date and still unsettled (the holdings rows' died_unsettled) waits on it.
+(Graph.holdings). The line names the refused death and the codes it is refused for, and gives
+the owner rows it holds of all of them, with the share of each tract. It doesn't restate why:
+the refusal catalog's sentences are written for any family and can misstate this one (a widow's
+election for a surviving husband), so the export carries the engine's own message for each code,
+which names the people, and the holdings command prints those just above the line. It claims no
+count of facts, and never that no fact settles it: supplying one fact can
+uncover another (a spouse's survival, then her election), one exact date can answer two reasons,
+and an added fact can change the family itself (a recorded sex, a sixth child). Every other
+listed death that is over on the date and still unsettled (the holdings rows' died_unsettled)
+waits on it, since the replay stops at the refused death.
 """
 
 from __future__ import annotations
@@ -17,14 +21,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from everyheir.engine import Graph, Reason, Refusal, Settlement, ShareRangeError
+from everyheir.engine import Graph, Refusal, Settlement, ShareRangeError
 from everyheir.families import date_range
-from everyheir.refusals import NO_FAMILY_FIX, table
-from everyheir.rules import RuleBook, load_rules
-
-# The rule era covers widows only and the record names a husband: only a corrected record, never
-# an added fact, changes that.
-NO_FACT_CODES = frozenset({"spouse_not_covered"})
 
 
 @dataclass(frozen=True)
@@ -46,34 +44,12 @@ class ToSettle:
     as_of: date
     death: Held
     codes: tuple[str, ...]
-    # True when no fact you can add settles the death: then why_not is the catalog's reason for
-    # the first code that says so. Otherwise reasons is the catalog's reason for each code, once,
-    # with "(N times)" where the death is refused for it more than once.
-    no_fact: bool
-    why_not: str | None
-    reasons: tuple[str, ...]
+    # The engine's message for each code, index for index: it names the people (Reason.message).
+    messages: tuple[str, ...]
     # The owner rows the refused death holds, of every owner row on the date.
     owners: int
     of_owners: int
     waiting: tuple[Held, ...]
-
-
-def catalog(book: RuleBook | None = None) -> dict[str, tuple[str, str]]:
-    """Every refusal code's (reason, fix), as docs/refusals.json has them."""
-    rows = table(book=book or load_rules())
-    return {r["code"]: (r["reason"], r["fix"]) for r in rows}
-
-
-def no_fact_settles(reason: Reason, wording: dict[str, tuple[str, str]]) -> bool:
-    """Whether the catalog says no fact you can add changes this reason: its fix says so, or its
-    case isn't built. A child born after the death is built from 1998 on, where its reason
-    carries the after-born rule."""
-    if reason.code in NO_FACT_CODES:
-        return True
-    text, fix = wording[reason.code]
-    if reason.code == "posthumous_child":
-        return reason.law is None
-    return fix.startswith(NO_FAMILY_FIX) or "not built yet" in text
 
 
 def to_settle(
@@ -81,7 +57,6 @@ def to_settle(
     raw: dict[str, Any],
     results: Sequence[tuple[str, Settlement | Refusal | None]],
     as_of: date,
-    wording: dict[str, tuple[str, str]] | None = None,
 ) -> ToSettle | None:
     """What settles the rest on `as_of`. None when no death begun by then was refused, when the
     refused death holds nothing yet on that date, or when a share there is too large to read."""
@@ -112,28 +87,21 @@ def to_settle(
     death = held(person)
     if not death.parts:
         return None
-    words = wording or catalog()
-    blocking = next((r for r in refusal.reasons if no_fact_settles(r, words)), None)
-    distinct = list(dict.fromkeys(r.code for r in refusal.reasons))
-    counts = {c: sum(r.code == c for r in refusal.reasons) for c in distinct}
-    waiting_ids = list(dict.fromkeys(o for o, unsettled, _ in rows if unsettled and o != person))
+    # A death the family file lists waits on the refused one: the replay stops there. A death it
+    # doesn't list is never replayed at all, so it isn't waiting on this one.
+    listed = set(raw["deaths"])
+    waiting_ids = list(
+        dict.fromkeys(o for o, unsettled, _ in rows if unsettled and o != person and o in listed)
+    )
     return ToSettle(
         as_of=as_of,
         death=death,
         codes=tuple(r.code for r in refusal.reasons),
-        no_fact=blocking is not None,
-        why_not=None if blocking is None else words[blocking.code][0],
-        reasons=()
-        if blocking is not None
-        else tuple(_times(words[c][0], counts[c]) for c in distinct),
+        messages=tuple(r.message for r in refusal.reasons),
         owners=len(death.parts),
         of_owners=len(rows),
         waiting=tuple(held(w) for w in waiting_ids),
     )
-
-
-def _times(reason: str, n: int) -> str:
-    return reason if n == 1 else f"{reason.removesuffix('.')} ({n} times)."
 
 
 def _parts(parts: tuple[Part, ...]) -> str:
@@ -143,8 +111,9 @@ def _parts(parts: tuple[Part, ...]) -> str:
     )
 
 
-def _clause(text: str) -> str:
-    return text[0].lower() + text[1:]
+def _sentence(name: str) -> str:
+    """A name that ends a sentence, without a second period (James Payton, Sr.)."""
+    return name if name.endswith(".") else f"{name}."
 
 
 def lines(found: ToSettle) -> list[str]:
@@ -154,15 +123,17 @@ def lines(found: ToSettle) -> list[str]:
     holds = (
         f"It holds {found.owners} of {found.of_owners} owners' shares, {_parts(found.death.parts)}."
     )
-    if found.no_fact:
-        head = f"No fact you can add settles the death of {name}: {_clause(found.why_not or '')}"
-    else:
-        n = len(found.codes)
-        count = "1 reason" if n == 1 else f"{n} reasons"
-        head = (
-            f"To settle the rest, settle the death of {name}. It is refused for {count}:"
-            f" {' '.join(_clause(r) for r in found.reasons)}"
-        )
+    n = len(found.codes)
+    count = "1 reason" if n == 1 else f"{n} reasons"
+    distinct = list(dict.fromkeys(found.codes))
+    named = " and ".join(
+        code if found.codes.count(code) == 1 else f"{code} ({found.codes.count(code)} times)"
+        for code in distinct
+    )
+    head = (
+        f"To settle the rest, settle the death of {_sentence(name)}"
+        f" It is refused for {count}: {named}."
+    )
     out = [f"{head} {holds}"]
     out += [
         f"Waiting on the death of {name}: the estate of {w.name}, {_parts(w.parts)}."
@@ -181,9 +152,7 @@ def as_json(found: ToSettle) -> dict[str, Any]:
         "as_of": found.as_of.isoformat(),
         "death": found.death.person,
         "codes": list(found.codes),
-        "no_fact": found.no_fact,
-        "why_not": found.why_not,
-        "reasons": list(found.reasons),
+        "messages": list(found.messages),
         "owners": found.owners,
         "of_owners": found.of_owners,
         "holds": parts(found.death),
