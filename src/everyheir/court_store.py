@@ -58,12 +58,12 @@ OPINION_NODE = """  Opinion:
       cite: {type: STRING, must_exist: true}
       source: {type: STRING, must_exist: true, description: "Where the opinion was read."}
       figures_from: {type: STRING, must_exist: true, description: "The file the figures come from."}
-      deaths:
+      refused_deaths:
         type: "LIST<STRING>"
         must_exist: true
         description: >-
-          The deaths the family's replay takes, in order (settle_listed), as check-opinions
-          takes them. A refused one, or one after it, has no SETTLED_UNDER.
+          Each death the family's replay took (settle_listed) and didn't settle: refused, or
+          after a refusal. A death listed twice can be settled once and refused once.
 """
 OPINION_LINKS = """  CONCERNS:
     type: CONCERNS
@@ -178,7 +178,8 @@ def opinions(
     settled: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
     """The Opinion nodes and their links, as cypher/court/add_*.cypher take them, with the
-    deaths each family's replay took (`settled`, as export.replay records them). A figure the
+    deaths each family's replay took and didn't settle (from `settled`, as export.replay records
+    them). A figure the
     court left open names a death, not a share, so it has no FOUND link. A share written with a
     number Relate's 64-bit integers can't hold is refused."""
     rows = []
@@ -199,7 +200,9 @@ def opinions(
                 "cite": raw["opinion"]["cite"],
                 "source": raw["opinion"]["source"],
                 "figures_from": source,
-                "deaths": [death["person"] for death in settled.get(raw["id"], [])],
+                "refused_deaths": [
+                    death["person"] for death in settled.get(raw["id"], []) if not death["settled"]
+                ],
                 "tracts": sorted({h["tract"] for h in raw["holdings"]}),
                 "figures": [
                     {

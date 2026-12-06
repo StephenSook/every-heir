@@ -123,13 +123,13 @@ def test_the_store_holds_each_figure_as_its_source_states_it() -> None:
             ), (family, n)
             assert sorted(stored["people"]) == sorted(row["owners"])
     assert len(got) == 33
-    deaths = {
-        r["id"]: r["deaths"]
-        for r in read("MATCH (o:Opinion) RETURN o.id AS id, o.deaths AS deaths")
+    refused = {
+        r["id"]: r["refused"]
+        for r in read("MATCH (o:Opinion) RETURN o.id AS id, o.refused_deaths AS refused")
     }
     for family in want:
         exported = json.loads((REPO_ROOT / "data" / "export" / f"{family}.json").read_text("utf-8"))
-        assert deaths[family] == [d["person"] for d in exported["deaths"]], family
+        assert refused[family] == [d["person"] for d in exported["deaths"] if not d["settled"]]
 
 
 def check_rows(path: Path = STORE) -> dict[tuple[str, int], dict[str, Any]]:
@@ -193,20 +193,16 @@ def test_the_check_only_reads_and_leaves_the_store_alone() -> None:
     assert sorted(p.name for p in STORE.parent.iterdir()) == files
 
 
-def arithmetic(text: str) -> list[str]:
-    """The two reduce expressions that multiply along a path and add paths up, whitespace
-    folded."""
+def product(text: str) -> str:
+    """The reduce expression that multiplies the shares along a path, whitespace folded."""
     flat = re.sub(r"\s+", " ", text)
-    product = re.search(r"reduce\(z = \[h\.num, h\.den\].*?\]\[0\]\]\[0\]\)", flat)
-    total = re.search(
-        r"reduce\(s = \[0, 1\].*?\[n / k, d / k\]\]\[0\]\]\[0\]\]\[0\]\]\[0\]\)", flat
-    )
-    assert product is not None and total is not None
-    return [product.group(0), total.group(0)]
+    found = re.search(r"reduce\(z = \[h\.num, h\.den\].*?\]\[0\]\]\[0\]\)", flat)
+    assert found is not None
+    return found.group(0)
 
 
-def test_the_arithmetic_is_holdings_own_line_for_line() -> None:
-    assert arithmetic(query(CHECK)) == arithmetic(query("holdings"))
+def test_each_paths_share_is_holdings_own_product_line_for_line() -> None:
+    assert product(query(CHECK)) == product(query("holdings"))
 
 
 def test_the_engine_and_its_store_are_untouched() -> None:
@@ -428,7 +424,8 @@ def test_a_figure_on_land_the_opinion_is_not_about_stops_the_build(tmp_path: Pat
     loaded = families()
     figures = court_store.court_figures(loaded)
     source, rows = figures["reed-v-norman"]
-    figures["reed-v-norman"] = (source, [{**rows[0], "tract": "not-a-tract"}, *rows[1:]])
+    # carter-152-acres is in the store, and is Bell v. Carter's land, not Reed's.
+    figures["reed-v-norman"] = (source, [{**rows[0], "tract": "carter-152-acres"}, *rows[1:]])
     with pytest.raises(store.StoreError, match="took"):
         court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
 
@@ -440,3 +437,72 @@ def test_a_share_relate_cannot_hold_stops_the_build_with_a_reason(tmp_path: Path
     figures["reed-v-norman"] = (source, [{**rows[0], "share": [2**63, 2**63]}, *rows[1:]])
     with pytest.raises(store.StoreError, match="64-bit"):
         court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
+
+
+def one_figure(tmp_path: Path, family: dict[str, Any], figure: dict[str, Any]) -> dict[str, Any]:
+    """The Cypher row and check-opinions' check for one Reed figure, in a store built with that
+    family in place of Reed's file and that one figure for its opinion."""
+    loaded = [family if raw["id"] == "reed-v-norman" else raw for raw in families()]
+    figures = court_store.court_figures(families())
+    figures["reed-v-norman"] = (figures["reed-v-norman"][0], [figure])
+    court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
+    checked = cc.check_family(family, load_rules(), figures=[figure]).figures[0]
+    return {"row": check_rows(tmp_path / "store")[("reed-v-norman", 1)], "check": checked}
+
+
+def reed() -> dict[str, Any]:
+    return next(raw for raw in families() if raw["id"] == "reed-v-norman")
+
+
+def test_a_death_listed_twice_is_refused_the_second_time_as_check_opinions_does(
+    tmp_path: Path,
+) -> None:
+    """J. J. Reed listed twice: the first settles, the second is refused (already_settled), and
+    every later death waits. Rachel's half on 1900-01-01 then has no answer in check-opinions,
+    though the first entry wrote SETTLED_UNDER. The Cypher read must refuse it too."""
+    family = {**reed(), "deaths": ["jj-reed", "jj-reed", "rachel-norman-reed"]}
+    figure = {
+        **reed()["expected"][0],
+        "owners": ["rachel-norman-reed"],
+        "share": [1, 2],
+        "as_of": "1900-01-01",
+    }
+    got = one_figure(tmp_path, family, figure)
+    assert got["check"].verdict == "refused" and "already_settled" in got["check"].codes
+    assert (got["row"]["verdict"], got["row"]["reason"]) == ("refused", "death_refused")
+    assert got["row"]["refused_deaths"] == ["jj-reed"]
+
+
+def test_shares_that_add_up_within_64_bits_are_added_without_overflow(tmp_path: Path) -> None:
+    """Two holders of a made-up tract with 1/4294967298 and 1/4294967302. Multiplying the
+    denominators first passes 2^63, though the sum, 2147483650/4611686027017322499, fits.
+    check-opinions adds them exactly, and so must the read. The tract and holders are made up
+    for this test only."""
+    base = reed()
+    holders = [{"id": f"made-up-holder-{n}", "name": f"made-up holder {n}"} for n in (1, 2)]
+    held = [
+        {"person": h["id"], "tract": "made-up-tract", "tract_name": "made up", "share": [1, d]}
+        for h, d in zip(holders, (4294967298, 4294967302), strict=True)
+    ]
+    family = {**base, "people": [*base["people"], *holders], "holdings": [*base["holdings"], *held]}
+    figure = {
+        **base["expected"][0],
+        "tract": "made-up-tract",
+        "as_of": "2026-01-01",
+        "owners": [h["id"] for h in holders],
+        "share": [2147483650, 4611686027017322499],
+    }
+    got = one_figure(tmp_path, family, figure)
+    assert got["check"].verdict == "matched"
+    assert got["row"]["verdict"] == "matched"
+    assert got["row"]["engine"] == "2147483650/4611686027017322499"
+
+
+def test_a_figure_with_the_right_numerator_and_a_wrong_denominator_is_a_mismatch(
+    tmp_path: Path,
+) -> None:
+    """No real figure is wrong, so this states J. C. Reed's 5/8 as 5/9."""
+    figure = {**reed()["expected"][7], "share": [5, 9]}
+    got = one_figure(tmp_path, reed(), figure)
+    assert (got["check"].verdict, got["row"]["verdict"]) == ("mismatched", "mismatched")
+    assert got["row"]["engine"] == "5/8"

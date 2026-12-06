@@ -3,22 +3,25 @@
 // shares the engine settled. Nothing here is written back or read by the engine.
 // One row per figure, by opinion and figure. As check-opinions (court_check._share_on) does, a
 // figure is refused when, on its date, the record can't place the owners' shares, for the first
-// of three reasons that holds: a death the family's replay took (Opinion.deaths) and didn't
-// settle has begun by then (death_refused, refused_deaths); a death in the figure's tract has a
+// of three reasons that holds: a death the family's replay took and didn't settle
+// (Opinion.refused_deaths) has begun by then (death_refused); a death in the figure's tract has a
 // date range that holds the date (as_of_unclear, unclear); or an owner of that tract on that date
 // died with nothing settling the estate (owner_estate_unsettled, unsettled_owners). Otherwise the
-// owners' shares are added up with holdings.cypher's arithmetic, line for line, an owner the
-// engine gives nothing counts as 0, and the figure matches when the two fractions, each reduced,
-// are equal. Relate's integers are 64-bit, so owners whose shares need a denominator past 2^63 to
-// add up would stop the query: the largest denominator in these figures is 40. Each figure's
-// words and the file it came from stay on the FOUND link and the Opinion node.
+// owners' shares are added up, an owner the engine gives nothing counts as 0, and the figure
+// matches when the two fractions, each reduced, are equal. Each path's share is holdings.cypher's
+// product, line for line. The sum cancels the common factor before it multiplies (Knuth's form:
+// for a/b + c/d with g = gcd(b, d), n = a(d/g) + c(b/g), then n/g2 over (b/g)(d/g2) with
+// g2 = gcd(n, g)), so it stays within Relate's 64-bit integers whenever the reduced sum does and
+// its terms do, and the total is reduced once more at the end, since a holder's share may be
+// stored as written. Each figure's words and the file it came from stay on the FOUND link and the
+// Opinion node.
 MATCH (op:Opinion)-[f:FOUND]->(:Person)
 WITH DISTINCT op, f.figure AS figure, f.tract AS tract, f.num AS num, f.den AS den,
      f.as_of AS as_of, f.figure_kind AS kind, f.quote AS quote, f.owners AS owners
 WITH op, figure, tract, num, den, as_of, kind, quote, owners,
      COLLECT { MATCH (d:Person)
-               WHERE d.id IN op.deaths AND d.died_from IS NOT NULL AND d.died_from <= as_of
-                 AND NOT EXISTS { MATCH (d)-[:SETTLED_UNDER]->() }
+               WHERE d.id IN op.refused_deaths AND d.died_from IS NOT NULL
+                 AND d.died_from <= as_of
                RETURN d.id AS id ORDER BY id } AS refused_deaths,
      COLLECT { MATCH (:Tract {id: tract})<-[:HELD]-(:Person)-[:PASSED_TO]->{0,30}(u:Person)
                WHERE u.died_from IS NOT NULL AND u.died_from <= as_of AND as_of < u.died_to
@@ -43,12 +46,14 @@ WITH op, figure, tract, num, den, as_of, kind, quote, owners, refused_deaths, un
        [g IN [reduce(z = [s[1], f[1]], i IN range(1, 93) |
                 CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
          [n IN [s[0] * (f[1] / g) + f[0] * (s[1] / g)] |
-           [d IN [s[1] / g * f[1]] |
-             [k IN [reduce(z = [abs(n), d], i IN range(1, 93) |
-                      CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
-               [n / k, d / k]][0]][0]][0]][0]) AS total
+           [g2 IN [reduce(z = [abs(n), g], i IN range(1, 93) |
+                     CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
+             [n / g2, (s[1] / g) * (f[1] / g2)]][0]][0]][0]) AS total
 WITH op, figure, tract, num, den, as_of, kind, quote, owners, refused_deaths, unclear,
-     unsettled_owners, total,
+     unsettled_owners,
+     [k IN [reduce(z = [abs(total[0]), total[1]], i IN range(1, 93) |
+              CASE WHEN z[1] = 0 THEN z ELSE [z[1], z[0] % z[1]] END)[0]] |
+       [total[0] / k, total[1] / k]][0] AS total,
      reduce(w = [num, den], i IN range(1, 93) |
        CASE WHEN w[1] = 0 THEN w ELSE [w[1], w[0] % w[1]] END)[0] AS g,
      CASE WHEN size(refused_deaths) > 0 THEN 'death_refused'

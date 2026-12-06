@@ -97,12 +97,12 @@ nodes:
       cite: {type: STRING, must_exist: true}
       source: {type: STRING, must_exist: true, description: "Where the opinion was read."}
       figures_from: {type: STRING, must_exist: true, description: "The file the figures come from."}
-      deaths:
+      refused_deaths:
         type: "LIST<STRING>"
         must_exist: true
         description: >-
-          The deaths the family's replay takes, in order (settle_listed), as check-opinions
-          takes them. A refused one, or one after it, has no SETTLED_UNDER.
+          Each death the family's replay took (settle_listed) and didn't settle: refused, or
+          after a refusal. A death listed twice can be settled once and refused once.
 relationships:
   CHILD_OF:
     type: CHILD_OF
