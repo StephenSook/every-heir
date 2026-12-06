@@ -339,7 +339,8 @@ Help from `uv run --frozen everyheir law-search --help`.
 usage: everyheir law-search [-h] [--asof ASOF] words
 
 positional arguments:
-  words        words to find in the statute lines, such as wife
+  words        words to find in the quoted law: statute lines and the court
+               lines the rules cite, such as wife
 
 options:
   -h, --help   show this help message and exit
@@ -1750,6 +1751,36 @@ options:
   --directory DIRECTORY
   --bind BIND
   --port PORT
+```
+
+## `scripts/split_check.py`
+
+Settle 1,000 generated families through the graph and compare each with a plain recursive split worked out without it.
+
+```bash
+uv run --frozen python -I -B scripts/split_check.py [--write | --check]
+```
+
+Reads nothing committed by default. Use `--write` to record the result in `results/split-check.json`, or `--check` to compare the run with that record.
+
+- Exit `0` means every family matched, and with `--check` the record is current.
+- Exit `1` means a family didn't match, or the record is missing or stale.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: a run settles 1,000 families and takes about a minute and a half.
+
+Help from `uv run --frozen python -I -B scripts/split_check.py --help`.
+
+```text
+usage: split_check.py [-h] [--write | --check]
+
+Settle a pinned set of generated families through the graph and check each
+against a plain
+
+options:
+  -h, --help  show this help message and exit
+  --write     record the result in results/split-check.json
+  --check     compare the result with results/split-check.json
 ```
 
 ## `scripts/time_first_answer.py`
