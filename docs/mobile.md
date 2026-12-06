@@ -407,8 +407,23 @@ deaths in date order. They settle a death when the person held an original share
 from an earlier settlement. The first refusal stops the replay. An entry refusal or a refusal
 before any death settles shows the stop card under "Shares stopped" and keeps the family on
 screen. Any change to the form removes the card, since it described the facts as they were. A later refusal leaves the earlier settlements available. The timeline includes the
-refused death and explains the stop. The family opens at its latest settled date. If an opening
-share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
+refused death and explains the stop. The family opens on the latest last day among its settled
+deaths, as the page's `openingAsOf` does. On a tie it shows the later death in
+`cypher/deaths.cypher` order. With no death settled it opens on the first holder's death. So a
+death range that ends after a later-starting death never opens on a date that range leaves
+unclear. If an opening share does not fit 64 bits, `share_arithmetic_out_of_range` stops the form.
+
+Each owner shows a living status: "Living on record" when the record has them alive on the date
+or later and any recorded birth range ends by that date, or when the record has them alive on the
+date itself, as the page's `ownerStatus` does. Otherwise it shows "Living status unknown", and an
+estate the engine did not settle shows "Estate unsettled". The opening rule and the living rule
+are `Opening` in each phone's core (`ios/EveryHeirCore`, `android/core`). Both cores and the web
+read the same 8 opening cases and 10 living cases from `vectors/opening-and-status.json`. On each
+phone, a device test enters the court example with Rachel Norman Reed's 1920 death range and
+J. C. Reed's death on 1920-06-01 inside it, both worked out. The family opens on 1920-12-31 with
+1/2 to each new heir, the Python engine's owners for those facts. On 1920-06-01 the engine
+refuses to read the owners (`as_of_unclear`). With the old rule, the last settled death in the
+list, the iPhone test opened on 1920-06-01 and failed.
 
 On success, the engine cell includes `RULES VERIFIED ON THIS PHONE`. The worksheet shows each
 child-link sentence on its share path. **Court families**, then Reed v. Norman, checks the shipped
