@@ -64,11 +64,12 @@ test('the form shows every problem with what was typed at once', async ({ page }
   await expect(page.getByText('Fix the marked fields above.')).toHaveCount(0);
   // Filling the form scrolls a field under the sticky header, which axe reads as a small target. Read
   // the page from the top, once it has stayed there for 200 ms (one full-suite run on firefox-phone
-  // found the page off the top when axe ran, after a single scrollTo).
-  await page.waitForFunction(() => new Promise((resolve) => {
+  // found the page off the top when axe ran, after a single scrollTo). page.evaluate awaits the
+  // promise; waitForFunction would take the promise itself as a pass and never wait.
+  await expect.poll(() => page.evaluate(() => new Promise<number>((resolve) => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    setTimeout(() => resolve(window.scrollY === 0), 200);
-  }));
+    setTimeout(() => resolve(window.scrollY), 200);
+  }))).toBe(0);
   await expectAccessible(page, testInfo);
 });
 
