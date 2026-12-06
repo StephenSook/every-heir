@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { deathNotWorkedOut } from './refusal-text';
 import { openReasons } from './what-if-reasons';
 
 const law = { sentence: 'If the wife elects to take Her dower, she has no farther interest in the realty.', cite: 'Code of 1863 § 2452(3)', url: 'https://example.test/1863' };
@@ -18,4 +19,10 @@ test('each open reason carries its law where one rule decides it, and none other
 test('a code listed twice takes the law at whichever index has it', () => {
   const [reason] = openReasons(['a'], [{ person: 'a', codes: ['election_unknown', 'election_unknown'], laws: [null, law] }], names);
   expect(reason.law).toEqual(law);
+});
+
+test("a family typed in here is worded as the user's, not the court record's", () => {
+  const reasons = openReasons(['a', 'c'], [{ person: 'a', codes: ['no_heirs_in_scope'], laws: [null] }], names, true);
+  expect(reasons.map(({ text }) => text)).toEqual([deathNotWorkedOut('A', 'no_heirs_in_scope', true), "C's estate is not worked out."]);
+  expect(reasons[0].text).not.toBe(deathNotWorkedOut('A', 'no_heirs_in_scope', false));
 });

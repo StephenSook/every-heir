@@ -7,6 +7,8 @@
   - Codes: the widow's election, an unsettled share count, a posthumous child. Under a widow-only rule a surviving husband gets none, since the quote would be loose.
   - settle.ts mirrors the engine's REFUSAL_LAW and reads each quote with quotes_cited.cypher. Refused deaths carry code_quotes as the export writes them, and a typed family's view carries refusal_quotes.
   - A court replay copies code_quotes from the export with the codes, as recorded evidence, so its match with the export checks the copy. The port's own laws are checked against the engine by parity-settle.test.ts (all 500 random vectors, with a law-count floor), parity-remote.test.ts, and refusal-law.test.ts (Brittain and Jones worked out by settle.ts).
+- A what-if that stops quotes its law the same way: on its "What if stopped" alert, and under each reason in its list of estates not worked out, for a court family and for one typed in here. A typed family's what-if that stopped on the asked death, or on one worked out before, sent the reason without its statute; it now sends both.
+  - Test: worker tests for a typed family (the 1863 law asked for a husband whose widow made no election; a son's later death stopping the same way) and unit tests for the list. In 3,984 what-ifs under another law over the 500 random vectors no later death stopped with a law, so the e2e covers the alert (Brittain under the 1863 law).
 - Use the death card or what-if form on a family you typed in. Try removing a death, moving its date, or using another law. The page compares shares on a copy of your family.
 
 ## 2026-12-05
