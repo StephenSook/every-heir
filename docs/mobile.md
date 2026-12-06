@@ -505,6 +505,10 @@ ios/scripts/ci-local-ios.sh
 5. `build_fixture_store.py --check` on `ios/build/fixtures`, then `connectedDebugAndroidTest`
    with that fixture and the running emulator's serial in `ANDROID_SERIAL`. The gate records a
    failure if no emulator is running. `--no-emu` skips the fixture and emulator checks.
+6. `check-device-results.py` on the JUnit results that run wrote. Gradle exits 0 when the app
+   APK fails to install and no test runs, so this fails unless the results hold one passed test
+   case for each `@Test` function in `android/app/src/androidTest`. `--control` checks that a
+   results file with no test case, one with a failure and one from before the run each fail.
 
 ```bash
 android/scripts/ci-local-android.sh
