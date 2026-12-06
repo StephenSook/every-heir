@@ -139,6 +139,56 @@ It prints:
 
 `tests/test_court_store.py` checks that every family in this store answers the same as its own export, and that this query returns what the nine exports add up to.
 
+### Check the court's figures in Cypher
+
+The same store also holds each family's court opinion as a node. `(:Opinion)-[:CONCERNS]->(:Tract)` names its land, and `(:Opinion)-[:FOUND]->(:Person)` links it to each owner a figure names, with the figure's share, date, kind and the opinion's own words. They're entered after every death is settled, so the engine never reads them, and the store has its own ontology for them, `ontology/court-families.yaml`. One read-only statement, `cypher/court/court_check.cypher`, puts each figure beside the engine's share for the same owners on the same date:
+
+```bash
+DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only --mode jsonl --max-rows 0 "$(cat cypher/court/court_check.cypher)"
+```
+
+It prints one row per figure:
+
+```text
+{"opinion":"bell-v-carter","figure":1,"figure_kind":"court","decided":true,"tract":"carter-152-acres","as_of":"1911-09-07","owners":["laura-e-carter"],"court":"1/6","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["mary-a-carter"],"unclear":[],"unsettled_owners":["mary-a-carter"]}
+{"opinion":"bell-v-carter","figure":2,"figure_kind":"court","decided":true,"tract":"carter-152-acres","as_of":"1911-09-07","owners":["james-t-carter"],"court":"1/6","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["mary-a-carter"],"unclear":[],"unsettled_owners":["mary-a-carter"]}
+{"opinion":"brittain-bros-v-davis","figure":1,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["mary-h-davis-widow"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":2,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["jc-davis"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":3,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["wt-davis-petitioner"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":4,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["davis-daughter-1"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":5,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["davis-daughter-2"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":6,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["davis-daughter-3"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"brittain-bros-v-davis","figure":7,"figure_kind":"claim","decided":false,"tract":"davis-half-interest","as_of":"1927-03-18","owners":["davis-daughter-4"],"court":"1/7","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["jw-davis"],"unclear":[],"unsettled_owners":["jw-davis"]}
+{"opinion":"frady-v-irvin","figure":1,"figure_kind":"court","decided":true,"tract":"bertie-green-place","as_of":"1972-01-01","owners":["frady-son"],"court":"1/6","engine":"1/6","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"frady-v-irvin","figure":2,"figure_kind":"narrative","decided":false,"tract":"bertie-green-place","as_of":"1972-01-01","owners":["frady-widow"],"court":"4/6","engine":"2/3","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"gigger-v-white","figure":1,"figure_kind":"narrative","decided":false,"tract":"dekalb-house-and-land","as_of":"1990-12-11","owners":["gigger-husband"],"court":"1/4","engine":"1/4","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"gigger-v-white","figure":2,"figure_kind":"narrative","decided":false,"tract":"dekalb-house-and-land","as_of":"1990-12-11","owners":["gigger-son"],"court":"1/4","engine":"1/4","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"gigger-v-white","figure":3,"figure_kind":"narrative","decided":false,"tract":"dekalb-house-and-land","as_of":"1990-12-11","owners":["gigger-daughter-1"],"court":"1/4","engine":"1/4","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"gigger-v-white","figure":4,"figure_kind":"narrative","decided":false,"tract":"dekalb-house-and-land","as_of":"1990-12-11","owners":["gigger-daughter-2"],"court":"1/4","engine":"1/4","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"hughes-v-heard","figure":1,"figure_kind":"claim","decided":false,"tract":"fulton-county-10-acres","as_of":"1955-02-01","owners":["hughes-plaintiff-1"],"court":"1/9","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["tiskie-lindsey"],"unclear":[],"unsettled_owners":["tiskie-lindsey"]}
+{"opinion":"hughes-v-heard","figure":2,"figure_kind":"claim","decided":false,"tract":"fulton-county-10-acres","as_of":"1955-02-01","owners":["hughes-plaintiff-2"],"court":"1/9","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["tiskie-lindsey"],"unclear":[],"unsettled_owners":["tiskie-lindsey"]}
+{"opinion":"hughes-v-heard","figure":3,"figure_kind":"claim","decided":false,"tract":"fulton-county-10-acres","as_of":"1955-02-01","owners":["hughes-plaintiff-3"],"court":"1/9","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["tiskie-lindsey"],"unclear":[],"unsettled_owners":["tiskie-lindsey"]}
+{"opinion":"hughes-v-heard","figure":4,"figure_kind":"claim","decided":false,"tract":"fulton-county-10-acres","as_of":"1955-02-01","owners":["hughes-plaintiff-4"],"court":"1/9","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["tiskie-lindsey"],"unclear":[],"unsettled_owners":["tiskie-lindsey"]}
+{"opinion":"hughes-v-heard","figure":5,"figure_kind":"claim","decided":false,"tract":"fulton-county-10-acres","as_of":"1955-02-01","owners":["hughes-plaintiff-5"],"court":"1/9","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["tiskie-lindsey"],"unclear":[],"unsettled_owners":["tiskie-lindsey"]}
+{"opinion":"jones-v-alexander","figure":1,"figure_kind":"court","decided":true,"tract":"polk-county-land","as_of":"1949-12-31","owners":["nunnally-daughter"],"court":"1/3","engine":"1/3","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"jones-v-alexander","figure":2,"figure_kind":"court","decided":true,"tract":"polk-county-land","as_of":"1952-02-18","owners":["nunnally-daughter-husband"],"court":"1/15","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["nunnally-daughter"],"unclear":[],"unsettled_owners":["nunnally-daughter"]}
+{"opinion":"payton-v-johnson","figure":1,"figure_kind":"court","decided":true,"tract":"bibb-county-farm","as_of":"1949-12-31","owners":["rena-payton"],"court":"1/3","engine":null,"verdict":"refused","reason":"death_refused","refused_deaths":["james-payton-sr"],"unclear":[],"unsettled_owners":["james-payton-sr"]}
+{"opinion":"reed-v-norman","figure":1,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["jb-norman"],"court":"1/8","engine":"1/8","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":2,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["dj-norman"],"court":"1/8","engine":"1/8","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":3,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["grandchild-1"],"court":"1/40","engine":"1/40","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":4,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["grandchild-2"],"court":"1/40","engine":"1/40","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":5,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["grandchild-3"],"court":"1/40","engine":"1/40","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":6,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["grandchild-4"],"court":"1/40","engine":"1/40","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":7,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["grandchild-5"],"court":"1/40","engine":"1/40","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":8,"figure_kind":"claim_upheld","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["jc-reed"],"court":"5/8","engine":"5/8","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"reed-v-norman","figure":9,"figure_kind":"court","decided":true,"tract":"reed-premises","as_of":"1923-01-27","owners":["jb-norman","dj-norman","grandchild-1","grandchild-2","grandchild-3","grandchild-4","grandchild-5"],"court":"3/8","engine":"3/8","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+{"opinion":"roach-v-roach","figure":1,"figure_kind":"court","decided":true,"tract":"floyd-county-tract","as_of":"1998-09-19","owners":["roach-child-1"],"court":"1/6","engine":"1/6","verdict":"matched","reason":null,"refused_deaths":[],"unclear":[],"unsettled_owners":[]}
+```
+
+A figure is refused the way `everyheir check-opinions` refuses it, for the first of three reasons that holds on its date: a death the family's replay took and didn't settle has begun (`death_refused`, named in `refused_deaths`), a death in the figure's tract has a date range that holds the date (`as_of_unclear`), or an owner of that tract died with nothing settling the estate (`owner_estate_unsettled`). Otherwise the owners' shares are added up, each path's share with the holdings query's own product, and the figure matches when the fractions are equal. Relate's integers are 64-bit, while check-opinions adds the owners' shares in Python, so past 2^63 the two can part: this read can stop where check-opinions refuses with `share_arithmetic_out_of_range`, or the reverse. No figure here comes near that limit. These are all 33 figures the nine opinions state: 17 match, 16 are refused, and none is wrong. Within them are the 7 figures a court decided in the eight held-out families, the registered held-out test, and they come out as it recorded: 3 matched, 4 refused, 0 wrong. `tests/test_court_opinions.py` checks every verdict against `everyheir check-opinions` in release mode, and these counts against the query and against FACTS.
+
+Reed v. Norman's figures come from its own family file. The other eight families were the held-out test, and their figures come from `families/held-out-answers.json`. That file was added in commit 0d6fec78 on 2026-12-02, three minutes after the release run was sealed in `results/held-out-sealed.json` (commit 2da54fc0), and the same commit recorded the blind comparison in `results/check-opinions-release.json`. The figures are read only after the file matches the SHA-256 committed before the seal, and this store uses them only to hold the figures for this check.
+
 ### Ask what one death would change
 
 `everyheir what-if` asks what one death would change.
@@ -313,6 +363,22 @@ refused, exit 6
 - The first line passes J. C. Reed's id as `$id` and follows his `CHILD_OF` links to both parents. That's why his share comes down two paths.
 - The second line lists each death the store settled and the rule era it was settled under.
 - The third line tries to rename J. C. Reed. The same statement works on a copy opened for writing, but a read-only open refuses it with exit code 6 (`WriteOnReadOnlyAccessDatabase`), and the store file stays byte for byte the same.
+
+### Read the store's counts without opening it
+
+`relate info` reads a store file's own metadata and counts without opening the store. This line needs the relate CLI 1.5.0 and runs from the repo root:
+
+```bash
+DO_NOT_TRACK=1 relate info --database data/every-heir.rl --json
+```
+
+It prints one JSON object on one line. It starts:
+
+```text
+{"layout":"bundle","superblock_version":1,"codec":"parquet","format_version":6,"checkpoint_lsn":37,"commit_ts":37,"total_bytes":159744,"wal_segments":1,"node_count":94,"rel_count":97,
+```
+
+Then it lists the store's 6 indexes (an id key for each of the five node labels, and the full-text index `quote_text`) and its 100 constraints.
 
 ### Search the law
 
