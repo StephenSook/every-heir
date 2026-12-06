@@ -37,6 +37,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
+import { replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
@@ -155,6 +156,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [notices, setNotices] = useState<Notice[]>([]);
   const [refusedLog, setRefusedLog] = useState<Notice[]>([]);
   const [replayMode, setReplayMode] = useState<'starting' | 'playing'>();
+  // The replay's narration: on from Replay until the date is moved by hand, so it stays on the last
+  // death once the replay ends.
+  const [captioning, setCaptioning] = useState(false);
   const { hash: route, path: routePath, params, view } = useRoute(!hidden);
   // The today worksheet's read, kept for the facts and the date it was read for.
   const [todayRead, setTodayRead] = useState<{ facts: FamilyExport['facts']; asof: string; snapshot?: Snapshot }>();
@@ -213,6 +217,18 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // chart marks each relative who took nothing at them, in the CLI's words (cypher/left_out.cypher).
   const stepKey = atStart || unclear ? '' : dates.filter(({ died_to }) => died_to!.slice(0, 4) === snapshot.asof.slice(0, 4)
     && died_to! <= snapshot.asof).map(({ id }) => id).join(' ');
+  // The narration for that step: each death's year, its worked-out shares and the law it was settled
+  // under, from the family's record and the shares on screen.
+  const stepSteps = snapshot.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps));
+  const caption = captioning && !privateFamily ? replayCaption(stepKey ? stepKey.split(' ').map((person) => {
+    const death = deaths.find((entry) => entry.person === person);
+    return {
+      name: names.get(person) ?? person,
+      year: (people.get(person)?.died_to ?? snapshot.asof).slice(0, 4),
+      shares: death?.settled ? death.shares.map(({ heir, num, den }) => ({ name: names.get(heir) ?? heir, num, den })) : [],
+      era: stepSteps.find((step) => step.from === person)?.era.title,
+    };
+  }) : []) : undefined;
   const [leftOutRead, setLeftOutRead] = useState<{ facts: Facts; deaths: Deaths; key: string; persons: Record<string, LeftOut[]> }>();
   useEffect(() => {
     if (!stepKey) return;
@@ -658,7 +674,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
           return;
         }
         setNotices([]);
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setReplayMode('starting');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setReplayMode('starting');
+          setCaptioning(true);
+        }
         void choose(firstYear);
       }}>{replayMode ? 'Pause replay' : `Replay from ${firstYear}`}</ActionBlock>}
       {!phone && secondaryActions}
@@ -717,8 +736,11 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         askHref={privateFamily ? undefined
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
+      {/* One fixed height, so the bar and the family hold still as the narration changes. */}
+      {caption !== undefined && <p class="replay-caption" data-replay-caption>{caption}</p>}
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
+        setCaptioning(false);
         void choose(year);
       }} />}
       {phone && <div class="edit-actions">{secondaryActions}</div>}
