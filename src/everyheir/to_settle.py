@@ -143,6 +143,11 @@ def _parts(parts: tuple[Part, ...]) -> str:
     )
 
 
+def _sentence(name: str) -> str:
+    """A name that ends a sentence, without a second period (James Payton, Sr.)."""
+    return name if name.endswith(".") else f"{name}."
+
+
 def _clause(text: str) -> str:
     return text[0].lower() + text[1:]
 
@@ -160,7 +165,7 @@ def lines(found: ToSettle) -> list[str]:
         n = len(found.codes)
         count = "1 reason" if n == 1 else f"{n} reasons"
         head = (
-            f"To settle the rest, settle the death of {name}. It is refused for {count}:"
+            f"To settle the rest, settle the death of {_sentence(name)} It is refused for {count}:"
             f" {' '.join(_clause(r) for r in found.reasons)}"
         )
     out = [f"{head} {holds}"]

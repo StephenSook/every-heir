@@ -220,3 +220,13 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
     assert (jones["to_settle"]["owners"], jones["to_settle"]["of_owners"]) == (1, 3)
     reed = json.loads((REPO_ROOT / "data/export/reed-v-norman.json").read_text())
     assert "to_settle" not in reed
+
+
+def test_a_name_ending_in_a_period_gets_no_second_one(capsys: pytest.CaptureFixture[str]) -> None:
+    out = holdings_output(capsys, "payton-v-johnson", "1949-12-31")
+    assert (
+        "To settle the rest, settle the death of James Payton, Sr. It is refused for 1 reason:"
+        " the record does not show whether someone outlived the person who died. It holds 1 of"
+        " 1 owners' shares, the whole of bibb-county-farm."
+    ) in out
+    assert not any(".." in line for line in out)
