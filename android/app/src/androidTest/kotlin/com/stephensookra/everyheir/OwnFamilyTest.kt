@@ -684,9 +684,9 @@ class OwnFamilyTest {
      * the page does (vectors/opening-and-status.json), not on J. C. Reed's day, where Rachel Norman
      * Reed's death leaves the owners unclear.
      */
-    @Test
-    fun anOverlappingRangeOpensOnItsLastDay() {
+    private fun overlappingRanges(share: String? = null): OwnFamilyEntry {
         var e = OwnFamilyEntry().filled(requireNotNull(CourtExample.read(app.assets)))
+        if (share != null) e = e.copy(share = share)
         e = e.heir(id(e, "J. C. Reed")) { it.copy(evidence = Evidence.Died, day = "1920-06-01", diedTo = null) }
         e = withHeir(e, "a daughter of Rachel Norman Reed", Evidence.Alive, "1923-01-27")
         e = withHeir(e, "a son of J. C. Reed", Evidence.Alive, "1923-01-27")
@@ -696,9 +696,13 @@ class OwnFamilyTest {
             e = e.relink(link, child = id(e, child), parent = id(e, parent)).answer(link, true)
         }
         // The widow's election last, once the widows it is chosen for are final.
-        e = e.elect("child_part")
+        return e.elect("child_part")
+    }
+
+    @Test
+    fun anOverlappingRangeOpensOnItsLastDay() {
         store.open()
-        val attempt = store.startOwn(e, store.electionEras())
+        val attempt = store.startOwn(overlappingRanges(), store.electionEras())
         val snapshot = (attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: return fail("not shown: $attempt")
         assertEquals(listOf(OwnFamilyEntry.holderId, "rachel-norman-reed", "jc-reed"), snapshot.days.map { it.moment.id })
         assertTrue(snapshot.days.all { it.moment.settled })
@@ -712,6 +716,20 @@ class OwnFamilyTest {
             mapOf("a daughter of Rachel Norman Reed" to "1/2", "a son of J. C. Reed" to "1/2"),
             land.holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" },
         )
+    }
+
+    /**
+     * The form checks the owners on the date the family opens on before showing it. With a first
+     * share of 1/9223372036854775807 every death settles, but each owner's share on 1920-12-31 does
+     * not fit 64 bits. J. C. Reed's day, the last in the list, is unclear and reads no owners, so a
+     * check there would let the family through.
+     */
+    @Test
+    fun anOverlappingRangeChecksTheOpeningSharesFit() {
+        store.open()
+        val attempt = store.startOwn(overlappingRanges(share = "1/9223372036854775807"), store.electionEras())
+        val refused = attempt as? FamilyStore.OwnAttempt.Refused ?: return fail("not refused: $attempt")
+        assertEquals(Settle.outOfRange, refused.stop.code)
     }
 
     /**

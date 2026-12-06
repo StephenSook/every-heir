@@ -697,10 +697,11 @@ final class OwnFamilyTests: XCTestCase {
     /// range and J. C. Reed's falls inside it on 1920-06-01. The family opens on the range's last
     /// day, as the page does (vectors/opening-and-status.json), not on J. C. Reed's day, where
     /// Rachel Norman Reed's death leaves the owners unclear.
-    func testAnOverlappingRangeOpensOnItsLastDay() async throws {
+    private func overlappingRanges(share: String? = nil) throws -> OwnFamilyEntry {
         var entry = OwnFamilyEntry()
         entry.fill(from: try XCTUnwrap(CourtExample.read()))
         entry.election = "child_part"
+        if let share { entry.share = share }
         let jc = index(entry, "J. C. Reed")
         entry.heirs[jc].evidence = .died
         entry.heirs[jc].day = "1920-06-01"
@@ -711,10 +712,14 @@ final class OwnFamilyTests: XCTestCase {
             entry.relink(entry.children.last!.id, child: id(entry, child), parent: id(entry, parent))
             entry.answer(entry.children.last!.id, eligible: true)
         }
+        return entry
+    }
+
+    func testAnOverlappingRangeOpensOnItsLastDay() async throws {
         let eras = try await FamilySession.electionEras()
         let (session, root) = session()
         defer { try? FileManager.default.removeItem(at: root) }
-        let shown = await session.startOwn(entry, eras: eras)
+        let shown = await session.startOwn(try overlappingRanges(), eras: eras)
         XCTAssertEqual(shown, .shown)
         let snapshot = try XCTUnwrap(session.snapshot)
         XCTAssertEqual(snapshot.moments.map(\.id), [OwnFamilyEntry.holderID, "rachel-norman-reed", "jc-reed"])
@@ -726,6 +731,20 @@ final class OwnFamilyTests: XCTestCase {
         XCTAssertEqual(session.moment?.unclearRanges, [])
         let got = try await shares(session, asOf: "1920-12-31")
         XCTAssertEqual(got, ["a daughter of Rachel Norman Reed": "1/2", "a son of J. C. Reed": "1/2"])
+    }
+
+    /// The form checks the owners on the date the family opens on before showing it. With a first
+    /// share of 1/9223372036854775807 every death settles, but each owner's share on 1920-12-31
+    /// does not fit 64 bits. J. C. Reed's day, the last in the list, is unclear and reads no owners,
+    /// so a check there would let the family through.
+    func testAnOverlappingRangeChecksTheOpeningSharesFit() async throws {
+        let eras = try await FamilySession.electionEras()
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        guard case .refused(let card)? = await session.startOwn(try overlappingRanges(share: "1/9223372036854775807"), eras: eras)
+        else { return XCTFail("not refused") }
+        XCTAssertEqual(card.code, "share_arithmetic_out_of_range")
+        XCTAssertFalse(session.isOwn)
     }
 
     func testTheFirstDeathWithoutHeirsStopsTheForm() async throws {

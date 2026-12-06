@@ -780,9 +780,12 @@ final class FamilySession: ObservableObject {
                 return .refused(stopped.reasons)
             }
             let snapshot = try await Self.read(database, plans: plans, stopped: stopped)
-            guard let moment = snapshot.moments.last(where: \.settled) else {
+            // The date the family opens on, as `adopt` selects it.
+            let opening = Self.openingIndex(snapshot)
+            guard snapshot.moments.indices.contains(opening) else {
                 throw Failure.noDeathDate(OwnFamilyEntry.holderID)
             }
+            let moment = snapshot.moments[opening]
             // Check the owners only when the date can be answered.
             if moment.unclearRanges.isEmpty {
                 _ = try await database.read { tx in
