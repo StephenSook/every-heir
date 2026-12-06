@@ -136,7 +136,7 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
               </div>;
             })}
             {missing ? <p data-missing-facts><strong>Facts still missing.</strong> {missing}</p>
-              : <p data-missing-facts="none">Living on record for this date: no living status or estate to confirm.</p>}
+              : <p data-missing-facts="none">No living status or estate to confirm for this owner.</p>}
           </section>;
         })}
         {questions.length > 0 && <section class="worksheet-questions" data-worksheet-questions>
