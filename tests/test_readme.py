@@ -23,6 +23,7 @@ COMMAND = "bash scripts/judge-demo.sh"
 ENGINE = REPO_ROOT / "docs/engine.md"
 TRY_IT = REPO_ROOT / "docs/try-it.md"
 LIMITS = REPO_ROOT / "docs/limits.md"
+RELATE_NOTES = REPO_ROOT / "docs/relate-notes.md"
 
 
 def text() -> str:
@@ -776,7 +777,7 @@ def test_the_raw_relate_line_says_an_unknown_tract_prints_nothing() -> None:
             "scripts/judge-demo.sh",
         ),
         (
-            README,
+            RELATE_NOTES,
             "In CI, `scripts/relate_version_assert.py` fails unless both are 1.5.0.",
             "scripts/relate_version_assert.py",
         ),

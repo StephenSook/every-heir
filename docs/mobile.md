@@ -3,6 +3,21 @@
 The iPhone app (SwiftUI) and the Android app (Kotlin) run the same engine on the phone: Relate,
 with the shared statements in `cypher/` and a port of the settle logic in `src/everyheir/engine.py`.
 
+## Phone apps
+
+| Feature | Web page | iPhone (App Store 1.4) | Android (not published) |
+| --- | --- | --- | --- |
+| Reed v. Norman, the court family | Yes | Yes | Yes |
+| A family you enter yourself | Yes | Yes | Yes |
+| All nine court families | Yes | Yes | Yes |
+| Search the law by its own words | Yes | Yes | Yes |
+| The will notice on the family form | Yes | Yes | Yes |
+| The worksheet's questions for a lawyer | Yes | Yes | Yes |
+
+Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form. The web worksheet and the phone worksheets end with the same questions for a lawyer. App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice.
+
+The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a Galaxy A16. Neither app makes a network call. A guard fails if either app's code names a networking API from its list (URLSession, URLRequest, NSURLConnection, NWConnection, NWListener, NWPathMonitor, NWBrowser, CFSocket, CFStream, getaddrinfo, WKWebView, SFSafariViewController, HttpURLConnection, HttpsURLConnection, OkHttp, Retrofit, HttpClient, WebView, `import Network`, `java.net`, `okhttp3`, `io.ktor` and `socket(`), and the Android release check fails on any APK that asks for the INTERNET permission. The full record is in the rest of this page and in [docs/mobile-test.md](mobile-test.md).
+
 ## Pinned parts
 
 `ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android

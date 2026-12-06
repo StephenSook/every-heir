@@ -8,8 +8,9 @@ app's engine cell reads that version from the engine itself, so the Android app 
 
 The upstream facts (the commit count and the commit that moved the version) can't be checked
 offline. The lock file records them with the command that re-checks them, and these tests keep
-the README and docs/mobile.md in step with the lock file. On a phone, EngineShellTest checks that
-the engine reports the lock file's version.
+docs/relate-notes.md (its Where Relate runs section, moved there from the README) and
+docs/mobile.md in step with the lock file. On a phone, EngineShellTest checks that the engine
+reports the lock file's version.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from everyheir.rules import REPO_ROOT
 
 LOCK = REPO_ROOT / "android" / "relate-android.lock"
 README = REPO_ROOT / "README.md"
+RELATE_NOTES = REPO_ROOT / "docs" / "relate-notes.md"
 MOBILE = REPO_ROOT / "docs" / "mobile.md"
 MOBILE_TEST = REPO_ROOT / "docs" / "mobile-test.md"
 ANDROID_MAIN = REPO_ROOT / "android" / "app" / "src" / "main"
@@ -88,8 +90,10 @@ def test_the_lock_file_names_the_unreleased_engine() -> None:
 
 
 def test_the_readme_names_the_android_engine_precisely() -> None:
+    # The name is kept because claims/claims.yml names this test. These sentences moved with the
+    # Where Relate runs section from the README to docs/relate-notes.md.
     pins = lock()
-    said = read(README)
+    said = read(RELATE_NOTES)
     assert (
         f"That commit is on relatedb/relate main, {pins['commits_after_base_release']} commits"
         f" after the {pins['base_release']} release, and isn't a release itself." in said

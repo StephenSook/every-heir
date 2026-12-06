@@ -3,7 +3,7 @@
 Heir hunters look for heirs who don't know they own a share, and a family tree with every
 owner and share is what they want. The docs say plainly where an entered family can travel:
 to an AI agent's model provider over MCP, and into shell history or a redirected file from
-the CLI. The phone network guard's README sentence names exactly the APIs it scans.
+the CLI. The phone network guard's sentence in docs/mobile.md names exactly the APIs it scans.
 """
 
 from __future__ import annotations
@@ -49,8 +49,9 @@ def test_the_network_guard_sentence_names_every_api_the_guard_scans() -> None:
     bare = re.sub(r"\\[A-Za-z]", " ", guards.NETWORK.pattern)
     names = {n for n in re.findall(r"[A-Za-z][A-Za-z0-9]*", bare) if len(n) > 1}
     assert {"URLSession", "WebView", "okhttp3", "ktor", "socket"} <= names
-    readme = flat("README.md")
-    sentence = readme.split("A guard fails if either app's code names a networking API", 1)[1]
+    # The sentence moved from the README's Phone apps section to docs/mobile.md's.
+    mobile = flat("docs/mobile.md")
+    sentence = mobile.split("A guard fails if either app's code names a networking API", 1)[1]
     sentence = sentence.split("INTERNET permission.", 1)[0]
     missing = sorted(n for n in names if n not in sentence)
     assert not missing, missing
