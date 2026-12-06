@@ -19,10 +19,6 @@ from everyheir.to_settle import lines, to_settle
 WIDOW_1940 = (date(1940, 3, 1), date(1940, 3, 1))
 LATER = (date(1945, 6, 1), date(1945, 6, 1))
 ALIVE = date(1950, 1, 1)
-ELECTION = (
-    "the record does not say whether the widow took dower or a child's part, and this era's rule"
-    " depends on that choice."
-)
 
 
 def holdings_output(capsys: pytest.CaptureFixture[str], family: str, asof: str) -> list[str]:
@@ -30,38 +26,43 @@ def holdings_output(capsys: pytest.CaptureFixture[str], family: str, asof: str) 
     return capsys.readouterr().out.splitlines()
 
 
-def test_brittain_names_the_death_its_reason_and_the_whole_tract(
+def test_brittain_names_the_death_its_code_and_the_whole_tract(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     out = holdings_output(capsys, "brittain-bros-v-davis", "1930-01-01")
-    assert (
-        "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: "
-        + ELECTION
-        + " It holds 1 of 1 owners' shares, the whole of davis-half-interest."
-    ) in out
+    line = (
+        "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason:"
+        " election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+    )
+    assert line in out
+    # The engine's own message for that code, naming the widow, is printed above it.
+    message = (
+        "    election_unknown: the record does not say whether the widow of J. W. Davis took"
+        " dower or a child's part"
+    )
+    assert out.index(message) < out.index(line)
 
 
-def test_jones_names_both_reasons_and_its_third_of_the_land(
+def test_jones_names_both_codes_and_its_third_of_the_land(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """No line says no fact you can add settles a death: a recorded sex or another child can."""
+    """The line restates no catalog sentence: Jones's spouse is a husband, so "the widow took
+    dower" would be false. The engine's messages above name him."""
     out = holdings_output(capsys, "jones-v-alexander", "1952-02-18")
     assert (
         "To settle the rest, settle the death of a daughter of Mollie Nunnally (the wife who"
-        " died in 1950). It is refused for 2 reasons: this era's rule covers widows only, and"
-        " this spouse is not recorded as one. The record does not say whether the widow took"
-        " dower or a child's part, and this era's rule depends on that choice. It holds 1 of 3"
-        " owners' shares, 1/3 of polk-county-land."
+        " died in 1950). It is refused for 2 reasons: spouse_not_covered and election_unknown."
+        " It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
     ) in out
-    assert not any("No fact you can add" in line for line in out)
+    assert not any("No fact you can add" in line or "the widow took" in line for line in out)
 
 
-def test_bell_counts_one_reason_five_times(capsys: pytest.CaptureFixture[str]) -> None:
+def test_bell_counts_one_code_five_times(capsys: pytest.CaptureFixture[str]) -> None:
     out = holdings_output(capsys, "bell-v-carter", "1911-09-07")
     assert (
         "To settle the rest, settle the death of Mary A. Carter. It is refused for 5 reasons:"
-        " the record does not show whether someone outlived the person who died (5 times)."
-        " It holds 1 of 1 owners' shares, the whole of carter-152-acres."
+        " survivorship_unclear (5 times). It holds 1 of 1 owners' shares, the whole of"
+        " carter-152-acres."
     ) in out
 
 
@@ -108,9 +109,8 @@ def test_a_later_holder_waits_on_the_refused_death() -> None:
         assert found is not None
         assert (found.death.person, found.owners, found.of_owners) == ("a", 1, 2)
         assert lines(found) == [
-            "To settle the rest, settle the death of holder A. It is refused for 1 reason: "
-            + ELECTION
-            + " It holds 1 of 2 owners' shares, 1/2 of t.",
+            "To settle the rest, settle the death of holder A. It is refused for 1 reason:"
+            " election_unknown. It holds 1 of 2 owners' shares, 1/2 of t.",
             "Waiting on the death of holder A: the estate of holder B, 1/2 of t.",
         ]
         # Before B's death, B is an owner like any other, not one waiting.
@@ -194,25 +194,28 @@ def test_a_share_too_large_to_read_gives_no_line_and_keeps_the_refusal(
 
 def test_the_export_carries_what_would_settle_the_rest() -> None:
     doc = json.loads((REPO_ROOT / "data/export/brittain-bros-v-davis.json").read_text())
-    reason = ELECTION[0].upper() + ELECTION[1:]
     assert doc["to_settle"] == {
         "as_of": "1920-02-24",
         "death": "jw-davis",
         "codes": ["election_unknown"],
-        "reasons": [reason],
+        "messages": [
+            "the record does not say whether the widow of J. W. Davis took dower or a child's part"
+        ],
         "owners": 1,
         "of_owners": 1,
         "holds": [{"tract": "davis-half-interest", "num": "1", "den": "1"}],
         "waiting": [],
         "lines": [
-            "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: "
-            + ELECTION
-            + " It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+            "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason:"
+            " election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
         ],
     }
     jones = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
     assert jones["to_settle"]["codes"] == ["spouse_not_covered", "election_unknown"]
-    assert len(jones["to_settle"]["reasons"]) == 2
+    assert jones["to_settle"]["messages"][1] == (
+        "the record does not say whether the husband of that daughter (grantor to B. M. Jones)"
+        " took dower or a child's part"
+    )
     assert (jones["to_settle"]["owners"], jones["to_settle"]["of_owners"]) == (1, 3)
     reed = json.loads((REPO_ROOT / "data/export/reed-v-norman.json").read_text())
     assert "to_settle" not in reed
@@ -222,7 +225,6 @@ def test_a_name_ending_in_a_period_gets_no_second_one(capsys: pytest.CaptureFixt
     out = holdings_output(capsys, "payton-v-johnson", "1949-12-31")
     assert (
         "To settle the rest, settle the death of James Payton, Sr. It is refused for 1 reason:"
-        " the record does not show whether someone outlived the person who died. It holds 1 of"
-        " 1 owners' shares, the whole of bibb-county-farm."
+        " survivorship_unclear. It holds 1 of 1 owners' shares, the whole of bibb-county-farm."
     ) in out
     assert not any(".." in line for line in out)

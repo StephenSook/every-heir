@@ -287,8 +287,10 @@
       "survivorship_unclear",
       "survivorship_unclear"
     ],
-    "reasons": [
-      "The record does not show whether someone outlived the person who died (3 times)."
+    "messages": [
+      "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 7 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day",
+      "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 8 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day",
+      "the record does not show whether a child of Tiskie Lindsey who is not a party (not named, 9 of 9) outlived Tiskie Lindsey: no date places them alive, or dead, on a day after Tiskie Lindsey's last possible death day"
     ],
     "owners": 1,
     "of_owners": 1,
@@ -301,7 +303,7 @@
     ],
     "waiting": [],
     "lines": [
-      "To settle the rest, settle the death of Tiskie Lindsey. It is refused for 3 reasons: the record does not show whether someone outlived the person who died (3 times). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
+      "To settle the rest, settle the death of Tiskie Lindsey. It is refused for 3 reasons: survivorship_unclear (3 times). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
     ]
   }
 }

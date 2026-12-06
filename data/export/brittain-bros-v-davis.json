@@ -270,8 +270,8 @@
     "codes": [
       "election_unknown"
     ],
-    "reasons": [
-      "The record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice."
+    "messages": [
+      "the record does not say whether the widow of J. W. Davis took dower or a child's part"
     ],
     "owners": 1,
     "of_owners": 1,
@@ -284,7 +284,7 @@
     ],
     "waiting": [],
     "lines": [
-      "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: the record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+      "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
     ]
   }
 }

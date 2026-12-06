@@ -168,15 +168,15 @@
       }
     },
     "to_settle": {
-      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. reasons is the refusal catalog's reason for each code once, with (N times) where it repeats. No count of facts is given, and never that no fact settles it: supplying one can uncover another, and an added fact can change the family. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other death the family file lists that is over and unsettled on as_of (its died_unsettled), with its holdings. lines is the holdings command's wording.",
+      "description": "Only when a listed death is refused and holds a share on as_of: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose reasons are known, since the replay stops there. messages is the engine's own message for each code, index for index with codes; it names the people, where the refusal catalog's sentences are written for any family. No count of facts is given, and never that no fact settles it: supplying one can uncover another, and an added fact can change the family. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists every other death the family file lists that is over and unsettled on as_of (its died_unsettled), with its holdings. lines is the holdings command's wording.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["as_of", "death", "codes", "reasons", "owners", "of_owners", "holds", "waiting", "lines"],
+      "required": ["as_of", "death", "codes", "messages", "owners", "of_owners", "holds", "waiting", "lines"],
       "properties": {
         "as_of": { "$ref": "#/$defs/date" },
         "death": { "$ref": "#/$defs/id" },
         "codes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code" } },
-        "reasons": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "messages": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "owners": { "type": "integer", "minimum": 1 },
         "of_owners": { "type": "integer", "minimum": 1 },
         "holds": {

@@ -6607,23 +6607,27 @@ One entry per change: what changed, why, and how it was checked.
 
 ### Say what would settle the rest when a death is refused
 
-- What: when a holdings answer stops at a refused death, `everyheir holdings` now says what would settle the rest.
-  - Brittain Bros. Co. v. Davis: "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: the record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
-  - Jones v. Alexander names both of its reasons and "1 of 3 owners' shares, 1/3 of polk-county-land".
-  - Bell v. Carter gives its one reason "(5 times)".
+- What: when a holdings answer stops at a refused death, `everyheir holdings` now ends with what would settle the rest.
+  - Brittain Bros. Co. v. Davis: "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason: election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+  - Jones v. Alexander: "... It is refused for 2 reasons: spouse_not_covered and election_unknown. It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+  - Bell v. Carter: "survivorship_unclear (5 times)".
   - Every other death the family file lists that is over and unsettled on that date gets "Waiting on the death of <first death>: the estate of <name>, <share>."
-- Why one death and its reasons, with no count of facts and never "no fact settles it": every client stops at the first refused death, so that's the only death whose reasons are known. A count of facts can be wrong either way. Once the record shows a widow survived, it needs her election, and one exact death date can answer two reasons. "No fact you can add" was false too: a recorded sex settles a death refused because the spouse isn't recorded as a widow, and a sixth surviving child settles an unsettled count of five.
+  - The engine's own message for each code, naming the people, is printed just above, as before.
+- Why only the death, its codes and its share: every client stops at the first refused death, so that's the only death whose reasons are known. A count of facts can be wrong either way: once the record shows a widow survived, it needs her election, and one exact death date can answer two reasons. "No fact you can add settles it" was false too: a recorded sex, a sixth surviving child or, from 1998 on, a surviving relative can each settle one. The refusal catalog's sentences are written for any family and can misstate this one: Jones's spouse is a husband, so "the widow took dower" would be wrong. So the line restates no reason.
 - How: `src/everyheir/to_settle.py`.
-  - The owners, shares and unsettled flags are `cypher/holdings.cypher`'s rows on the date asked (`Graph.holdings`), so the counts and the waiting owners come from the graph. The reasons are the refusal catalog's own words.
+  - The owners, shares and unsettled flags are `cypher/holdings.cypher`'s rows on the date asked (`Graph.holdings`), so the counts and the waiting owners come from the graph.
   - A death the family file doesn't list is never replayed, so it isn't shown as waiting. It still counts among the owner rows.
   - No line is printed when the refused death holds nothing yet on the date, or when a share there can't be read in 64 bits.
-  - The export carries the same as an optional `to_settle`, read once every listed death is over, with the holdings command's lines. It's described in `data/export/schema.json` and the generated `web/src/engine/export-types.ts`. Bell, Brittain, Hughes v. Heard, Jones and Payton v. Johnson gain it.
+  - The export carries the same as an optional `to_settle`, read once every listed death is over, with the engine's message for each code and the holdings command's lines. It's described in `data/export/schema.json` and the generated `web/src/engine/export-types.ts`. Bell, Brittain, Hughes v. Heard, Jones and Payton v. Johnson gain it.
   - MCP replies are unchanged. The engine digest doesn't change, so no court result or seal row does, and no FACTS count moves.
 - Checked: `tests/test_to_settle.py`:
-  - runs the holdings command on Brittain, Jones, Bell and Payton v. Johnson for their lines, and on Reed v. Norman for none;
+  - runs the holdings command on Brittain (whose message is printed above the line), Jones, Bell and Payton v. Johnson for their lines, and on Reed v. Norman for none;
   - builds a family of two half-holders whose first listed death refuses: the second waits only once its death range has ended, still waits when the replay never returned it, and doesn't wait when the family never lists its death;
   - checks that a refused death holding nothing, or a share too large to read, prints no line and keeps the refusal;
   - reads Brittain's and Jones's exports.
 - Reviews and fixes:
-  - Codex round 1 found one high and seven medium cases: a share too large to read crashed the line, "needs N facts" could be wrong either way, adding an heir after 1998 was ruled out, waiting owners came from the replay list instead of the graph, and an empty holding gave "0 of 1". Round 2 found that "No fact you can add" was still false in two more cases, and that an owner whose death the file never lists was shown waiting. Each now has a test.
+  - Codex round 1 found one high and seven medium cases: a share too large to read crashed the line, "needs N facts" could be wrong either way, adding an heir after 1998 was ruled out, waiting owners came from the replay list instead of the graph, and an empty holding gave "0 of 1".
+  - Round 2 found "No fact you can add" still false in two more cases, and an owner whose death the file never lists shown waiting.
+  - Round 3 found the catalog's sentences misstating Jones's husband and a pre-1998 death whose mother survived.
+  - Each now has a test, or the claim is gone.
   - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.
