@@ -16,14 +16,19 @@ export function landContext(facts: FamilyExport['facts'], { asof, rows, beforeDe
   const names = holders.flatMap((holder) => holder ? [holder.name] : []);
   const listed = holderList.format(names);
   const subject = listed.charAt(0).toUpperCase() + listed.slice(1);
+  // The first holding: before any recorded death, or while no first holder has died yet. Another
+  // person's death doesn't move the land.
   const firstHolding = beforeDeaths || (asof !== undefined
-    && !facts.people.some(({ died_from }) => died_from && died_from <= asof));
+    && !holders.some((holder) => holder?.died_from && holder.died_from <= asof));
   const { died_from: from, died_to: to } = first;
   let opening = `${subject} held the land.`;
   if (holders.length === 1 && !firstHolding && from && to && (!asof || from <= asof)) {
     const firstYear = from.slice(0, 4);
     const lastYear = to.slice(0, 4);
-    const when = from === to ? `on ${dateText(from)}` : `in ${firstYear}${firstYear === lastYear ? '' : ` or ${lastYear}`}`;
+    // One year, two years in a row, or a longer span, each said so.
+    const span = Number(lastYear) - Number(firstYear);
+    const when = from === to ? `on ${dateText(from)}`
+      : span === 0 ? `in ${firstYear}` : span === 1 ? `in ${firstYear} or ${lastYear}` : `between ${firstYear} and ${lastYear}`;
     const will = /intesta/i.test(facts.held[0].quote ?? '') ? ' with no will' : '';
     opening = `${subject} died ${when}${will}.`;
   }
