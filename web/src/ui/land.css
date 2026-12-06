@@ -430,21 +430,12 @@ main p.land-stopped-band {
 }
 .family-list li:has(> .family-what-if) { display: flex; gap: var(--s-2); }
 .family-list .family-what-if { align-self: center; min-height: var(--tap); padding-inline: var(--s-3); }
-/* The replay's narration: two lines, always the same height, so nothing below it moves as it
-   changes from death to death. */
-.replay-caption {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  block-size: calc(2 * 1.4em);
-  margin: var(--s-2) 0 0;
-  overflow: hidden;
-  font-size: var(--fs-label);
-  line-height: 1.4;
-}
-@media (max-width: 899px) {
-  .replay-caption { -webkit-line-clamp: 4; block-size: calc(4 * 1.4em); }
-}
+/* The narration under the bar. Every year's line sits in the same grid cell and only the date's
+   own line shows, so the box is as tall as the tallest line on every date: nothing below it moves,
+   and no line is ever cut short. */
+.replay-caption { display: grid; margin: var(--s-2) 0 0; font-size: var(--fs-label); line-height: 1.4; }
+.replay-caption > p { grid-area: 1 / 1; margin: 0; }
+.replay-caption > p[aria-hidden="true"] { visibility: hidden; }
 .family-list li:has(> .family-add-heir) { display: flex; gap: var(--s-2); }
 .family-list li > button:first-child { flex: 1 1 auto; min-width: 0; }
 .family-list .family-add-heir { align-self: center; width: var(--tap); height: var(--tap); min-height: var(--tap); }
