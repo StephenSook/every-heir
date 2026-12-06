@@ -1,0 +1,313 @@
+"""Court opinions as nodes in data/court-families.rl, and the court check in Cypher.
+
+Each family's opinion is an (:Opinion) node with a CONCERNS link to its land and a FOUND link to
+each owner a figure names. Reed v. Norman's figures come from its family file. The eight
+held-out families' figures come from families/held-out-answers.json, which check-opinions loads
+only when it matches the SHA-256 committed before the held-out run was sealed, and which was
+added after that run. cypher/court/court_check.cypher reads the stored figures beside the
+engine's shares and must give check-opinions' verdict for every figure. None of it touches the
+engine: its digest, data/every-heir.rl and the exports stay as they were."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from everyheir import court_check as cc
+from everyheir import court_store, store
+from everyheir.cypher import ONTOLOGY, query
+from everyheir.engine import Graph
+from everyheir.families import family_paths, load_family
+from everyheir.rules import REPO_ROOT, load_rules
+
+STORE = court_store.COURT_STORE
+CHECK = "court/court_check"
+OPINION_FILES = (
+    "cypher/court/add_opinions.cypher",
+    "cypher/court/add_concerns.cypher",
+    "cypher/court/add_found.cypher",
+    "cypher/court/opinion_counts.cypher",
+    "cypher/court/court_check.cypher",
+    "ontology/court-families.yaml",
+    "src/everyheir/court_store.py",
+)
+# data/every-heir.rl as committed before the court opinions existed (MANIFEST.sha256 pins it).
+EVERY_HEIR_RL = "30b44884df2b4b47b2ed5e858e7ebb68f8c80d62a5ba4f0526c4ea3e5bc22e70"
+
+
+def read(statement: str, path: Path = STORE, **params: Any) -> list[dict[str, Any]]:
+    graph = Graph.open(path)
+    try:
+        return graph.query(statement, **params)
+    finally:
+        graph.close()
+
+
+def families() -> list[dict[str, Any]]:
+    return [load_family(path) for path in family_paths()]
+
+
+def source_figures() -> dict[str, list[dict[str, Any]]]:
+    """Each family's figures as their file states them: Reed's family file, and the held-out
+    answers as check-opinions loads them."""
+    loaded = families()
+    held_out = {raw["id"]: raw for raw in loaded if raw["set"] == "held-out"}
+    answers = cc.load_answers(REPO_ROOT, held_out)
+    assert answers is not None, "the held-out answers are revealed in this repo"
+    out = {raw["id"]: list(raw["expected"]) for raw in loaded if raw.get("expected")}
+    out |= {family: list(rows) for family, rows in answers.items()}
+    return out
+
+
+def test_the_court_ontology_is_the_engines_with_the_opinion_added() -> None:
+    text = (REPO_ROOT / "ontology" / "court-families.yaml").read_text(encoding="utf-8")
+    assert text == court_store.court_ontology_text()
+    court, base = yaml.safe_load(text), yaml.safe_load(ONTOLOGY.read_text(encoding="utf-8"))
+    assert (court["id"], court["name"]) == (
+        "every-heir-court-families",
+        "Every Heir court families",
+    )
+    assert {k: v for k, v in court["nodes"].items() if k != "Opinion"} == base["nodes"]
+    assert set(court["nodes"]) - set(base["nodes"]) == {"Opinion"}
+    added = {k for k in court["relationships"] if k not in base["relationships"]}
+    assert added == {"CONCERNS", "FOUND"}
+    assert {k: court["relationships"][k] for k in base["relationships"]} == base["relationships"]
+    assert court["relationships"]["FOUND"]["from"] == {"node": "Opinion"}
+    assert court["relationships"]["FOUND"]["to"] == {"node": "Person"}
+    stored = read("CALL db.ontology.get() YIELD ontology RETURN ontology")[0]["ontology"]
+    assert "every-heir-court-families" in stored
+
+
+def test_the_store_holds_each_figure_as_its_source_states_it() -> None:
+    want = source_figures()
+    assert sorted(want) == sorted(raw["id"] for raw in families())
+    assert sum(len(rows) for rows in want.values()) == 33
+    (counts,) = read(query("court/opinion_counts"))
+    owners = sum(len(f["owners"]) for rows in want.values() for f in rows)
+    assert (counts["opinions"], counts["concerns"], counts["found"]) == (9, 9, owners)
+    found = read(
+        "MATCH (o:Opinion)-[f:FOUND]->(p:Person) RETURN o.id AS opinion, o.figures_from AS "
+        "source, f.figure AS figure, p.id AS person, f.tract AS tract, f.num AS num, "
+        "f.den AS den, toString(f.as_of) AS as_of, f.figure_kind AS kind, f.quote AS quote, "
+        "f.owners AS owners ORDER BY opinion, figure, person"
+    )
+    got: dict[tuple[str, int], dict[str, Any]] = {}
+    for row in found:
+        figure = got.setdefault((row["opinion"], row["figure"]), {**row, "people": []})
+        figure["people"].append(row["person"])
+    for family, rows in want.items():
+        held_out = family != "reed-v-norman"
+        for n, row in enumerate(rows, start=1):
+            stored = got[(family, n)]
+            assert stored["source"] == (
+                "families/held-out-answers.json" if held_out else f"families/{family}.json"
+            )
+            assert (stored["tract"], [stored["num"], stored["den"]], stored["as_of"]) == (
+                row["tract"],
+                row["share"],
+                row["as_of"],
+            ), (family, n)
+            assert (stored["kind"], stored["quote"], stored["owners"]) == (
+                row["figure_kind"],
+                row["quote"],
+                row["owners"],
+            ), (family, n)
+            assert sorted(stored["people"]) == sorted(row["owners"])
+    assert len(got) == 33
+
+
+def check_rows(path: Path = STORE) -> dict[tuple[str, int], dict[str, Any]]:
+    return {(r["opinion"], r["figure"]): r for r in read(query(CHECK), path)}
+
+
+def fraction(text: str | None) -> Fraction | None:
+    if text is None:
+        return None
+    num, den = text.split("/")
+    return Fraction(int(num), int(den))
+
+
+def test_the_cypher_court_check_gives_check_opinions_verdict_for_every_figure() -> None:
+    """check-opinions in release mode, the registered run, against the Cypher read: the same
+    figures, kinds, owners, dates and court shares, the same verdict for each, the engine's
+    share where there is one, and as_of_unclear where check-opinions gives exactly that."""
+    rows = check_rows()
+    run = cc.run()
+    seen = 0
+    for family in run.families:
+        figures = [f for f in family.figures if f.figure_kind != "left_open"]
+        for n, f in enumerate(figures, start=1):
+            seen += 1
+            row = rows[(family.id, n)]
+            assert row["figure_kind"] == f.figure_kind, (family.id, n)
+            assert row["decided"] == (f.figure_kind in cc.DECIDED)
+            assert (tuple(row["owners"]), row["as_of"], row["tract"]) == (
+                f.owners,
+                f.as_of.isoformat() if f.as_of else None,
+                f.tract,
+            )
+            assert fraction(row["court"]) == f.expected
+            assert row["verdict"] == f.verdict, (family.id, n, f.codes)
+            assert fraction(row["engine"]) == f.graph, (family.id, n)
+            assert (row["reason"] == "as_of_unclear") == (f.codes == ("as_of_unclear",))
+            assert (row["reason"] is None) == (f.verdict != "refused")
+    assert seen == len(rows) == 33
+    verdicts = [r["verdict"] for r in rows.values()]
+    assert (verdicts.count("matched"), verdicts.count("refused")) == (17, 16)
+
+
+def test_the_check_only_reads_and_leaves_the_store_alone() -> None:
+    text = (REPO_ROOT / "cypher" / f"{CHECK}.cypher").read_text(encoding="utf-8")
+    code = "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+    assert not re.search(r"\b(CREATE|MERGE|SET|DELETE|REMOVE|DETACH)\b", code)
+    before = hashlib.sha256(STORE.read_bytes()).hexdigest()
+    files = sorted(p.name for p in STORE.parent.iterdir())
+    check_rows()
+    assert hashlib.sha256(STORE.read_bytes()).hexdigest() == before
+    assert sorted(p.name for p in STORE.parent.iterdir()) == files
+
+
+def arithmetic(text: str) -> list[str]:
+    """The two reduce expressions that multiply along a path and add paths up, whitespace
+    folded."""
+    flat = re.sub(r"\s+", " ", text)
+    product = re.search(r"reduce\(z = \[h\.num, h\.den\].*?\]\[0\]\]\[0\]\)", flat)
+    total = re.search(
+        r"reduce\(s = \[0, 1\].*?\[n / k, d / k\]\]\[0\]\]\[0\]\]\[0\]\]\[0\]\)", flat
+    )
+    assert product is not None and total is not None
+    return [product.group(0), total.group(0)]
+
+
+def test_the_arithmetic_is_holdings_own_line_for_line() -> None:
+    assert arithmetic(query(CHECK)) == arithmetic(query("holdings"))
+
+
+def test_the_engine_and_its_store_are_untouched() -> None:
+    """The opinion files are outside the engine digest, no engine file names an opinion, the
+    digest is the one every export records, and data/every-heir.rl is the file as committed
+    before the opinions, holding none of them."""
+    digested = {p for p in cc.ENGINE_FILES} | {
+        p.relative_to(REPO_ROOT).as_posix() for p in (REPO_ROOT / "cypher").glob("*.cypher")
+    }
+    assert digested.isdisjoint(OPINION_FILES)
+    for path in sorted(digested):
+        text = (REPO_ROOT / path).read_text(encoding="utf-8")
+        assert not re.search(r":(?:Opinion|FOUND|CONCERNS)\b", text), path
+    digest = cc.engine_sha256()
+    for exported in sorted((REPO_ROOT / "data" / "export").glob("*.json")):
+        if exported.name != "schema.json":
+            assert json.loads(exported.read_text(encoding="utf-8"))["engine_sha256"] == digest
+    assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == EVERY_HEIR_RL
+    assert f"{EVERY_HEIR_RL}  data/every-heir.rl" in store.MANIFEST.read_text(encoding="utf-8")
+    (counts,) = read(query("court/opinion_counts"), store.STORE)
+    assert counts == {"opinions": 0, "concerns": 0, "found": 0}
+
+
+def test_a_figure_the_store_cannot_link_stops_the_build(tmp_path: Path) -> None:
+    loaded = families()
+    figures = court_store.court_figures(loaded)
+    source, rows = figures["roach-v-roach"]
+    figures["roach-v-roach"] = (source, [{**rows[0], "owners": ["nobody-at-all"]}])
+    with pytest.raises(store.StoreError, match="took"):
+        court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
+
+
+def try_it_section() -> str:
+    text = (REPO_ROOT / "docs" / "try-it.md").read_text(encoding="utf-8")
+    heading = "\n### Check the court's figures in Cypher\n"
+    return text.split(heading, 1)[1].split("\n### ", 1)[0]
+
+
+def test_the_try_it_section_runs_as_printed() -> None:
+    section = try_it_section()
+    (command,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", section)
+    (shown,) = re.findall(r"(?ms)^```text\n(.*?)^```$", section)
+    assert command.strip().startswith(
+        "DO_NOT_TRACK=1 relate --database data/court-families.rl --read-only"
+    )
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
+    run = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", command.strip()],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout == shown
+    flat = " ".join(section.split())
+    assert "commit 0d6fec78 on 2026-12-02" in flat
+    assert "results/held-out-sealed.json" in flat
+    assert "results/check-opinions-release.json" in flat
+
+
+def test_the_relate_cli_gives_the_same_rows() -> None:
+    env = {k: v for k, v in os.environ.items() if k != "RELATE_PREVIEW"} | {"DO_NOT_TRACK": "1"}
+    run = subprocess.run(
+        [
+            store.relate_cli(),
+            "--database",
+            "data/court-families.rl",
+            "--read-only",
+            "--mode",
+            "jsonl",
+            "--max-rows",
+            "0",
+            query(CHECK),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stderr
+    rows = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
+    assert rows == read(query(CHECK))
+
+
+def test_a_figure_dated_inside_a_death_range_is_refused_as_check_opinions_refuses_it(
+    tmp_path: Path,
+) -> None:
+    """No real figure falls inside a death's date range, so this moves Reed's first figure to
+    1920-06-01, inside the year Rachel died, in a store built from that figure. Cypher and
+    check-opinions must both refuse it, with as_of_unclear."""
+    loaded = families()
+    figures = court_store.court_figures(loaded)
+    source, rows = figures["reed-v-norman"]
+    moved = [{**rows[0], "as_of": "1920-06-01"}, *rows[1:]]
+    figures["reed-v-norman"] = (source, moved)
+    court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
+    row = check_rows(tmp_path / "store")[("reed-v-norman", 1)]
+    assert (row["verdict"], row["reason"], row["unclear"]) == (
+        "refused",
+        "as_of_unclear",
+        ["rachel-norman-reed"],
+    )
+    reed = next(raw for raw in loaded if raw["id"] == "reed-v-norman")
+    checked = cc.check_family(reed, load_rules(), figures=moved)
+    assert (checked.figures[0].verdict, checked.figures[0].codes) == ("refused", ("as_of_unclear",))
+    assert check_rows(tmp_path / "store")[("reed-v-norman", 2)]["verdict"] == "matched"
+
+
+def test_the_committed_store_is_what_a_rebuild_holds() -> None:
+    """Every node, relationship and constraint, and the ontology, opinions included, as a
+    rebuild from the family files, the answers and the rules gives them."""
+    docs = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted((REPO_ROOT / "data" / "export").glob("*.json"))
+        if path.stem not in ("schema", "rules-only")
+    ]
+    assert len(docs) == 9
+    assert court_store.problems(STORE, docs, families(), load_rules()) == []

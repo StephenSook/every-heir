@@ -9,6 +9,18 @@ form their own part of the graph, so the store answers each family exactly as th
 export does. The check proves it: each family's deaths, refusal codes included, match its export,
 and so do its owners at every as-of date.
 
+Each family's court opinion is a node too: (:Opinion)-[:CONCERNS]->(:Tract), and one
+(:Opinion)-[:FOUND]->(:Person) for each owner a figure names, carrying the figure's share, date,
+kind and quote. They are entered after every death is settled, so nothing the engine settles
+reads them, and cypher/court/court_check.cypher compares them with the engine's shares. Reed v.
+Norman's figures are in its family file. The eight held-out families' figures are read from
+families/held-out-answers.json through court_check.load_answers, which refuses the file unless
+it matches the SHA-256 committed before the held-out run was sealed. The answers were added
+after that run (commits e00c0ece, 2da54fc0, then 0d6fec78, on 2026-12-02), and this store is
+the only place outside check-opinions that uses them. The store has its own ontology,
+ontology/court-families.yaml: the engine's ontology/every-heir.yaml plus the Opinion node and
+its two links, so the engine's ontology and digest stay as they are.
+
 Like data/every-heir.rl it is built as a folder store and copied into one .rl file with
 `relate clone`, it is pinned in data/MANIFEST.sha256 as built, and a rebuild check compares what
 it holds, never its bytes. This module is outside the engine digest: no settlement reads it.
@@ -21,12 +33,60 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from everyheir import export, store
+from everyheir import court_check, export, store
+from everyheir.cypher import ONTOLOGY, query
 from everyheir.engine import Graph
-from everyheir.families import date_range
+from everyheir.families import date_range, expected_figures, family_paths, load_family
 from everyheir.rules import REPO_ROOT, RuleBook
 
 COURT_STORE = REPO_ROOT / "data" / "court-families.rl"
+COURT_ONTOLOGY = REPO_ROOT / "ontology" / "court-families.yaml"
+# What ontology/court-families.yaml adds to ontology/every-heir.yaml: its own id and name, the
+# Opinion node, and its two links.
+ONTOLOGY_ID = (
+    "id: every-heir\nname: Every Heir\n",
+    "id: every-heir-court-families\nname: Every Heir court families\n",
+)
+OPINION_NODE = """  Opinion:
+    label: Opinion
+    description: >-
+      A Georgia court opinion about one family's land, in data/court-families.rl only. Its
+      figures are what the court said, or what a party claimed, each owner held on a date.
+    aliases: [court case, decision]
+    properties:
+      id: {type: STRING, key: true, description: "The family's id."}
+      cite: {type: STRING, must_exist: true}
+      source: {type: STRING, must_exist: true, description: "Where the opinion was read."}
+      figures_from: {type: STRING, must_exist: true, description: "The file the figures come from."}
+"""
+OPINION_LINKS = """  CONCERNS:
+    type: CONCERNS
+    from: {node: Opinion}
+    to: {node: Tract}
+    description: The land the opinion is about.
+  FOUND:
+    type: FOUND
+    from: {node: Opinion}
+    to: {node: Person}
+    description: >-
+      One owner a figure names. The share num/den is the figure's, for all its owners together,
+      on the date as_of. Never read by the engine.
+    properties:
+      figure:
+        type: INTEGER
+        must_exist: true
+        description: The figure's place in the opinion's list, from 1.
+      tract: {type: STRING, must_exist: true}
+      num: {type: INTEGER, must_exist: true}
+      den: {type: INTEGER, must_exist: true}
+      as_of: {type: DATE, must_exist: true}
+      figure_kind:
+        type: STRING
+        must_exist: true
+        description: court, claim_upheld, claim or narrative.
+      quote: {type: STRING, must_exist: true, description: "The opinion's own words."}
+      owners: {type: "LIST<STRING>", must_exist: true, description: "Every owner the figure names."}
+"""
 
 
 def enter(graph: Graph, raw: dict[str, Any]) -> None:
@@ -74,18 +134,110 @@ def shared_ids(families: list[dict[str, Any]]) -> list[str]:
     return found
 
 
+def court_ontology_text() -> str:
+    """ontology/court-families.yaml as it must read: ontology/every-heir.yaml with its own id and
+    name, the Opinion node after the other nodes, and its two links after the other links."""
+    text = ONTOLOGY.read_text(encoding="utf-8")
+    old_id, new_id = ONTOLOGY_ID
+    if text.count(old_id) != 1 or text.count("\nrelationships:\n") != 1:
+        raise store.StoreError("ontology/every-heir.yaml no longer has the shape this file extends")
+    text = text.replace(old_id, new_id).replace(
+        "\nrelationships:\n", "\n" + OPINION_NODE + "relationships:\n"
+    )
+    return text + OPINION_LINKS
+
+
+def court_figures(families: list[dict[str, Any]]) -> dict[str, tuple[str, list[dict[str, Any]]]]:
+    """Each family's opinion figures and the file they come from. A family file's own expected
+    block (Reed v. Norman), or the held-out answers as check-opinions loads them, checked against
+    the hash committed before the held-out run. A family with neither has none."""
+    on_disk = [load_family(path) for path in family_paths()]
+    held_out = {raw["id"]: raw for raw in on_disk if raw["set"] == "held-out"}
+    answers = court_check.load_answers(REPO_ROOT, held_out) or {}
+    figures: dict[str, tuple[str, list[dict[str, Any]]]] = {}
+    for raw in families:
+        if raw.get("expected"):
+            figures[raw["id"]] = (f"families/{raw['id']}.json", list(raw["expected"]))
+        elif raw["id"] in answers:
+            figures[raw["id"]] = (court_check.ANSWERS, list(answers[raw["id"]]))
+    return figures
+
+
+def opinions(
+    families: list[dict[str, Any]], figures: dict[str, tuple[str, list[dict[str, Any]]]]
+) -> list[dict[str, Any]]:
+    """The Opinion nodes and their links, as cypher/court/load_opinions.cypher takes them. A
+    figure the court left open names a death, not a share, so it has no FOUND link."""
+    rows = []
+    for raw in families:
+        if raw["id"] not in figures:
+            continue
+        source, found = figures[raw["id"]]
+        parsed = expected_figures(found)
+        rows.append(
+            {
+                "id": raw["id"],
+                "cite": raw["opinion"]["cite"],
+                "source": raw["opinion"]["source"],
+                "figures_from": source,
+                "tracts": sorted({h["tract"] for h in raw["holdings"]}),
+                "figures": [
+                    {
+                        "figure": n,
+                        "tract": f.tract,
+                        "num": row["share"][0],
+                        "den": row["share"][1],
+                        "as_of": f.as_of.isoformat(),
+                        "figure_kind": f.figure_kind,
+                        "quote": f.quote,
+                        "owners": list(f.owners),
+                    }
+                    for n, (f, row) in enumerate(zip(parsed, found, strict=True), start=1)
+                    if f.figure_kind != "left_open" and f.as_of is not None
+                ],
+            }
+        )
+    return rows
+
+
+def _enter_opinions(graph: Graph, rows: list[dict[str, Any]]) -> None:
+    """Apply the court store's own ontology, then enter each opinion, its land and its figures,
+    refusing a figure whose owner or tract the store doesn't hold."""
+    graph.query(query("ontology_set"), ontology=court_ontology_text())
+    graph.query(query("ontology_apply"))
+    graph.query(query("court/add_opinions"), opinions=rows)
+    graph.query(query("court/add_concerns"), opinions=rows)
+    graph.query(query("court/add_found"), opinions=rows)
+    want = (
+        len(rows),
+        sum(len(op["tracts"]) for op in rows),
+        sum(len(f["owners"]) for op in rows for f in op["figures"]),
+    )
+    (got,) = graph.query(query("court/opinion_counts"))
+    if (got["opinions"], got["concerns"], got["found"]) != want:
+        raise store.StoreError(
+            f"the court families' store took {got} of the opinions' {want} nodes and links"
+        )
+
+
 def build_folder(
-    families: list[dict[str, Any]], book: RuleBook, path: Path
+    families: list[dict[str, Any]],
+    book: RuleBook,
+    path: Path,
+    figures: dict[str, tuple[str, list[dict[str, Any]]]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Enter every family into one new folder store, then settle each family's deaths. Returns
-    each family's deaths as its export records them, refusal codes included."""
+    """Enter every family into one new folder store, settle each family's deaths, then enter
+    each family's opinion (court_figures unless figures are given). Returns each family's deaths
+    as its export records them, refusal codes included."""
     if shared := shared_ids(families):
         raise store.StoreError("the court families can't share one store: " + "; ".join(shared))
+    found = court_figures(families) if figures is None else figures
     graph = Graph.new(book=book, path=path)
     try:
         for raw in families:
             enter(graph, raw)
         settled = {raw["id"]: export.replay(graph, raw) for raw in families}
+        _enter_opinions(graph, opinions(families, found))
         graph.flush()
     finally:
         graph.close()
