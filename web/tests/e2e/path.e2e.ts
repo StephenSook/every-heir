@@ -14,11 +14,12 @@ function shareButton(page: Page, owner: string) {
 }
 
 // Waits until a smooth scroll has stopped, so a check reads where the page ends up, not where it began.
+// page.evaluate awaits the promise; waitForFunction would take the promise itself as a pass.
 async function settleScroll(page: Page) {
-  await page.waitForFunction(() => new Promise((resolve) => {
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
     const y = window.scrollY;
     setTimeout(() => resolve(window.scrollY === y), 200);
-  }));
+  }))).toBe(true);
 }
 
 // On a desktop, choosing an owner brings the bar to just under the header, with the chosen segment
@@ -230,7 +231,13 @@ test('desktop path brings the arithmetic into view under the land bar', async ({
   const row = page.locator('.land-owners [data-owner="jc-reed"] button');
   await expect(row).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await row.click();
+  // At 1440 x 900 the first owner row starts just above the fold, under the replay line. A reader
+  // clicks the part they can see. Playwright's own click would first scroll a part-hidden target
+  // (Firefox moves it far past the bar), so this clicks the visible part where the page stands.
+  const box = (await row.boundingBox())!;
+  const visibleBottom = Math.min(box.y + box.height, viewport!.height);
+  expect(visibleBottom - box.y).toBeGreaterThanOrEqual(8);
+  await page.mouse.click(box.x + box.width / 2, (box.y + visibleBottom) / 2);
 
   const panel = page.locator('[data-share-path]');
   const title = panel.getByRole('heading', { name: 'J. C. Reed', exact: true });
