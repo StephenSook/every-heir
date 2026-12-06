@@ -13,7 +13,8 @@ import pytest
 
 from everyheir import cli, export
 from everyheir.engine import Graph, ShareRangeError
-from everyheir.rules import REPO_ROOT
+from everyheir.refusals import table
+from everyheir.rules import REPO_ROOT, load_rules
 from everyheir.to_settle import lines, to_settle
 
 WIDOW_1940 = (date(1940, 3, 1), date(1940, 3, 1))
@@ -31,8 +32,8 @@ def test_brittain_names_the_death_its_code_and_the_whole_tract(
 ) -> None:
     out = holdings_output(capsys, "brittain-bros-v-davis", "1930-01-01")
     line = (
-        "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason:"
-        " election_unknown. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+        "To settle the rest, settle the death of J. W. Davis. It is refused for 1 reason,"
+        " given above. It holds 1 of 1 owners' shares, the whole of davis-half-interest."
     )
     assert line in out
     # The engine's own message for that code, naming the widow, is printed above it.
@@ -51,8 +52,8 @@ def test_jones_names_both_codes_and_its_third_of_the_land(
     out = holdings_output(capsys, "jones-v-alexander", "1952-02-18")
     assert (
         "To settle the rest, settle the death of a daughter of Mollie Nunnally (the wife who"
-        " died in 1950). It is refused for 2 reasons: spouse_not_covered and election_unknown."
-        " It holds 1 of 3 owners' shares, 1/3 of polk-county-land."
+        " died in 1950). It is refused for 2 reasons, given above. It"
+        " holds 1 of 3 owners' shares, 1/3 of polk-county-land."
     ) in out
     assert not any("No fact you can add" in line or "the widow took" in line for line in out)
 
@@ -60,9 +61,8 @@ def test_jones_names_both_codes_and_its_third_of_the_land(
 def test_bell_counts_one_code_five_times(capsys: pytest.CaptureFixture[str]) -> None:
     out = holdings_output(capsys, "bell-v-carter", "1911-09-07")
     assert (
-        "To settle the rest, settle the death of Mary A. Carter. It is refused for 5 reasons:"
-        " survivorship_unclear (5 times). It holds 1 of 1 owners' shares, the whole of"
-        " carter-152-acres."
+        "To settle the rest, settle the death of Mary A. Carter. It is refused for 5 reasons,"
+        " given above. It holds 1 of 1 owners' shares, the whole of carter-152-acres."
     ) in out
 
 
@@ -109,8 +109,8 @@ def test_a_later_holder_waits_on_the_refused_death() -> None:
         assert found is not None
         assert (found.death.person, found.owners, found.of_owners) == ("a", 1, 2)
         assert lines(found) == [
-            "To settle the rest, settle the death of holder A. It is refused for 1 reason:"
-            " election_unknown. It holds 1 of 2 owners' shares, 1/2 of t.",
+            "To settle the rest, settle the death of holder A. It is refused for 1 reason,"
+            " given above. It holds 1 of 2 owners' shares, 1/2 of t.",
             "Waiting on the death of holder A: the estate of holder B, 1/2 of t.",
         ]
         # Before B's death, B is an owner like any other, not one waiting.
@@ -224,7 +224,28 @@ def test_the_export_carries_what_would_settle_the_rest() -> None:
 def test_a_name_ending_in_a_period_gets_no_second_one(capsys: pytest.CaptureFixture[str]) -> None:
     out = holdings_output(capsys, "payton-v-johnson", "1949-12-31")
     assert (
-        "To settle the rest, settle the death of James Payton, Sr. It is refused for 1 reason:"
-        " survivorship_unclear. It holds 1 of 1 owners' shares, the whole of bibb-county-farm."
+        "To settle the rest, settle the death of James Payton, Sr. It is refused for 1 reason,"
+        " given above. It holds 1 of 1 owners' shares, the whole of bibb-county-farm."
     ) in out
     assert not any(".." in line for line in out)
+
+
+@pytest.mark.parametrize(
+    ("family", "asof"),
+    [
+        ("bell-v-carter", "1911-09-07"),
+        ("brittain-bros-v-davis", "1930-01-01"),
+        ("hughes-v-heard", "1955-02-01"),
+        ("jones-v-alexander", "1952-02-18"),
+        ("payton-v-johnson", "1949-12-31"),
+    ],
+)
+def test_the_lines_name_no_refusal_code(
+    capsys: pytest.CaptureFixture[str], family: str, asof: str
+) -> None:
+    """A judge reads plain words in the settle-the-rest lines: no code identifier."""
+    codes = {row["code"] for row in table(book=load_rules())}
+    out = holdings_output(capsys, family, asof)
+    ours = [line for line in out if line.startswith(("To settle the rest", "Waiting on"))]
+    assert ours, family
+    assert not [code for code in codes for line in ours if code in line]
