@@ -63,7 +63,7 @@ def judges_step_3_commands() -> list[str]:
     text = JUDGES.read_text(encoding="utf-8")
     step = text.split("\n## 3. Ask the store yourself", 1)[1].split("\n## ", 1)[0]
     (block,) = re.findall(r"(?ms)^```bash\n(.*?)^```$", step)
-    return block.splitlines()
+    return [str(line) for line in block.splitlines()]
 
 
 def test_the_pages_state_the_counts_it_prints() -> None:
