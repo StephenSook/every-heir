@@ -37,7 +37,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
-import { replayCaption } from './replay-caption';
+import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
@@ -219,14 +219,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // so the box keeps the tallest line's height on every date and the slider and family never move.
   const passedOn = new Set(snapshot.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
   const captionYears = privateFamily ? [] : [...new Set(dates.map(({ died_to }) => died_to!.slice(0, 4)))];
-  const captionFor = (year: string, current: boolean) => replayCaption(dates
-    .filter(({ died_to }) => died_to!.slice(0, 4) === year)
-    .map(({ id, name, died_from, died_to }) => {
-      const death = deaths.find((entry) => entry.person === id);
-      const shares = death?.settled ? death.shares.map(({ heir, num, den }) => ({ name: names.get(heir) ?? heir, num, den })) : [];
-      // On the date on screen, a death none of this land passed through says so.
-      return { name, from: died_from ?? died_to!, to: died_to!, shares: current && !passedOn.has(id) ? null : shares };
-    }));
+  const captionFor = (year: string, form: 'current' | 'shares' | 'none') =>
+    replayCaption(captionDeaths({ dated: dates, deaths, names, passedOn, asof: snapshot.asof }, year, form));
   const captionYear = atStart || unclear ? undefined
     : dates.filter(({ died_to }) => died_to! <= snapshot.asof).at(-1)?.died_to!.slice(0, 4);
   const [leftOutRead, setLeftOutRead] = useState<{ facts: Facts; deaths: Deaths; key: string; persons: Record<string, LeftOut[]> }>();
@@ -734,9 +728,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
       {captionYears.length > 0 && <div class="replay-caption">
-        {captionYears.map((year) => year === captionYear
-          ? <p key={year} data-replay-caption>{captionFor(year, true)}</p>
-          : <p key={year} aria-hidden="true">{captionFor(year, false)}</p>)}
+        {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
+        {captionYears.flatMap((year) => (['shares', 'none'] as const).map((form) =>
+          <p key={`${year}-${form}`} aria-hidden="true">{captionFor(year, form)}</p>))}
       </div>}
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);

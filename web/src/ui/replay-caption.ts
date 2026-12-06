@@ -1,3 +1,4 @@
+import type { FamilyExport, Person } from '../engine/export-types';
 import { deathWhen } from './land-context';
 
 // One line for the latest death up to the date on screen, from the record: who died, when the record
@@ -23,4 +24,26 @@ export function replayCaption(deaths: readonly CaptionDeath[]): string {
           : `Shares passed to ${shares.length} heirs.`;
     return `${name} died ${deathWhen(from, to)}. ${passed}`;
   }).join(' ');
+}
+
+// The deaths one form of a year's line tells. "current" is the date on screen's line: only deaths
+// over by that date, and a death none of this land passed through says so. "shares" and "none" are
+// the two longest forms of the line, kept hidden in the same cell so its box always fits.
+export function captionDeaths({ dated, deaths, names, passedOn, asof }: {
+  // The family's settled deaths in date order, as their people.
+  dated: readonly Pick<Person, 'id' | 'name' | 'died_from' | 'died_to'>[];
+  deaths: FamilyExport['deaths'];
+  names: ReadonlyMap<string, string>;
+  // The people some share of this land passed from, on the date on screen.
+  passedOn: ReadonlySet<string>;
+  asof: string;
+}, year: string, form: 'current' | 'shares' | 'none'): CaptionDeath[] {
+  return dated
+    .filter(({ died_to }) => died_to!.slice(0, 4) === year && (form !== 'current' || died_to! <= asof))
+    .map(({ id, name, died_from, died_to }) => {
+      const death = deaths.find((entry) => entry.person === id);
+      const shares = death?.settled ? death.shares.map(({ heir, num, den }) => ({ name: names.get(heir) ?? heir, num, den })) : [];
+      const none = form === 'none' || (form === 'current' && !passedOn.has(id));
+      return { name, from: died_from ?? died_to!, to: died_to!, shares: none ? null : shares };
+    });
 }

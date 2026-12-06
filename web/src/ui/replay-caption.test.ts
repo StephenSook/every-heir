@@ -22,3 +22,24 @@ test('says when an estate is not worked out, or when none of this land passed at
     .toBe('Rachel Norman Reed died in 1890. None of this land passed at that death.');
   expect(replayCaption([])).toBe('');
 });
+
+test("the date's line tells only the deaths over by that date, and says when none of this land passed", async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseExport } = await import('../engine/verify');
+  const { captionDeaths } = await import('./replay-caption');
+  const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+  const names = new Map(reed.facts.people.map(({ id, name }) => [id, name]));
+  // Both deaths edited into 1899: J. J. Reed on March 1, Rachel Norman Reed on December 31.
+  const dated = reed.facts.people.filter(({ id }) => id === 'jj-reed' || id === 'rachel-norman-reed')
+    .map((person) => person.id === 'jj-reed' ? { ...person, died_from: '1899-03-01', died_to: '1899-03-01' }
+      : { ...person, died_from: '1899-12-31', died_to: '1899-12-31' })
+    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
+  const context = { dated, deaths: reed.deaths, names, passedOn: new Set(['jj-reed']), asof: '1899-03-01' };
+  expect(captionDeaths(context, '1899', 'current').map(({ name }) => name)).toEqual(['J. J. Reed']);
+  // Later that year, Rachel's death is told too; no share of this land passed from her in this edit.
+  const later = captionDeaths({ ...context, asof: '1899-12-31' }, '1899', 'current');
+  expect(later.map(({ name, shares }) => [name, shares === null])).toEqual([['J. J. Reed', false], ['Rachel Norman Reed', true]]);
+  // The sizing forms hold every death of the year.
+  expect(captionDeaths(context, '1899', 'shares')).toHaveLength(2);
+  expect(captionDeaths(context, '1899', 'none').every(({ shares }) => shares === null)).toBe(true);
+});
