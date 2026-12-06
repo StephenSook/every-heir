@@ -12,6 +12,88 @@
   margin: 0;
 }
 
+.case-picker {
+  --case-target: 24px;
+  --case-arrow-space: 12px;
+  position: relative;
+  display: grid;
+  align-self: flex-start;
+  min-inline-size: 0;
+  max-inline-size: calc(100% + var(--case-arrow-space));
+  margin-inline-end: calc(-1 * var(--case-arrow-space));
+}
+
+/* The arrow uses the existing column gap. The tap area grows into the space above the label. */
+.land-case .case-picker > .case-picker-trigger {
+  --case-extra-height: calc(var(--case-target) - 1.5em);
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-block-size: var(--case-target);
+  min-inline-size: var(--case-target);
+  margin-block: calc(-1 * var(--case-extra-height)) 0;
+  padding: var(--case-extra-height) 0 0;
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  text-align: start;
+}
+.case-picker-trigger:not(:disabled) { cursor: pointer; }
+.case-picker-trigger::after {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  margin: 5px 1px 0 0;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.case-picker-list {
+  position: absolute;
+  z-index: var(--z-menu);
+  inset-block-start: calc(100% + var(--s-2));
+  inset-inline-start: 0;
+  inline-size: min(22rem, calc(100vw - 2 * var(--gutter)));
+  max-block-size: min(50dvh, 28rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.case-picker-list li + li { border-block-start: 1px solid var(--hair); }
+.case-picker-list button {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--case-target);
+  padding: var(--s-1) var(--s-3);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 var(--fs-label) / 1.3 system-ui, sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.case-picker-list button:hover,
+.case-picker-list button[aria-current] { background: var(--soft); }
+.case-picker-list button:focus-visible { outline-offset: -3px; }
+.case-picker-list small {
+  display: block;
+  color: var(--quiet);
+  font: 500 var(--fs-micro) / 1.5 var(--mono);
+}
+
+@media (max-width: 899px) {
+  .case-picker { --case-target: var(--tap); }
+}
+
 .land-case p.land-context {
   flex: 0 0 100%;
   max-width: none;
