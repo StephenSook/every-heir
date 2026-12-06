@@ -92,6 +92,10 @@
 
 @media (max-width: 899px) {
   .case-picker { --case-target: var(--tap); }
+  /* On a phone the open list takes its own room in the page, so it pushes the headline, the court
+     check and Replay down instead of covering them, and no tap meant for them can choose a family. */
+  .case-picker:has(> .case-picker-list:not([hidden])) { flex: 1 0 100%; max-inline-size: 100%; margin-inline-end: 0; }
+  .case-picker-list { position: static; inline-size: 100%; margin-block-start: var(--s-2); }
 }
 
 .land-case p.land-context {

@@ -174,6 +174,14 @@ test('the case label opens the same court families as the menu', async ({ page }
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
   }
+  // On a phone the open list sits in the page, above the headline and Replay, never over them.
+  if (viewport.width <= 899) {
+    const listBox = (await list.boundingBox())!;
+    for (const control of [page.getByRole('heading', { level: 1 }), page.getByRole('button', { name: /^Replay from/ })]) {
+      const box = (await control.boundingBox())!;
+      expect(box.y, 'nothing under the open list').toBeGreaterThanOrEqual(listBox.y + listBox.height);
+    }
+  }
   await page.keyboard.press('ArrowDown');
   await expect(choices.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
