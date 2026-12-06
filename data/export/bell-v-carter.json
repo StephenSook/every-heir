@@ -206,5 +206,35 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1909-12-31",
+    "death": "mary-a-carter",
+    "codes": [
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear"
+    ],
+    "addable": true,
+    "facts": [
+      "whether each of 5 people outlived Mary A. Carter"
+    ],
+    "fact_count": 5,
+    "why_not": null,
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "carter-152-acres",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest: the death of Mary A. Carter needs 5 facts together (whether each of 5 people outlived Mary A. Carter). It holds 1 of 1 owners' shares, the whole of carter-152-acres."
+    ]
+  }
 }

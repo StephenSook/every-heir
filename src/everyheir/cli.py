@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Never
 
 from everyheir import court_check as cc
-from everyheir import export, sealed, search, store
+from everyheir import export, sealed, search, store, to_settle
 from everyheir.cypher import query
 from everyheir.engine import (
     DEEDS_NOT_READ,
@@ -559,6 +559,9 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         code: int | None = None
         if unsettled:
             print(f"no owners on {as_of}: the death of {unsettled[0]} is not settled")
+            found = to_settle.to_settle(graph, raw, results, as_of)
+            if found is not None:
+                print("\n".join(to_settle.lines(found)))
             code = EXIT_DEATH_UNSETTLED
         else:
             try:

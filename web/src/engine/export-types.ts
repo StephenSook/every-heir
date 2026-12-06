@@ -142,6 +142,31 @@ export type FamilyExport = {
     reading_text: string;
     url: string;
   }>;
+  to_settle?: {
+    as_of: Date;
+    death: Id;
+    codes: Array<Code>;
+    addable: boolean;
+    facts: Array<string>;
+    fact_count: bigint;
+    why_not: string | null;
+    owners: bigint;
+    of_owners: bigint;
+    holds: Array<{
+      tract: Id;
+      num: Positive;
+      den: Positive;
+    }>;
+    waiting: Array<{
+      person: Id;
+      holds: Array<{
+        tract: Id;
+        num: Positive;
+        den: Positive;
+      }>;
+    }>;
+    lines: Array<string>;
+  };
   expected: Record<Date, Array<{
     tract: Id;
     owner: Id;

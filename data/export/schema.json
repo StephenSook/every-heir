@@ -167,6 +167,63 @@
         }
       }
     },
+    "to_settle": {
+      "description": "Only when a listed death is refused: what would settle the rest, read once every listed death is over (as_of). death is the first refused death, the only one whose missing facts are known, since the replay stops there. addable is true when every reason is one a fact you can add would answer: then facts names each once and fact_count counts them all, and why_not is null. Otherwise why_not is the refusal catalog's reason for the first reason no fact answers. owners counts the owner rows death holds on as_of, of of_owners, all of them (cypher/holdings.cypher). waiting lists each later listed death the replay never reached, with its holdings. lines is the holdings command's wording.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "death", "codes", "addable", "facts", "fact_count", "why_not", "owners", "of_owners", "holds", "waiting", "lines"],
+      "properties": {
+        "as_of": { "$ref": "#/$defs/date" },
+        "death": { "$ref": "#/$defs/id" },
+        "codes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code" } },
+        "addable": { "type": "boolean" },
+        "facts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "fact_count": { "type": "integer", "minimum": 0 },
+        "why_not": { "type": ["string", "null"] },
+        "owners": { "type": "integer", "minimum": 1 },
+        "of_owners": { "type": "integer", "minimum": 1 },
+        "holds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tract", "num", "den"],
+            "properties": {
+              "tract": { "$ref": "#/$defs/id" },
+              "num": { "$ref": "#/$defs/positive" },
+              "den": { "$ref": "#/$defs/positive" }
+            }
+          }
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["person", "holds"],
+            "properties": {
+              "person": { "$ref": "#/$defs/id" },
+              "holds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["tract", "num", "den"],
+                  "properties": {
+                    "tract": { "$ref": "#/$defs/id" },
+                    "num": { "$ref": "#/$defs/positive" },
+                    "den": { "$ref": "#/$defs/positive" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
     "expected": {
       "description": "Each tract's owners at the end of each settled death's date range, keyed by that date, in replay order.",
       "type": "object",

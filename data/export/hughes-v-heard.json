@@ -278,5 +278,33 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1936-10-25",
+    "death": "tiskie-lindsey",
+    "codes": [
+      "survivorship_unclear",
+      "survivorship_unclear",
+      "survivorship_unclear"
+    ],
+    "addable": true,
+    "facts": [
+      "whether each of 3 people outlived Tiskie Lindsey"
+    ],
+    "fact_count": 3,
+    "why_not": null,
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "fulton-county-10-acres",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest: the death of Tiskie Lindsey needs 3 facts together (whether each of 3 people outlived Tiskie Lindsey). It holds 1 of 1 owners' shares, the whole of fulton-county-10-acres."
+    ]
+  }
 }

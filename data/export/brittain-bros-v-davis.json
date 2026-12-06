@@ -263,5 +263,31 @@
       "reading_text": "If there are children, or those representing deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.",
       "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
     }
-  ]
+  ],
+  "to_settle": {
+    "as_of": "1920-02-24",
+    "death": "jw-davis",
+    "codes": [
+      "election_unknown"
+    ],
+    "addable": true,
+    "facts": [
+      "the widow's election"
+    ],
+    "fact_count": 1,
+    "why_not": null,
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "davis-half-interest",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest: the death of J. W. Davis needs 1 fact (the widow's election). It holds 1 of 1 owners' shares, the whole of davis-half-interest."
+    ]
+  }
 }

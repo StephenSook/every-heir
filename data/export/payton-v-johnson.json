@@ -149,5 +149,31 @@
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "to_settle": {
+    "as_of": "1941-12-31",
+    "death": "james-payton-sr",
+    "codes": [
+      "survivorship_unclear"
+    ],
+    "addable": true,
+    "facts": [
+      "whether one person outlived James Payton, Sr."
+    ],
+    "fact_count": 1,
+    "why_not": null,
+    "owners": 1,
+    "of_owners": 1,
+    "holds": [
+      {
+        "tract": "bibb-county-farm",
+        "num": "1",
+        "den": "1"
+      }
+    ],
+    "waiting": [],
+    "lines": [
+      "To settle the rest: the death of James Payton, Sr. needs 1 fact (whether one person outlived James Payton, Sr.). It holds 1 of 1 owners' shares, the whole of bibb-county-farm."
+    ]
+  }
 }
