@@ -37,6 +37,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
+import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
@@ -213,6 +214,15 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // chart marks each relative who took nothing at them, in the CLI's words (cypher/left_out.cypher).
   const stepKey = atStart || unclear ? '' : dates.filter(({ died_to }) => died_to!.slice(0, 4) === snapshot.asof.slice(0, 4)
     && died_to! <= snapshot.asof).map(({ id }) => id).join(' ');
+  // The narration under the bar: the latest death up to the date on screen (every death of that year),
+  // from the record, so the replay reads death by death. Each year's line is laid in the same place,
+  // so the box keeps the tallest line's height on every date and the slider and family never move.
+  const passedOn = new Set(snapshot.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
+  const captionYears = privateFamily ? [] : [...new Set(dates.map(({ died_to }) => died_to!.slice(0, 4)))];
+  const captionFor = (year: string, form: 'current' | 'shares' | 'none' | 'longest') =>
+    replayCaption(captionDeaths({ dated: dates, deaths, names, passedOn, asof: snapshot.asof }, year, form));
+  const captionYear = atStart || unclear ? undefined
+    : dates.filter(({ died_to }) => died_to! <= snapshot.asof).at(-1)?.died_to!.slice(0, 4);
   const [leftOutRead, setLeftOutRead] = useState<{ facts: Facts; deaths: Deaths; key: string; persons: Record<string, LeftOut[]> }>();
   useEffect(() => {
     if (!stepKey) return;
@@ -719,6 +729,13 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         askHref={privateFamily ? undefined
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
+      {captionYears.length > 0 && <div class="replay-caption">
+        {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
+        {captionYears.flatMap((year) => (['shares', 'none', 'longest'] as const).map((form) =>
+          // The sizing text is drawn by CSS from data-size, so it holds the box open but is never the
+          // page's text: a date whose shares are not known shows no fraction anywhere.
+          <p key={`${year}-${form}`} aria-hidden="true" data-size={captionFor(year, form)} />))}
+      </div>}
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
         void choose(year);
