@@ -436,6 +436,7 @@ main p.land-stopped-band {
 .replay-caption { display: grid; margin: var(--s-2) 0 0; font-size: var(--fs-label); line-height: 1.4; }
 .replay-caption > p { grid-area: 1 / 1; margin: 0; overflow-wrap: anywhere; }
 .replay-caption > p[aria-hidden="true"] { visibility: hidden; }
+.replay-caption > p[data-size]::before { content: attr(data-size); }
 .family-list li:has(> .family-add-heir) { display: flex; gap: var(--s-2); }
 .family-list li > button:first-child { flex: 1 1 auto; min-width: 0; }
 .family-list .family-add-heir { align-self: center; width: var(--tap); height: var(--tap); min-height: var(--tap); }

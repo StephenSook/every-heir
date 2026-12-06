@@ -730,7 +730,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       {captionYears.length > 0 && <div class="replay-caption">
         {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
         {captionYears.flatMap((year) => (['shares', 'none', 'longest'] as const).map((form) =>
-          <p key={`${year}-${form}`} aria-hidden="true">{captionFor(year, form)}</p>))}
+          // The sizing text is drawn by CSS from data-size, so it holds the box open but is never the
+          // page's text: a date whose shares are not known shows no fraction anywhere.
+          <p key={`${year}-${form}`} aria-hidden="true" data-size={captionFor(year, form)} />))}
       </div>}
       {shownDate && <DateSlider ticks={ticks} asof={atStart ? `${firstYear}-12-31` : shownDate} choose={(year) => {
         setReplayMode(undefined);
