@@ -140,7 +140,7 @@ def test_equally_short_routes_are_counted_and_one_of_them_is_shown(tmp_path: Pat
         " (jj)-[:MARRIED]->(other), (dj)-[:CHILD_OF]->(other)",
     )
     rows = {r["owner"]: r for r in routes(path)}
-    assert rows["dj-norman"]["ties"] == 2
+    assert (rows["dj-norman"]["ties"], rows["dj-norman"]["more_ties"]) == (2, False)
     assert rows["dj-norman"]["steps"] in {
         f"{JJ}, married to Tie, parent of {DJ}",
         f"{JJ}, married to {RACHEL}, parent of {DJ}",
@@ -312,10 +312,11 @@ def test_the_cli_refuses_a_date_before_the_record(capsys: pytest.CaptureFixture[
     assert captured.out == ""
 
 
-def test_thousands_of_equal_routes_are_counted_without_building_them() -> None:
-    """A holder and an owner 18 links apart, with two people in each of the 17 generations
-    between and a child link between every pair of neighbours: 2^17 equally short routes.
-    Gathering them all once broke Relate's 256 MB value limit. COUNT doesn't build them."""
+def test_millions_of_equal_routes_stop_the_count_at_101() -> None:
+    """A holder and an owner 24 links apart, with two people in each of the 23 generations
+    between and a child link between every pair of neighbours: 2^23 equally short routes.
+    Gathering them, and even COUNT over them, broke Relate's 256 MB value limit. The count
+    stops at 101 routes, so the answer is 100 and more."""
     db = relate.Database(":memory:")
     try:
         db.execute(
@@ -326,20 +327,44 @@ def test_thousands_of_equal_routes_are_counted_without_building_them() -> None:
             " died_to: date('1900-12-31')}]->(o)"
         )
         db.execute(
-            "UNWIND range(1, 17) AS l UNWIND [0, 1] AS k"
+            "UNWIND range(1, 23) AS l UNWIND [0, 1] AS k"
             " CREATE (:Person {id: 'p' + toString(l) + '-' + toString(k)})"
         )
         db.execute(
-            "UNWIND range(0, 17) AS l UNWIND [0, 1] AS a UNWIND [0, 1] AS b"
+            "UNWIND range(0, 23) AS l UNWIND [0, 1] AS a UNWIND [0, 1] AS b"
             " MATCH (p:Person), (c:Person)"
             " WHERE p.id = CASE WHEN l = 0 THEN 'g' ELSE 'p' + toString(l) + '-' + toString(a) END"
-            " AND c.id = CASE WHEN l = 17 THEN 'o'"
+            " AND c.id = CASE WHEN l = 23 THEN 'o'"
             " ELSE 'p' + toString(l + 1) + '-' + toString(b) END"
-            " AND (l > 0 OR a = 0) AND (l < 17 OR b = 0)"
+            " AND (l > 0 OR a = 0) AND (l < 23 OR b = 0)"
             " CREATE (c)-[:CHILD_OF]->(p)"
         )
         rows = db.execute(query(QUERY), {"tract": "t", "as_of": "1950-01-01"}).data
     finally:
         db.close()
-    assert [(r["owner"], r["ties"]) for r in rows] == [("o", 2**17)]
-    assert rows[0]["steps"].count("parent of") == 18
+    assert [(r["owner"], r["ties"], r["more_ties"]) for r in rows] == [("o", 100, True)]
+    assert rows[0]["steps"].count("parent of") == 24
+
+
+def test_the_cli_names_an_unknown_tract_before_the_date(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["route", "--tract", "nowhere", "--asof", "1800-01-01"]) == cli.EXIT_USAGE
+    assert "no tract nowhere in the committed store" in capsys.readouterr().err
+
+
+def test_the_cli_refuses_a_family_file_whose_dates_it_cannot_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "families").mkdir()
+    (tmp_path / "data").mkdir()
+    family = f"families/{store.BUNDLED}.json"
+    raw = json.loads((REPO_ROOT / family).read_text(encoding="utf-8"))
+    del raw["people"]
+    (tmp_path / family).write_text(json.dumps(raw), encoding="utf-8")
+    shutil.copyfile(store.STORE, tmp_path / "data" / "every-heir.rl")
+    code = cli.main(["route", "--asof", TODAY], root=tmp_path)
+    assert code == cli.EXIT_FAMILY_REFUSED
+    captured = capsys.readouterr()
+    assert captured.err.startswith("the committed store can't be read: ")
+    assert captured.out == ""

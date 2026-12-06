@@ -541,9 +541,11 @@ def _committed_store(root: Path) -> tuple[Graph, str, list[str], dict[str, Any]]
     try:
         raw = json.loads(family.read_text(encoding="utf-8"))
         cite = raw["opinion"]["cite"]
+        # Read the dates now, so a family file the date checks can't read is refused here.
+        _earliest_record(raw)
         graph = Graph.open(path)
     # RuntimeError: relate.RelateNativeError, for a store Relate can't open.
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as error:
         print(f"the committed store can't be read: {error}", file=sys.stderr)
         return None
     try:
@@ -657,15 +659,16 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
     if opened is None:
         return EXIT_FAMILY_REFUSED
     graph, named, tracts, raw = opened
+    if tract not in tracts:
+        graph.close()
+        known = ", ".join(tracts)
+        print(f"no tract {tract} in the committed store; it holds {known}", file=sys.stderr)
+        return EXIT_USAGE
     if too_early := _before_the_record(raw, as_of):
         graph.close()
         print(too_early, file=sys.stderr)
         return EXIT_BEFORE_RECORD
     try:
-        if tract not in tracts:
-            known = ", ".join(tracts)
-            print(f"no tract {tract} in the committed store; it holds {known}", file=sys.stderr)
-            return EXIT_USAGE
         reason = _unclear_reason(graph, [tract], as_of)
         rows = (
             []
@@ -696,7 +699,8 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
                     f" {holder}{qualifier}"
                 )
                 continue
-            tie = f"  (1 of {row['ties']} routes as short)" if row["ties"] > 1 else ""
+            count = "more than 100" if row["more_ties"] else str(row["ties"])
+            tie = f"  (1 of {count} routes as short)" if row["ties"] > 1 else ""
             print(f"  {row['owner']}  {row['steps']}{tie}{qualifier}")
     print(ROUTE_NOTE)
     print()
