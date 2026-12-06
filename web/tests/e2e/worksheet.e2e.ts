@@ -64,10 +64,15 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
   }
 });
 
-// Each owner's section says either which facts are still missing or that none were found, never both.
+// Each owner's section says which facts are still missing, or, for an owner living on record with
+// no estate to settle, says so: never both. Which one each owner gets comes from the export.
 test('each owner says the facts still missing, or that none were found, not both', async ({ page }) => {
+  const reed = parseExport(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8'));
+  const people = new Map(reed.facts.people.map((person) => [person.id, person]));
   let none = 0;
-  for (const [route, year] of [['./#/worksheet?asof=1920-12-31', '1920'], ['./#/worksheet?asof=1899-12-31', '1899']]) {
+  let missing = 0;
+  for (const [route, year, asof] of [['./#/worksheet?asof=1920-12-31', '1920', '1920-12-31'],
+    ['./#/worksheet?asof=1899-12-31', '1899', '1899-12-31']]) {
     // A fresh load each time, so no section from the last date is counted.
     await page.goto('about:blank');
     await page.goto(route);
@@ -75,19 +80,23 @@ test('each owner says the facts still missing, or that none were found, not both
     await expect(page.locator('[data-worksheet] time').first()).toContainText(year);
     const sections = page.locator('[data-worksheet-owner]');
     await expect(sections.first()).toBeVisible();
-    for (const section of await sections.all()) {
-      const line = section.locator('[data-missing-facts]');
+    expect(await sections.count()).toBe(reed.expected[asof].length);
+    for (const { owner, died_unsettled: unsettled } of reed.expected[asof]) {
+      const line = page.locator(`[data-worksheet-owner="${owner}"] [data-missing-facts]`);
       await expect(line).toHaveCount(1);
-      if (await line.getAttribute('data-missing-facts') === 'none') {
+      const alive = people.get(owner)?.alive_on;
+      if (!unsettled && alive && alive >= asof) {
         none++;
-        await expect(line).toHaveText('No missing facts found for this date.');
+        await expect(line, owner).toHaveText('Living on record for this date: no living status or estate to confirm.');
       } else {
-        await expect(line).toHaveText(/^Facts still missing\. \S/);
+        missing++;
+        await expect(line, owner).toHaveText(/^Facts still missing\. \S/);
       }
-      await expect(section.getByText('No missing fact recorded')).toHaveCount(0);
     }
+    await expect(page.getByText('No missing fact recorded')).toHaveCount(0);
   }
   expect(none).toBeGreaterThan(0);
+  expect(missing).toBeGreaterThan(0);
 });
 
 test('loading_strip_never_prints', async ({ page }) => {
