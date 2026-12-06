@@ -29,6 +29,15 @@ function protectionCookie(origin) {
   throw new Error('Blocked by protection: Vercel CLI returned no usable browser session.');
 }
 
+// A public deployment answers 200 itself and needs no cookie. A protected one answers with a
+// redirect to Vercel's sign-in, a 401 or a 403, and then the CLI mints the cookie.
+async function needsProtectionCookie(origin) {
+  const response = await fetch(origin.href, { redirect: 'manual', signal: AbortSignal.timeout(25_000) });
+  if (response.status === 200) return false;
+  if ((response.status >= 300 && response.status < 400) || response.status === 401 || response.status === 403) return true;
+  throw new Error(`Production request failed (HTTP ${response.status}).`);
+}
+
 async function readyOn(page, origin) {
   const response = await page.goto(origin.href);
   if (!response?.ok() || new URL(page.url()).origin !== origin.origin) {
@@ -152,9 +161,9 @@ async function main() {
   if (!values.origin || !values.out) throw new Error('Usage: node stills.mjs --origin <https-origin> --out <new-directory>');
   const origin = new URL(values.origin);
   if (origin.protocol !== 'https:' || origin.href !== `${origin.origin}/` || origin.username || origin.password) {
-    throw new Error('Use the protected HTTPS deployment origin without credentials or a path.');
+    throw new Error('Use the HTTPS deployment origin without credentials or a path.');
   }
-  const cookie = protectionCookie(origin);
+  const cookie = await needsProtectionCookie(origin) ? protectionCookie(origin) : undefined;
   await mkdir(values.out);
   let buildSha;
   for (const [name, launcher] of Object.entries({ chromium, webkit })) {
@@ -165,7 +174,7 @@ async function main() {
       for (const viewport of viewports) {
         const context = await browser.newContext({ viewport });
         try {
-          await context.addCookies([cookie]);
+          if (cookie) await context.addCookies([cookie]);
           const { sha } = await capture(context, origin, out, viewport);
           buildSha ??= sha;
           if (buildSha !== sha) throw new Error('The deployment changed between viewports.');
