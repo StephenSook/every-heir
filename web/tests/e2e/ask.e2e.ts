@@ -432,4 +432,19 @@ test('a question about another family says the graph holds one family', async ({
   await query.fill("MATCH (p:Person {id: 'mollie-nunnally'}) RETURN p.name AS name");
   await run.click();
   await expect(status).toHaveText(/^No rows\. This graph holds one family, Reed v\. Norman \(.+\)\.$/);
+
+  // An edited family's graph isn't the record's: the answer names it as the land's headline does.
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  await sheet.getByRole('tab', { name: 'Change a date' }).click();
+  await sheet.getByLabel('Person', { exact: true }).selectOption('rachel-norman-reed');
+  await sheet.getByLabel('Date', { exact: true }).fill('1919-06-01');
+  await sheet.getByRole('button', { name: 'Save and replay' }).click();
+  await expect(page.getByText(/· Edited family/).first()).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await query.fill("MATCH (p:Person {id: 'mollie-nunnally'}) RETURN p.name AS name");
+  await run.click();
+  await expect(status).toHaveText(/^No rows\. This graph holds one family, Reed v\. Norman \(.+\) · Edited family\.$/);
 });
