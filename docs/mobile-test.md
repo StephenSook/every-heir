@@ -61,8 +61,11 @@ See [the status command](mobile.md#iphone-builds-in-app-store-connect).
 | 6 | Each checked store sentence has evidence | PASS at `efd87ca` | `check_listing.py --final` checked 58 sentences, including What's New, with 0 problems. `--controls` caught all 52 planted faults. |
 | 7 | No open P0 or P1 from a second-model review of the diff | One HIGH open when build 7 was archived | Codex on `c95299a..7e97862` found 2 HIGH and 4 MEDIUM. The orchestrator accepted the stale widow's election finding for that archive. The other five were fixed in `7b9456a..2d7ddb3`, each with a test that failed first. Gemini's review of `7e97862..98a6bf3` was clean. The listing commits and version bump had no second-model review. |
 
-The current phone code clears the previous election answer when a different widow qualifies.
-See `419e216` for iPhone and `3b3dcf3` for Android.
+The phone code then cleared the previous election answer when a different widow qualified.
+See `419e216` for iPhone and `3b3dcf3` for Android. The current phone code keeps the answer with
+the widows it was given for and hides it: it reads as Unknown while a different widow qualifies,
+and it comes back when the same widow qualifies again (`46b1a0ac` for iPhone, `9700bf61` for
+Android).
 
 ### Record: 2026-12-02, build 7's source on the phone by XCUITest
 

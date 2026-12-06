@@ -662,11 +662,12 @@ def test_the_limits_name_what_the_engine_and_the_page_dont_do_yet() -> None:
     assert "iPhone version 1.1 on the App Store" not in limits
 
 
-def test_the_readme_keeps_six_limits_and_links_the_rest() -> None:
+def test_the_readme_keeps_seven_limits_and_links_the_rest() -> None:
     section = text().split("### Limits", 1)[1].split("\n### ", 1)[0]
     bullets = [line for line in section.splitlines() if line.startswith("- ")]
-    # The sixth names the quoted clauses the engine doesn't apply (rules/coverage.json).
-    assert len(bullets) == 6
+    # The sixth names the quoted clauses the engine doesn't apply (rules/coverage.json), and the
+    # seventh says the graph holds only who was entered.
+    assert len(bullets) == 7
     assert "[docs/limits.md](docs/limits.md)" in section
     page = LIMITS.read_text(encoding="utf-8")
     moved = [line for line in page.splitlines() if line.startswith("- ")]

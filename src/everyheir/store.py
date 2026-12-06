@@ -62,6 +62,36 @@ def missing(path: Path, root: Path = REPO_ROOT) -> str:
     return f"{name} is missing: restore it with `git checkout -- {name}`"
 
 
+def pinned(path: Path, root: Path = REPO_ROOT) -> str | None:
+    """The SHA-256 the root's data/MANIFEST.sha256 pins for path, or None when it pins none."""
+    manifest = root / "data" / "MANIFEST.sha256"
+    if not manifest.is_file() or not path.is_relative_to(root):
+        return None
+    name = path.relative_to(root).as_posix()
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        digest, _, listed = line.partition("  ")
+        if listed == name:
+            return digest
+    return None
+
+
+def unpinned(path: Path, root: Path = REPO_ROOT) -> str | None:
+    """Why a committed file's bytes can't be trusted, or None when they match the manifest's
+    pin. The CLI checks this before it opens the committed store, as the page and the phones
+    check theirs."""
+    name = shown(path, root)
+    want = pinned(path, root)
+    if want is None:
+        return f"data/MANIFEST.sha256 pins no SHA-256 for {name}"
+    got = hashlib.sha256(path.read_bytes()).hexdigest()
+    if got != want:
+        return (
+            f"{name} has SHA-256 {got}, but data/MANIFEST.sha256 pins {want}: restore it with"
+            f" `git checkout -- {name}`"
+        )
+    return None
+
+
 def build_folder(raw: dict[str, Any], book: RuleBook, path: Path) -> list[dict[str, Any]]:
     """Build the family into a new folder store and settle its deaths as the export does."""
     graph = build_graph(raw, book, path=path)

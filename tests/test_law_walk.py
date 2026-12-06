@@ -27,6 +27,7 @@ from everyheir import cli, search, store
 from everyheir.cypher import query
 from everyheir.engine import Graph
 from everyheir.rules import REPO_ROOT
+from test_store_pin import pin
 
 if TYPE_CHECKING:
     from mcp_client import Session as Session
@@ -413,6 +414,7 @@ def test_the_cli_names_a_store_fault_as_the_store_not_the_words(
         db.execute("DROP INDEX quote_text")
     finally:
         db.close()
+    pin(tmp_path)
     code = cli.main(["law-search", "wife", "--asof", TODAY], root=tmp_path)
     assert code == cli.EXIT_FAMILY_REFUSED
     captured = capsys.readouterr()
@@ -442,6 +444,7 @@ def test_the_cli_reads_the_tracts_from_the_store_not_the_family_file(
     renamed = family.replace('"reed-premises"', '"other-premises"')
     assert renamed != family
     root = store_root(tmp_path, renamed)
+    pin(root)
     code = cli.main(["law-search", "wife", "--asof", "1920-06-01"], root=root)
     assert code == cli.EXIT_DATE_UNCLEAR
     assert "as_of_unclear: Rachel Norman Reed died" in capsys.readouterr().out
@@ -462,6 +465,7 @@ def test_the_cli_names_the_first_unclear_tract_by_id_as_holdings_does(
         )
     finally:
         db.close()
+    pin(root)
     code = cli.main(["law-search", "wife", "--asof", "1920-06-01"], root=root)
     assert code == cli.EXIT_DATE_UNCLEAR
     out = capsys.readouterr().out

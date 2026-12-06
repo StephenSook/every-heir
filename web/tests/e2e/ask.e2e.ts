@@ -95,8 +95,8 @@ test('the Judge box drops its rows when the date or the family changes', async (
   await expect(ask.getByText('J. C. Reed')).toHaveCount(0);
 });
 
-test("the rule-era question says the page holds only this family's eras", async ({ page }) => {
-  const note = "This page holds only the rule eras this family's deaths were settled under. The full store in the repo holds every era.";
+test("the rule-era question says an unedited page holds only this family's eras", async ({ page }) => {
+  const note = "Unedited, this page holds only the rule eras this family's deaths were settled under. An edit or your own family loads every era, and the full store in the repo holds every era.";
   // The judge page asks the family the land holds, so open Frady's land first.
   await page.goto('./#/?family=frady-v-irvin');
   await expectReady(page);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 
+from everyheir import split_check
 from everyheir.rules import REPO_ROOT
 
 PROPERTIES = REPO_ROOT / "tests" / "test_properties.py"
@@ -29,16 +30,21 @@ def test_the_readme_gives_the_oracles_example_count_and_command() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     n = max_examples()
     assert n == 60
+    assert split_check.COUNT == 1000
     line = (
-        "A property test checks the engine against a second method."
-        " [tests/test_properties.py](tests/test_properties.py) makes"
-        f" {n} random family trees, works out each split with a plain recursive walk of the tree"
-        " in Python, without the graph, and the engine's answer has to match it exactly, share for"
-        " share. Run it with `uv run pytest tests/test_properties.py`. CI runs the same"
-        f" {n} trees every time."
+        "A property test checks the engine against a second method:"
+        " [src/everyheir/split_check.py](src/everyheir/split_check.py) works out each split with"
+        " a plain recursive walk of the family tree in Python, without the graph."
+        f" `uv run python scripts/split_check.py` settles {split_check.COUNT:,} generated"
+        " families through the graph and prints how many match the walk, as the results table"
+        " above shows, in about a minute and a half."
+        " [tests/test_properties.py](tests/test_properties.py) draws"
+        f" {n} more trees with Hypothesis on every test run, the same {n} in CI."
     )
     assert line in readme
-    # The oracle compares exact fractions with the walk's, and the walk never opens the graph.
-    source = PROPERTIES.read_text(encoding="utf-8")
-    assert "assert shares == want" in source
-    assert "def expected(spouse: bool, children: list[Node])" in source
+    # The test and the command use the one walk, which compares exact fractions and never opens
+    # the graph.
+    assert "from everyheir.split_check import" in PROPERTIES.read_text(encoding="utf-8")
+    walk = (REPO_ROOT / "src/everyheir/split_check.py").read_text(encoding="utf-8")
+    assert "def expected(spouse: bool, children: list[Node]" in walk
+    assert "return shares == want and sum(shares.values()) == 1" in walk

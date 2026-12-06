@@ -68,12 +68,15 @@ def test_troubleshooting_placement_and_order() -> None:
 
 def test_missing_relate_message_and_install_link(tmp_path: Path) -> None:
     bullet = troubleshooting_bullets()[0]
-    missing_shell, missing_demo, install, folder = re.findall(r"`([^`]+)`", bullet)
+    missing_shell, missing_demo, install, folder, export = re.findall(r"`([^`]+)`", bullet)
     assert install == "bash scripts/install-relate.sh"
     installer = REPO_ROOT / shlex.split(install)[1]
     assert installer.is_file()
     assert folder == "~/.local/bin"
     assert "dir=${1:-$HOME/.local/bin}" in installer.read_text(encoding="utf-8")
+    # The installer warns when its folder isn't on PATH, and the README gives the line to add.
+    assert export == 'export PATH="$HOME/.local/bin:$PATH"'
+    assert "isn't on your PATH. Add it with: export PATH=" in installer.read_text(encoding="utf-8")
     assert INSTALL in text().splitlines()
     assert "[Install the relate CLI](#install-the-relate-cli)" in bullet
     assert f'"{missing_demo}"' in SCRIPT.read_text(encoding="utf-8")

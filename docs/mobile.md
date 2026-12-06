@@ -44,7 +44,7 @@ bits is refused with `share_arithmetic_out_of_range`, never a crash. Numerators 
 read from the store are parsed exactly as the engine's `wire_int` parses them.
 
 A settled death also carries the engine's assumption sentences, in the engine's order. Since
-engine `a63ae0a6` they include one for each child link a share passes through ("J. C. Reed is
+engine digest `a63ae0a6` they include one for each child link a share passes through ("J. C. Reed is
 treated as a birth child able to inherit from J. J. Reed: not adopted out, ..."), each link once.
 The core vectors compare every sentence word for word. The phone and web worksheets show the
 child-link sentences for a family a person enters.
@@ -121,8 +121,9 @@ It also records 26 `add_holding` calls, as a person entering their own family ma
 accepted, 9 `bad_value`, 3 `tract_over_one`, 3 `unknown_person`, 1 `duplicate_holding` and 1
 `facts_frozen`. The core's `checkHolding` decides them in the engine's order: the fraction, then a
 denominator past the store's 64-bit integer (`bad_value`), then `count_people` for the holder
-(`unknown_person`), then `tract_holders`. Each read runs only once the checks before it pass, so
-a denominator past 64 bits is refused before any read.
+(`unknown_person`), then `tract_holders`. Each read runs only once the checks before it pass. The
+call reads `settled_count` first (`facts_frozen`), so a denominator past 64 bits is refused after
+that read and before any other.
 
     uv run python ios/EveryHeirCore/Tests/Vectors/make_edit_vectors.py \
         ios/EveryHeirCore/Tests/Vectors/edit-vectors.json --check
@@ -320,7 +321,7 @@ neither the owners, the Add sheet nor a worksheet show a state the store may no 
 Fractions are said in words to VoiceOver ("five eighths"). The type is Phudu (headlines) and
 Geist Mono (labels and figures), both OFL, from google/fonts at `f509719` and `48177d4`, shipped
 in `ios/EveryHeir/Fonts/` with their licenses (SHA-256 `56dfb12f...36a0` and
-`d00e590b...8196`). The colors and sizes are MASTER-PLAN 8.2's tokens (`Design/Tokens.swift`).
+`d00e590b...8196`). The colors and sizes are the app's design tokens (`Design/Tokens.swift`).
 The app icon is the web page's mark: the court family's land as a bar, half, then eighths, then
 fortieths (`ios/scripts/make_app_icon.py` places the strokes from those fractions).
 
@@ -373,8 +374,8 @@ caught. No new Cypher: each statement is a bundled `cypher/` file.
 **Start your own family** on Land opens the family entry form. It opens with the will notice,
 in the stop color: "Stop if the person who died signed a will. These shares follow Georgia's
 rules for a person who died without one. Ask a lawyer." The same words head an entered family's
-land screen, on both phones and the web (`tests/test_web_copy.py`). Its next line reads "Your facts
-stay on this phone unless you print, save or share the worksheet." **Try the 1899 court death**
+land screen, on both phones and the web (`tests/test_web_copy.py`). Its next heading reads "Your
+family stays on this device", over "Nothing you type is sent anywhere." **Try the 1899 court death**
 fills the form from the bundled Reed v. Norman export and leaves the widow's election to answer.
 Both apps check that export against `data/MANIFEST.sha256`.
 
@@ -439,8 +440,9 @@ denominator as a number fails.
 
 The vector's last steps enter a second family on its own tract and run `settle_all`. Two of its
 children die on the same day. `cypher/deaths.cypher` orders same-day deaths by name, then id, so
-"child 3", who has no heirs, settles first and is refused `no_heirs_in_scope`, and the replay stops
-before "child 4". Each phone runs its `settleAll` for each tract entered and gets the engine's
+"child 3", who has no spouse or child, settles first. It is refused `survivorship_unclear`, because
+the nearest relative, a sibling, "child 4", died the same day, and the replay stops before
+"child 4". Each phone runs its `settleAll` for each tract entered and gets the engine's
 result: the second family's first death settled, then that stop. A death already settled is
 skipped, on Android as on the iPhone.
 
@@ -488,13 +490,16 @@ ios/scripts/ci-local-ios.sh
 android/scripts/ci-local-android.sh
 ```
 
-Both scripts finish with the validation steps from the CI `checks` job:
+Both scripts finish with most of the validation steps from the CI `checks` job:
 
 - `uv run ruff check` and `uv run ruff format --check`.
 - `uv run mypy` and `uv run pytest`.
 - `uv run python -I scripts/relate_version_assert.py --cli relate`.
 - `scripts/no_ai_trailers.sh` and `scripts/research_leak_guard.sh`.
 - `gitleaks git --redact --log-opts=--all .`.
+
+They don't run the job's `scripts/rules_coverage.py`, `scripts/data_unchanged.sh` or
+`scripts/publish_guard.py`. `bash scripts/ci_local.sh` runs those too.
 
 The CI `web` job handles npm lint, typecheck, test and build. The Android script also runs
 `./gradlew --stop` at the end.
@@ -569,7 +574,7 @@ These are the builds recorded on December 2, 2026.
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
-The archive predates engine `a63ae0a6` and its child-link sentences.
+The archive predates engine digest `a63ae0a6` and its child-link sentences.
 
 Build 6 was submitted to App Review on December 2, 2026 at 12:52 PM ET (review submission ee034054), set for manual release.
 Apple approved build 6 on December 3, 2026. App Store Connect then read version 1.0 as `PENDING_DEVELOPER_RELEASE`, with manual release.
@@ -687,7 +692,8 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
 - One Mach-O, the app executable (22,076,480 bytes). The Relate core is linked into it
   statically from `librelate_ffi.a`. It links Foundation, libobjc, libSystem, libc++, Combine,
   CoreFoundation, CoreGraphics, CoreText, CoreTransferable, SwiftUI, UIKit and the Swift
-  runtime libraries. Build 1 linked the first five and SwiftUI. The worksheet's PDF, Print and
+  runtime libraries. Build 1 linked Foundation, libobjc, libSystem, Combine, CoreFoundation,
+  SwiftUI and the Swift runtime libraries (ADR 0001). The worksheet's PDF, Print and
   Share added the rest.
 - No crypto or TLS library: OpenSSL, BoringSSL, rustls, ring, aws-lc, Poly1305, AES-GCM,
   ChaCha20-Poly1305, HMAC, X25519, Ed25519, webpki, native-tls and security-framework all
@@ -755,7 +761,7 @@ From `ios/scripts/scan-binary.sh` on the build 2 archive:
   form, which takes one alive or death date per person. The Add relative sheet takes a birth
   year, but only for a new child it links to a parent. The phones' tests enter such a spouse
   below the form, with the engine's own calls. Store build 1.1 (10) came from `919c6b7`, before
-  this rule: its engine is `cedbca13` and its `cypher/spouses.cypher` has no `born_after` line.
+  this rule: its engine digest is `cedbca13` and its `cypher/spouses.cypher` has no `born_after` line.
   No phone user can enter a spouse birth, so build 10 has no way to reach the case.
 - On Android 12L and earlier, the recent-apps card can show the last screen. Android 13 and later
   get a blank card (`setRecentsScreenshotEnabled(false)`), and the iPhone a plain cover. The app

@@ -6649,3 +6649,75 @@ One entry per change: what changed, why, and how it was checked.
   - Round 3 found the catalog's sentences misstating Jones's husband and a pre-1998 death whose mother survived.
   - Each now has a test, or the claim is gone.
   - The web lane, matching the page to these lines word for word, found that a name ending in a period (James Payton, Sr.) got a second one. Now it doesn't.
+
+### Settle 1,000 generated families against a plain recursive split
+
+- What: `src/everyheir/split_check.py` holds the recursive walk the property test used, and `scripts/split_check.py` settles 1,000 families from seed 20261207 through the graph and compares each with the walk.
+  - `results/split-check.json` records the seed, the count, the result, and the SHA-256 of the engine and of the walk's module.
+  - `scripts/make_facts.py` reads it into `split_check.*` facts and refuses a record either has outgrown.
+  - The README's results table has a row for it, written from FACTS.
+  - `tests/test_properties.py` imports the walk instead of keeping its own copy.
+- Why: the property test's 60 trees ran on every test run, but no number a reader could rerun said how many families the graph had matched.
+- Checked:
+  - The run matched 1,000 of 1,000: 962 settled with the same 15,510 shares, and 38 refused for the same reason.
+  - `tests/test_split_check.py` settles the first 30 families on every run, recounts the record's outcomes without the graph, and catches a walk that gives the spouse a thousandth too little.
+
+### The MCP instructions say which tool to call first and what to tell on a refusal
+
+- What: `everyheir mcp`'s instructions now give the order: enter the facts, call `settle_all` once with every death, then `read_holdings`. When a death is refused, they say to tell the person the missing fact and give no share.
+- Also: the README and `docs/try-it.md` name the MCP clients each server was run in, and the ones it wasn't.
+- Checked: a test pins the text, checks that every tool it names is in `tools/list`, and checks they appear in the order they're called.
+
+### Run the judge path on macOS too
+
+- What: `public.yml` has a `judge path (macOS, no uv)` job. It runs the README's quick start on a Mac runner with Python 3.13 and no uv on PATH, checks the printed lines, then runs `verify.py`.
+- Checked: `tests/test_public_workflows.py` and `tests/test_main_green.py` list the job and check its steps.
+
+### The CLI checks the committed store against its pin before it opens it
+
+- What: `law-search` and `route` refuse a `data/every-heir.rl` whose SHA-256 isn't the one in `data/MANIFEST.sha256`, and say how to restore it (`store.unpinned`).
+- Checked: `tests/test_store_pin.py` covers a matching store, changed bytes for both commands, a store with no pin, and the repo's own store.
+
+### Every command refuses an unknown id by name
+
+- `what-if --dies-tomorrow` with a person the family doesn't have now says so. Before, the replay of earlier deaths reported one of their refusals instead.
+- `check-opinions --engine` without `--seal` is a usage error. Before, the digest was dropped without a word.
+- `scripts/record_person_check.py` refuses an unknown quote id and an empty list. Before, an unknown id stopped it with a KeyError, and an empty list was recorded as a check of no quotes.
+- MCP `read_holdings` on a tract no first owner holds is refused as `unknown_tract`. Before, it read back as owned by nobody. The new code is in `docs/refusals.json`.
+- Checked: each has a test that failed before its fix. The person-check test runs on a copy of the rules, and a control run with a real id writes to the copy only. The recorded MCP runs never read an unset tract, so their replies are unchanged.
+
+### Guard against contest talk and submission drafts in tracked files
+
+- What: `tests/test_no_contest_wording.py` also fails on placings, prize ranks, talk of what a panel is after, and a submission form's own section headings. It also fails on a file named like a submission draft.
+- Left out: `sources/` (quoted law, whose acts use some of these words for their own subjects) and the test's own path.
+- Checked: eight planted phrases are found. The engineering wording the repo uses ("wins over 3", "a judge would make") isn't. A planted heading in an untracked file fails the walk.
+
+### Every sameness sentence in the README names what backs it
+
+- What: `tests/test_readme_identity_claims.py` lists each README sentence that says identical, same, matches or byte for byte, outside code and generated blocks. Each one is checked against the committed results or FACTS, the code it describes, or the test that proves it. Prose is labelled prose.
+- Checked: 34 sentences are listed. A new one fails until it's listed. With the inputs emptied, every one of the 25 non-prose checks fails.
+
+### Say who encoded the court cases next to their numbers
+
+- What: the README results block, the court table, the fact sheet, the model test page, `docs/JUDGES.md`, `docs/LEGAL_DESIGN.md` and `docs/try-it.md` say a separate Claude Code agent encoded the held-out cases. They say Reed v. Norman was encoded in the session I built the engine in.
+  - `scripts/write_readme_results.py` stops if a family file's `encoded_by` says otherwise. It never opens the answer file.
+  - `docs/CHANGES-AFTER-SEAL.md` says its review rounds were AI code reviews.
+- Also: `docs/JUDGES.md` says five of the eight cases have a decided figure, seven in all.
+
+### Fixes from a cold run of the README and a claims pass over every public page
+
+- Cold run:
+  - The no-uv path says which commands to run from `.venv-pip/bin/`.
+  - `install-relate.sh` warns when its folder isn't on PATH.
+  - Docker has stop and clean-up lines and a note on the expected build warnings.
+  - The itinerary gives the full `holdings` form.
+  - The demo's two engine ids are explained.
+  - The Gigger row shows the sealed result and today's.
+- Claims pass:
+  - HB 327 is dated 2025, effective July 1, 2025, in the README and `docs/family-format.md`.
+  - `law-search`'s help says it searches court lines too.
+  - 21 fixes in `docs/` were each checked against code or vectors first: lawyer questions on the phones, CI job lists, axe and project counts, `no_heirs_in_scope` and `descent_too_deep` wording, 53-2-1(b)(1), the from-empty vector's refusal, the phone form's heading, the relate-notes test scope, and more.
+  - The README and `docs/privacy.md` name the page's only two browser writes.
+  - `.env.example` says which variables are read from the file and which from the shell.
+  - Two new Limits bullets: an absent spouse or child, and an owner with no recorded death.
+- Checked: `claims_grep.py` passes, and the tests that pin each sentence were updated with it.

@@ -1,0 +1,13 @@
+{
+  "note": "Written by scripts/split_check.py --write: the families everyheir.split_check generates from this seed, each settled through the graph and compared with a plain recursive split of its tree, worked out in Python without the graph.",
+  "seed": 20261207,
+  "families": 1000,
+  "matched": 1000,
+  "settled": 962,
+  "shares": 15510,
+  "refused": 38,
+  "line": "1000 generated families: the graph matched a plain recursive split 1000 of 1000",
+  "engine_sha256": "7d891f05591832096b9558c7218fb98325a6bbebd590a4a7148785c6d9911de0",
+  "split_check_sha256": "a231b10e7d721f37e02ff04c7e43f0bc58c0caca7a02cfbbc933bb7d7052040f",
+  "relate_version": "1.5.0"
+}

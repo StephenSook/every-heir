@@ -5,6 +5,7 @@
 Does Claude Opus 5.5 answer more inheritance questions correctly when it uses Every Heir's graph?
 The cases concern land in Georgia that passed after a death without a will.
 Both arms get the same facts, rule text and questions.
+The facts come from the family files. A separate Claude Code agent encoded the held-out ones from their opinions.
 
 - Arm A works out each share alone. It gives a fraction or a code for why it stopped.
 - Arm B uses 7 tools to enter the facts into Every Heir's graph. The scorer reads the answers from that graph.

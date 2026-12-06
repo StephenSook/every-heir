@@ -1,7 +1,10 @@
 # Web accessibility checks
 
-All 43 web e2e specs run axe-core 4.14.1 with the WCAG 2.0 A, 2.0 AA, 2.1 AA and 2.2 AA rules.
-They run on six Playwright projects: Chromium, WebKit and Firefox, each at desktop and phone size.
+50 of the 53 web e2e specs run axe-core 4.14.1 with the WCAG 2.0 A, 2.0 AA, 2.1 AA and 2.2 AA
+rules. The other three, `link-preview.e2e.ts`, `prerender.e2e.ts` and `replay-caption.e2e.ts`,
+don't run axe. The specs run on eight Playwright projects: Chromium, WebKit and Firefox, each at
+desktop and phone size, and `static-root` and `static-subpath` on Chromium at desktop size, which
+run only the shell, worker, offline, subpath, verify, land and source-pages specs.
 
 ## Firefox crash in the open Edit sheet
 

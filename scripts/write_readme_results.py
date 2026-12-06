@@ -186,6 +186,26 @@ def sealed_hashes(root: Path = ROOT) -> None:
         raise ValueError(f"results/held-out-sealed.json has no {missing[0]}")
 
 
+# Who encoded each set of families, as each family file's encoded_by says. The sentence below
+# names both, so it stops unless every family file still says the same.
+ENCODED_BY = {"held-out": "held-out agent", "development": "builder session"}
+ANSWERS = "held-out-answers.json"
+
+
+def encoders(root: Path = ROOT) -> None:
+    for path in sorted((root / "families").glob("*.json")):
+        # The court's answer file is never opened here.
+        if path.name == ANSWERS:
+            continue
+        family = json.loads(path.read_text(encoding="utf-8"))
+        want = ENCODED_BY.get(family.get("set", ""))
+        if family.get("encoded_by") != want:
+            raise ValueError(
+                f"families/{path.name} says it was encoded by {family.get('encoded_by')!r},"
+                f" not {want!r}"
+            )
+
+
 def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dict[str, Any]) -> str:
     """The court results at the top of the README: one plain sentence first, then the table, why
     it refused, what was sealed and when, and the intervals last."""
@@ -194,6 +214,7 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
     if fact("court.rerun.figures") != figures:
         raise ValueError("the equal split's figures are not the sealed check's figures")
     sealed_hashes()
+    encoders()
     matched, mismatched = fact("court.sealed.matched"), fact("court.sealed.mismatched")
     split = fact("court.rerun.equal_split_matched")
     lines = [
@@ -211,6 +232,11 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         f" {figures} matched |",
         f"| Reed v. Norman, the development case | {fact('court.development.matched')} of"
         f" {fact('court.development.figures')} court figures matched |",
+        f"| {fact('split_check.families'):,} generated family trees, each worked out again by a"
+        " plain recursive walk without the graph"
+        f" | {fact('split_check.matched'):,} of {fact('split_check.families'):,} matched:"
+        f" {fact('split_check.settled')} settled with the same {fact('split_check.shares'):,}"
+        f" shares, {fact('split_check.refused')} refused for the same reason |",
         "",
         f"{cases_clause(facts)} {refused_gloss(facts)}",
         "",
@@ -220,6 +246,11 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
         " file was added to the repo. The opinions, which state the court's figures, were already"
         " in `sources/`. So the predictions came before the answer file, not before anyone could"
         " read the cases.",
+        "",
+        f"Who encoded the cases: a separate Claude Code agent found the"
+        f" {fact('court.sealed.families')} held-out cases and wrote their facts from the opinions,"
+        " with the court's figures only in the answer file. Reed v. Norman was encoded in the"
+        " Claude Code session I built the engine in. Each family file's `encoded_by` says which.",
         "",
         f"95% Wilson intervals: matched {interval(matched, figures)}, wrong"
         f" {interval(mismatched, figures)}, and the equal split {interval(split, figures)}. They"
@@ -280,9 +311,10 @@ def render_model_block(
     ]
     lines = [
         MODEL_START,
-        f"{MODEL_NAMES[model]} (`{model}`) on {fact('model_test.held_out.families')} of the"
-        f" {fact('court.sealed.families')} held-out families"
-        f" ({fact('model_test.held_out.targets')} court figures),"
+        f"{MODEL_NAMES[model]} (`{model}`) on the {fact('model_test.held_out.families')}"
+        f" held-out families with a figure a court decided"
+        f" ({fact('model_test.held_out.targets')} figures; the other"
+        f" {fact('court.sealed.families') - fact('model_test.held_out.families')} have none),"
         f" {fact('model_test.full.runs_per_case')} runs per case and arm, alone and entering the"
         " facts into the graph:",
         "",

@@ -299,6 +299,49 @@ def _court_graph(root: Path) -> list[Fact]:
     ]
 
 
+def _split_check(root: Path) -> list[Fact]:
+    """The property run: generated family trees settled through the graph and checked against a
+    plain recursive split worked out without it, as results/split-check.json records them.
+    A record the engine or the walk has outgrown is refused."""
+    from everyheir import split_check
+
+    path = root / split_check.RECORD
+    rerun = "run uv run python scripts/split_check.py --write"
+    if not path.is_file():
+        raise FactsError(f"{split_check.RECORD.as_posix()} is missing: {rerun}")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if problems := split_check.record_problems(doc, root):
+        raise FactsError(
+            f"{split_check.RECORD.as_posix()} is stale: {'; '.join(problems)}: {rerun}"
+        )
+    src = (
+        f"{split_check.RECORD.as_posix()} (uv run python scripts/split_check.py,"
+        f" seed {doc['seed']})"
+    )
+    return [
+        Fact(
+            "split_check.families",
+            doc["families"],
+            "generated family trees settled through the graph",
+            src,
+        ),
+        Fact(
+            "split_check.matched",
+            doc["matched"],
+            "of those, the graph gave exactly the plain recursive split's shares, or its refusal",
+            src,
+        ),
+        Fact("split_check.settled", doc["settled"], "of those, families the walk settles", src),
+        Fact("split_check.shares", doc["shares"], "heir shares in those settled families", src),
+        Fact(
+            "split_check.refused",
+            doc["refused"],
+            "families the walk refuses: no spouse and no surviving line, or no surviving child",
+            src,
+        ),
+    ]
+
+
 def _flat_lookup(root: Path) -> list[Fact]:
     """What a one-level lookup misses: the first holder's own heirs, against the owners on each
     export's last date after every death."""
@@ -699,6 +742,7 @@ def collect(root: Path = ROOT) -> dict[str, Fact]:
         *_rerun(result),
         *_store(root, result),
         *_court_graph(root),
+        *_split_check(root),
         *_footprint(root),
         *_flat_lookup(root),
         *_rules(root),
