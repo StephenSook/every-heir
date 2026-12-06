@@ -2089,10 +2089,15 @@ def check_family(
                 )
             )
         if rule.requires_election and lines and election is None:
+            # The code stays as sealed. For a spouse the rule doesn't cover, the sentence says
+            # only a widow chooses here, instead of asking whether that spouse took dower.
             reasons.append(
                 Reason(
                     "election_unknown",
-                    f"the record does not say whether {spouse.name} took dower or a child's part",
+                    f"the record does not say whether {spouse.name} took dower or a child's part"
+                    if covered
+                    else "only a widow chooses dower or a child's part under this rule era, and"
+                    f" {spouse.name} is not recorded as one",
                     refusal_law(era, "election_unknown") if covered else None,
                 )
             )

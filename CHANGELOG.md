@@ -6784,3 +6784,14 @@ One entry per change: what changed, why, and how it was checked.
   - The claims rows for each moved sentence now name the doc it lives in. The tests that read those sentences read them there, and the sameness test lists the moved sentences in their new docs.
 - Final evidence run, on the merged head: every output was written again and every committed record compared with it, then FACTS was rebuilt. This covered the stores, both check-opinions modes, the vectors, the page's evidence, the rule checks, the MCP session, the refusal pages, the law page and the 1,000-family split check. `everyheir model-test --check` passed on the committed records.
 - Checked: `claims_grep.py` exits 0, and `verify.py` passes. A link check found no broken link or anchor in the README and every touched doc. It caught a planted broken anchor and a planted missing file.
+
+### A stop no longer asks for an election its rule era gives no one
+
+- What: Jones v. Alexander's 1950 death is refused because its widow-only rule era doesn't cover the husband, and because no election is recorded. The second reason asked whether the husband "took dower or a child's part", and its fix said "Add the husband's election", which that rule can't use.
+  - The sentence now says only a widow chooses dower or a child's part under this rule era, and that spouse is not recorded as one.
+  - The fix says no election applies for a husband (`to_settle.NO_ELECTION_FIX`). Where no sex is recorded, the spouse may still be a widow, so the fix asks for her election only if the record shows one (`IF_WIDOW_FIX`).
+  - The codes are unchanged, so the sealed comparison and every court verdict stay the same. `docs/CHANGES-AFTER-SEAL.md` has the row for the new engine digest.
+- Why: the UX audit found the stop contradicting itself.
+- Checked:
+  - `tests/test_no_impossible_fix.py` walks every committed export and vector. It fails if a death the rule doesn't cover asks for an election, or if a covered widow isn't asked. It failed on the vectors before they were rebuilt.
+  - The to-settle and refusal-message tests pin the new sentence, both fixes, and a husband case.
