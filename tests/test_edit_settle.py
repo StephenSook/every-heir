@@ -142,3 +142,27 @@ def test_a_death_the_edit_settled_is_reported_settled_after_a_refusal() -> None:
     kinds = [(p, type(r).__name__) for p, r in done.results]
     assert kinds == [("b", "Settlement"), ("a", "Refusal"), ("c", "Settlement")]
     assert graph.settled == ["a"]
+
+
+class Redirected(StandIn):
+    """B's death replays after an edit moved its land away, so B holds nothing and its heir C
+    gets no land; D is a first holder."""
+
+    def edit(self, change: dict[str, Any]) -> EditResult:
+        return EditResult(True, settlements=(self.settlement("b", ["c"]),), unsettled=("c", "d"))
+
+    def settle(self, person: str) -> Settlement | Refusal:
+        self.settled.append(person)
+        if person == "d":
+            return self.settlement("d", ["e"])
+        return Refusal(person, (Reason("survivorship_unclear", "unclear"),))
+
+
+def test_a_replayed_death_that_holds_nothing_gives_its_heirs_no_share() -> None:
+    """C waits, since no land reaches it through B, so its refusal can't block D."""
+    raw = {"deaths": ["b", "c", "d"], "holdings": [{"person": "d"}]}
+    graph = Redirected()
+    done = edit_settle.edit_then_settle(graph, raw, {"kind": "move_dates"})  # type: ignore[arg-type]
+    kinds = [(p, type(r).__name__) for p, r in done.results]
+    assert kinds == [("b", "Settlement"), ("d", "Settlement")]
+    assert graph.settled == ["d"]
