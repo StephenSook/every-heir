@@ -191,6 +191,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // the headline says the shares are not worked out instead of counting the first holders.
   const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
   const stoppedLabel = stoppedFamily && !unclear ? stoppedHoldingText(rows, names) : undefined;
+  // The death a stopped family stops at, which its date line names.
+  const firstStop = stoppedFamily
+    ? deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused') : undefined;
   const firstYear = ticks.length ? ticks[0].year - 1 : undefined;
   const startDate = useMemo(() => firstYear === undefined ? undefined : replayStart(firstYear, facts), [firstYear, facts]);
   // The replay's first step: the first holding, before any recorded death.
@@ -663,6 +666,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   return <>
     {menu}
     <AnswerHeadline title={edited ? `${family.title} · Edited family` : family.title} asof={shownDate} beforeDeaths={atStart}
+      stoppedAt={firstStop ? `Stopped at the death of ${names.get(firstStop.person) ?? firstStop.person}` : undefined}
       families={privateFamily ? undefined : menuFamilies}
       context={privateFamily ? undefined : landContext(facts)}
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}

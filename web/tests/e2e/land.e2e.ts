@@ -593,3 +593,19 @@ test('the court chip sits on the date line on a desktop and on its own line unde
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+// A family none of whose deaths could be worked out has no date to show: its date line names the
+// death it stopped at, not "Before any recorded death" above that death's own date.
+test('a stopped family names the death it stopped at', async ({ page }) => {
+  for (const id of ['bell-v-carter', 'brittain-bros-v-davis', 'hughes-v-heard', 'payton-v-johnson']) {
+    const family = parseExport(readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8'));
+    const stop = family.deaths.find(({ settled, codes }) => !settled && codes[0] !== 'earlier_death_refused')!;
+    const name = family.facts.people.find(({ id: person }) => person === stop.person)!.name;
+    await page.goto('about:blank');
+    await page.goto(`./#/?family=${id}`);
+    await expectReady(page);
+    const header = page.locator('.land-case');
+    await expect(header.getByText(`Stopped at the death of ${name}`, { exact: true }), id).toBeVisible();
+    await expect(header.getByText('Before any recorded death', { exact: true }), id).toHaveCount(0);
+  }
+});
