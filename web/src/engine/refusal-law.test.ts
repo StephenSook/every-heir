@@ -112,3 +112,20 @@ test('a stopped death goes to the what-if panel with its law, cite and source', 
   }]);
   replay.close();
 });
+
+// A law whose quote row the family doesn't hold (a what-if worked a death out under another era)
+// takes its cite and source from the replay's rule book.
+test("a stopped death's law finds its source in the rule book when the family's rows don't hold it", () => {
+  const db = openRulesStore();
+  try {
+    const sentence = 'If the wife elects to take Her dower, she has no farther interest in the realty.';
+    const stopped = whatIfStopped(db, [{
+      person: 'x', settled: false, era: null, person_checked: false, codes: ['spouse_not_covered', 'election_unknown'], shares: [],
+      code_quotes: [null, { era: 'ga-1863-widow-elects', quote_id: 'spouse-and-descendants', sentence }],
+    }]);
+    expect(stopped).toEqual([{ person: 'x', codes: ['spouse_not_covered', 'election_unknown'],
+      laws: [null, { sentence, cite: 'Code of 1863 § 2452(3)', url: expect.stringMatching(/^https:\/\//) }] }]);
+  } finally {
+    db.free();
+  }
+});

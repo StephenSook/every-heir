@@ -14,3 +14,8 @@ test('each open reason carries its law where one rule decides it, and none other
   ]);
   expect(reasons.at(-1)!.text).toBe("The court record does not work out C's estate.");
 });
+
+test('a code listed twice takes the law at whichever index has it', () => {
+  const [reason] = openReasons(['a'], [{ person: 'a', codes: ['election_unknown', 'election_unknown'], laws: [null, law] }], names);
+  expect(reason.law).toEqual(law);
+});
