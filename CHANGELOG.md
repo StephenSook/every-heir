@@ -6532,3 +6532,9 @@ One entry per change: what changed, why, and how it was checked.
   - The word rule says runs of two or more letters or digits, in AGENTS.md, the commands page and the CLI's own message.
   - Route exit 0 now allows an owner with no route of 30 links or fewer, and route exit 2 names the date form.
   - The tests now pin each instruction an agent acts on word for word, with the code it rests on, and the JUDGES link texts.
+
+### The agent guide says settle_all needs every death
+
+- What: `settle_all` settles only the deaths in its `deaths` list and answers ok for a short list. AGENTS.md never said what goes in that list, and a death left out isn't settled, so `read_holdings` then shows the dead person still holding their share, marked `died_with_estate_unsettled`, with nothing naming the missing death (found in the whole-repo review: a holder who died in 2000, a child in 2001 and a grandchild alive in 2002; `deaths=["h"]` gave the dead child 1/1). Step 6 now says to list every person entered with a death, in date order, and that nothing tells you if one is missing. The limits list says what a short list does, and that listing the death of someone who never held a share is safe.
+- Why docs only: a guard in `everyheir mcp` that refused a short list would change the registered model test. 10 of its 30 recorded arm B runs list fewer deaths than they entered (Reed v. Norman leaves out a child who died before her mother, so never held a share; Payton v. Johnson lists one death, which is refused first), and `tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs` replays every recorded reply through the server. The tools stay as registered.
+- Checked: `tests/test_agents_md.py` pins step 6 and the limit, and runs both claims on the real tools. The short list leaves the dead child holding 1/1, marked unsettled. Every death gives the grandchild 1/1. Adding the death of a child who died before the holder changes nothing.

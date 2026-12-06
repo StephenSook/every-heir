@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -311,6 +312,69 @@ def test_the_entry_steps_ask_the_eligibility_question_before_each_child_link() -
     assert "\n### Before each child link (required)\n" in doc
 
 
+def test_the_settle_step_asks_for_every_death_and_a_short_list_does_what_the_guide_says() -> None:
+    """settle_all settles only the deaths it is given. The guide asks for every death, and says
+    what a short list does and that listing a death that held no share is safe. Both are checked
+    on the real tools: a holder who died in 2000, a child who died in 2001 and a grandchild alive
+    in 2002, plus a second child who died in 1999, before the holder, and so never held a share.
+    The tools are frozen for the model test, and 10 of its 30 recorded arm B runs list fewer
+    deaths than they entered (each left out a death that held no share), so the entry server
+    can't refuse a short list without changing the registered replies
+    (tests/test_mcp_server.py::test_mcp_replays_all_arm_b_runs)."""
+    from everyheir.modeltest import tools
+    from everyheir.rules import load_rules
+
+    guide = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    section = guide.split("## Enter a family", 1)[1].split(" ## ", 1)[0]
+    assert (
+        "Call **settle_all** once after you enter the facts, with `deaths` set to the id of every"
+        " person you entered with a death, in date order. It settles only the deaths you list, and"
+        " nothing tells you if one is missing." in section
+    )
+
+    def person(pid: str, died: str | None = None, alive_on: str | None = None) -> dict[str, Any]:
+        return {
+            "id": pid,
+            "name": pid,
+            "sex": None,
+            "born_from": None,
+            "born_to": None,
+            "died_from": died,
+            "died_to": died,
+            "alive_on": alive_on,
+        }
+
+    def owners(deaths: list[str]) -> dict[str, tuple[str, bool]]:
+        session = tools.Session(load_rules())
+        try:
+            for args in (
+                person("h", "2000-06-01"),
+                person("c", "2001-06-01"),
+                person("e", "1999-06-01"),
+                person("g", alive_on="2002-01-01"),
+            ):
+                assert session.call("add_person", args) == {"ok": True}
+            for child, parent in (("c", "h"), ("e", "h"), ("g", "c")):
+                assert session.call("add_child_link", {"child": child, "parent": parent}) == {
+                    "ok": True
+                }
+            owner = {"person": "h", "tract": "t", "tract_name": "t", "num": 1, "den": 1}
+            assert session.call("set_first_owner", owner) == {"ok": True}
+            assert session.call("settle_all", {"deaths": deaths})["ok"] is True
+            held = session.call("read_holdings", {"tract": "t", "as_of": "2003-01-01"})
+            return {
+                o["owner"]: (o["share"], o["died_with_estate_unsettled"]) for o in held["owners"]
+            }
+        finally:
+            session.close()
+
+    # A short list answers ok and leaves the dead child holding the land, marked unsettled.
+    assert owners(["h"]) == {"c": ("1/1", True)}
+    # Every death settles it. Listing the death that never held a share changes nothing.
+    assert owners(["h", "c"]) == {"g": ("1/1", False)}
+    assert owners(["e", "h", "c"]) == {"g": ("1/1", False)}
+
+
 def test_the_entry_tool_limits_are_written_down_and_true() -> None:
     """The entry tools are fixed for the model test. AGENTS.md names each limit and what to do
     instead, and two of them are checked here against the real tools."""
@@ -327,6 +391,9 @@ def test_the_entry_tool_limits_are_written_down_and_true() -> None:
         "refuses every date from the first day of that death's range",
         "a refused death with no date stops every date",
         "doesn't check the earliest record you entered",
+        "settles only the deaths in its `deaths` list, and answers ok for a short list",
+        "with **died_with_estate_unsettled** true, and nothing names the missing death",
+        "Listing the death of someone who never held a share is safe",
     ):
         assert words in limits, words
     assert "It gives no statute line or source." in guide
