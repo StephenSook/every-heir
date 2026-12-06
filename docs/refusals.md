@@ -1,6 +1,6 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 53 refusal codes. Each code has a reason and a step to take.
+Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 54 refusal codes. Each code has a reason and a step to take.
 
 It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
 
@@ -88,6 +88,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `text_too_long` | The text is longer than any name, id, tract or date in the facts. | Enter only the name, id or date the facts give. |
 | `tool_error` | The tool raised an error it didn't expect, so nothing it was asked to do can be trusted. | Start a new connection and enter the facts again. |
 | `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |
+| `unknown_tract` | No first owner was entered for this tract, so there's no share of it to read. | Check the tract's id against the tracts you gave a first owner. To add a tract, start a new connection and enter the facts again. |
 
 ## Exit codes of everyheir holdings
 

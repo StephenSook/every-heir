@@ -145,6 +145,11 @@ WORDING: dict[str, tuple[str, str]] = {
         "These two people are already entered as married.",
         "Enter each marriage once.",
     ),
+    "unknown_tract": (
+        "No first owner was entered for this tract, so there's no share of it to read.",
+        "Check the tract's id against the tracts you gave a first owner. To add a tract, start a"
+        " new connection and enter the facts again.",
+    ),
     "child_not_eligible": (
         "You answered No, so this child isn't counted in the shares.",
         "Remove this child's row to work out the shares without them, or answer Yes if they"
@@ -340,11 +345,13 @@ def table(
     when["settle_first"] = {"model_tool"}
     when["unknown_tool"] = {"model_tool"}
     # Raised by the entry server (everyheir mcp) around a tool call: bad arguments, a tool that
-    # raised, a marriage entered twice, and text its screen refuses before any tool sees it.
+    # raised, a marriage entered twice, a tract no first owner holds, and text its screen
+    # refuses before any tool sees it.
     for code in (
         "bad_arguments",
         "tool_error",
         "already_married",
+        "unknown_tract",
         "hidden_characters",
         "instruction_like_text",
         "text_too_long",

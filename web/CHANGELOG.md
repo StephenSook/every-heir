@@ -185,3 +185,4 @@
 - The owner path can show the shared holdings Cypher with the tract, date and selected result row. The review asked for the query one tap below the answer. Playwright compares the bundled query with the source file and checks the parameters on two dates.
 - The W10 shell adds worker-backed load steps, a keyboard menu, route changes and a Relate evidence panel. The loader only appears on the first verified visit, with motion enabled. Playwright checks the worker messages, menu focus and every evidence claim.
 - On phones, the land strip stays under the header and controls have 44 px targets. Playwright checks every route at 320, 390 and 899 px, including the open evidence panels.
+- The rule-era preset's note says an unedited page holds only the family's eras, and an edit or your own family loads every era, as `replayEdits` does. The claims pass found the old note wrong after an edit. The Ask e2e test pins the new text.

@@ -240,6 +240,8 @@ def render(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dict[str,
             " graph?",
             "The cases concern land in Georgia that passed after a death without a will.",
             "Both arms get the same facts, rule text and questions.",
+            "The facts come from the family files. A separate Claude Code agent encoded the"
+            " held-out ones from their opinions.",
             "",
             "- Arm A works out each share alone. It gives a fraction or a code for why it stopped.",
             f"- Arm B uses {len(TOOLS)} tools to enter the facts into Every Heir's graph."

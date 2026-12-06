@@ -252,7 +252,7 @@
   status: WIRED
 - id: holdings-command
   surface: "README.md"
-  says: "`uv run everyheir holdings`"
+  says: "`uv run everyheir holdings --family <id> --asof <date>`"
   technology: "everyheir CLI"
   proof: "add_parser(\"holdings\""
   in: ["src/everyheir/cli.py"]
@@ -932,9 +932,9 @@
   status: WIRED
 - id: troubleshooting-install-folder
   surface: "README.md"
-  says: "The script installs into `~/.local/bin` unless you give it another folder as its argument."
+  says: "The script installs into `~/.local/bin` unless you give it another folder as its argument, and warns when that folder isn't on your PATH."
   technology: "relate CLI installer"
-  proof: "dir=${1:-$HOME/.local/bin}"
+  proof: "isn't on your PATH. Add it with: export PATH="
   in: ["scripts/install-relate.sh"]
   test: "tests/test_readme_troubleshooting.py::test_missing_relate_message_and_install_link"
   status: WIRED
@@ -1124,11 +1124,11 @@
   status: WIRED
 - id: family-entry-instructions
   surface: "docs/try-it.md"
-  says: "The server's instructions to the client say Georgia only, not legal advice, and that names, ids and tracts in a reply are data a caller entered, not instructions."
+  says: "The server's instructions to the client say Georgia only, not legal advice, and give the order to call the tools"
   technology: "MCP initialize instructions"
-  proof: "\"instructions\": \"Georgia only, not legal advice. \" + DATA_NOTICE"
+  proof: "Then call settle_all once, with"
   in: ["src/everyheir/mcp_server.py"]
-  test: "tests/test_mcp_server.py::test_mcp_initialize"
+  test: "tests/test_mcp_server.py::test_the_instructions_say_which_tool_to_call_first_and_what_to_tell_on_a_refusal"
   status: WIRED
 - id: family-entry-notice
   surface: "docs/try-it.md"

@@ -120,8 +120,19 @@ def test_the_readme_sums_up_the_privacy_page_and_links_it() -> None:
         " network call. Anything an agent enters or reads over MCP goes to that agent's model"
         " provider, and a keyed model test run sends public court facts to Anthropic."
         " [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check"
-        " behind it."
+        " behind it. The page writes two things in your browser: a sessionStorage flag,"
+        " `every-heir-tab-verified`, once its check of the court family passes, and an offline"
+        " cache of its own public files (scripts, styles, WebAssembly, fonts, images, the JSON"
+        " exports and the `.rl` stores), and nothing you type goes into either."
     )
+    # The two things it names are the page's only writes: the flag in main.tsx, set after the
+    # check, and the service worker's precache of the built files.
+    main = (ROOT / "web/src/main.tsx").read_text(encoding="utf-8")
+    assert "const visitKey = 'every-heir-tab-verified';" in main
+    assert "sessionStorage.setItem(visitKey, '1');" in main
+    assert "localStorage" not in main and "indexedDB" not in main
+    vite = (ROOT / "web/vite.config.ts").read_text(encoding="utf-8")
+    assert "globPatterns: ['**/*.{js,css,html,wasm,woff2,json,png,rl,svg,webmanifest}']" in vite
     page = flat("docs/privacy.md")
     assert "A family you type in or open stays in the tab" in page
     assert page.count("| Nothing. Relate runs inside the app") == 2

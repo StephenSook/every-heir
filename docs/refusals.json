@@ -410,6 +410,14 @@
       "fix": "Use one of the tools listed."
     },
     {
+      "code": "unknown_tract",
+      "when": [
+        "model_tool"
+      ],
+      "reason": "No first owner was entered for this tract, so there's no share of it to read.",
+      "fix": "Check the tract's id against the tracts you gave a first owner. To add a tract, start a new connection and enter the facts again."
+    },
+    {
       "code": "unverified_era",
       "when": [
         "settle"
