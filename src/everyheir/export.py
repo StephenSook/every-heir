@@ -56,7 +56,16 @@ def replay(graph: Graph, raw: dict[str, Any]) -> list[dict[str, Any]]:
             deaths.append(_death(person, None, ("earlier_death_refused",)))
             continue
         if isinstance(result, Refusal):
-            deaths.append(_death(person, None, tuple(r.code for r in result.reasons)))
+            death = _death(person, None, tuple(r.code for r in result.reasons))
+            if any(r.law for r in result.reasons):
+                # Index-aligned with codes: the law each refused code turns on, or None.
+                death["code_quotes"] = [
+                    {"era": r.law.era_id, "quote_id": r.law.quote.id, "sentence": r.law.sentence}
+                    if r.law
+                    else None
+                    for r in result.reasons
+                ]
+            deaths.append(death)
             continue
         death = _death(person, result.era_id, ())
         death["person_checked"] = result.person_checked
@@ -87,6 +96,19 @@ def cited_quotes(graph: Graph, deaths: list[dict[str, Any]]) -> list[dict[str, A
     cited = sorted(
         {(d["era"], s["quote_id"]) for d in deaths for s in d["shares"] if s["quote_id"]}
     )
+    return _quote_rows(graph, cited)
+
+
+def refusal_quotes(graph: Graph, deaths: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every quote a refused code turns on (code_quotes), once, in the same form as quotes.
+    Kept apart from quotes, which holds only what settled shares cite."""
+    cited = sorted(
+        {(c["era"], c["quote_id"]) for d in deaths for c in d.get("code_quotes", []) if c}
+    )
+    return _quote_rows(graph, cited)
+
+
+def _quote_rows(graph: Graph, cited: list[tuple[str, str]]) -> list[dict[str, Any]]:
     rows = graph.query(query("quotes_cited"), cited=[{"era": e, "quote": q} for e, q in cited])
     found = [dict(r) for r in rows]
     if [(r["era"], r["id"]) for r in found] != cited:
@@ -210,7 +232,7 @@ def document(
     graph = build_graph(raw, book)
     try:
         deaths = replay(graph, raw)
-        return {
+        doc = {
             "note": note,
             "family_id": family_id,
             "title": title,
@@ -224,6 +246,10 @@ def document(
             "quotes": cited_quotes(graph, deaths),
             "expected": expected(graph, raw, deaths),
         }
+        refused = refusal_quotes(graph, deaths)
+        if refused:
+            doc["refusal_quotes"] = refused
+        return doc
     finally:
         graph.close()
 

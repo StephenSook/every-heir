@@ -6,7 +6,7 @@
   "mode": "release",
   "relate_version": "1.5.0",
   "rules_sha256": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
-  "engine_sha256": "0af90040166cb3777361f625ce98e39e994d9b2383f3feee7834576c53e98e99",
+  "engine_sha256": "d6e9df6edca97460873e21aeea49a40fcc72c1bcbcddff77d36c7a0886652fc7",
   "facts": {
     "people": [
       {
@@ -242,9 +242,26 @@
       "codes": [
         "election_unknown"
       ],
-      "shares": []
+      "shares": [],
+      "code_quotes": [
+        {
+          "era": "ga-1863-widow-elects",
+          "quote_id": "spouse-and-descendants",
+          "sentence": "If the wife elects to take Her dower, she has no farther interest in the realty."
+        }
+      ]
     }
   ],
   "quotes": [],
-  "expected": {}
+  "expected": {},
+  "refusal_quotes": [
+    {
+      "era": "ga-1863-widow-elects",
+      "id": "spouse-and-descendants",
+      "cite": "Code of 1863 § 2452(3)",
+      "text": "If there are children, or those representing deceased chil- dren, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.",
+      "reading_text": "If there are children, or those representing deceased children, the wife shall have a child's part, unless the shares exceed five in number, in which case the wife shall have one-fifth part of the estate. If the wife elects to take Her dower, she has no farther interest in the realty.",
+      "url": "https://archive.org/download/codeofstateofgeo1860clar/codeofstateofgeo1860clar_djvu.txt"
+    }
+  ]
 }

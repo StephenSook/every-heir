@@ -109,6 +109,25 @@
             "description": "On a settled death only: what the engine assumed to reach these shares, one line each, in the engine's order. A worksheet prints them.",
             "type": "array",
             "items": { "type": "string" }
+          },
+          "code_quotes": {
+            "description": "On a refused death only, and only when one statute decides at least one of its codes: index-aligned with codes, the law each code turns on (a row of refusal_quotes, by era and quote_id, and the one sentence of its reading_text the refusal turns on, verbatim), or null where no single statute decides that code.",
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["era", "quote_id", "sentence"],
+                  "properties": {
+                    "era": { "type": "string" },
+                    "quote_id": { "type": "string" },
+                    "sentence": { "type": "string", "minLength": 1 }
+                  }
+                }
+              ]
+            }
           }
         }
       }
@@ -116,6 +135,24 @@
     "quotes": {
       "description": "Every quote a settled share cites (by era and quote_id), once. cite is link text, url is the link target, text is verbatim and checked against the source, reading_text joins the scan's line-break hyphens for reading.",
       "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["era", "id", "cite", "text", "reading_text", "url"],
+        "properties": {
+          "era": { "type": "string" },
+          "id": { "type": "string" },
+          "cite": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "reading_text": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "refusal_quotes": {
+      "description": "Only when a refused code turns on a statute: every quote a code_quotes entry names (by era and quote_id), once, in the same form as quotes. Kept apart from quotes, which holds only what settled shares cite.",
+      "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
