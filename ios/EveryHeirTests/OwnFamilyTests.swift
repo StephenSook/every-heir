@@ -693,6 +693,41 @@ final class OwnFamilyTests: XCTestCase {
         ])
     }
 
+    /// The court example with both 1920 deaths worked out: Rachel Norman Reed's death is a 1920
+    /// range and J. C. Reed's falls inside it on 1920-06-01. The family opens on the range's last
+    /// day, as the page does (vectors/opening-and-status.json), not on J. C. Reed's day, where
+    /// Rachel Norman Reed's death leaves the owners unclear.
+    func testAnOverlappingRangeOpensOnItsLastDay() async throws {
+        var entry = OwnFamilyEntry()
+        entry.fill(from: try XCTUnwrap(CourtExample.read()))
+        entry.election = "child_part"
+        let jc = index(entry, "J. C. Reed")
+        entry.heirs[jc].evidence = .died
+        entry.heirs[jc].day = "1920-06-01"
+        addHeir(&entry, "a daughter of Rachel Norman Reed", .alive, "1923-01-27")
+        addHeir(&entry, "a son of J. C. Reed", .alive, "1923-01-27")
+        for (child, parent) in [("a daughter of Rachel Norman Reed", "Rachel Norman Reed"), ("a son of J. C. Reed", "J. C. Reed")] {
+            entry.addChildLink()
+            entry.relink(entry.children.last!.id, child: id(entry, child), parent: id(entry, parent))
+            entry.answer(entry.children.last!.id, eligible: true)
+        }
+        let eras = try await FamilySession.electionEras()
+        let (session, root) = session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shown = await session.startOwn(entry, eras: eras)
+        XCTAssertEqual(shown, .shown)
+        let snapshot = try XCTUnwrap(session.snapshot)
+        XCTAssertEqual(snapshot.moments.map(\.id), [OwnFamilyEntry.holderID, "rachel-norman-reed", "jc-reed"])
+        XCTAssertTrue(snapshot.moments.allSatisfy(\.settled))
+        // The last death in the list is J. C. Reed's, and on its day Rachel Norman Reed's is unclear.
+        XCTAssertFalse(try XCTUnwrap(snapshot.moments.last).unclearRanges.isEmpty)
+        XCTAssertEqual(session.moment?.id, "rachel-norman-reed")
+        XCTAssertEqual(session.moment?.asOf.description, "1920-12-31")
+        XCTAssertEqual(session.moment?.unclearRanges, [])
+        let got = try await shares(session, asOf: "1920-12-31")
+        XCTAssertEqual(got, ["a daughter of Rachel Norman Reed": "1/2", "a son of J. C. Reed": "1/2"])
+    }
+
     func testTheFirstDeathWithoutHeirsStopsTheForm() async throws {
         let (session, root) = session()
         defer { try? FileManager.default.removeItem(at: root) }

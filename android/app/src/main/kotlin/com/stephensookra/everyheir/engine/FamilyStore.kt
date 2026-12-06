@@ -116,12 +116,20 @@ internal data class FamilySnapshot(
     private val noSpouseByDeath: Map<String, String> = emptyMap(),
     val courtTitle: String? = null,
     val courtStops: List<DeathMoment> = emptyList(),
+    /** The tract's first holders, for the opening when no death is settled. */
+    val holderIds: Set<String> = emptySet(),
 ) {
     val worksheetTitle: String get() = courtTitle ?: tract
     /** Edits are for Reed, the court family the app opens on: Undo rebuilds from its shipped store. */
     val editable: Boolean get() = !own && courtTitle == CourtFamilies.reedTitle && courtStops.isEmpty()
     val recordDate: CivilDate? get() = people.mapNotNull { it.aliveOn }.maxOrNull()
-    val latestSettledIndex: Int get() = days.indexOfLast { it.moment.settled }
+
+    /**
+     * The day the family opens on, as the page opens it (Opening.index): the settled death with the
+     * latest last day, so an overlapping range never opens on a date it leaves unclear. -1 for no days.
+     */
+    val openingIndex: Int get() =
+        Opening.index(days.map { Opening.Death(it.moment.id, it.day, it.moment.settled) }, holderIds) ?: -1
 
     /** What the engine assumed for this death, in the engine's order. */
     fun assumptions(transfer: Transfer): List<String> = assumptionsByDeath[transfer.from].orEmpty()
@@ -317,7 +325,7 @@ internal class FamilyStore(
             )
         }
         // Verify the opening date before replacing the family shown.
-        val land = snapshot.days[snapshot.latestSettledIndex]
+        val land = snapshot.days[snapshot.openingIndex]
         when (val failure = land.readFailure) {
             is OwnerReadFailure.OutOfRange -> return OwnAttempt.Refused(
                 stop(Reason(Settle.outOfRange, "a share of ${OwnFamilyEntry.tractId} on ${land.day} does not fit in 64 bits")),
@@ -626,6 +634,7 @@ internal class FamilyStore(
         }
         return FamilySnapshot(
             tract.name, version, digest, days, people, verificationFailure, canUndo, own, assumptionsByDeath, noSpouse,
+            holderIds = holderIds,
         )
     }
 

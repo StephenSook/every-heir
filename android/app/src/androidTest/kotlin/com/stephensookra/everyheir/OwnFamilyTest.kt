@@ -7,6 +7,7 @@ import com.stephensookra.everyheir.core.Edit
 import com.stephensookra.everyheir.core.Outcome
 import com.stephensookra.everyheir.core.Settle
 import com.stephensookra.everyheir.core.civilDate
+import com.stephensookra.everyheir.engine.CourtExample
 import com.stephensookra.everyheir.engine.FamilyStore
 import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.OwnFamilyEntry.Checked
@@ -675,6 +676,42 @@ class OwnFamilyTest {
         assertEquals(copy.reason, refused.stop.reason)
         assertEquals(copy.fix, refused.stop.fix)
         assertEquals("nothing was copied", 0, root.listFiles().orEmpty().size)
+    }
+
+    /**
+     * The court example with both 1920 deaths worked out: Rachel Norman Reed's death is a 1920 range
+     * and J. C. Reed's falls inside it on 1920-06-01. The family opens on the range's last day, as
+     * the page does (vectors/opening-and-status.json), not on J. C. Reed's day, where Rachel Norman
+     * Reed's death leaves the owners unclear.
+     */
+    @Test
+    fun anOverlappingRangeOpensOnItsLastDay() {
+        var e = OwnFamilyEntry().filled(requireNotNull(CourtExample.read(app.assets)))
+        e = e.heir(id(e, "J. C. Reed")) { it.copy(evidence = Evidence.Died, day = "1920-06-01", diedTo = null) }
+        e = withHeir(e, "a daughter of Rachel Norman Reed", Evidence.Alive, "1923-01-27")
+        e = withHeir(e, "a son of J. C. Reed", Evidence.Alive, "1923-01-27")
+        for ((child, parent) in listOf("a daughter of Rachel Norman Reed" to "Rachel Norman Reed", "a son of J. C. Reed" to "J. C. Reed")) {
+            e = e.addChildLink()
+            val link = e.children.last().id
+            e = e.relink(link, child = id(e, child), parent = id(e, parent)).answer(link, true)
+        }
+        // The widow's election last, once the widows it is chosen for are final.
+        e = e.elect("child_part")
+        store.open()
+        val attempt = store.startOwn(e, store.electionEras())
+        val snapshot = (attempt as? FamilyStore.OwnAttempt.Shown)?.snapshot ?: return fail("not shown: $attempt")
+        assertEquals(listOf(OwnFamilyEntry.holderId, "rachel-norman-reed", "jc-reed"), snapshot.days.map { it.moment.id })
+        assertTrue(snapshot.days.all { it.moment.settled })
+        // The last death in the list is J. C. Reed's, and on its day Rachel Norman Reed's is unclear.
+        assertTrue(snapshot.days.last().asOfRefusal != null)
+        val land = snapshot.days[snapshot.openingIndex]
+        assertEquals("rachel-norman-reed", land.moment.id)
+        assertEquals("1920-12-31", land.day.toString())
+        assertNull(land.asOfRefusal)
+        assertEquals(
+            mapOf("a daughter of Rachel Norman Reed" to "1/2", "a son of J. C. Reed" to "1/2"),
+            land.holdings.associate { it.owner.name to "${it.owner.num}/${it.owner.den}" },
+        )
     }
 
     /**
