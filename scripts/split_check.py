@@ -6,8 +6,9 @@ recursive split of its tree, worked out in Python without the graph (everyheir.s
     uv run python scripts/split_check.py --check    # run them and compare with the record
 
 The record pins the seed, the count, the result, the Relate version, and the SHA-256 of the
-engine, the rules and the walk's own module, so FACTS (scripts/make_facts.py) refuses a record any
-of them has outgrown. Its settled, shares and refused counts are recounted from the seed.
+engine, the rules, the sources they quote and the walk's own module, so FACTS
+(scripts/make_facts.py) refuses a record any of them has outgrown. Its settled, shares and
+refused counts are recounted from the seed.
 tests/test_split_check.py settles the first 30 of the same families on every test run.
 """
 
@@ -45,6 +46,7 @@ def record(matched: int, total: int, root: Path = REPO_ROOT) -> dict[str, Any]:
         "line": split_check.line(matched, total),
         "engine_sha256": cc.engine_sha256(root),
         "rules_sha256": split_check.rules_sha256(root),
+        "sources_sha256": split_check.sources_sha256(root),
         "split_check_sha256": split_check.module_sha256(root),
         "relate_version": version("relate-db"),
     }

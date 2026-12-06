@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
@@ -101,3 +102,19 @@ def test_owners_read_back_from_the_graph_must_match_too(monkeypatch: pytest.Monk
         assert split_check.settled_as_walked(g, x, spouse, children) is False
     finally:
         g.close()
+
+
+def test_a_changed_source_file_changes_the_sources_digest(tmp_path: Path) -> None:
+    """A rule is used only while its quotes are in the source files, so the record pins them."""
+    from everyheir.quotes import manifest_files
+
+    root = tmp_path
+    files = ["sources/manifest.json", *sorted(manifest_files(REPO_ROOT))]
+    for name in files:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes((REPO_ROOT / name).read_bytes())
+    before = split_check.sources_sha256(root)
+    assert before == split_check.sources_sha256(REPO_ROOT) == RECORD["sources_sha256"]
+    target = root / files[1]
+    target.write_bytes(target.read_bytes() + b"\n")
+    assert split_check.sources_sha256(root) != before

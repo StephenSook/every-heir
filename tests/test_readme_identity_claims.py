@@ -41,11 +41,22 @@ def has_test(path: str, name: str) -> bool:
     helper or a body of `pass` isn't a test pytest runs or one that can fail."""
     tree = ast.parse(text(path))
     return any(
-        isinstance(n, ast.FunctionDef)
-        and n.name == name
-        and any(isinstance(s, ast.Assert) for s in ast.walk(n))
-        for n in tree.body
+        isinstance(n, ast.FunctionDef) and n.name == name and own_asserts(n) for n in tree.body
     )
+
+
+def own_asserts(fn: ast.FunctionDef) -> bool:
+    """Whether the function's own body asserts, leaving out functions, lambdas and classes
+    defined inside it, which may never run."""
+    nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+    stack: list[ast.AST] = list(fn.body)
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.Assert):
+            return True
+        if not isinstance(node, nested):
+            stack.extend(ast.iter_child_nodes(node))
+    return False
 
 
 def sentences(readme: str = README) -> list[str]:
@@ -220,6 +231,9 @@ def test_backed_checks_fail_when_what_backs_them_changes(monkeypatch: pytest.Mon
     monkeypatch.setattr(here, "fact", lambda key: 19 if key.endswith("open_refused") else 20)
     assert BACKED["the engine refused all 20 times"]() is False
     monkeypatch.setattr(here, "text", lambda path: "def test_a():\n    pass\n")
+    assert has_test("tests/x.py", "test_a") is False
+    nested = "def test_a():\n    def never():\n        assert False\n"
+    monkeypatch.setattr(here, "text", lambda path: nested)
     assert has_test("tests/x.py", "test_a") is False
 
 

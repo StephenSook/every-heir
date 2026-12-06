@@ -190,6 +190,8 @@ def sealed_hashes(root: Path = ROOT) -> None:
 # names both, so it stops unless every family file still says the same.
 ENCODED_BY = {"held-out": "held-out agent", "development": "builder session"}
 ANSWERS = "held-out-answers.json"
+# The one development case the sentence names.
+DEVELOPMENT = "reed-v-norman"
 
 
 def encoders(held_out: int, root: Path = ROOT) -> None:
@@ -212,7 +214,11 @@ def encoders(held_out: int, root: Path = ROOT) -> None:
                 f" not {ENCODED_BY[kind]!r}"
             )
         seen[kind] = seen.get(kind, 0) + 1
-    if seen.get("held-out") != held_out or not seen.get("development"):
+        if kind == "development" and family.get("id") != DEVELOPMENT:
+            raise ValueError(
+                f"families/{path.name} is development, but the sentence names only {DEVELOPMENT}"
+            )
+    if seen.get("held-out") != held_out or seen.get("development") != 1:
         raise ValueError(f"the family files' sets don't match the sentence: {seen}")
 
 
@@ -221,6 +227,10 @@ def render_block(facts: dict[str, Any], runs: list[dict[str, Any]], scoring: dic
     it refused, what was sealed and when, and the intervals last."""
     fact = _fact_reader(facts)
     figures = fact("court.sealed.figures")
+    # The split-check row says every family settled the same or refused the same way, which
+    # holds only when every one matched.
+    if fact("split_check.matched") != fact("split_check.families"):
+        raise ValueError("the split check's row says every family matched, and not every one did")
     if fact("court.rerun.figures") != figures:
         raise ValueError("the equal split's figures are not the sealed check's figures")
     sealed_hashes()

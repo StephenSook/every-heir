@@ -35,13 +35,16 @@ def test_ci_and_the_local_gate_scan_the_same_history() -> None:
 
 
 def test_every_job_runs_on_a_pinned_image() -> None:
-    """ubuntu-24.04 everywhere, and windows-2025 only for the public workflow's Windows judge
-    path. Never a -latest image, which moves under a workflow without a commit."""
+    """ubuntu-24.04 everywhere, and windows-2025 and macos-15 only for the public workflow's
+    Windows and macOS judge paths. Never a -latest image, which moves under a workflow without a
+    commit."""
     assert WORKFLOWS
     for workflow in WORKFLOWS:
         images = re.findall(r"runs-on:\s*(\S+)", workflow.read_text(encoding="utf-8"))
         assert images, workflow.name
-        allowed = {"ubuntu-24.04", "windows-2025"} if workflow.name == "public.yml" else set()
+        allowed = (
+            {"ubuntu-24.04", "windows-2025", "macos-15"} if workflow.name == "public.yml" else set()
+        )
         assert set(images) - allowed <= {"ubuntu-24.04"}, (workflow.name, images)
         assert "ubuntu-24.04" in images, (workflow.name, images)
 

@@ -6745,3 +6745,12 @@ One entry per change: what changed, why, and how it was checked.
     - `.env.example` says the values are read from `.env`.
   - Accepted, not changed: `law-search` and `route` take the earliest date from `families/reed-v-norman.json`, which the store's pin doesn't cover. That check came before this batch, and changing it needs an edited family file.
 - Checked: each fix has a test. The record and encoder tests plant the bad input and watch it fail. The split check reran all 1,000 families.
+- Codex round 2 on those fixes found six medium cases, each checked against the code and fixed:
+  - The split-check record also pins the source files the rules quote. A changed source can make a rule unverified, which the rules hash alone missed.
+  - The README's split-check row stops unless every family matched. The row's "the same shares" and "the same reason" counts hold only then.
+  - The MCP instructions say a No leaves out that link, so no share passes to the child through that parent. A child with two parents can still inherit through the other.
+  - The who-encoded sentence also stops unless the one development case is Reed v. Norman, which it names.
+  - The sameness test counts only assertions in a test's own body, never in a nested function that may not run.
+  - The Limits line names where the assumed child links appear: `everyheir holdings` and the page's worksheet. The MCP replies don't list them.
+  - Also: `tests/test_ci_config.py` allows `macos-15`, the macOS judge path's pinned image.
+- Checked: each case has a test that plants it. The split check reran all 1,000 families: 1,000 matched.

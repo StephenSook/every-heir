@@ -187,6 +187,19 @@ def rules_sha256(root: Path) -> str:
     return hashlib.sha256((root / RULES).read_bytes()).hexdigest()
 
 
+def sources_sha256(root: Path) -> str:
+    """The source manifest and every source file it names, each length-prefixed by path: a
+    rule is used only while its quotes are still in these files."""
+    from everyheir.quotes import manifest_files
+
+    digest = hashlib.sha256()
+    for path in ["sources/manifest.json", *sorted(manifest_files(root))]:
+        for part in (path.encode("utf-8"), (root / path).read_bytes()):
+            digest.update(f"{len(part)}:".encode())
+            digest.update(part)
+    return digest.hexdigest()
+
+
 def record_problems(doc: dict[str, Any], root: Path) -> list[str]:
     """Why a results/split-check.json no longer speaks for this checkout, or nothing: the
     engine, the rules, Relate or this module changed since it was written, its seed or count
@@ -200,6 +213,8 @@ def record_problems(doc: dict[str, Any], root: Path) -> list[str]:
         out.append("the engine changed since it was written")
     if doc.get("rules_sha256") != rules_sha256(root):
         out.append(f"{RULES.as_posix()} changed since it was written")
+    if doc.get("sources_sha256") != sources_sha256(root):
+        out.append("a source file the rules quote changed since it was written")
     if doc.get("relate_version") != version("relate-db"):
         out.append("it was written with another Relate version")
     if doc.get("split_check_sha256") != module_sha256(root):

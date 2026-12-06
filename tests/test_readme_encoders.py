@@ -38,7 +38,7 @@ def tree(tmp_path: Path, families: dict[str, object]) -> Path:
 
 
 HELD = {"set": "held-out", "encoded_by": "held-out agent"}
-DEV = {"set": "development", "encoded_by": "builder session"}
+DEV = {"id": "reed-v-norman", "set": "development", "encoded_by": "builder session"}
 
 
 def test_the_repos_families_pass() -> None:
@@ -57,6 +57,10 @@ def test_matching_files_pass_and_the_answer_file_is_never_opened(tmp_path: Path)
         {"a.json": HELD, "c.json": {"set": "development", "encoded_by": "someone"}},
         {"a.json": HELD, "b.json": HELD, "c.json": DEV},
         {"a.json": HELD, "b.json": HELD},
+        # The sentence names Reed v. Norman as the development case, so another case labelled
+        # development, or a second one, stops it.
+        {"a.json": HELD, "c.json": {**DEV, "id": "gigger-v-white"}},
+        {"a.json": HELD, "c.json": DEV, "d.json": DEV},
     ],
 )
 def test_a_tree_the_sentence_doesnt_describe_stops(
@@ -71,3 +75,13 @@ def test_a_linked_family_file_is_refused_unread(tmp_path: Path) -> None:
     (root / "families" / "z.json").symlink_to(root / "families" / "held-out-answers.json")
     with pytest.raises(ValueError, match="is a link"):
         WRITER.encoders(1, root)
+
+
+def test_the_split_row_stops_unless_every_family_matched() -> None:
+    """The row says the families settled the same or refused the same way, which a partial
+    match can't say."""
+    facts, runs, scoring = WRITER.load()
+    assert "1,000 of 1,000 matched" in WRITER.render_block(facts, runs, scoring)
+    short = {**facts, "split_check.matched": {**facts["split_check.matched"], "value": 999}}
+    with pytest.raises(ValueError, match="not every one did"):
+        WRITER.render_block(short, runs, scoring)
