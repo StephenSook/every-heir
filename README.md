@@ -10,6 +10,22 @@ Every Heir lets you add each relative and watch the land split, death by death: 
 
 Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
+![The land page for Reed v. Norman on December 31, 1920. The headline reads 8 owners, smallest share 1/40, above a bar split into each owner's share.](docs/img/readme-land.webp)
+
+_The land on December 31, 1920: 8 owners, and the smallest share is 1/40._
+
+![J. C. Reed's panel shows 5/8 from two lines, 1/2 + 1/8 = 5/8, with a diagram of both lines and the Code of 1863 section behind the first. The family tree beside it lights up the path.](docs/img/readme-jc-reed-path.webp)
+
+_Tap J. C. Reed and you get both lines, the statute behind each, and the path lit up on the tree._
+
+<img src="docs/img/readme-phone-pair.webp" width="480" alt="The same two screens on a phone: the land page, and J. C. Reed's path in a sheet showing 1/2 + 1/8 = 5/8.">
+
+_The same land and path on a phone._
+
+![A dark card titled Shares stopped, about Rachel Norman Reed: the record does not say whether the widow took dower or a child's part, and this era's rule depends on that choice. The widow's election above it is set to Unknown.](docs/img/readme-shares-stopped.webp)
+
+_Start your own family with the 1899 court death and leave the widow's election unknown. It stops and says what's missing._
+
 Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it.
 
 No AI model works out a share. Relate and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
@@ -98,6 +114,10 @@ A table with recursive SQL could list who might inherit too. What the graph adds
 <!-- FLAT-LOOKUP:START -->
 In Reed v. Norman, a one-level lookup of the first holder's heirs finds 1 of the 8 owners and gives J. C. Reed 1/2. Following every death finds all 8 and gives him 5/8 by two paths. The other four settled court families have one settled death each, so one level is enough there.
 <!-- FLAT-LOOKUP:END -->
+
+![One hop only is checked. A line reads: On December 31, 1920, one hop finds 1 of 8 owners. A short bar shows J. C. Reed 1/2 and Not found 1/2, with the seven missed owners listed, above the full bar of all 8 owners.](docs/img/readme-one-hop.webp)
+
+_One hop only: one `PASSED_TO` step finds 1 of 8 owners. Following every hop finds all 8._
 
 Without the graph, the model test below shows what breaks. On the 20 held-out answers the recorded facts don't decide, Claude alone gave a figure 15 times. When Claude entered the same facts into the Relate graph, the engine refused all 20 times and named the missing fact.
 
