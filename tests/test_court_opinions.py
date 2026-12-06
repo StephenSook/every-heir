@@ -123,6 +123,13 @@ def test_the_store_holds_each_figure_as_its_source_states_it() -> None:
             ), (family, n)
             assert sorted(stored["people"]) == sorted(row["owners"])
     assert len(got) == 33
+    deaths = {
+        r["id"]: r["deaths"]
+        for r in read("MATCH (o:Opinion) RETURN o.id AS id, o.deaths AS deaths")
+    }
+    for family in want:
+        exported = json.loads((REPO_ROOT / "data" / "export" / f"{family}.json").read_text("utf-8"))
+        assert deaths[family] == [d["person"] for d in exported["deaths"]], family
 
 
 def check_rows(path: Path = STORE) -> dict[tuple[str, int], dict[str, Any]]:
@@ -136,10 +143,21 @@ def fraction(text: str | None) -> Fraction | None:
     return Fraction(int(num), int(den))
 
 
+def reason_of(figure: cc.FigureCheck) -> str | None:
+    """The reason the Cypher read gives for a check-opinions figure: the date range and the
+    unsettled owner by their own codes, and any refused death by its kind, death_refused, since
+    the store keeps which deaths were refused and not each refusal's codes."""
+    if figure.verdict != "refused":
+        return None
+    if figure.codes in (("as_of_unclear",), ("owner_estate_unsettled",)):
+        return figure.codes[0]
+    return "death_refused"
+
+
 def test_the_cypher_court_check_gives_check_opinions_verdict_for_every_figure() -> None:
     """check-opinions in release mode, the registered run, against the Cypher read: the same
     figures, kinds, owners, dates and court shares, the same verdict for each, the engine's
-    share where there is one, and as_of_unclear where check-opinions gives exactly that."""
+    share where there is one, and the same kind of refusal."""
     rows = check_rows()
     run = cc.run()
     seen = 0
@@ -158,8 +176,7 @@ def test_the_cypher_court_check_gives_check_opinions_verdict_for_every_figure() 
             assert fraction(row["court"]) == f.expected
             assert row["verdict"] == f.verdict, (family.id, n, f.codes)
             assert fraction(row["engine"]) == f.graph, (family.id, n)
-            assert (row["reason"] == "as_of_unclear") == (f.codes == ("as_of_unclear",))
-            assert (row["reason"] is None) == (f.verdict != "refused")
+            assert row["reason"] == reason_of(f), (family.id, n, f.codes)
     assert seen == len(rows) == 33
     verdicts = [r["verdict"] for r in rows.values()]
     assert (verdicts.count("matched"), verdicts.count("refused")) == (17, 16)
@@ -210,7 +227,7 @@ def test_the_engine_and_its_store_are_untouched() -> None:
     assert hashlib.sha256(store.STORE.read_bytes()).hexdigest() == EVERY_HEIR_RL
     assert f"{EVERY_HEIR_RL}  data/every-heir.rl" in store.MANIFEST.read_text(encoding="utf-8")
     (counts,) = read(query("court/opinion_counts"), store.STORE)
-    assert counts == {"opinions": 0, "concerns": 0, "found": 0}
+    assert counts == {"opinions": 0, "concerns": 0, "found": 0, "found_on_land": 0}
 
 
 def test_a_figure_the_store_cannot_link_stops_the_build(tmp_path: Path) -> None:
@@ -365,3 +382,61 @@ def test_the_docs_line_states_the_counts_the_query_and_facts_give() -> None:
     assert f"{line} it recorded: {result}" in docs
     changelog = " ".join((REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split())
     assert f"{line} FACTS records it: {result}" in changelog
+
+
+def test_a_death_on_another_tract_that_the_replay_never_took_refuses_nothing(
+    tmp_path: Path,
+) -> None:
+    """Codex's case: a second tract whose holder died in 1923 but whose death the family file
+    doesn't list. check-opinions matches a Reed figure dated inside that year, because the death
+    is neither a replayed one nor on the figure's tract, and so must the Cypher read. The
+    second tract and its holder are made up for this test only."""
+    loaded = families()
+    reed = next(raw for raw in loaded if raw["id"] == "reed-v-norman")
+    other = {
+        "id": "made-up-second-holder",
+        "name": "a second holder made up for this test",
+        "died": ["1923-01-01", "1923-12-31"],
+    }
+    changed = {
+        **reed,
+        "people": [*reed["people"], other],
+        "holdings": [
+            *reed["holdings"],
+            {
+                "person": other["id"],
+                "tract": "made-up-tract",
+                "tract_name": "made up",
+                "share": [1, 1],
+            },
+        ],
+    }
+    family = [changed if raw is reed else raw for raw in loaded]
+    figures = court_store.court_figures(loaded)
+    source, rows = figures["reed-v-norman"]
+    moved = [{**rows[7], "as_of": "1923-06-01"}]
+    figures["reed-v-norman"] = (source, moved)
+    court_store.build_folder(family, load_rules(), tmp_path / "store", figures)
+    row = check_rows(tmp_path / "store")[("reed-v-norman", 1)]
+    checked = cc.check_family(changed, load_rules(), figures=moved).figures[0]
+    assert (checked.verdict, checked.graph) == ("matched", Fraction(5, 8))
+    assert (row["verdict"], row["engine"]) == ("matched", "5/8")
+    assert row["refused_deaths"] == []
+
+
+def test_a_figure_on_land_the_opinion_is_not_about_stops_the_build(tmp_path: Path) -> None:
+    loaded = families()
+    figures = court_store.court_figures(loaded)
+    source, rows = figures["reed-v-norman"]
+    figures["reed-v-norman"] = (source, [{**rows[0], "tract": "not-a-tract"}, *rows[1:]])
+    with pytest.raises(store.StoreError, match="took"):
+        court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)
+
+
+def test_a_share_relate_cannot_hold_stops_the_build_with_a_reason(tmp_path: Path) -> None:
+    loaded = families()
+    figures = court_store.court_figures(loaded)
+    source, rows = figures["reed-v-norman"]
+    figures["reed-v-norman"] = (source, [{**rows[0], "share": [2**63, 2**63]}, *rows[1:]])
+    with pytest.raises(store.StoreError, match="64-bit"):
+        court_store.build_folder(loaded, load_rules(), tmp_path / "store", figures)

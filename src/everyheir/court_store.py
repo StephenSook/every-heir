@@ -58,6 +58,12 @@ OPINION_NODE = """  Opinion:
       cite: {type: STRING, must_exist: true}
       source: {type: STRING, must_exist: true, description: "Where the opinion was read."}
       figures_from: {type: STRING, must_exist: true, description: "The file the figures come from."}
+      deaths:
+        type: "LIST<STRING>"
+        must_exist: true
+        description: >-
+          The deaths the family's replay takes, in order (settle_listed), as check-opinions
+          takes them. A refused one, or one after it, has no SETTLED_UNDER.
 """
 OPINION_LINKS = """  CONCERNS:
     type: CONCERNS
@@ -163,23 +169,37 @@ def court_figures(families: list[dict[str, Any]]) -> dict[str, tuple[str, list[d
     return figures
 
 
+INT64 = 2**63 - 1
+
+
 def opinions(
-    families: list[dict[str, Any]], figures: dict[str, tuple[str, list[dict[str, Any]]]]
+    families: list[dict[str, Any]],
+    figures: dict[str, tuple[str, list[dict[str, Any]]]],
+    settled: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
-    """The Opinion nodes and their links, as cypher/court/load_opinions.cypher takes them. A
-    figure the court left open names a death, not a share, so it has no FOUND link."""
+    """The Opinion nodes and their links, as cypher/court/add_*.cypher take them, with the
+    deaths each family's replay took (`settled`, as export.replay records them). A figure the
+    court left open names a death, not a share, so it has no FOUND link. A share written with a
+    number Relate's 64-bit integers can't hold is refused."""
     rows = []
     for raw in families:
         if raw["id"] not in figures:
             continue
         source, found = figures[raw["id"]]
         parsed = expected_figures(found)
+        for n, row in enumerate(found, start=1):
+            if any(not 0 < part <= INT64 for part in row.get("share") or ()):
+                raise store.StoreError(
+                    f"{raw['id']} figure {n}: the share {row['share']} doesn't fit Relate's"
+                    " 64-bit integers"
+                )
         rows.append(
             {
                 "id": raw["id"],
                 "cite": raw["opinion"]["cite"],
                 "source": raw["opinion"]["source"],
                 "figures_from": source,
+                "deaths": [death["person"] for death in settled.get(raw["id"], [])],
                 "tracts": sorted({h["tract"] for h in raw["holdings"]}),
                 "figures": [
                     {
@@ -202,19 +222,16 @@ def opinions(
 
 def _enter_opinions(graph: Graph, rows: list[dict[str, Any]]) -> None:
     """Apply the court store's own ontology, then enter each opinion, its land and its figures,
-    refusing a figure whose owner or tract the store doesn't hold."""
+    refusing a figure whose owner the store doesn't hold or whose tract isn't the opinion's."""
     graph.query(query("ontology_set"), ontology=court_ontology_text())
     graph.query(query("ontology_apply"))
     graph.query(query("court/add_opinions"), opinions=rows)
     graph.query(query("court/add_concerns"), opinions=rows)
     graph.query(query("court/add_found"), opinions=rows)
-    want = (
-        len(rows),
-        sum(len(op["tracts"]) for op in rows),
-        sum(len(f["owners"]) for op in rows for f in op["figures"]),
-    )
+    found = sum(len(f["owners"]) for op in rows for f in op["figures"])
+    want = (len(rows), sum(len(op["tracts"]) for op in rows), found, found)
     (got,) = graph.query(query("court/opinion_counts"))
-    if (got["opinions"], got["concerns"], got["found"]) != want:
+    if (got["opinions"], got["concerns"], got["found"], got["found_on_land"]) != want:
         raise store.StoreError(
             f"the court families' store took {got} of the opinions' {want} nodes and links"
         )
@@ -237,7 +254,7 @@ def build_folder(
         for raw in families:
             enter(graph, raw)
         settled = {raw["id"]: export.replay(graph, raw) for raw in families}
-        _enter_opinions(graph, opinions(families, found))
+        _enter_opinions(graph, opinions(families, found, settled))
         graph.flush()
     finally:
         graph.close()
