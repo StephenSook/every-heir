@@ -1,6 +1,6 @@
 """How each owner on a date is linked to the first holder: cypher/questions/owner_route.cypher
-takes holdings' owners and, for each, a shortest route over recorded CHILD_OF and MARRIED links
-(ANY SHORTEST), with ties counting every route that short (COUNT over ALL SHORTEST). It names the
+takes holdings' owners and, for each, one shortest route over recorded CHILD_OF and MARRIED
+links (ANY SHORTEST), which answers at once even when millions of routes tie. It names the
 links as the graph records them (child of, parent of, married to) and never a legal label the
 engine doesn't model, such as step, half blood or adopted."""
 
@@ -13,6 +13,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +47,7 @@ def routes(path: Path = store.STORE, as_of: str = TODAY, writable: bool = False)
 
 
 def plain(rows: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
-    return [(r["owner"], r["first_holder"], r["ties"], r["steps"]) for r in rows]
+    return [(r["owner"], r["first_holder"], r["steps"]) for r in rows]
 
 
 def route_ids(row: dict[str, Any]) -> list[str]:
@@ -62,13 +63,10 @@ def test_each_reed_owner_today_and_the_route_to_jj_reed() -> None:
     graph links them to J. J. Reed only through his marriage to her."""
     via = f"{JJ}, married to {RACHEL}, parent of"
     assert plain(routes()) == [
-        ("dj-norman", "jj-reed", 1, f"{via} {DJ}"),
-        *(
-            (who, "jj-reed", 1, f"{via} {ELIZABETH}, parent of {name}")
-            for who, name in GRANDCHILDREN
-        ),
-        ("jb-norman", "jj-reed", 1, f"{via} J. B. Norman"),
-        ("jc-reed", "jj-reed", 1, f"{JJ}, parent of J. C. Reed"),
+        ("dj-norman", "jj-reed", f"{via} {DJ}"),
+        *((who, "jj-reed", f"{via} {ELIZABETH}, parent of {name}") for who, name in GRANDCHILDREN),
+        ("jb-norman", "jj-reed", f"{via} J. B. Norman"),
+        ("jc-reed", "jj-reed", f"{JJ}, parent of J. C. Reed"),
     ]
 
 
@@ -94,7 +92,7 @@ def test_the_owners_are_holdings_owners_on_that_date(as_of: str) -> None:
 
 
 def test_before_the_first_death_the_holder_is_the_owner_and_the_route_is_one_name() -> None:
-    assert plain(routes(as_of="1897-12-31")) == [("jj-reed", "jj-reed", 1, JJ)]
+    assert plain(routes(as_of="1897-12-31")) == [("jj-reed", "jj-reed", JJ)]
 
 
 def test_it_names_only_the_links_the_graph_records() -> None:
@@ -129,9 +127,9 @@ def change(path: Path, statement: str) -> None:
         db.close()
 
 
-def test_equally_short_routes_are_counted_and_one_of_them_is_shown(tmp_path: Path) -> None:
-    """A second route as short as the first, through a made-up second wife: ties counts both,
-    the one shown included, and the one shown is one of the two."""
+def test_of_two_equally_short_routes_one_is_shown(tmp_path: Path) -> None:
+    """A second route as short as the first, through a made-up second wife: the one shown is
+    one of the two."""
     path = copy_store(tmp_path)
     change(
         path,
@@ -140,12 +138,11 @@ def test_equally_short_routes_are_counted_and_one_of_them_is_shown(tmp_path: Pat
         " (jj)-[:MARRIED]->(other), (dj)-[:CHILD_OF]->(other)",
     )
     rows = {r["owner"]: r for r in routes(path)}
-    assert (rows["dj-norman"]["ties"], rows["dj-norman"]["more_ties"]) == (2, False)
     assert rows["dj-norman"]["steps"] in {
         f"{JJ}, married to Tie, parent of {DJ}",
         f"{JJ}, married to {RACHEL}, parent of {DJ}",
     }
-    assert rows["jb-norman"]["ties"] == 1
+    assert rows["jb-norman"]["steps"] == f"{JJ}, married to {RACHEL}, parent of J. B. Norman"
 
 
 def test_an_owner_with_no_recorded_link_gets_no_route(tmp_path: Path) -> None:
@@ -154,11 +151,7 @@ def test_an_owner_with_no_recorded_link_gets_no_route(tmp_path: Path) -> None:
     path = copy_store(tmp_path)
     change(path, "MATCH (:Person {id: 'jb-norman'})-[r:CHILD_OF|MARRIED]-() DELETE r")
     rows = {r["owner"]: r for r in routes(path)}
-    assert (rows["jb-norman"]["ties"], rows["jb-norman"]["steps"], rows["jb-norman"]["route"]) == (
-        0,
-        None,
-        None,
-    )
+    assert (rows["jb-norman"]["steps"], rows["jb-norman"]["route"]) == (None, None)
     assert rows["jc-reed"]["steps"] == f"{JJ}, parent of J. C. Reed"
 
 
@@ -206,7 +199,8 @@ def test_the_cli_prints_each_owner_and_their_route(capsys: pytest.CaptureFixture
     assert f"owners of reed-premises on {TODAY}, each linked to the first holder jj-reed:" in lines
     assert f"  jc-reed  {JJ}, parent of J. C. Reed" in lines
     assert f"  jb-norman  {JJ}, married to {RACHEL}, parent of J. B. Norman" in lines
-    assert any(line.startswith("  shows the recorded child and marriage links") for line in lines)
+    note = "  shows one shortest route of recorded child and"
+    assert any(line.startswith(note) for line in lines)
     assert lines[-1] == "Georgia only. Not legal advice."
 
 
@@ -312,11 +306,11 @@ def test_the_cli_refuses_a_date_before_the_record(capsys: pytest.CaptureFixture[
     assert captured.out == ""
 
 
-def test_millions_of_equal_routes_stop_the_count_at_101() -> None:
-    """A holder and an owner 24 links apart, with two people in each of the 23 generations
-    between and a child link between every pair of neighbours: 2^23 equally short routes.
-    Gathering them, and even COUNT over them, broke Relate's 256 MB value limit. The count
-    stops at 101 routes, so the answer is 100 and more."""
+def test_millions_of_equal_routes_still_answer_at_once() -> None:
+    """A holder and an owner 29 links apart, with two people in each of the 28 generations
+    between and a child link between every pair of neighbours: 2^28 equally short routes.
+    Gathering them broke Relate's 256 MB value limit, and counting them took memory or time
+    that grew with their number. ANY SHORTEST shows one at once."""
     db = relate.Database(":memory:")
     try:
         db.execute(
@@ -327,23 +321,28 @@ def test_millions_of_equal_routes_stop_the_count_at_101() -> None:
             " died_to: date('1900-12-31')}]->(o)"
         )
         db.execute(
-            "UNWIND range(1, 23) AS l UNWIND [0, 1] AS k"
+            "UNWIND range(1, 28) AS l UNWIND [0, 1] AS k"
             " CREATE (:Person {id: 'p' + toString(l) + '-' + toString(k)})"
         )
         db.execute(
-            "UNWIND range(0, 23) AS l UNWIND [0, 1] AS a UNWIND [0, 1] AS b"
+            "UNWIND range(0, 28) AS l UNWIND [0, 1] AS a UNWIND [0, 1] AS b"
             " MATCH (p:Person), (c:Person)"
             " WHERE p.id = CASE WHEN l = 0 THEN 'g' ELSE 'p' + toString(l) + '-' + toString(a) END"
-            " AND c.id = CASE WHEN l = 23 THEN 'o'"
+            " AND c.id = CASE WHEN l = 28 THEN 'o'"
             " ELSE 'p' + toString(l + 1) + '-' + toString(b) END"
-            " AND (l > 0 OR a = 0) AND (l < 23 OR b = 0)"
+            " AND (l > 0 OR a = 0) AND (l < 28 OR b = 0)"
             " CREATE (c)-[:CHILD_OF]->(p)"
         )
+        started = time.perf_counter()
         rows = db.execute(query(QUERY), {"tract": "t", "as_of": "1950-01-01"}).data
+        took = time.perf_counter() - started
     finally:
         db.close()
-    assert [(r["owner"], r["ties"], r["more_ties"]) for r in rows] == [("o", 100, True)]
-    assert rows[0]["steps"].count("parent of") == 24
+    assert [r["owner"] for r in rows] == ["o"]
+    assert rows[0]["steps"].count("parent of") == 29
+    # ANY SHORTEST answers in well under a second here. The bound only catches a query that
+    # counts or gathers the routes again, which takes far longer at this size.
+    assert took < 30, took
 
 
 def test_the_cli_names_an_unknown_tract_before_the_date(

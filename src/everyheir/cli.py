@@ -645,8 +645,9 @@ def law_search(text: str, as_of: date, root: Path = REPO_ROOT) -> int:
 
 
 ROUTE_NOTE = (
-    "  shows the recorded child and marriage links only. It names no legal relationship, and it"
-    " isn't why anyone holds a share: everyheir holdings shows that."
+    "  shows one shortest route of recorded child and marriage links for each owner. Another"
+    " route may be as short. It names no legal relationship, and it isn't why anyone holds a"
+    " share: everyheir holdings shows that."
 )
 
 
@@ -699,9 +700,7 @@ def route(tract: str, as_of: date, root: Path = REPO_ROOT) -> int:
                     f" {holder}{qualifier}"
                 )
                 continue
-            count = "more than 100" if row["more_ties"] else str(row["ties"])
-            tie = f"  (1 of {count} routes as short)" if row["ties"] > 1 else ""
-            print(f"  {row['owner']}  {row['steps']}{tie}{qualifier}")
+            print(f"  {row['owner']}  {row['steps']}{qualifier}")
     print(ROUTE_NOTE)
     print()
     print("Georgia only. Not legal advice.")

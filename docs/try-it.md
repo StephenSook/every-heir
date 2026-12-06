@@ -392,7 +392,7 @@ It prints one JSON row for each line above, each with its `shares`, `owners` and
 
 ### How each owner is linked to the first holder
 
-Relate's path selectors also answer this one. One read-only statement, `cypher/questions/owner_route.cypher`, takes the owners on a date the way `cypher/holdings.cypher` does. Then for each owner, `ANY SHORTEST` finds a shortest route over the recorded `CHILD_OF` and `MARRIED` links from the tract's first holder. Two siblings share two parents, so routes as short as each other are common: `ties` counts the routes that short with `ALL SHORTEST`, the one shown included, up to 100, and `more_ties` says when there are more. The count stops at 101 routes, so even a family with millions of equal routes answers. From the repo root:
+Relate's path selectors also answer this one. One read-only statement, `cypher/questions/owner_route.cypher`, takes the owners on a date the way `cypher/holdings.cypher` does. Then for each owner, `ANY SHORTEST` finds a shortest route over the recorded `CHILD_OF` and `MARRIED` links from the tract's first holder. Two siblings share two parents, so routes as short as each other are common, and it shows one of them. It doesn't count them: in Relate 1.5.0 that costs memory or time that grows with their number, while `ANY SHORTEST` answers at once even for millions of routes. From the repo root:
 
 ```bash
 uv run everyheir route --asof 2026-12-05
@@ -413,7 +413,7 @@ owners of reed-premises on 2026-12-05, each linked to the first holder jj-reed:
   grandchild-5  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Norman Reed
   jb-norman  J. J. Reed, married to Rachel Norman Reed, parent of J. B. Norman
   jc-reed  J. J. Reed, parent of J. C. Reed
-  shows the recorded child and marriage links only. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
+  shows one shortest route of recorded child and marriage links for each owner. Another route may be as short. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
 
 Georgia only. Not legal advice.
 ```
@@ -426,4 +426,4 @@ The same statement runs in the relate CLI, through Relate's own MCP server, and 
 DO_NOT_TRACK=1 relate --database data/every-heir.rl --read-only --mode jsonl --param tract=reed-premises --param 'as_of="2026-12-05"' "$(cat cypher/questions/owner_route.cypher)"
 ```
 
-It prints one JSON row for each owner above, with `steps`, `ties`, `more_ties`, `died_unsettled` and the route itself as a path. `tests/test_owner_route.py` checks that it gives the same routes as `everyheir route`.
+It prints one JSON row for each owner above, with `steps`, `died_unsettled` and the route itself as a path. `tests/test_owner_route.py` checks that it gives the same routes as `everyheir route`.

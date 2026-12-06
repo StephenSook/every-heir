@@ -440,7 +440,7 @@ owners of reed-premises on 2026-12-05, each linked to the first holder jj-reed:
   grandchild-5  J. J. Reed, married to Rachel Norman Reed, parent of Elizabeth Norman Reed, parent of Norman Reed
   jb-norman  J. J. Reed, married to Rachel Norman Reed, parent of J. B. Norman
   jc-reed  J. J. Reed, parent of J. C. Reed
-  shows the recorded child and marriage links only. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
+  shows one shortest route of recorded child and marriage links for each owner. Another route may be as short. It names no legal relationship, and it isn't why anyone holds a share: everyheir holdings shows that.
 
 Georgia only. Not legal advice.
 ```
