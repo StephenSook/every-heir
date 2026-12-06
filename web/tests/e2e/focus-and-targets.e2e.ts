@@ -122,6 +122,48 @@ test('with forced colors on, the forms keep the native select and its arrow', as
   }
 });
 
+// Every text field and select a reader can reach reads at 16 px or more: under that, an iPhone zooms
+// the page when the field takes focus, and a browser's default field size is 11 px in Safari.
+test('every text field and select reads at 16 px or more', async ({ page }) => {
+  const small: string[] = [];
+  const seen: string[] = [];
+  const sweep = async (where: string) => {
+    const fields = await page.evaluate(() => [...document.querySelectorAll(
+      'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea')]
+      .filter((field) => field.getClientRects().length > 0)
+      .map((field) => ({ name: field.getAttribute('name') || field.id || field.tagName, size: parseFloat(getComputedStyle(field).fontSize) })));
+    seen.push(...fields.map(({ name }) => name));
+    small.push(...fields.filter(({ size }) => size < 16).map(({ name, size }) => `${where} ${name} ${size}px`));
+  };
+  await page.goto('./');
+  await expectReady(page);
+  await page.locator('details.what-if > summary').click();
+  await sweep('what-if');
+  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await sweep('menu');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Edit family' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Edit family' });
+  for (const tab of ['Add a person', 'Change a date']) {
+    await sheet.getByRole('tab', { name: tab }).click();
+    await sweep(`edit ${tab}`);
+  }
+  await sheet.getByRole('button', { name: 'Close edit' }).click();
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: /^Try the \d{4} court death$/ }).first().click();
+  await sweep('own family');
+  for (const route of ['#/check', '#/judge']) {
+    await page.goto(`./${route}`);
+    await expectReady(page);
+    await sweep(route);
+  }
+  // The law search box and the menu's search are among them.
+  expect(seen).toEqual(expect.arrayContaining(['words', 'command-search']));
+  expect(seen.length).toBeGreaterThanOrEqual(20);
+  expect(small).toEqual([]);
+});
+
 // "Try it" and "Search" read at the page's own size in every browser, not a browser's default button
 // size (11 px in Safari), and still fit on one line in the window.
 test('the what-if and law search buttons read at the page size', async ({ page }) => {

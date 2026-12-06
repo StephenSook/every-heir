@@ -47,6 +47,8 @@
 .command-menu h3 { margin-block-end: var(--s-2); }
 .command-menu button { padding: var(--s-2) var(--s-3); cursor: pointer; }
 .command-menu input {
+  /* At least 16 px, so focusing it doesn't zoom the page on an iPhone; still the menu's mono face. */
+  font-size: max(1rem, var(--fs-label));
   width: min(100%, 32rem);
   padding: var(--s-2) var(--s-3);
   background: var(--paper);
