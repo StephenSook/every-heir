@@ -40,7 +40,7 @@ def main() -> None:
         records = answers.get(check.id) or families[check.id]["expected"]
         for figure, record in zip(check.figures, records, strict=True):
             if record["quote"] != figure.quote or tuple(record["owners"]) != tuple(figure.owners):
-                raise SystemExit(f"{check.id}: a figure record does not line up with the court check.")
+                raise SystemExit(f"{check.id}: a figure record does not match the court check.")
         cases.append(
             {
                 "cite": check.cite,
@@ -53,8 +53,9 @@ def main() -> None:
                         "owner_ids": row["owners"],
                         "tract": figure.tract,
                         "as_of": figure.as_of.isoformat() if figure.as_of else None,
-                        # The encoder marked this figure's date as uncertain (Roach's 1/6 is the share
-                        # the son deeded away in 1993), so the land states it without "matched".
+                        # The encoder marked this figure's date as uncertain (Roach's 1/6 is
+                        # the share the son deeded away in 1993), so the land states it without
+                        # "matched".
                         "ambiguous": record.get("note", "").startswith("AMBIGUOUS"),
                         "quote": figure.quote,
                         **{
@@ -69,7 +70,9 @@ def main() -> None:
                             )
                         },
                     }
-                    for figure, row, record in zip(check.figures, snapshot["figures"], records, strict=True)
+                    for figure, row, record in zip(
+                        check.figures, snapshot["figures"], records, strict=True
+                    )
                 ],
             }
         )
