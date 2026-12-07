@@ -32,6 +32,11 @@ from everyheir.rules import RuleBook, load_rules
 # spouse is one (Rachel Norman Reed, J. W. Davis's widow). Where the record names a husband, or
 # no sex, the fix names that role instead.
 ELECTION_FIX = "Add the {role} election if the record states it."
+# Where the era's rule doesn't cover the spouse (spouse_not_covered), a husband has no election,
+# so the fix says so rather than ask for one (Jones v. Alexander's 1950 death). A spouse with no
+# recorded sex may be a widow, so the fix asks for her election only on that condition.
+NO_ELECTION_FIX = "No election applies under this rule era, so adding one won't settle this death."
+IF_WIDOW_FIX = "If the record shows the spouse is a widow, add her election too if it states it."
 ROLES = {"F": "widow's", "M": "husband's"}
 
 
@@ -74,10 +79,13 @@ def fixes(
 ) -> tuple[str, ...]:
     """The fix for each of the refusal's reasons, index for index: the catalog's, except an
     unknown election's, which names the surviving spouse's role as the record gives it
-    (cypher/spouses.cypher)."""
+    (cypher/spouses.cypher). Where the era's rule doesn't cover that spouse, a husband's says no
+    election applies, and an unrecorded sex's asks for an election only if the record shows a
+    widow."""
     words = wording or catalog()
     role: str | None = None
     out = []
+    covered = "spouse_not_covered" not in {r.code for r in refusal.reasons}
     for reason in refusal.reasons:
         if reason.code != "election_unknown":
             out.append(words[reason.code][1])
@@ -86,7 +94,10 @@ def fixes(
             rows = graph.query(query("spouses"), x=person)
             sexes = [row["sex"] for row in rows if row["status"] == "survives"]
             role = ROLES.get(sexes[0], "spouse's") if len(sexes) == 1 else "spouse's"
-        out.append(ELECTION_FIX.format(role=role))
+        if covered:
+            out.append(ELECTION_FIX.format(role=role))
+        else:
+            out.append(NO_ELECTION_FIX if role == "husband's" else IF_WIDOW_FIX)
     return tuple(out)
 
 

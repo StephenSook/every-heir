@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from everyheir.rules import REPO_ROOT
-from everyheir.to_settle import catalog
+from everyheir.to_settle import IF_WIDOW_FIX, NO_ELECTION_FIX, catalog
 
 NOT_REPLAYED = ["earlier_death_refused"]
 # A phrase only that code's engine message holds, so a message under the wrong code fails.
@@ -98,10 +98,7 @@ def test_a_not_replayed_death_exists_to_check() -> None:
                 "the record does not say whether the husband of that daughter (grantor to B. M."
                 " Jones) took dower or a child's part",
             ],
-            [
-                "Check the spouse's sex in the record.",
-                "Add the husband's election if the record states it.",
-            ],
+            ["Check the spouse's sex in the record.", NO_ELECTION_FIX],
         ),
     ],
 )
@@ -119,12 +116,14 @@ def test_every_fix_but_an_elections_is_the_catalogs() -> None:
         for death in doc["deaths"]:
             for code, fix in zip(death["codes"], death.get("fixes", []), strict=False):
                 if code == "election_unknown":
+                    # A spouse the widow-only rule doesn't cover is asked for no election: a
+                    # husband has none, and an unrecorded sex only if the record shows a widow.
+                    if "spouse_not_covered" in death["codes"]:
+                        assert fix in (NO_ELECTION_FIX, IF_WIDOW_FIX), (name, fix)
+                        continue
                     role = fix.removeprefix("Add the ").removesuffix(
                         " election if the record states it."
                     )
                     assert role in ROLES, (name, fix)
-                    # A spouse the widow-only rule doesn't cover is not recorded as a widow.
-                    if "spouse_not_covered" in death["codes"]:
-                        assert role != "widow's", (name, fix)
                 else:
                     assert fix == words[code][1], (name, code)

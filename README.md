@@ -269,6 +269,7 @@ Held-out test (engine 552ba1d7, sealed in 2da54fc): 3 of 7 court-decided figures
 Rerun with the current engine (after the seal): 8 families; figures a court decided: 3 of 7 matched, 0 mismatched, 4 refused (survivorship_unclear: 3, election_unknown: 1, spouse_not_covered: 1); the equal split matched 1 of 7
   Same verdict on every court-decided figure as the sealed run: 3 of 7 matched, 0 mismatched, 4 refused.
   families matched 2, mismatched 0, refused 3, with no decided figure 3; other figures 17; left open by the court 0
+  After the seal, the engine (each change is listed in docs/CHANGES-AFTER-SEAL.md) and the rules changed, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same.
   after the seal: the engine changed since sealing; the rules changed since sealing; the sealed prediction deaths differs from the replay; the sealed prediction holdings_after_each_death differs from the replay; the sealed prediction holdings_after_last_death differs from the replay; the sealed prediction holdings_provisional differs from the replay
 
 J. C. Reed's row from the relate CLI, read-only on data/every-heir.rl:

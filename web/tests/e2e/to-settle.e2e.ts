@@ -73,7 +73,8 @@ test("the worksheet's Facts still missing gives the line from the refused death 
 });
 
 // An edit replays the family, and the export's line no longer describes it. The refused death's own
-// reasons and fix stay: the edit carries that refusal over unchanged, so he is still never a widow.
+// reasons and fix stay: the edit settles that death again and it stops on the same reasons, in the
+// engine's words, so he is still never a widow.
 test('an edited family has no such line, and keeps its own reasons', async ({ page }) => {
   const { death, card } = engineLine('jones-v-alexander');
   await page.goto('./#/?family=jones-v-alexander');
@@ -90,7 +91,8 @@ test('an edited family has no such line, and keeps its own reasons', async ({ pa
   await expect(stop).toBeVisible();
   await expect(page.locator('[data-to-settle]')).toHaveCount(0);
   await expect(stop).toContainText('the husband of that daughter (grantor to B. M. Jones) took dower');
-  await expect(stop).toContainText("Add the husband's election if the record states it.");
+  // A husband has no election under a widow-only rule (to_settle.NO_ELECTION_FIX).
+  await expect(stop).toContainText("No election applies under this rule era, so adding one won't settle this death.");
   expect(await stop.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
 });
 
@@ -106,9 +108,10 @@ test("a court family's reasons name its people: Jones's spouse is a husband, nev
   const card = page.locator('[data-stopped-death="nunnally-daughter"]');
   await expect(card.locator('.land-stop-reason p').filter({ hasText: election }))
     .toHaveText(`The death of a daughter of Mollie Nunnally (the wife who died in 1950) is not worked out: ${election}.`);
-  // Its fix names his role too, where the catalogue's says "the widow's election".
-  expect(family.to_settle!.fixes).toEqual(["Check the spouse's sex in the record.", "Add the husband's election if the record states it."]);
-  await expect(card).toContainText("Add the husband's election if the record states it.");
+  // Its fix names no widow either, where the catalogue's says "the widow's election": a husband has
+  // no election under this rule, so the fix says none applies (to_settle.NO_ELECTION_FIX).
+  expect(family.to_settle!.fixes).toEqual(["Check the spouse's sex in the record.", "No election applies under this rule era, so adding one won't settle this death."]);
+  await expect(card).toContainText("No election applies under this rule era, so adding one won't settle this death.");
   expect(await card.innerText()).not.toMatch(/\bwidow(?!s\b)/i);
   await page.goto('about:blank');
   await page.goto('./#/worksheet?family=jones-v-alexander&date=today');

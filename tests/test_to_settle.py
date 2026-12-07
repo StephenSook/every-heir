@@ -15,7 +15,15 @@ from everyheir import cli, export
 from everyheir.engine import Graph, Refusal, ShareRangeError
 from everyheir.refusals import table
 from everyheir.rules import REPO_ROOT, load_rules
-from everyheir.to_settle import ELECTION_FIX, catalog, fixes, lines, to_settle
+from everyheir.to_settle import (
+    ELECTION_FIX,
+    IF_WIDOW_FIX,
+    NO_ELECTION_FIX,
+    catalog,
+    fixes,
+    lines,
+    to_settle,
+)
 from test_engine_election import widow_family
 
 WIDOW_1940 = (date(1940, 3, 1), date(1940, 3, 1))
@@ -256,29 +264,40 @@ def test_the_lines_name_no_refusal_code(
 def test_an_unknown_election_fix_names_the_spouse_the_record_gives(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The catalog's fix names a widow, which is true for J. W. Davis's widow and false for the
-    husband in Jones v. Alexander, so the fix names the role the record gives."""
+    """The catalog's fix names a widow, which is true for J. W. Davis's widow. Jones v.
+    Alexander's 1950 rule era covers widows only and the spouse is a husband, who has no
+    election under it, so the fix says no election applies instead of asking for one."""
     catalog_fix = catalog()["election_unknown"][1]
     assert catalog_fix == ELECTION_FIX.format(role="widow's")
     brittain = holdings_output(capsys, "brittain-bros-v-davis", "1930-01-01")
     assert "      fix: " + catalog_fix in brittain
     jones = holdings_output(capsys, "jones-v-alexander", "1952-02-18")
     fixes_shown = [line for line in jones if line.startswith("      fix: ")]
-    assert "      fix: Add the husband's election if the record states it." in fixes_shown
-    assert not any("widow" in line for line in fixes_shown)
+    assert "      fix: " + NO_ELECTION_FIX in fixes_shown
+    assert not any("election if the record states it" in line for line in fixes_shown)
     doc = json.loads((REPO_ROOT / "data/export/jones-v-alexander.json").read_text())
-    assert doc["to_settle"]["fixes"] == [
-        catalog()["spouse_not_covered"][1],
-        "Add the husband's election if the record states it.",
-    ]
+    assert doc["to_settle"]["fixes"] == [catalog()["spouse_not_covered"][1], NO_ELECTION_FIX]
 
 
-def test_a_spouse_with_no_recorded_sex_gets_the_spouses_election() -> None:
+def test_a_spouse_with_no_recorded_sex_is_asked_for_an_election_only_if_a_widow() -> None:
+    """Under a widow-only rule, a spouse with no recorded sex may still be a widow, whose
+    election would count, so the fix asks for it only on that condition."""
     g = widow_family(3, election=None, spouse_sex=None)
     try:
         refusal = g.settle("x")
         assert isinstance(refusal, Refusal)
         assert [r.code for r in refusal.reasons] == ["spouse_not_covered", "election_unknown"]
-        assert fixes(g, "x", refusal)[1] == "Add the spouse's election if the record states it."
+        assert fixes(g, "x", refusal)[1] == IF_WIDOW_FIX
+    finally:
+        g.close()
+
+
+def test_a_husband_under_a_widow_only_rule_is_told_no_election_applies() -> None:
+    g = widow_family(3, election=None, spouse_sex="M")
+    try:
+        refusal = g.settle("x")
+        assert isinstance(refusal, Refusal)
+        assert [r.code for r in refusal.reasons] == ["spouse_not_covered", "election_unknown"]
+        assert fixes(g, "x", refusal)[1] == NO_ELECTION_FIX
     finally:
         g.close()

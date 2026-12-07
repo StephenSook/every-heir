@@ -24,7 +24,6 @@ FILES = {p.stem for p in (REPO_ROOT / "cypher").glob("*.cypher")}
 # store load by rebuilding data/export/rules-only.json. family is not here: the export
 # (src/everyheir/export.py) reads it too.
 CLIENT_ONLY = {
-    "clear_spouse_election",
     "election_eras",
     "engine_version",
     "load_store_nodes",

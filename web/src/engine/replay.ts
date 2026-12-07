@@ -54,6 +54,9 @@ export function oneHopStatement(statement = loadCypher('holdings')) {
 
 // The death a what-if works out under a rule era it names, not the era its dates fall in.
 type AssumedEra = { person: string; era: string };
+// An edited graph: the changes, and either a what-if's era for one death or, for the page's edits,
+// the record's listed deaths to settle again after the edit (editThenSettle).
+type Edited = { changes: EditChange[]; assumed?: AssumedEra; settleListed?: readonly string[]; graphEdit?: true };
 
 function withoutLaws(death: Death): Death {
   const copy = { ...death };
@@ -61,11 +64,160 @@ function withoutLaws(death: Death): Death {
   return copy;
 }
 
-function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
+// A death the settle port refused, as the export writes one (export.deaths_of): its codes, the statute
+// that decides each where one does (the land's stop card quotes it), and the port's own sentence and
+// fix for each code.
+function refusedDeath(id: string, error: ReplayRefusal): Death {
+  const quotes = codeQuotes(error.laws);
+  return { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [],
+    ...(quotes ? { code_quotes: quotes } : {}),
+    ...(error.messages.length ? { messages: [...error.messages], fixes: [...error.fixes] } : {}) };
+}
+
+// The edited facts in the graph, and every rule era and survivorship rule an edited death can fall under.
+function applyEdits(db: RelateDb, family: FamilyExport, changes: EditChange[]) {
   for (const change of changes) applyChange(db, family.facts, change);
   const rules = editRuleParameters(family.rules_sha256);
   for (const rule of rules.eras) query(db, 'load_rule', rule);
   for (const rule of rules.survivorship) query(db, 'load_survivorship', rule);
+}
+
+// An edit that would take away a settled death's date is refused, as engine.py's edit refuses it.
+function refuseRemoved(before: ReadonlyMap<string, Death>, after: readonly { id: string }[]) {
+  const dated = new Set(after.map(({ id }) => id));
+  const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
+  if (removed.length) throw new ReplayRefusal(removed.map(({ person }) => person).sort()[0], ['no_death_date']);
+}
+
+// Who holds a share once an edit has replayed the settled deaths, as settle_listed builds holders:
+// the first holders, then a replayed settlement's heirs only where its decedent holds a share. A
+// death the edit left holding nothing still replays, and its heirs get no land from it. The passes
+// repeat until nothing is added, so a child whose death replays before the parent who passes it
+// land still passes it on (edit_settle.edit_then_settle).
+export function holdersAfterEdit(firstHolders: Iterable<string>,
+  replayed: Iterable<Pick<Death, 'person' | 'shares'>>): Set<string> {
+  const holders = new Set(firstHolders);
+  const settlements = [...replayed];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const { person, shares } of settlements) {
+      if (!holders.has(person)) continue;
+      for (const { heir } of shares) {
+        if (holders.has(heir)) continue;
+        holders.add(heir);
+        grew = true;
+      }
+    }
+  }
+  return holders;
+}
+
+// The second half of edit_settle.edit_then_settle, the listed deaths after an edit, in the record's
+// order. One the edit settled is reported with that settlement wherever it falls, since it is
+// committed. The rest follow court_check.settle_listed: a death whose person holds nothing yet waits
+// until a settlement gives them a share (and is left out if none does), and the first refusal stops
+// every unsettled death after it (earlier_death_refused). settleOne settles one death and writes it,
+// or gives the refusal.
+export function settleAfterEdit(listed: readonly string[], holders: Set<string>, replayed: ReadonlyMap<string, Death>,
+  settleOne: (id: string) => Death | ReplayRefusal): Death[] {
+  const out: Death[] = [];
+  const waiting: string[] = [];
+  let blocked = false;
+  function next(id: string) {
+    const result = settleOne(id);
+    if (result instanceof ReplayRefusal) {
+      out.push(refusedDeath(id, result));
+      blocked = true;
+      return;
+    }
+    out.push(result);
+    for (const { heir } of result.shares) holders.add(heir);
+  }
+  for (const id of listed) {
+    const settledByEdit = replayed.get(id);
+    if (settledByEdit) {
+      out.push(settledByEdit);
+      continue;
+    }
+    if (blocked) {
+      out.push({ person: id, settled: false, era: null, person_checked: false, codes: ['earlier_death_refused'], shares: [] });
+      continue;
+    }
+    if (!holders.has(id)) {
+      waiting.push(id);
+      continue;
+    }
+    next(id);
+    // A death that waited settles once it holds a share, in the record's order.
+    for (let ready = waiting.find((person) => holders.has(person)); ready !== undefined && !blocked;
+      ready = waiting.find((person) => holders.has(person))) {
+      waiting.splice(waiting.indexOf(ready), 1);
+      next(ready);
+    }
+  }
+  return out;
+}
+
+// Port of edit_settle.edit_then_settle: Graph.edit, then every listed death the edit left unsettled
+// settled again, so a fact the user adds to a stopped death takes effect at once.
+//
+// The edit: every death settled before it is settled again on the edited facts, in the store's death
+// order (deaths.cypher), and any refusal among them refuses the whole edit, naming that death. Then
+// the listed deaths (settleAfterEdit).
+function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[], listed: readonly string[]): Death[] {
+  applyEdits(db, family, changes);
+  const before = new Map(family.deaths.map((death) => [death.person, death]));
+  const after = query<{ id: string }>(db, 'deaths');
+  // In the replay's order, which holdersAfterEdit reads.
+  const replayed = new Map<string, Death>();
+  for (const { id } of after) {
+    if (!before.get(id)?.settled) continue;
+    // A refusal here throws: the edit would leave a settled death unsettled, so nothing commits.
+    const death = settle(db, id);
+    writeDeath(db, death);
+    replayed.set(id, death);
+  }
+  refuseRemoved(before, after);
+  const holders = holdersAfterEdit(family.facts.held.map(({ person }) => person), replayed.values());
+  return settleAfterEdit(listed, holders, replayed, (id) => {
+    let death: Death;
+    try {
+      death = settle(db, id);
+    } catch (error) {
+      if (error instanceof ReplayRefusal) return error;
+      throw error;
+    }
+    // The engine settles each death in its own transaction, so a refusal found once the shares are
+    // written (shares_do_not_sum, chain_too_deep) leaves the edit committed there. The graph here has
+    // no transaction to take the written shares back, so that refusal stops the whole edit instead.
+    writeDeath(db, death);
+    return death;
+  });
+}
+
+// engine.py Graph.edit alone (vectors/edits.json): the deaths settled before the edit are settled again
+// in the store's death order, and any refusal among them refuses the whole edit. Every other death
+// stays as it was: one the record stopped is not tried again, even if the edit moved it ahead of the
+// death that stopped it.
+function graphEdit(db: RelateDb, family: FamilyExport, changes: EditChange[]): Death[] {
+  applyEdits(db, family, changes);
+  const before = new Map(family.deaths.map((death) => [death.person, death]));
+  const after = query<{ id: string }>(db, 'deaths');
+  const deaths = after.map(({ id }): Death => {
+    const previous = before.get(id);
+    if (!previous?.settled) {
+      return previous ? withoutLaws(previous) : { person: id, settled: false, era: null, person_checked: false, codes: [], shares: [] };
+    }
+    const death = settle(db, id);
+    writeDeath(db, death);
+    return death;
+  });
+  refuseRemoved(before, after);
+  return deaths;
+}
+
+function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
+  applyEdits(db, family, changes);
   const before = new Map(family.deaths.map((death) => [death.person, death]));
   const after = query<{ id: string }>(db, 'deaths');
   // Whether a death earlier in this replay is not worked out. Python's replay stops at the first
@@ -97,12 +249,7 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
       stopped = true;
-      // The statute that decides each code, where one does, as the engine writes it: the land's stop
-      // card quotes it. And the port's own sentence and fix for each code, as the export writes them.
-      const quotes = codeQuotes(error.laws);
-      outcomes.set(id, { person: id, settled: false, era: null, person_checked: false, codes: error.codes, shares: [],
-        ...(quotes ? { code_quotes: quotes } : {}),
-        ...(error.messages.length ? { messages: [...error.messages], fixes: [...error.fixes] } : {}) });
+      outcomes.set(id, refusedDeath(id, error));
       return;
     }
     // A refusal found once the shares are written stops the whole replay, as for any death worked
@@ -133,9 +280,7 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
     }
   }
   const deaths = after.map(({ id }) => outcomes.get(id)!);
-  const dated = new Set(after.map(({ id }) => id));
-  const removed = [...before.values()].filter(({ settled, person }) => settled && !dated.has(person));
-  if (removed.length) throw new ReplayRefusal(removed.map(({ person }) => person).sort()[0], ['no_death_date']);
+  refuseRemoved(before, after);
   return deaths;
 }
 
@@ -177,9 +322,15 @@ export class Replay {
   private db: RelateDb;
   private pathsFor: ReturnType<typeof ownerPathsReader>;
   readonly deaths: Death[];
+  // The record's listed deaths, in its order: the deaths an edit settles again (editThenSettle). An
+  // edit's deaths can leave out a death still waiting for a share, so the order is kept from the load.
+  readonly listed: readonly string[];
+  // The deaths left unsettled. After an edit that settles again, the store's own (every recorded death,
+  // listed or not), as engine.py's edit lists them, less the ones the settling settled.
+  readonly unsettled: string[];
 
-  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), changes?: EditChange[],
-    assumed?: AssumedEra) {
+  constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), edited?: Edited,
+    listed: readonly string[] = family.deaths.map(({ person }) => person)) {
     const db = new RelateDb();
     try {
       const { people, child_of, married, died_with, tracts, held } = family.facts;
@@ -199,10 +350,17 @@ export class Replay {
         holders.add(holder);
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
-      const recorded = changes ? replayEdits(db, family, changes, assumed) : this.replayRecorded(db, mustSettle, peopleById);
+      this.listed = listed;
+      const recorded = !edited ? this.replayRecorded(db, mustSettle, peopleById)
+        : edited.settleListed ? editThenSettle(db, family, edited.changes, edited.settleListed)
+          : edited.graphEdit ? graphEdit(db, family, edited.changes)
+            : replayEdits(db, family, edited.changes, edited.assumed);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
-      this.pathsFor = ownerPathsReader(db, family.quotes, changes !== undefined);
+      this.unsettled = edited?.settleListed
+        ? query<{ id: string; settled: boolean }>(db, 'deaths').filter(({ settled }) => !settled).map(({ id }) => id)
+        : this.deaths.filter(({ settled }) => !settled).map(({ person }) => person);
+      this.pathsFor = ownerPathsReader(db, family.quotes, edited !== undefined);
     } catch (error) {
       if (!isWasmTrap(error)) db.free();
       throw error;
@@ -210,10 +368,19 @@ export class Replay {
     this.db = db;
   }
 
+  // engine.py Graph.edit alone: the deaths settled before the edit are settled again, and every other
+  // death stays as it was. vectors/edits.json pins this.
   edit(changes: EditChange[]) {
     const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
     // WASM has no transaction. Keep the live graph until the candidate can serve its result.
-    return new Replay(family, undefined, changes);
+    return new Replay(family, undefined, { changes, graphEdit: true }, this.listed);
+  }
+
+  // The page's edit: Graph.edit, then the stopped deaths it may have unblocked settled again
+  // (edit_settle.py), so a fact added to a stopped death settles it at once.
+  editSettle(changes: EditChange[]) {
+    const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
+    return new Replay(family, undefined, { changes, settleListed: this.listed }, this.listed);
   }
 
   // A what-if: one change to one death, on a copy. A what-if that takes a worked-out death away
@@ -221,7 +388,8 @@ export class Replay {
   // worked-out death is refused (no_death_date). Every other death is worked out again.
   whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
     const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
-    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, [change]);
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, { changes: [change] },
+      this.listed);
   }
 
   // A what-if that changes no fact: one death, worked out or refused in the record, is worked out
@@ -232,8 +400,8 @@ export class Replay {
     const entered = this.family.facts.people.find(({ id }) => id === person);
     if (!entered) throw refusal(person, 'unknown_person', `${person} has not been entered`);
     if (!entered.died_from) throw refusal(person, 'no_death_date', `${entered.name} has no recorded date of death`);
-    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined, [],
-      { person, era });
+    return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined,
+      { changes: [], assumed: { person, era } }, this.listed);
   }
 
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,

@@ -42,7 +42,7 @@ import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
-import { recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
+import { ownWords, recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -206,9 +206,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
   // edited family, whose deaths the export no longer describes.
   const toSettle = toSettleRecord(privateFamily || edited ? undefined : family.to_settle, facts);
-  // The recorded refused death's own reasons and fixes, naming its people. An edit or a what-if carries
-  // that refusal over unchanged, codes and all, so they stay with it; the line above doesn't, since the
-  // edit can change the shares it counts.
+  // The recorded refused death's own reasons and fixes, naming its people, wherever its codes still
+  // match (a death an edit settles again carries its own, ownWords below); the line above doesn't
+  // stay, since the edit can change the shares it counts.
   const recorded = privateFamily ? undefined : family.to_settle;
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
@@ -472,6 +472,26 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     }
   }
 
+  // A stop card's election, recorded through the same edit as Edit family; the edit then settles the
+  // stopped deaths again, so the land shows what the election settled. While the card is there focus
+  // stays on its control. Once the death is worked out its card is gone, so focus moves to the land's
+  // answer, which now names the owners.
+  async function recordElection(person: string, election: 'child_part' | 'dower') {
+    // change() skips while a date read or another edit runs, and the button can't see that read, so
+    // wait for it (at most about 5 s) rather than drop the choice silently.
+    for (let tries = 0; tries < 100 && (reading.current || editing.current); tries++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+    await change({ kind: 'edit', changes: [{ kind: 'record_election', id: person, election }] });
+    // Scrolled into view, unlike restoreFocusLater: the person was down at the card, and the heading
+    // that now names the owners may be off screen.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      document.querySelector<HTMLElement>('h1[tabindex="-1"]')?.focus();
+    });
+  }
+
   // linkedDate is a date read from the address; stepDate is a death's own day, from Previous or Next death.
   async function choose(year: number | ((activeYear: number) => number), linkedDate?: string, stepDate?: string) {
     if (editing.current) return;
@@ -714,9 +734,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
           .find(({ era, id }) => era === law.era && id === law.quote_id);
         return { sentence: law.sentence, ...(row ? { cite: row.cite, url: row.url } : {}) };
       });
+      // A court family's death worked out on this graph carries the engine's own words for its codes: an
+      // edit settles a stopped death again, and one that still refuses may stop on other reasons than
+      // the record's. The record's to_settle words are the same wherever the codes still match.
+      const own = privateFamily ? undefined : ownWords(death);
       return <StoppedDeath key={person} person={person} name={names.get(person) ?? person} codes={codes}
         about={about} laws={laws} typedIn={!!privateFamily} toSettle={person === family.to_settle?.death ? toSettle : undefined}
-        messages={recordedMessages(recorded, person, codes)} fixes={recordedFixes(recorded, person, codes)} />;
+        messages={own?.messages ?? recordedMessages(recorded, person, codes)}
+        fixes={own?.fixes ?? recordedFixes(recorded, person, codes)}
+        // A typed-in family enters an election in its own form; a court family's card offers it here.
+        recordElection={privateFamily ? undefined : { busy, record: (election) => { void recordElection(person, election); } }} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">

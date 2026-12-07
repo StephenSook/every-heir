@@ -32,6 +32,8 @@ SEXES = frozenset({"F", "M"})
 # A widow's election where the era requires one: she took a child's part, she took dower, or
 # the record shows she made no election of a child's part. Unknown is None, and refuses.
 ELECTIONS = frozenset({"child_part", "dower", "none"})
+# The two an edit can record: a widow took dower or a child's part.
+RECORDABLE_ELECTIONS = frozenset({"child_part", "dower"})
 # Facts a family has no field for. Each one can change who inherits, so the result says it
 # assumed them: once per child link a share passes through, and once per holdings read.
 DEEDS_NOT_READ = "no sale or gift by an heir is recorded, and deeds are not read"
@@ -1082,7 +1084,9 @@ class Graph:
         not replayed and stays as it was.
 
         `change` is JSON-shaped: {"kind": "add_person" | "add_child" | "add_marriage" |
-        "move_dates", ...}, dates as ISO strings and date ranges as [from, to].
+        "move_dates" | "record_election" | "forget_election", ...}, dates as ISO strings and
+        date ranges as [from, to]. record_election takes {"id", "election": "child_part" |
+        "dower"}, the election recorded at that person's death; forget_election takes {"id"}.
         """
         self.db.begin_transaction()
         try:
@@ -1143,8 +1147,30 @@ class Graph:
             self.add_marriage(change["a"], change["b"])
         elif kind == "move_dates":
             self._move_dates(change)
+        elif kind == "record_election":
+            self._record_election(change)
+        elif kind == "forget_election":
+            if not self.query(query("person_dates"), id=change["id"]):
+                raise Refused("unknown_person", f"{change['id']!r} has not been entered")
+            self.query(query("clear_spouse_election"), id=change["id"])
         else:
             raise Refused("bad_value", f"unknown change kind {kind!r}")
+
+    def _record_election(self, change: dict[str, Any]) -> None:
+        """Record the election at a person's death. One already recorded is refused, so an edit
+        never replaces a recorded fact without saying so: forget it first."""
+        election = change.get("election")
+        # A list or an object can't be a member of a set of strings, so it's checked first.
+        if not isinstance(election, str) or election not in RECORDABLE_ELECTIONS:
+            raise Refused("bad_value", f"an election is child_part or dower, not {election!r}")
+        rows = self.query(query("set_spouse_election"), id=change["id"], election=election)
+        if not rows:
+            raise Refused("unknown_person", f"{change['id']!r} has not been entered")
+        if rows[0]["before"] is not None:
+            raise Refused(
+                "bad_value",
+                f"an election is already recorded for {rows[0]['name']}: forget it first",
+            )
 
     def _move_dates(self, change: dict[str, Any]) -> None:
         """Replace the dates named in `change` (born, died, alive_on); the others stay."""
@@ -2089,6 +2115,9 @@ def check_family(
                 )
             )
         if rule.requires_election and lines and election is None:
+            # The sentence stays as the model test registered it: its frozen tools reply with
+            # it. For a spouse the rule doesn't cover, the fix says no election applies
+            # (to_settle.fixes), so the stop never asks for one.
             reasons.append(
                 Reason(
                     "election_unknown",

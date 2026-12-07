@@ -43,14 +43,22 @@ const DESCENT_BOUND = 30;
 // election, whose catalogue fix names a widow, so that one names the surviving spouse's role.
 const catalogueFixes = new Map(refusalText.refusals.map(({ code, fix }) => [code, fix]));
 const ROLES = new Map([['F', "widow's"], ['M', "husband's"]]);
+// to_settle.NO_ELECTION_FIX and IF_WIDOW_FIX: where the era's rule doesn't cover the spouse
+// (spouse_not_covered), a husband has no election to add, so asking for one would send the user
+// after a fact that can't settle the death. A spouse with no recorded sex may still be a widow.
+const NO_ELECTION_FIX = "No election applies under this rule era, so adding one won't settle this death.";
+const IF_WIDOW_FIX = 'If the record shows the spouse is a widow, add her election too if it states it.';
 
 // Port of to_settle.fixes, given the sex of each surviving spouse. A code the catalogue lacks has
 // no fix, as the refusal card shows none for it (refusal-text.ts).
 export function fixesFor(codes: readonly string[], survivingSexes: readonly (string | null)[] = []): string[] {
   const role = survivingSexes.length === 1 ? ROLES.get(survivingSexes[0] ?? '') ?? "spouse's" : "spouse's";
-  return codes.map((code) => code === 'election_unknown'
-    ? `Add the ${role} election if the record states it.`
-    : catalogueFixes.get(code) ?? '');
+  const covered = !codes.includes('spouse_not_covered');
+  return codes.map((code) => {
+    if (code !== 'election_unknown') return catalogueFixes.get(code) ?? '';
+    if (covered) return `Add the ${role} election if the record states it.`;
+    return role === "husband's" ? NO_ELECTION_FIX : IF_WIDOW_FIX;
+  });
 }
 
 // The death's date range as engine.py writes it in a message: one day, or the first to the last.

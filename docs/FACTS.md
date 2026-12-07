@@ -2,7 +2,7 @@
 
 Every test and store number comes from this sheet. It's built by `uv run python scripts/make_facts.py` from the repo's own run, and `--check` fails when it's stale.
 
-Last built on top of commit `7ea7e6bd8752`, on 2026-12-06. MEASURED means the repo's own code computed it from committed files.
+Last built on top of commit `a027013a4d49`, on 2026-12-06. MEASURED means the repo's own code computed it from committed files.
 
 | Key | Value | Tag | What it counts | Source |
 |---|---|---|---|---|

@@ -233,7 +233,10 @@ test("a court what-if's stop names the people in the port's own words, never a w
     const husband = 'the husband of that daughter (grantor to B. M. Jones)';
     expect(reply.reasons.map(({ reason, fix }) => [reason, fix])).toEqual([
       [`This rule era covers widows only; ${husband} is not recorded as one.`, "Check the spouse's sex in the record."],
-      [`The record does not say whether ${husband} took dower or a child's part.`, "Add the husband's election if the record states it."],
+      // A husband has no election under a widow-only rule, so the fix says none applies
+      // (to_settle.NO_ELECTION_FIX), as the Jones export's own stop does.
+      [`The record does not say whether ${husband} took dower or a child's part.`,
+        "No election applies under this rule era, so adding one won't settle this death."],
     ]);
     // The message names him, so no separate About line repeats it.
     expect(reply.reasons.every((reason) => !('about' in reason))).toBe(true);
