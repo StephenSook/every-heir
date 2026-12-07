@@ -216,6 +216,42 @@ test("the worksheet says when an heir's death assumes no spouse survived", async
   }
 });
 
+// A replay steps through the same stops as Previous and Next death, so it holds on the March death
+// before the September one in the same year. Small test inputs, not a family record.
+test('a replay stops on each of two deaths in the same year', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const entries: Entry[] = [
+    { call: 'add_person', args: { id: 'x', name: 'first holder', died: ['2001-03-01', '2001-03-01'], sex: 'M' } },
+    { call: 'add_holding', args: { person: 'x', tract: 'tract', tract_name: 'the home place', num: 1, den: 1 } },
+    { call: 'add_person', args: { id: 'a', name: 'child a', alive_on: '2012-01-01' } },
+    { call: 'add_child', args: { child: 'a', parent: 'x' } },
+    { call: 'add_person', args: { id: 'b', name: 'child b', died: ['2001-09-01', '2001-09-01'] } },
+    { call: 'add_child', args: { child: 'b', parent: 'x' } },
+    { call: 'add_person', args: { id: 'c', name: 'grandchild c', alive_on: '2012-01-01' } },
+    { call: 'add_child', args: { child: 'c', parent: 'b' } },
+  ];
+  await page.goto('./');
+  await expectReady(page);
+  await enterFamily(page, entries);
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', '2001-09-01');
+  // Every date the owner list shows during the replay, in order.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { replayDates: string[] }).replayDates = seen;
+    new MutationObserver(() => {
+      const asof = document.querySelector('.land-owners')?.getAttribute('data-holdings-asof');
+      if (asof && seen.at(-1) !== asof) seen.push(asof);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-holdings-asof'] });
+  });
+  await page.getByRole('button', { name: /^Replay from / }).click();
+  await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Replay from / })).toBeVisible({ timeout: 20_000 });
+  const dates = await page.evaluate(() => (window as unknown as { replayDates: string[] }).replayDates);
+  expect(dates.slice(dates.indexOf('2001-03-01'))).toEqual(['2001-03-01', '2001-09-01']);
+});
+
 // Two deaths in one year are two steps: Previous and Next death stop on each death's own day, so the
 // owners between them can be read. Small test inputs, not a family record.
 test('Previous and Next death stop on each of two deaths in the same year', async ({ page }) => {

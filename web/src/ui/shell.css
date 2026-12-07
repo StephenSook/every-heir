@@ -68,6 +68,7 @@
   color: var(--ink);
 }
 .command-menu :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.command-menu .menu-label { display: grid; justify-items: start; text-align: start; }
 .command-menu .menu-detail { display: block; font-size: var(--fs-micro); }
 .command-menu .action-block[aria-current] { box-shadow: inset 4px 0 0 var(--lime); }
 
@@ -128,6 +129,17 @@
 .hood [data-hood-row] { border-block-start: 1px solid var(--quiet-on-panel); }
 .hood p, .hood code { margin-block: 0 var(--s-3); overflow-wrap: anywhere; }
 .hood code { display: block; color: var(--quiet-on-panel); font-family: var(--mono); }
+.hood-source {
+  display: inline-block;
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+  max-inline-size: 100%;
+  padding-block: var(--s-2);
+  color: var(--paper);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
 .hood-live { border-block-start: 1px solid var(--quiet-on-panel); padding-block-start: var(--s-3); }
 .hood-live h2 { margin-block: 0 var(--s-2); font: 700 var(--fs-d3) / 1.1 var(--display); }
 .hood-live dl {
@@ -139,7 +151,7 @@
 }
 .hood-live dd { margin: 0; }
 .hood-live .hood-split { grid-column: 2; margin-block-start: calc(-1 * var(--s-2)); color: var(--quiet-on-panel); font-size: var(--fs-micro); }
-.hood-live pre {
+.hood pre {
   max-block-size: 18rem;
   overflow: auto;
   margin: 0 0 var(--s-3);

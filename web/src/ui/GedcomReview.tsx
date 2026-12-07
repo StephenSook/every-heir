@@ -61,7 +61,7 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
         <h3>Marriages</h3>
         {draft.marriages.length ? <ul>{draft.marriages.map(({ left, right }) =>
           <li key={`${left.id} ${right.id}`}>{left.name} and {right.name}</li>)}</ul> : <p>None in this file.</p>}
-        <h3>Child links</h3>
+        <h3>Children</h3>
         {draft.children.length ? <ul>{draft.children.map(({ child, parent }) =>
           <li key={`${child.id} ${parent.id}`}>{child.name} is a child of {parent.name}</li>)}</ul> : <p>None in this file.</p>}
       </div>

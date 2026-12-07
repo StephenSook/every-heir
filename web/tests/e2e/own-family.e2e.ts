@@ -550,7 +550,7 @@ test('refuses the same spouse in two marriages before working out shares', async
   await page.getByLabel('Date of death or range').fill('1950-05-01');
   await eligibility.selectOption('yes');
 
-  const marriages = page.getByRole('group', { name: 'Marriage links' });
+  const marriages = page.getByRole('group', { name: 'Marriages' });
   const firstMarriage = marriages.getByRole('group', { name: 'Marriage 1', exact: true });
   await firstMarriage.getByLabel("Spouse's sex").selectOption('M');
   await marriages.getByRole('button', { name: 'Add a marriage' }).click();
@@ -952,4 +952,22 @@ test("a widow's election survives a save while one of the first holder's marriag
   await page.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json', buffer: contents });
   await page.getByRole('group', { name: 'Marriage 3', exact: true }).getByRole('button', { name: 'Remove marriage' }).click();
   await expect(election).toHaveValue('dower');
+});
+
+// The marriage and child sections wait for an heir, and say so, so their buttons aren't a dead end.
+test('the marriage and child sections say they need an heir first', async ({ page }, testInfo) => {
+  await page.goto('./');
+  await expectReady(page);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  const marriages = page.getByRole('group', { name: 'Marriages', exact: true });
+  const children = page.getByRole('group', { name: 'Children', exact: true });
+  for (const [group, button] of [[marriages, 'Add a marriage'], [children, 'Add a child link']] as const) {
+    await expect(group.getByText('Add an heir first.', { exact: true })).toBeVisible();
+    await expect(group.getByRole('button', { name: button })).toBeDisabled();
+    await expect(group.getByRole('button', { name: button })).toHaveAccessibleDescription('Add an heir first.');
+  }
+  await expectAccessible(page, testInfo);
+  await page.getByRole('group', { name: 'Heirs', exact: true }).getByRole('button', { name: 'Add an heir' }).click();
+  await expect(page.getByText('Add an heir first.', { exact: true })).toHaveCount(0);
+  await expect(marriages.getByRole('button', { name: 'Add a marriage' })).toBeEnabled();
 });
