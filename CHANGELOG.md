@@ -6910,10 +6910,17 @@ One entry per change: what changed, why, and how it was checked.
   - The election vectors' note claims only what reads the file today.
   It confirmed the after-the-seal fix.
 
-### Retire the two Relate canaries at the submission deadline
+### Retire the two Relate canaries before judging
 
-- What: `relate-forward.yml` and `relate-next.yml` each start with the same step, "Retire at the submission deadline". From 2026-12-12T02:00:00Z (December 11, 6 PM Pacific), it writes "Retired after the submission deadline; the app pins Relate 1.5.0." to the job summary and exits 0. Every later step, every install included, runs only before then.
+- What: `relate-forward.yml` and `relate-next.yml` each have a `retire` job, with no actions, before the check job, and the check job runs only while it isn't retired.
+  - From 2026-12-12T01:00:00Z, the retire job writes "Retired before judging; the app pins Relate 1.5.0." to the job summary and the check job is skipped. That's an hour before the submission deadline (December 11, 6 PM Pacific), longer than either check's timeout.
   - relate-next's own date check, which ran through December 17, is replaced by this one.
   - `judge-monitor.yml` is unchanged and runs through December 18.
 - Why: both canaries try the newest Relate (relate-forward also the newest CLI release), so a Relate 1.6.0, or a release with no Linux asset becoming "latest", turns them red. A red scheduled run marks main's head while judges look, after there's no one to act on it. The app and the judge path pin Relate 1.5.0 either way.
-- Checked: `tests/test_canary_retire.py` runs the step's own text from the workflow file with a stand-in clock. Before the deadline it leaves the check running; at and after it, it writes the summary line and exits 0. A malformed stand-in stops the step. Both workflows carry the same step and gate every later one.
+  - A gate inside the check job wasn't enough: Actions downloads a job's actions before its first step, so a failed download could still turn a retired run red.
+  - A gate at the deadline itself could pass a run that then failed after it.
+- Checked: `tests/test_canary_retire.py` runs the gate's own text from the workflow file with a stand-in clock.
+  - Before the cutoff it leaves the check running.
+  - At and after it, it writes the summary line.
+  - Without a stand-in it agrees with the real clock, and a malformed stand-in stops it.
+  - It also checks that both workflows carry the same gate, and that each check job needs it and ends before judging starts.

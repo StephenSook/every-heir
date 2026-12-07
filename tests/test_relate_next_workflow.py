@@ -24,14 +24,12 @@ def test_it_runs_daily_at_an_offset_minute_and_by_hand_only() -> None:
     assert int(minute) not in (0, 30)
 
 
-def test_it_never_gates_and_retires_at_the_deadline() -> None:
-    """The retire step itself is tested in tests/test_canary_retire.py."""
+def test_it_never_gates_and_retires_before_judging() -> None:
+    """The gate job itself is tested in tests/test_canary_retire.py."""
     workflow = text()
     assert "    continue-on-error: true\n" in workflow
-    assert "cutoff=2026-12-12T02:00:00Z" in workflow
-    steps = re.findall(r"(?m)^      - (?:name|uses): .*$", workflow)
-    gated = re.findall(r"(?m)^        if: steps\.retire\.outputs\.retired == 'false'$", workflow)
-    assert len(gated) == len(steps) - 1
+    assert "cutoff=2026-12-12T01:00:00Z" in workflow
+    assert "    needs: retire\n    if: needs.retire.outputs.retired == 'false'\n" in workflow
 
 
 def test_it_upgrades_relate_db_over_the_lock_and_keeps_the_pinned_cli() -> None:
