@@ -6909,3 +6909,10 @@ One entry per change: what changed, why, and how it was checked.
   - Holders now grow until nothing new is added. A single pass in replay order missed a child whose settlement replayed before its parent's. A stand-in test reproduces the case.
   - The election vectors' note claims only what reads the file today.
   It confirmed the after-the-seal fix.
+
+### Link the demo film under the live demo
+
+- What: the README has "Demo video (1:58): https://youtu.be/h_fBL2ACivw" right under the live demo link, and `docs/JUDGES.md` has the same line above its first step. The film is public on YouTube.
+- Checked:
+  - `tests/test_readme.py` pins the line's place, under the live demo and above the action line, and pins its place in the judges' guide.
+  - The daily judge monitor reports a link to another site without failing on it, so a redirect at youtu.be can't turn it red.

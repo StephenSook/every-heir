@@ -4,6 +4,8 @@ Georgia only. A worksheet to bring to a lawyer, not legal advice.
 
 You don't need a key or an account. The page runs the engine in your browser, and the repo runs it on your machine.
 
+Demo video (1:58): https://youtu.be/h_fBL2ACivw
+
 ## 1. Watch the land split (about a minute)
 
 1. Open [the land on December 31, 1919](https://every-heir.vercel.app/#/?asof=1919-12-31) and press **Next death**. Each death splits the land under the Georgia rule in force that day.

@@ -4,6 +4,8 @@ Your family inherited land in Georgia and nobody left a will. Now every heir own
 
 Live demo (no install): https://every-heir.vercel.app
 
+Demo video (1:58): https://youtu.be/h_fBL2ACivw
+
 Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it.
 
 Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. Each share shows the Georgia rule in force on the day of that death and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
