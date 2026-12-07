@@ -195,7 +195,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
                     {/* Each Quote names its owner for a screen reader, so Reed's eight aren't eight alike. */}
                     <summary>Quote<span class="visually-hidden"> for {name}</span></summary>
                     <blockquote>{figure.quote}</blockquote>
-                    <a href={opinionPage(court.url)} target="_blank" rel="noreferrer">Read opinion</a>
+                    <a href={opinionPage(court.url)} target="_blank" rel="noopener noreferrer">Read opinion</a>
                   </details>
                 </div>;
               })}

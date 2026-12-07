@@ -158,7 +158,8 @@ test('on a desktop the owners sit left of the family, in the order Tab takes the
     & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   // WebKit's Tab skips buttons unless the system setting says otherwise; the order above holds there too.
   if (browserName === 'webkit') return;
-  await owners.getByRole('button').last().focus();
+  // The last stop in the owners is the last owner's court Quote, where it has one.
+  await owners.locator('button, summary').last().focus();
   await page.keyboard.press('Tab');
   await expect(family.getByRole('button').first()).toBeFocused();
 });

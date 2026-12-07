@@ -123,7 +123,7 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
           <p>{description}</p>
           {source === packagePath && <code>{wasmPackage}@{dependencies[wasmPackage]}</code>}
           {/* A new tab, so a family typed in here, which lives only in this tab, isn't lost. */}
-          <a class="hood-source" href={`${repoFiles}${source}`} target="_blank" rel="noreferrer">{pathText(source)}</a>
+          <a class="hood-source" href={`${repoFiles}${source}`} target="_blank" rel="noopener noreferrer">{pathText(source)}</a>
           {source === holdingsPath && <pre role="region" aria-label={source} tabIndex={0}>{holdingsCypher.trim()}</pre>}
         </details>)}
         <p>The tab checks an edit in a separate graph before it replaces the current graph.</p>
