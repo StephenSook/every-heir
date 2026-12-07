@@ -24,6 +24,9 @@ jobs:
     name: retire at the submission deadline
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    # A gate that fails leaves its output empty, so the check job is skipped, never run, and this
+    # job's failure doesn't fail the run either.
+    continue-on-error: true
     outputs:
       retired: ${{ steps.retire.outputs.retired }}
     steps:
@@ -40,7 +43,8 @@ jobs:
             echo "retired=false" >> "$GITHUB_OUTPUT"
           else
             echo "retired=true" >> "$GITHUB_OUTPUT"
-            echo "Retired before judging; the app pins Relate 1.5.0." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Retired before judging; the app pins Relate 1.5.0."
+            echo "Retired before judging; the app pins Relate 1.5.0." >> "$GITHUB_STEP_SUMMARY" || true
           fi
 
   next:

@@ -6924,3 +6924,5 @@ One entry per change: what changed, why, and how it was checked.
   - At and after it, it writes the summary line.
   - Without a stand-in it agrees with the real clock, and a malformed stand-in stops it.
   - It also checks that both workflows carry the same gate, and that each check job needs it and ends before judging starts.
+- The retire job can't fail a run itself. It continues on error, and a failed gate leaves its output empty, so the check is skipped.
+- Accepted: re-running only a check job by hand after the cutoff reuses the earlier gate's answer, and only a person can do that. Nobody reruns these once judging starts.

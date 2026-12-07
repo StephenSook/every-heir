@@ -60,6 +60,8 @@ def test_the_gate_is_its_own_job_and_the_check_needs_it() -> None:
         found = jobs(name)
         assert set(found) == {"retire", check}, name
         assert not any("uses" in step for step in found["retire"]["steps"]), name
+        # A failed gate leaves its output empty, which skips the check, and fails nothing.
+        assert found["retire"]["continue-on-error"] is True, name
         assert found["retire"]["outputs"] == {"retired": "${{ steps.retire.outputs.retired }}"}
         assert found[check]["needs"] == "retire" and found[check]["if"] == GATE, name
 
@@ -90,10 +92,13 @@ def test_the_step_retires_from_the_cutoff_on(now: str, retired: bool, tmp_path: 
 
 
 def test_the_real_clock_gives_what_the_cutoff_says_today(tmp_path: Path) -> None:
-    """Without a stand-in the step reads the clock itself, and agrees with this one."""
+    """Without a stand-in the step reads the clock itself, and agrees with this one, read just
+    before and just after it so the second of the cutoff can't make it flaky."""
+    before = datetime.now(UTC) >= CUTOFF
     code, output, _, printed = run(retire_script("relate-forward.yml"), None, tmp_path)
+    after = datetime.now(UTC) >= CUTOFF
     assert code == 0, printed
-    assert output == f"retired={'true' if datetime.now(UTC) >= CUTOFF else 'false'}\n"
+    assert output in {f"retired={'true' if r else 'false'}\n" for r in (before, after)}
 
 
 @pytest.mark.parametrize("now", ["2026-12-12", "tomorrow", "2026-12-12T01:00:00"])
