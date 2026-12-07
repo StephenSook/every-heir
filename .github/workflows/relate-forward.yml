@@ -1,5 +1,7 @@
 name: Relate forward check
 
+# Whether the committed store still answers on the newest relate-db and the newest relate CLI
+# release. It retires at the submission deadline, 2026-12-12T02:00:00Z, as relate-next.yml does.
 on:
   schedule:
     - cron: "41 7 * * *"
@@ -23,23 +25,48 @@ jobs:
       RELATE_TELEMETRY: "off"
       EXPECT: ${{ inputs.expect || '5/8' }}
     steps:
+      # Retires at the submission deadline, 2026-12-12T02:00:00Z (December 11, 6 PM Pacific). After
+      # it, a red run here would mark main's head while judges look and nobody could react, and
+      # the app pins Relate 1.5.0 either way. Scheduled runs can start hours late, so the job
+      # checks the time itself. CANARY_NOW stands in for the clock in tests/test_canary_retire.py.
+      - name: Retire at the submission deadline
+        id: retire
+        run: |
+          cutoff=2026-12-12T02:00:00Z
+          now=${CANARY_NOW:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}
+          if [[ ! "$now" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            echo "not a UTC time: $now" >&2
+            exit 2
+          fi
+          if [[ "$now" < "$cutoff" ]]; then
+            echo "retired=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "retired=true" >> "$GITHUB_OUTPUT"
+            echo "Retired after the submission deadline; the app pins Relate 1.5.0." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.retire.outputs.retired == 'false'
 
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        if: steps.retire.outputs.retired == 'false'
         with:
           version: "0.11.17"
           enable-cache: true
           python-version: "3.13"
 
       - name: Install locked dependencies
+        if: steps.retire.outputs.retired == 'false'
         run: uv sync --frozen
 
       - name: Upgrade relate-db
+        if: steps.retire.outputs.retired == 'false'
         run: |
           uv pip install --upgrade relate-db
           uv run --no-sync python -c 'from importlib.metadata import version; print(version("relate-db"))'
 
       - name: Install the latest relate CLI
+        if: steps.retire.outputs.retired == 'false'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,4 +88,5 @@ jobs:
           echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
 
       - name: Check the committed store and Reed's share
+        if: steps.retire.outputs.retired == 'false'
         run: bash scripts/relate_forward.sh "$EXPECT"

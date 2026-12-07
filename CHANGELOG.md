@@ -6909,3 +6909,11 @@ One entry per change: what changed, why, and how it was checked.
   - Holders now grow until nothing new is added. A single pass in replay order missed a child whose settlement replayed before its parent's. A stand-in test reproduces the case.
   - The election vectors' note claims only what reads the file today.
   It confirmed the after-the-seal fix.
+
+### Retire the two Relate canaries at the submission deadline
+
+- What: `relate-forward.yml` and `relate-next.yml` each start with the same step, "Retire at the submission deadline". From 2026-12-12T02:00:00Z (December 11, 6 PM Pacific), it writes "Retired after the submission deadline; the app pins Relate 1.5.0." to the job summary and exits 0. Every later step, every install included, runs only before then.
+  - relate-next's own date check, which ran through December 17, is replaced by this one.
+  - `judge-monitor.yml` is unchanged and runs through December 18.
+- Why: both canaries try the newest Relate (relate-forward also the newest CLI release), so a Relate 1.6.0, or a release with no Linux asset becoming "latest", turns them red. A red scheduled run marks main's head while judges look, after there's no one to act on it. The app and the judge path pin Relate 1.5.0 either way.
+- Checked: `tests/test_canary_retire.py` runs the step's own text from the workflow file with a stand-in clock. Before the deadline it leaves the check running; at and after it, it writes the summary line and exits 0. A malformed stand-in stops the step. Both workflows carry the same step and gate every later one.
