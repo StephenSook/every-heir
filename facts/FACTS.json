@@ -1,6 +1,6 @@
 {
   "note": "Built by scripts/make_facts.py. Don't edit by hand: run it again.",
-  "built_at_commit": "0b679ba41b09585315ef40acdcd98cdb38b8ff27",
+  "built_at_commit": "ad6b94c3f8d4845ea75e90feabf3ad494e18cc17",
   "built_on": "2026-12-06",
   "facts": {
     "court.development.figures": {
