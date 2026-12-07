@@ -5,7 +5,7 @@ name: Relate next
 # opens every committed store and runs the suite. It never gates anything: the job may fail and
 # the run still passes, and the judge path and scripts/relate_version_assert.py stay pinned to
 # 1.5.0. The relate CLI stays the pinned 1.5.0 (relate-forward.yml tries the newest CLI). It
-# retires after 2026-12-17. Scheduled runs can start hours late, so the job checks the date.
+# retires an hour before the submission deadline, as relate-forward.yml does.
 on:
   schedule:
     - cron: "23 8 * * *"
@@ -15,7 +15,41 @@ permissions:
   contents: read
 
 jobs:
+  # Retires at 2026-12-12T01:00:00Z, an hour before the submission deadline (December 11, 6 PM
+  # Pacific) and longer than the check's timeout, so no run that passes this gate can still be
+  # running, or turn red, once judging starts. It's its own job with no actions, so a retired run
+  # downloads nothing and the check job is skipped, never failed. The app pins Relate 1.5.0 either
+  # way. CANARY_NOW stands in for the clock in tests/test_canary_retire.py.
+  retire:
+    name: retire at the submission deadline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    # A gate that fails leaves its output empty, so the check job is skipped, never run, and this
+    # job's failure doesn't fail the run either.
+    continue-on-error: true
+    outputs:
+      retired: ${{ steps.retire.outputs.retired }}
+    steps:
+      - name: Retire at the submission deadline
+        id: retire
+        run: |
+          cutoff=2026-12-12T01:00:00Z
+          now=${CANARY_NOW:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}
+          if [[ ! "$now" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            echo "not a UTC time: $now" >&2
+            exit 2
+          fi
+          if [[ "$now" < "$cutoff" ]]; then
+            echo "retired=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "retired=true" >> "$GITHUB_OUTPUT"
+            echo "Retired before judging; the app pins Relate 1.5.0."
+            echo "Retired before judging; the app pins Relate 1.5.0." >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
   next:
+    needs: retire
+    if: needs.retire.outputs.retired == 'false'
     name: newest relate-db
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -24,44 +58,28 @@ jobs:
       DO_NOT_TRACK: "1"
       RELATE_TELEMETRY: "off"
     steps:
-      - name: Retire after 2026-12-17
-        id: retire
-        run: |
-          if [[ "$(date -u +%F)" > "2026-12-17" ]]; then
-            echo "retired=true" >> "$GITHUB_OUTPUT"
-            echo "Retired: this check ran through 2026-12-17."
-          else
-            echo "retired=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: steps.retire.outputs.retired == 'false'
 
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        if: steps.retire.outputs.retired == 'false'
         with:
           version: "0.11.17"
           enable-cache: true
           python-version: "3.13"
 
       - name: Install the locked dependencies
-        if: steps.retire.outputs.retired == 'false'
         run: uv sync --frozen
 
       - name: Install the newest relate-db over the lock
-        if: steps.retire.outputs.retired == 'false'
         run: |
           uv pip install --upgrade relate-db
           .venv/bin/python -I -c 'from importlib.metadata import version; print("relate-db", version("relate-db"))'
 
       - name: Install the pinned relate CLI 1.5.0
-        if: steps.retire.outputs.retired == 'false'
         run: |
           bash scripts/install-relate.sh "$RUNNER_TEMP/relate-bin"
           echo "$RUNNER_TEMP/relate-bin" >> "$GITHUB_PATH"
 
       - name: Open every committed store
-        if: steps.retire.outputs.retired == 'false'
         run: |
           installed=$(.venv/bin/python -I -c 'from importlib.metadata import version; print(version("relate-db"))')
           .venv/bin/python -I scripts/store_opens.py data/every-heir.rl --relate-version "$installed"
@@ -74,5 +92,4 @@ jobs:
 
       # Through .venv/bin/python, since uv's run command would sync back to the locked relate-db.
       - name: The suite on the newest relate-db
-        if: steps.retire.outputs.retired == 'false'
         run: .venv/bin/python -m pytest -q -n auto -p no:cacheprovider
