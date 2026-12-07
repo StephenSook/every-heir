@@ -2285,6 +2285,12 @@ Stdout
           "owners": [
             "Laura E. Carter"
           ],
+          "owner_ids": [
+            "laura-e-carter"
+          ],
+          "tract": "carter-152-acres",
+          "as_of": "1911-09-07",
+          "ambiguous": false,
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -2300,6 +2306,12 @@ Stdout
           "owners": [
             "James T. Carter"
           ],
+          "owner_ids": [
+            "james-t-carter"
+          ],
+          "tract": "carter-152-acres",
+          "as_of": "1911-09-07",
+          "ambiguous": false,
           "quote": "Both the claimant and the defendant in fi. fa. were heirs, at law of the deceased mother, and each inherited an undivided one-sixth interest in the lands left by her.",
           "court": "1/6",
           "graph": null,
@@ -2322,6 +2334,12 @@ Stdout
           "owners": [
             "the widow of J. W. Davis"
           ],
+          "owner_ids": [
+            "mary-h-davis-widow"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2337,6 +2355,12 @@ Stdout
           "owners": [
             "a son of J. W. Davis (grantor to the defendant)"
           ],
+          "owner_ids": [
+            "jc-davis"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2352,6 +2376,12 @@ Stdout
           "owners": [
             "a son of J. W. Davis (the petitioner)"
           ],
+          "owner_ids": [
+            "wt-davis-petitioner"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2367,6 +2397,12 @@ Stdout
           "owners": [
             "a daughter of J. W. Davis (not named, 1 of 4)"
           ],
+          "owner_ids": [
+            "davis-daughter-1"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2382,6 +2418,12 @@ Stdout
           "owners": [
             "a daughter of J. W. Davis (not named, 2 of 4)"
           ],
+          "owner_ids": [
+            "davis-daughter-2"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2397,6 +2439,12 @@ Stdout
           "owners": [
             "a daughter of J. W. Davis (not named, 3 of 4)"
           ],
+          "owner_ids": [
+            "davis-daughter-3"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2412,6 +2460,12 @@ Stdout
           "owners": [
             "a daughter of J. W. Davis (not named, 4 of 4)"
           ],
+          "owner_ids": [
+            "davis-daughter-4"
+          ],
+          "tract": "davis-half-interest",
+          "as_of": "1927-03-18",
+          "ambiguous": false,
           "quote": "Each of said heirs owns one seventh undivided interest in the undivided half interest of said intestate.",
           "court": "1/7",
           "graph": null,
@@ -2434,6 +2488,12 @@ Stdout
           "owners": [
             "his son (the appellant who claimed by inheritance)"
           ],
+          "owner_ids": [
+            "frady-son"
+          ],
+          "tract": "bertie-green-place",
+          "as_of": "1972-01-01",
+          "ambiguous": false,
           "quote": "owns a one-sixth (1/6) undivided interest in the property",
           "court": "1/6",
           "graph": "1/6",
@@ -2447,6 +2507,12 @@ Stdout
           "owners": [
             "his widow"
           ],
+          "owner_ids": [
+            "frady-widow"
+          ],
+          "tract": "bertie-green-place",
+          "as_of": "1972-01-01",
+          "ambiguous": false,
           "quote": "the 4/6 undivided interest admittedly owned by Mrs. Frady",
           "court": "2/3",
           "graph": "2/3",
@@ -2467,6 +2533,12 @@ Stdout
           "owners": [
             "her husband (stepfather of her children)"
           ],
+          "owner_ids": [
+            "gigger-husband"
+          ],
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "ambiguous": false,
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2480,6 +2552,12 @@ Stdout
           "owners": [
             "a son of the decedent (appellant)"
           ],
+          "owner_ids": [
+            "gigger-son"
+          ],
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "ambiguous": false,
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2493,6 +2571,12 @@ Stdout
           "owners": [
             "a daughter of the decedent (appellant, 1 of 2)"
           ],
+          "owner_ids": [
+            "gigger-daughter-1"
+          ],
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "ambiguous": false,
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2506,6 +2590,12 @@ Stdout
           "owners": [
             "a daughter of the decedent (appellant, 2 of 2)"
           ],
+          "owner_ids": [
+            "gigger-daughter-2"
+          ],
+          "tract": "dekalb-house-and-land",
+          "as_of": "1990-12-11",
+          "ambiguous": false,
           "quote": "each of her heirs at law acquired an undivided one-fourth interest in the property.",
           "court": "1/4",
           "graph": "1/4",
@@ -2526,6 +2616,12 @@ Stdout
           "owners": [
             "a daughter of Tiskie Lindsey (the first-named plaintiff)"
           ],
+          "owner_ids": [
+            "hughes-plaintiff-1"
+          ],
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "ambiguous": false,
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2541,6 +2637,12 @@ Stdout
           "owners": [
             "a child of Tiskie Lindsey (plaintiff, not named, 2 of 5)"
           ],
+          "owner_ids": [
+            "hughes-plaintiff-2"
+          ],
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "ambiguous": false,
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2556,6 +2658,12 @@ Stdout
           "owners": [
             "a child of Tiskie Lindsey (plaintiff, not named, 3 of 5)"
           ],
+          "owner_ids": [
+            "hughes-plaintiff-3"
+          ],
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "ambiguous": false,
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2571,6 +2679,12 @@ Stdout
           "owners": [
             "a child of Tiskie Lindsey (plaintiff, not named, 4 of 5)"
           ],
+          "owner_ids": [
+            "hughes-plaintiff-4"
+          ],
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "ambiguous": false,
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2586,6 +2700,12 @@ Stdout
           "owners": [
             "a child of Tiskie Lindsey (plaintiff, not named, 5 of 5)"
           ],
+          "owner_ids": [
+            "hughes-plaintiff-5"
+          ],
+          "tract": "fulton-county-10-acres",
+          "as_of": "1955-02-01",
+          "ambiguous": false,
           "quote": "Each thereby sought to recover from the defendant an undivided l/9th interest in certain realty and a money judgment for a stated amount.",
           "court": "1/9",
           "graph": null,
@@ -2608,6 +2728,12 @@ Stdout
           "owners": [
             "a daughter of Mollie Nunnally (the wife who died in 1950)"
           ],
+          "owner_ids": [
+            "nunnally-daughter"
+          ],
+          "tract": "polk-county-land",
+          "as_of": "1949-12-31",
+          "ambiguous": false,
           "quote": "Floyd Dillard had conveyed to Jones his interest, one-fifth of his intestate wife’s one-third.",
           "court": "1/3",
           "graph": "1/3",
@@ -2621,6 +2747,12 @@ Stdout
           "owners": [
             "the husband of that daughter (grantor to B. M. Jones)"
           ],
+          "owner_ids": [
+            "nunnally-daughter-husband"
+          ],
+          "tract": "polk-county-land",
+          "as_of": "1952-02-18",
+          "ambiguous": false,
           "quote": "Therefore, Jones received an undivided one-fifteenth interest in the land.",
           "court": "1/15",
           "graph": null,
@@ -2644,6 +2776,12 @@ Stdout
           "owners": [
             "Rena Payton"
           ],
+          "owner_ids": [
+            "rena-payton"
+          ],
+          "tract": "bibb-county-farm",
+          "as_of": "1949-12-31",
+          "ambiguous": false,
           "quote": "The controlling question before us is this: Was there evidence to support a finding that Rena Payton during her lifetime evinced an intention to take a child’s part of her husband’s estate, thus making her the fee simple owner of one-third of the estate?",
           "court": "1/3",
           "graph": null,
@@ -2666,6 +2804,12 @@ Stdout
           "owners": [
             "J. B. Norman"
           ],
+          "owner_ids": [
+            "jb-norman"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2679,6 +2823,12 @@ Stdout
           "owners": [
             "a son of Rachel Norman Reed by her first marriage"
           ],
+          "owner_ids": [
+            "dj-norman"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-eighth interest in said premises",
           "court": "1/8",
           "graph": "1/8",
@@ -2692,6 +2842,12 @@ Stdout
           "owners": [
             "Pranthia Robinson"
           ],
+          "owner_ids": [
+            "grandchild-1"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2705,6 +2861,12 @@ Stdout
           "owners": [
             "Fannie Middleton"
           ],
+          "owner_ids": [
+            "grandchild-2"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2718,6 +2880,12 @@ Stdout
           "owners": [
             "Ruth Davis"
           ],
+          "owner_ids": [
+            "grandchild-3"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2731,6 +2899,12 @@ Stdout
           "owners": [
             "Roland Reed"
           ],
+          "owner_ids": [
+            "grandchild-4"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2744,6 +2918,12 @@ Stdout
           "owners": [
             "Norman Reed"
           ],
+          "owner_ids": [
+            "grandchild-5"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "were each entitled to an undivided one-fortieth",
           "court": "1/40",
           "graph": "1/40",
@@ -2757,6 +2937,12 @@ Stdout
           "owners": [
             "J. C. Reed"
           ],
+          "owner_ids": [
+            "jc-reed"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "was entitled to an 'undivided five-eighths interest therein",
           "court": "5/8",
           "graph": "5/8",
@@ -2776,6 +2962,18 @@ Stdout
             "Roland Reed",
             "Norman Reed"
           ],
+          "owner_ids": [
+            "jb-norman",
+            "dj-norman",
+            "grandchild-1",
+            "grandchild-2",
+            "grandchild-3",
+            "grandchild-4",
+            "grandchild-5"
+          ],
+          "tract": "reed-premises",
+          "as_of": "1923-01-27",
+          "ambiguous": false,
           "quote": "If she did, the plaintiffs in this ease are entitled to recover a three-eighths interest in the land in question.",
           "court": "3/8",
           "graph": "3/8",
@@ -2796,6 +2994,12 @@ Stdout
           "owners": [
             "his son who signed the December 1993 deed"
           ],
+          "owner_ids": [
+            "roach-child-1"
+          ],
+          "tract": "floyd-county-tract",
+          "as_of": "1998-09-19",
+          "ambiguous": true,
           "quote": "in the December 1993 deed, Joseph S. Roach III transferred all of his one-sixth interest in the disputed property to E Wayne Roach",
           "court": "1/6",
           "graph": "1/6",
