@@ -6818,3 +6818,94 @@ One entry per change: what changed, why, and how it was checked.
   - They're the finished images: screenshots of the live site and the phones, and diagrams, all from the same build as the film.
   - They're added byte for byte as made. Each was checked for private data first: the only names are the Reed v. Norman family's, from the 1924 public opinion.
 - Checked: `tests/test_writeup_images.py` checks that each linked path exists, is a 2400-pixel-wide PNG and has its recorded SHA-256, and that the folder holds nothing else.
+
+### Record iPhone 1.5 (14) and its pre-submission audit
+
+- What: docs/mobile.md's builds table gets the 1.5 (14) row (source `77c26704`, archive UUID `BD2980AB`, IPA SHA-256, VALID), and docs/mobile-test.md gets the build 14 pre-submission audit: the binary checks, the iPhone SE and iPad Simulator runs, the unchanged privacy files and screenshots, the What's New, and App Store Connect's read-back of the prepared 1.5 version. It also names the Android 1.5.0 release's APK and AAB hashes from the same commit.
+- Open items it records: the Pixel 10 run of 1.5.0 is PENDING until the phone is back on USB. On iPad, the six own-family UI tests can't reach the form's first field in the phone-sized window, though the form works by hand there. That's a follow-up for the tests.
+- Checked: `uv run pytest -n auto` passed (2452), including the doc count and link tests.
+- Pixel 10 (filled in after the phone was back on USB): `StoreParityTest`, `CourtVerdictTest` and `LawSearchTest` passed 17 of 17, with the device-results check. The phone's own 1.4.0 APK matched its recorded SHA-256 and went back on, then the 1.5.0 release installed over it and read back as 1.5.0 (3), with Reed's 8 owners, Bell v. Carter's stop card and "2 matches for widow.".
+
+### A stop no longer asks for an election its rule era gives no one
+
+- What: Jones v. Alexander's 1950 death is refused because its widow-only rule era doesn't cover the husband, and because no election is recorded. The second reason asked whether the husband "took dower or a child's part", and its fix said "Add the husband's election", which that rule can't use.
+  - The sentence now says only a widow chooses dower or a child's part under this rule era, and that spouse is not recorded as one.
+  - The fix says no election applies for a husband (`to_settle.NO_ELECTION_FIX`). Where no sex is recorded, the spouse may still be a widow, so the fix asks for her election only if the record shows one (`IF_WIDOW_FIX`).
+  - The codes are unchanged, so the sealed comparison and every court verdict stay the same. `docs/CHANGES-AFTER-SEAL.md` has the row for the new engine digest.
+- Why: the UX audit found the stop contradicting itself.
+- Checked:
+  - `tests/test_no_impossible_fix.py` walks every committed export and vector. It fails if a death the rule doesn't cover asks for an election, or if a covered widow isn't asked. It failed on the vectors before they were rebuilt.
+  - The to-settle and refusal-message tests pin the new sentence, both fixes, and a husband case.
+
+### Record or forget an election as an edit
+
+- What: `Graph.edit` takes `{"kind": "record_election", "id", "election": "child_part" | "dower"}` and `{"kind": "forget_election", "id"}`.
+  - record_election sets the election recorded at that person's death through the new `cypher/set_spouse_election.cypher`. It refuses an unknown person (`unknown_person`), any other value (`bad_value`), and a second election (`bad_value`, forget it first), so an edit never replaces a recorded fact without saying so.
+  - forget_election clears it through `cypher/clear_spouse_election.cypher`, which the page already ran and the engine now runs too.
+  - The engine digest changes, and `docs/CHANGES-AFTER-SEAL.md` has the row. No court check runs an edit.
+- Why: the UX audit found a court family's stop asking for the widow's election with no way to add one. The page's forget_election also had no engine counterpart, so no vector pinned it.
+- Checked: `vectors/edits.json` has two new cases on a 1920 widow-elects family:
+  - recording on an unknown person, a bad value, then a valid election, a second one, a forget on an unknown person, and a forget;
+  - forgetting a settled death's election, which is refused with `election_unknown` and changes nothing.
+  The vectors now cover both new kinds.
+
+### Edit, then settle again what the edit unblocked
+
+- What: `everyheir.edit_settle.edit_then_settle(graph, raw, change)` runs `Graph.edit`, and if the edit commits, settles every death the family lists again in the file's order, under `court_check.settle_listed`'s rules.
+  - A death whose person holds nothing yet waits, and the first refusal stops the deaths after it.
+  - A death the edit's replay already settled keeps that settlement.
+  - `Graph.edit`'s own contract is unchanged.
+- `vectors/edit-settle.json` (written by `uv run python -m everyheir.edit_settle --write`) pins it on real court families for the page's port. Each case gives the deaths in the export's shape and the holdings after the step:
+  - Payton's other adult child known alive settles James Payton, Sr.
+  - Brittain's widow's election settles J. W. Davis.
+  - Bell with one of five children dated still refuses, with four reasons.
+  - Reed has nothing left to settle.
+  - An election that isn't one is refused and settles nothing.
+- Why: the UX audit found a stopped family still stopped after a person added the fact its card asked for.
+- Checked: `tests/test_edit_settle.py` checks:
+  - the vectors are current;
+  - Payton and Brittain settle;
+  - Bell refuses with fresh reasons;
+  - a refused edit changes no holding;
+  - an already settled death isn't settled again (counted with a wrapped settle);
+  - the first refusal stops the deaths after it.
+
+### Keep the registered sentence for an unknown election, and fix only the fix
+
+- What: the unknown-election sentence for a spouse a widow-only rule doesn't cover is back to the wording the model test registered. The fix still says no election applies for a husband, and asks for an election only if the record shows a widow when no sex is recorded.
+- Why: the model test's tools are frozen as registered, and they reply with the engine's sentence. The changed sentence made the replay of the recorded runs differ (Jones v. Alexander, arm B, tool call 19), and `everyheir model-test --check` failed. The stop's contradiction was its fix, which `to_settle.fixes` carries outside the frozen tools.
+- Also: `tests/test_wire_parity.py` sorts the new `election` parameter of `cypher/set_spouse_election.cypher` into the non-date parameters.
+- Checked: `everyheir model-test --check` passes and every arm B run replays. `tests/test_no_impossible_fix.py` still finds no fix asking for an election the rule can't use. `docs/CHANGES-AFTER-SEAL.md` has the row.
+
+### Say what changed after the seal above the reasons the replay differs
+
+- What: `everyheir check-opinions` prints one plain line above the "after the seal:" reasons: "After the seal, the engine and the rules changed, each change listed in docs/CHANGES-AFTER-SEAL.md, so the replay's deaths and holdings differ in detail from the sealed prediction. All 7 court-decided verdicts are the same."
+  - It names only the inputs that changed.
+  - It prints only when the figure-by-figure comparison finds every court-decided verdict the same.
+  - The Check page's last lines (`web/src/evidence/court.json`) carry it.
+- Why: the UX audit found the reasons ("the sealed prediction deaths differs from the replay") read like a broken seal.
+- Checked: `tests/test_cli.py` pins the line directly above the reasons on the repo, and checks it's absent when there's no sealed run to compare.
+
+### The review's fixes to batch 6
+
+- Codex round 1 found five medium cases, each checked against the code:
+  - **Reporting after an edit.** `edit_then_settle` reports a death the edit's replay settled as settled, wherever it falls in the file, since that settlement is committed. Before, a refusal earlier in the file reported it as never replayed while its transfer was in the holdings. Only the deaths the edit left unsettled stop at the first refusal.
+  - **Phone fixtures.** The election edit cases moved from `vectors/edits.json` to `vectors/edit-elections.json`. The phone apps read edits.json, offer no election edit, and would have refused the new kinds. The engine's tests read both files.
+  - **The after-the-seal line.** It names the engine's change list only for the engine, since `docs/CHANGES-AFTER-SEAL.md` doesn't list rules changes. It says the deaths and holdings differ only when a reason says a prediction does, and that they match otherwise.
+  - **Elections that aren't text.** `record_election` refuses a list or an object as `bad_value`, where it raised a TypeError. Its seal row is in `docs/CHANGES-AFTER-SEAL.md`.
+  - The page's own fix wording is the web lane's port.
+- Also: the README's pasted last lines carry the new line, and `tests/test_sealed.py` counts it.
+- Checked:
+  - A stand-in graph test reproduces the reporting case.
+  - The election vectors include a list value.
+  - The phone edit vectors are unchanged except for the engine digest.
+  - The full suite passes except the fact sheet and the commands page, which are rebuilt after this commit.
+- Codex round 2 found three medium cases in those fixes:
+  - A replayed death that the edit left holding nothing no longer gives its heirs a share. Holders are built as settle_listed builds them: first holders, then a replayed settlement's heirs only where that decedent held a share. So an heir with no land waits, and can't block an estate that has some.
+  - The after-the-seal line (now `cli.after_the_seal`) counts only the deaths and holdings predictions. A difference in the equal-split baseline alone no longer reads as a change in the deaths or holdings.
+  - The edit-elections note and this changelog now say what reads that file: the engine's tests.
+- Checked: a stand-in graph test reproduces the redirected death, and three cases pin the line: an engine change, a rules change with only the baseline different, and no input changed.
+- Codex round 3, the last round, found two more:
+  - Holders now grow until nothing new is added. A single pass in replay order missed a child whose settlement replayed before its parent's. A stand-in test reproduces the case.
+  - The election vectors' note claims only what reads the file today.
+  It confirmed the after-the-seal fix.

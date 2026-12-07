@@ -142,6 +142,40 @@ def _reasons(codes: dict[str, int]) -> str:
     return " (" + ", ".join(f"{c}: {n}" for c, n in codes.items()) + ")" if codes else ""
 
 
+def after_the_seal(why: list[str], decided: int) -> str | None:
+    """The plain line above the after-the-seal reasons, once every court-decided verdict is
+    known to be the same: what changed, and whether the deaths and holdings did. None when
+    neither the engine nor the rules changed. docs/CHANGES-AFTER-SEAL.md lists the engine's
+    changes, not the rules', so only the engine points there, and only the deaths and holdings
+    predictions count, not the equal-split baseline."""
+    inputs = [
+        what
+        for what, reason in (
+            (
+                "the engine (each change is listed in docs/CHANGES-AFTER-SEAL.md)",
+                "the engine changed since sealing",
+            ),
+            ("the rules", "the rules changed since sealing"),
+        )
+        if reason in why
+    ]
+    if not inputs:
+        return None
+    differs = any(
+        reason.startswith(("the sealed prediction deaths ", "the sealed prediction holdings"))
+        for reason in why
+    )
+    detail = (
+        "so the replay's deaths and holdings differ in detail from the sealed prediction"
+        if differs
+        else "and the replay's deaths and holdings match the sealed prediction"
+    )
+    return (
+        f"  After the seal, {' and '.join(inputs)} changed, {detail}. All {decided}"
+        " court-decided verdicts are the same."
+    )
+
+
 def _decided_tally(s: cc.Summary) -> str:
     return (
         f"{s.decided_matched} of {s.decided_total} matched,"
@@ -267,6 +301,13 @@ def summary_lines(
                     for reason in c.not_blind_because
                 }
             )
+            # The reasons below say the sealed prediction "differs from the replay", which reads
+            # like a broken seal. Say first, in plain words, what changed, and that the verdicts
+            # didn't: only when the figure-by-figure comparison above found them all the same.
+            if sealed_run is not None and now == then:
+                said = after_the_seal(why, r.decided_total)
+                if said is not None:
+                    lines.append(said)
             lines.append(f"  after the seal: {'; '.join(why)}")
             shown = True
         if not shown:

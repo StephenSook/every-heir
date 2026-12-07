@@ -1,0 +1,261 @@
+{
+  "note": "Test fixtures, not evidence. The election edits, record_election and forget_election, in the same shape as vectors/edits.json and run the same way: a widow's election recorded and forgotten at a 1920 death under the widow-elects rule. An edit never settles a death that was unsettled before it, so those leave the death unsettled. They live apart from edits.json because the phone apps offer no election edit and read that file. The engine's tests read both.",
+  "change_kinds": [
+    "record_election",
+    "forget_election"
+  ],
+  "vectors": [
+    {
+      "id": "record-and-forget-an-election",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1860-01-01",
+            "1860-12-31"
+          ],
+          "died": [
+            "1920-05-01",
+            "1920-05-01"
+          ],
+          "sex": "M"
+        },
+        {
+          "id": "w",
+          "name": "widow",
+          "born": [
+            "1865-01-01",
+            "1865-12-31"
+          ],
+          "alive_on": "1925-01-01",
+          "sex": "F"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1890-01-01",
+            "1890-12-31"
+          ],
+          "alive_on": "1925-01-01"
+        },
+        {
+          "id": "c2",
+          "name": "child 2",
+          "born": [
+            "1892-01-01",
+            "1892-12-31"
+          ],
+          "alive_on": "1925-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ],
+        [
+          "c2",
+          "x"
+        ]
+      ],
+      "marriages": [
+        [
+          "x",
+          "w"
+        ]
+      ],
+      "settle": [
+        {
+          "death": "x",
+          "settles": false
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "record_election",
+            "id": "nobody",
+            "election": "dower"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "unknown_person"
+            ],
+            "death": null
+          }
+        },
+        {
+          "change": {
+            "kind": "record_election",
+            "id": "x",
+            "election": "none"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "bad_value"
+            ],
+            "death": null
+          }
+        },
+        {
+          "change": {
+            "kind": "record_election",
+            "id": "x",
+            "election": [
+              "dower"
+            ]
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "bad_value"
+            ],
+            "death": null
+          }
+        },
+        {
+          "change": {
+            "kind": "record_election",
+            "id": "x",
+            "election": "child_part"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {},
+            "unsettled": [
+              "x"
+            ]
+          }
+        },
+        {
+          "change": {
+            "kind": "record_election",
+            "id": "x",
+            "election": "dower"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "bad_value"
+            ],
+            "death": null
+          }
+        },
+        {
+          "change": {
+            "kind": "forget_election",
+            "id": "nobody"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "unknown_person"
+            ],
+            "death": null
+          }
+        },
+        {
+          "change": {
+            "kind": "forget_election",
+            "id": "x"
+          },
+          "expect": {
+            "committed": true,
+            "settled": {},
+            "unsettled": [
+              "x"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "forgetting-a-settled-deaths-election-is-refused",
+      "people": [
+        {
+          "id": "x",
+          "name": "decedent",
+          "born": [
+            "1860-01-01",
+            "1860-12-31"
+          ],
+          "died": [
+            "1920-05-01",
+            "1920-05-01"
+          ],
+          "sex": "M",
+          "spouse_election": "child_part"
+        },
+        {
+          "id": "w",
+          "name": "widow",
+          "born": [
+            "1865-01-01",
+            "1865-12-31"
+          ],
+          "alive_on": "1925-01-01",
+          "sex": "F"
+        },
+        {
+          "id": "c1",
+          "name": "child 1",
+          "born": [
+            "1890-01-01",
+            "1890-12-31"
+          ],
+          "alive_on": "1925-01-01"
+        },
+        {
+          "id": "c2",
+          "name": "child 2",
+          "born": [
+            "1892-01-01",
+            "1892-12-31"
+          ],
+          "alive_on": "1925-01-01"
+        }
+      ],
+      "children": [
+        [
+          "c1",
+          "x"
+        ],
+        [
+          "c2",
+          "x"
+        ]
+      ],
+      "marriages": [
+        [
+          "x",
+          "w"
+        ]
+      ],
+      "settle": [
+        {
+          "death": "x",
+          "settles": true
+        }
+      ],
+      "edits": [
+        {
+          "change": {
+            "kind": "forget_election",
+            "id": "x"
+          },
+          "expect": {
+            "committed": false,
+            "codes": [
+              "election_unknown"
+            ],
+            "death": "x"
+          }
+        }
+      ]
+    }
+  ]
+}

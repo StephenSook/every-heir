@@ -117,8 +117,7 @@ function edited(kind: 'edited' | 'undone', graph: Replay, asof?: string): Worker
   const dates = new Map(graph.family.facts.people.map(({ id, died_to }) => [id, died_to]));
   const latest = deaths.flatMap(({ person, settled }) => settled ? dates.get(person) ?? [] : []).sort().at(-1);
   return {
-    kind, facts: graph.family.facts, deaths,
-    unsettled: deaths.filter(({ settled }) => !settled).map(({ person }) => person),
+    kind, facts: graph.family.facts, deaths, unsettled: graph.unsettled,
     snapshot: snapshot(graph, asof ?? latest ?? originalHoldingsDate),
   };
 }
@@ -314,7 +313,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   if (!current) throw new Error('Replay a family before reading its holdings.');
   if (data.kind === 'ask') return askGraph(current['db'], data);
   if (data.kind === 'edit') {
-    const next = current.edit(data.changes);
+    const next = data.settle === false ? current.edit(data.changes) : current.editSettle(data.changes);
     let result: WorkerResponse;
     try {
       result = edited('edited', next, data.asof);

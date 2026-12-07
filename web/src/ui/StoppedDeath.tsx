@@ -1,3 +1,4 @@
+import { ElectionFix, type RecordElection } from './ElectionFix';
 import { RefusalCodes } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
 import { deathNotWorkedOut, deathOf, deathRefusalFix, nextStepText } from './refusal-text';
@@ -5,7 +6,7 @@ import { messageSentence, notWorkedOutFor } from './to-settle-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes, recordElection }: {
   person: string;
   name: string;
   codes: string[];
@@ -21,6 +22,8 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
   messages?: ReadonlyMap<string, readonly string[]>;
   // And its own fix for each code, where its export gives one; otherwise the catalog's.
   fixes?: ReadonlyMap<string, string>;
+  // A court family's way to record the election an unknown-election stop asks for (ElectionFix.tsx).
+  recordElection?: RecordElection;
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
   const next = nextStepText(name, codes, typedIn);
@@ -42,6 +45,10 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
         {law && <RefusalLawLine law={law} />}
         {fix && <p>{fix}</p>}
+        {/* Only where the era's rule covers the spouse: a husband under a widow-only rule has no
+            election to add (spouse_not_covered), and a typed-in family has its own election field. */}
+        {code === 'election_unknown' && !codes.includes('spouse_not_covered') && !typedIn && recordElection
+          && <ElectionFix person={person} {...recordElection} />}
       </div>;
     })}
     {/* The record's state, not the shown date's. */}

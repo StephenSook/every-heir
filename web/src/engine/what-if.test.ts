@@ -47,8 +47,10 @@ test('a what-if tries one death change on a copy and leaves the family graph as 
     expect(await send({ kind: 'what_if', person: rachel.id, died: ['1897-06-01', '1897-06-01'], asof: '1920-12-31' }))
       .toMatchObject({ kind: 'refused', code: 'spouse_not_covered', reasons: [
         { reason: 'This rule era covers widows only; J. J. Reed is not recorded as one.', fix: "Check the spouse's sex in the record." },
+        // A husband has no election under a widow-only rule, so the fix says none applies
+        // (to_settle.NO_ELECTION_FIX) rather than send the user after one.
         { reason: "The record does not say whether J. J. Reed took dower or a child's part.",
-          fix: "Add the husband's election if the record states it." },
+          fix: "No election applies under this rule era, so adding one won't settle this death." },
       ] });
 
     // Her heirs are known alive only to 1923-01-27, so a death in 1925 cannot be worked out.

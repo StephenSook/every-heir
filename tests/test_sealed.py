@@ -141,7 +141,10 @@ def test_both_blocks_print_numbers_equal_to_a_recomputation(
         "  Same verdict on every court-decided figure as the sealed run: 3 of 7 matched,"
         " 0 mismatched, 4 refused."
     )
-    assert lines[rerun + 3].startswith("  after the seal:")
+    # One plain line says what changed and that the verdicts didn't, then the reasons.
+    assert lines[rerun + 3].startswith("  After the seal, the engine")
+    assert lines[rerun + 3].endswith("All 7 court-decided verdicts are the same.")
+    assert lines[rerun + 4].startswith("  after the seal:")
 
 
 def with_verdicts(found: sealed.Result, changes: dict[str, str]) -> sealed.Result:

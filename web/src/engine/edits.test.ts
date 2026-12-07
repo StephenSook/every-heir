@@ -15,16 +15,19 @@ type Expected = { committed: true; settled: Record<string, Record<string, string
   | { committed: false; codes: string[]; death: string | null };
 type Vector = {
   id: string;
-  people: { id: string; name: string; born?: Span; died?: Span; alive_on?: string; sex?: 'F' | 'M' }[];
+  people: { id: string; name: string; born?: Span; died?: Span; alive_on?: string; sex?: 'F' | 'M'; spouse_election?: string }[];
   children: [string, string][];
   marriages: [string, string][];
   settle: { death: string; settles: boolean }[];
   edits: { change: Record<string, unknown>; expect: Expected }[];
 };
 
-const fixture = JSON.parse(readFileSync(new URL('../../../vectors/edits.json', import.meta.url), 'utf8')) as {
-  note: string; vectors: Vector[];
-};
+type Fixture = { note: string; change_kinds: string[]; vectors: Vector[] };
+const read = (name: string) => JSON.parse(readFileSync(new URL(`../../../vectors/${name}`, import.meta.url), 'utf8')) as Fixture;
+const fixture = read('edits.json');
+// The election edits live apart from edits.json, which the phone apps read and which holds no edit
+// they don't offer. The page offers both, so it runs both files the same way.
+const elections = read('edit-elections.json');
 const release = parseExport(readFileSync(new URL('../../../data/export/roach-v-roach.json', import.meta.url), 'utf8'));
 const asof = '2012-01-01';
 
@@ -37,7 +40,7 @@ function initialFamily(vector: Vector): FamilyExport {
     expected: {},
     facts: {
       people: vector.people.map((person) => ({
-        id: person.id, name: person.name, sex: person.sex ?? null, spouse_election: null,
+        id: person.id, name: person.name, sex: person.sex ?? null, spouse_election: person.spouse_election ?? null,
         born_from: person.born?.[0] ?? null, born_to: person.born?.[1] ?? null,
         died_from: person.died?.[0] ?? null, died_to: person.died?.[1] ?? null,
         alive_on: person.alive_on ?? null,
@@ -59,12 +62,20 @@ function initialFamily(vector: Vector): FamilyExport {
 
 test('every_edit_matches_the_engine_vectors', async () => {
   execFileSync('python3', ['-I', fileURLToPath(new URL('../../scripts/generate-rule-checks.py', import.meta.url)), '--check']);
-  expect(fixture.note).toMatch(/^Test fixtures, not evidence/);
-  expect(fixture.vectors.length).toBeGreaterThan(0);
+  for (const file of [fixture, elections]) expect(file.note).toMatch(/^Test fixtures, not evidence/);
+  // Every edit case of both files is run below, and counted, so neither file can be skipped.
+  const editCount = (file: Fixture) => file.vectors.reduce((sum, { edits }) => sum + edits.length, 0);
+  expect(fixture.vectors.length).toBe(7);
+  expect(editCount(fixture)).toBe(10);
+  expect(elections.vectors.length).toBe(2);
+  expect(editCount(elections)).toBe(8);
+  expect(new Set(elections.vectors.flatMap(({ edits }) => edits.map(({ change }) => change.kind))))
+    .toEqual(new Set(['record_election', 'forget_election']));
+  const ran = new Map<Fixture, number>([[fixture, 0], [elections, 0]]);
   await withReplayWorker<unknown, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
     const holding = { kind: 'holdings', asof } satisfies WorkerRequest;
-    for (const vector of fixture.vectors) {
+    for (const [file, vector] of [fixture, elections].flatMap((file) => file.vectors.map((one) => [file, one] as const))) {
       const family = initialFamily(vector);
       expect(await send({ kind: 'load_family', export: JSON.stringify(family) })).toMatchObject({ kind: 'loaded' });
       expect(await send({ kind: 'replay' })).toEqual({ kind: 'replayed', deaths: family.deaths });
@@ -74,7 +85,10 @@ test('every_edit_matches_the_engine_vectors', async () => {
         // The Python engine's vectors take every child link as confirmed; the page asks the
         // eligibility question first, so a vector's add_child carries the yes the page would send.
         const confirmed = change.kind === 'add_child' ? { ...change, eligible: 'yes' } : change;
-        const reply = await send({ kind: 'edit', changes: [confirmed], asof });
+        // These vectors pin Graph.edit alone; the page's edit then settles the stopped deaths again,
+        // which edit-settle.test.ts checks against vectors/edit-settle.json.
+        const reply = await send({ kind: 'edit', changes: [confirmed], asof, settle: false });
+        ran.set(file, ran.get(file)! + 1);
         if (!wanted.committed) {
           expect(reply, label).toMatchObject({ kind: 'refused', detail: { codes: wanted.codes, death: wanted.death } });
           const after = await send(holding);
@@ -92,7 +106,10 @@ test('every_edit_matches_the_engine_vectors', async () => {
       }
     }
   });
-}, 15000);
+  expect(ran.get(fixture)).toBe(editCount(fixture));
+  expect(ran.get(elections)).toBe(editCount(elections));
+  console.log(`edits.json: ${ran.get(fixture)} edits matched; edit-elections.json: ${ran.get(elections)} edits matched`);
+}, 30000);
 
 test('an edit adds a child only with a yes to the eligibility question', async () => {
   const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
