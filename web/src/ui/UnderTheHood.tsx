@@ -1,13 +1,20 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import holdingsCypher from '../../../cypher/holdings.cypher?raw';
+import { dependencies } from '../../package.json';
 import type { FamilyExport } from '../engine/export-types';
 import { planTable } from '../engine/plan-table';
 import type { HoodRead, Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import store from '../evidence/store.json';
 
+const repoFiles = 'https://github.com/StephenSook/every-heir/blob/main/';
+const packagePath = 'web/package.json';
+const wasmPackage = '@relate/relate-wasm';
+const holdingsPath = 'cypher/holdings.cypher';
+
 const rows = [
-  ['Embedded WASM', 'Relate replays the family in a worker in this tab.', '@relate/relate-wasm'],
-  ['Shared cypher/ files', 'The web worker and the CLI use the same holdings query.', 'cypher/holdings.cypher'],
+  ['Embedded WASM', 'Relate replays the family in a worker in this tab.', packagePath],
+  ['Shared cypher/ files', 'The web worker and the CLI use the same holdings query.', holdingsPath],
   [`Ontology: ${store.constraints} constraints`, 'The count comes from the committed store.', 'cypher/store_constraints.cypher'],
   ['Sealed court check', 'The sealed record holds the engine answers from before the court answer file was added.', 'results/held-out-sealed.json'],
 ] as const;
@@ -80,17 +87,21 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
     }}>
       <summary>Under the hood</summary>
       <div class="hood-rows">
-        {rows.map(([label, description, source]) => <details data-hood-row="" key={label}>
-          <summary>{label}</summary>
-          <p>{description}</p>
-          <code>{pathText(source)}</code>
-        </details>)}
-        <p>The tab checks an edit in a separate graph before it replaces the current graph.</p>
         {/* A heading names this section, not aria-labelledby: the axe check crashed Playwright's
             Firefox on the labelled version (a test-tool crash, not one users meet). */}
         {snapshot && open && <section class="hood-live">
           <h2>Live in this tab</h2>
-          {result ? <dl>
+          {/* First and open by default, because the query plan is what judges come here to see. */}
+          {result && !!plans?.length && <details open={planOpen} onToggle={(event) => setPlanOpen(event.currentTarget.open)}>
+            <summary>Query plan from Relate</summary>
+            {plans.map(({ tract, text, rows }) => <div key={tract}>
+              <p>PROFILE of the bundled holdings query for {tract} on {result.asof} (all owners): {rows} {rows === 1 ? 'row' : 'rows'}</p>
+              <pre tabIndex={0}>{text}</pre>
+            </div>)}
+            <p>Times change from run to run.</p>
+          </details>}
+          {!result && <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
+          {result && <dl>
             <dt>Nodes</dt>
             <dd data-hood-count="nodes">{result.nodes}</dd>
             <dd class="hood-split" data-hood-split="nodes">{split(result.nodes, result.ruleBook.nodes)}</dd>
@@ -103,19 +114,19 @@ export function UnderTheHood({ reveal = false, live }: { reveal?: boolean; live?
             <dd data-hood-count="constraints">{result.constraints}</dd>
             <dt>Last read of holdings, unclear dates and paths</dt>
             <dd data-hood-query-ms>{snapshot.queryMs.toFixed(1)} ms</dd>
-          </dl> : <p>{current ? 'Could not read the graph.' : 'Reading the graph.'}</p>}
+          </dl>}
           {result && <p data-hood-note>A court family loads only the rule eras its deaths use. An edit or your own family
             loads every era, as the committed store does.</p>}
-          {/* Open by default because the query plan is what judges come here to see. */}
-          {result && !!plans?.length && <details open={planOpen} onToggle={(event) => setPlanOpen(event.currentTarget.open)}>
-            <summary>Query plan from Relate</summary>
-            {plans.map(({ tract, text, rows }) => <div key={tract}>
-              <p>PROFILE of the bundled holdings query for {tract} on {result.asof} (all owners): {rows} {rows === 1 ? 'row' : 'rows'}</p>
-              <pre tabIndex={0}>{text}</pre>
-            </div>)}
-            <p>Times change from run to run.</p>
-          </details>}
         </section>}
+        {rows.map(([label, description, source]) => <details data-hood-row="" key={label}>
+          <summary>{label}</summary>
+          <p>{description}</p>
+          {source === packagePath && <code>{wasmPackage}@{dependencies[wasmPackage]}</code>}
+          {/* A new tab, so a family typed in here, which lives only in this tab, isn't lost. */}
+          <a class="hood-source" href={`${repoFiles}${source}`} target="_blank" rel="noopener noreferrer">{pathText(source)}</a>
+          {source === holdingsPath && <pre role="region" aria-label={source} tabIndex={0}>{holdingsCypher.trim()}</pre>}
+        </details>)}
+        <p>The tab checks an edit in a separate graph before it replaces the current graph.</p>
       </div>
     </details>
   </section>;

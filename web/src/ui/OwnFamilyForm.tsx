@@ -547,7 +547,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
         <button type="button" onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
-        <legend>Marriage links</legend>
+        <legend>Marriages</legend>
+        {/* A disabled section says why, so its buttons aren't a dead end. */}
+        {!heirs.length && <p class="own-hint" id="own-marriages-hint">Add an heir first.</p>}
         {marriages.map((entry, index) => {
           const update = (change: Partial<Marriage>) => {
             setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
@@ -580,10 +582,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
         })}
         {!fileError && duplicateMarriageError && <p role="alert">{duplicateMarriageError}</p>}
         {problemNote('marriages')}
-        <button type="button" onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), partner: holderId, spouse: '', sex: '' }])}>Add a marriage</button>
+        <button type="button" aria-describedby={heirs.length ? undefined : 'own-marriages-hint'}
+          onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), partner: holderId, spouse: '', sex: '' }])}>Add a marriage</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
-        <legend>Child links</legend>
+        <legend>Children</legend>
+        {!heirs.length && <p class="own-hint" id="own-children-hint">Add an heir first.</p>}
         {children.map((link, index) => <fieldset class="own-row" key={link.id}>
           <legend>Child link {index + 1}</legend>
           <div class="own-fields">
@@ -606,7 +610,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
           <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
         </fieldset>)}
         {problemNote('children')}
-        <button type="button" onClick={() => setChildren([...children, { id: crypto.randomUUID(), child: '', parent: '', eligible: '' }])}>Add a child link</button>
+        <button type="button" aria-describedby={heirs.length ? undefined : 'own-children-hint'}
+          onClick={() => setChildren([...children, { id: crypto.randomUUID(), child: '', parent: '', eligible: '' }])}>Add a child link</button>
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
         <legend>Election</legend>

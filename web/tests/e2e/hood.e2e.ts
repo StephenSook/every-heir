@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import type { WorkerRequest, WorkerResponse } from '../../src/engine/protocol';
@@ -206,22 +206,55 @@ test('live_counts_match_the_private_graph', async ({ page }) => {
   await expect(live.locator('[data-hood-split="relationships"]')).toHaveText(`6 family, ${rules.relationships.length} rule book`);
 });
 
-test('hood_file_paths_break_only_after_a_slash', async ({ page }) => {
-  await page.goto('./');
+test('hood_shows_the_live_plan_before_counts_and_linked_sources', async ({ page }, testInfo) => {
+  const root = new URL('../../../', import.meta.url);
+  const paths = ['web/package.json', 'cypher/holdings.cypher', 'cypher/store_constraints.cypher', 'results/held-out-sealed.json'];
+  const { dependencies } = JSON.parse(readFileSync(new URL('web/package.json', root), 'utf8')) as {
+    dependencies: Record<string, string>;
+  };
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/');
   await expectReady(page);
   const hood = page.getByRole('region', { name: 'Under the hood' });
-  await hood.getByText('Under the hood', { exact: true }).click();
+  const band = hood.locator(':scope > details');
+  await expect(band).toHaveJSProperty('open', false);
+  await band.getByText('Under the hood', { exact: true }).click();
+  const plan = hood.locator('.hood-live details');
+  const counts = hood.locator('.hood-live dl');
   const rows = hood.locator('[data-hood-row]');
-  await expect(rows).toHaveCount(4);
-  for (const row of await rows.all()) {
+  await expect(plan.locator('summary')).toHaveText('Query plan from Relate');
+  await expect(plan).toHaveJSProperty('open', true);
+  await expect(plan.locator('pre')).toBeVisible();
+  await expect(counts).toBeVisible();
+  await expect(rows).toHaveCount(paths.length);
+  const order = await plan.or(counts).or(rows).evaluateAll((blocks) => blocks.map((block) => block.tagName));
+  expect(order).toEqual(['DETAILS', 'DL', 'DETAILS', 'DETAILS', 'DETAILS', 'DETAILS']);
+
+  for (const [index, path] of paths.entries()) {
+    const row = rows.nth(index);
     await row.locator('summary').click();
-    const code = row.locator('code');
-    await expect(code).toBeVisible();
-    const lines = await visualLines(code);
-    expect(lines.join('')).toBe(await code.textContent());
+    await expect(row.getByRole('link')).toHaveCount(1);
+    const link = row.getByRole('link', { name: path, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', `https://github.com/StephenSook/every-heir/blob/main/${path}`);
+    expect(statSync(new URL(path, root)).isFile()).toBe(true);
+    const lines = await visualLines(link);
+    expect(lines.join('')).toBe(await link.textContent());
     // A path that needs two lines breaks after a slash, never before its last letters.
     for (const line of lines.slice(0, -1)) expect(line.endsWith('/'), lines.join(' | ')).toBe(true);
   }
+
+  await expect(rows.first().locator('code')).toHaveText(`@relate/relate-wasm@${dependencies['@relate/relate-wasm']}`);
+  const query = hood.getByRole('region', { name: 'cypher/holdings.cypher' });
+  await expect(query).toBeVisible();
+  await expect(query).toHaveAttribute('tabindex', '0');
+  expect(await query.textContent()).toBe(readFileSync(new URL('cypher/holdings.cypher', root), 'utf8').trim());
+  expect(await query.evaluate((pre) => {
+    pre.scrollTop = pre.scrollHeight;
+    return pre.scrollTop;
+  })).toBeGreaterThan(0);
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('hood_query_plan_scrolls_sideways_on_a_phone', async ({ page }) => {

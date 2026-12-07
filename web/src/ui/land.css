@@ -378,6 +378,31 @@ main p.land-stopped-band {
 .land-owner-name { min-width: 0; overflow-wrap: anywhere; }
 .land-swatch { flex: 0 0 12px; width: 12px; height: 12px; border: 1px solid var(--rule); }
 
+.land-court-figure {
+  margin: var(--s-1) var(--s-3) 0;
+  font-size: var(--fs-label);
+}
+.land-court-figure p { margin: 0; }
+.land-court-figure summary,
+.land-court-figure a {
+  box-sizing: border-box;
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+}
+.land-court-figure summary {
+  width: fit-content;
+  padding-block: var(--s-2);
+  align-content: center;
+  cursor: pointer;
+}
+.land-court-figure blockquote {
+  margin: 0;
+  padding-inline-start: var(--s-2);
+  border-inline-start: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.land-court-figure a { display: inline-flex; align-items: center; }
+
 .family { grid-area: family; min-width: 0; }
 .panel-heading {
   margin: 0 0 var(--s-3);
