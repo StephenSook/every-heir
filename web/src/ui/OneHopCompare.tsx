@@ -45,7 +45,7 @@ export function OneHopCompare({ on, toggle, rows, every, busy, date, owners, nam
 
   return <div class="one-hop">
     <div class="one-hop-control">
-      <button type="button" class="one-hop-switch" aria-pressed={on} onClick={toggle}>One hop vs every hop</button>
+      <button type="button" class="action-block one-hop-switch" aria-pressed={on} onClick={toggle}>One hop vs every hop</button>
       {!on && !busy && countText && <p class="one-hop-teaser">One hop finds {countText}</p>}
     </div>
     {on && failed && <p role="alert">The one-hop query did not run.</p>}

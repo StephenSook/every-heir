@@ -10,7 +10,8 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
   await expectAccessible(page, testInfo);
   // The steps' links. Ask the graph opens with its first question run, and its person links are
   // tested in ask.e2e.ts.
-  const steps = main.locator('a:not(.ask-graph a)');
+  // Under the hood's file links, on this page too, are checked below and in hood.e2e.ts.
+  const steps = main.locator('a:not(.ask-graph a):not(.hood a)');
   const links = await steps.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
   const targets = new Map([
     ['#/?asof=1919-12-31', '[data-holdings-asof="1919-12-31"]'],
@@ -26,6 +27,14 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
   await expect(repoLink).toHaveAttribute('href', repo);
   await expect(repoLink).toHaveAttribute('target', '_blank');
   await expect(repoLink).toHaveAttribute('rel', 'noopener noreferrer');
+  // Each of Under the hood's file links is a file in that repo, also in a new tab.
+  const files = main.locator('.hood a');
+  await expect(files).toHaveCount(4);
+  for (const link of await files.all()) {
+    await expect(link).toHaveAttribute('href', new RegExp(`^${repo}/blob/main/`));
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  }
   for (const [hash, selector] of targets) {
     await steps.and(main.locator(`a[href="${hash}"]`)).first().click();
     await expect(page.locator(selector).first()).toBeVisible();

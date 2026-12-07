@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { landRows } from './edit-fixture';
-import { expectAccessible, expectReady } from './privacy';
+import { expectAccessible, expectReady, expectAccessibleFromTop } from './privacy';
 
 // Expected shares are Python Graph.edit's for the same two changes (add_person, then add_child) on
 // the family as the court record leaves it.
@@ -55,7 +55,9 @@ test('a late heir on Elizabeth Norman Reed\'s card splits her line six ways', as
   await expect(page.getByRole('button', { name: 'Late heir added', exact: true })).toBeVisible();
   // The new heir's card and the replay banner fade in; check them once they have.
   await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
-  await expectAccessible(page, testInfo);
+  // From the top: the edit takes away the court figure lines, the rows get shorter, and the page's
+  // scroll can leave an owner row half under the sticky header, which axe counts as a small target.
+  await expectAccessibleFromTop(page, testInfo);
 
   await page.getByRole('button', { name: 'Undo edit', exact: true }).click();
   await expect(landRows(page).locator('[data-owner]')).toHaveCount(8);

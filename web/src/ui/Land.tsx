@@ -11,7 +11,7 @@ import { dateText, stoppedHoldingText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
-import { courtFamilies, verdictWord } from './court-families';
+import { courtFamilies, courtFiguresAtDate, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
@@ -46,6 +46,9 @@ import { ownWords, recordedFixes, recordedMessages, toSettleRecord } from './to-
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
+// How long a replay holds on its start, and on each death once its shares have moved.
+const REPLAY_START_HOLD = 700;
+const REPLAY_DEATH_HOLD = 1100;
 type Deaths = FamilyExport['deaths'];
 const phoneLayout = '(width < 900px)';
 
@@ -201,6 +204,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const year = atStart ? firstYear! : Number(snapshot.asof.slice(0, 4));
   const lastTick = ticks.at(-1);
   const shownDate = firstYear === undefined ? undefined : snapshot.asof;
+  const courtCase = privateFamily ? undefined : courtFamilies.find(({ familyId }) => familyId === family.family_id);
+  const court = courtCase && !edited ? { url: courtCase.url,
+    figures: courtFiguresAtDate(courtCase.figures, snapshot.asof, facts.people) } : undefined;
   // A court family's line for what would settle the rest, as its export records it. Like the stop card
   // it goes on, it states the record, not the date: the land's dates follow its worked-out deaths and
   // need not reach the refused one (Jones's stop at 1925; her daughter died in 1950). Never for an
@@ -553,13 +559,24 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       return;
     }
     if (crossing) return;
-    if (year >= lastTick.year) {
+    // Step from one death to the next, holding on each, not through the years between, where nothing
+    // changes (Reed spent most of its replay on 1900 to 1919). The steps are Previous and Next
+    // death's, one per death day, so two deaths in one year are two stops.
+    const next = steps.find((step) => step.asof > snapshot.asof);
+    if (!next) {
       setReplayMode(undefined);
       return;
     }
-    const timer = window.setTimeout(() => { void choose(year + 1); }, 145);
+    const timer = window.setTimeout(() => {
+      // Reduced motion turned on during the hold stops the replay here, not one step later.
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setReplayMode(undefined);
+        return;
+      }
+      void choose(next.year, undefined, next.asof);
+    }, year === firstYear ? REPLAY_START_HOLD : REPLAY_DEATH_HOLD);
     return () => window.clearTimeout(timer);
-  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick]);
+  }, [hidden, replayMode, view, failed, crossing, year, firstYear, lastTick, steps, snapshot.asof]);
 
   useEffect(() => {
     setCrossing(undefined);
@@ -637,7 +654,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       : { label: title, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) });
   const menu = createPortal(<CommandMenu families={menuFamilies} actions={[
       { label: 'Land', arrow: true, run: () => goTo(landHref) },
-      ...(!privateFamily ? [{ label: 'Edit family', run: () => {
+      ...(!privateFamily ? [{ label: 'Edit family', arrow: true, run: () => {
         goTo(landHref);
         setReplayMode(undefined);
         setSelected(undefined);
@@ -784,7 +801,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      stoppedLabel={stoppedLabel}
+      stoppedLabel={stoppedLabel} court={court}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
           ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}

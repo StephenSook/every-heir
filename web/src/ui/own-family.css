@@ -10,6 +10,8 @@
 .own-privacy details[open] > summary::before { content: "\25BC"; }
 .own-family form { display: grid; gap: var(--s-4); margin-block-start: var(--s-6); }
 .own-file-note { margin: calc(-1 * var(--s-2)) 0 0; color: var(--quiet); font-size: var(--fs-label); }
+/* Why a section is disabled, in the section, beside the button it explains. */
+.own-hint { margin: 0 0 var(--s-2); color: var(--quiet); font-size: var(--fs-label); }
 
 .own-family fieldset {
   min-inline-size: 0;

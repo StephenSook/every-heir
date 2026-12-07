@@ -29,12 +29,18 @@ def main() -> None:
     reruns = [replace(case, blind=None) for case in report.families if case.blind is False]
     comparison = cc.summarize(reruns, "held-out")
     families = {raw["id"]: raw for path in family_paths(root) if (raw := load_family(path, root))}
+    # Each figure's own record, for its note: the held-out answers, or a development family's own.
+    answers = json.loads((root / cc.ANSWERS).read_text(encoding="utf-8"))["families"]
     manifest = json.loads((root / "sources/manifest.json").read_text(encoding="utf-8"))
     urls = {source["id"]: source["url"] for source in manifest["sources"]}
     cases = []
     for check, snapshot in zip(report.families, release["families"], strict=True):
         # Each figure names the heirs it is about, as the land names them.
         names = {person["id"]: person["name"] for person in families[check.id]["people"]}
+        records = answers.get(check.id) or families[check.id]["expected"]
+        for figure, record in zip(check.figures, records, strict=True):
+            if record["quote"] != figure.quote or tuple(record["owners"]) != tuple(figure.owners):
+                raise SystemExit(f"{check.id}: a figure record does not match the court check.")
         cases.append(
             {
                 "cite": check.cite,
@@ -44,6 +50,13 @@ def main() -> None:
                     {
                         "label": cc.KIND_LABELS[figure.figure_kind],
                         "owners": [names[owner] for owner in row["owners"]],
+                        "owner_ids": row["owners"],
+                        "tract": figure.tract,
+                        "as_of": figure.as_of.isoformat() if figure.as_of else None,
+                        # The encoder marked this figure's date as uncertain (Roach's 1/6 is
+                        # the share the son deeded away in 1993), so the land states it without
+                        # "matched".
+                        "ambiguous": record.get("note", "").startswith("AMBIGUOUS"),
                         "quote": figure.quote,
                         **{
                             key: row[key]
@@ -57,7 +70,9 @@ def main() -> None:
                             )
                         },
                     }
-                    for figure, row in zip(check.figures, snapshot["figures"], strict=True)
+                    for figure, row, record in zip(
+                        check.figures, snapshot["figures"], records, strict=True
+                    )
                 ],
             }
         )
