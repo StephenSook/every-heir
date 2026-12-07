@@ -190,17 +190,28 @@ PITCH = (
 )
 
 
+# The demo film, public on YouTube, linked right under the live demo here and in docs/JUDGES.md.
+VIDEO = "Demo video (1:58): https://youtu.be/h_fBL2ACivw"
+
+
+def test_the_film_link_sits_under_the_live_demo_and_in_the_judges_guide() -> None:
+    judges = (REPO_ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8").splitlines()
+    assert VIDEO in judges
+    assert judges.index(VIDEO) < judges.index("## 1. Watch the land split (about a minute)")
+
+
 def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     """The person and their problem come first, then the live demo link and one thing to do on
     it, then the pitch, then the worksheet-not-advice line. Each promise in the pitch's first
     sentence points at the page code that keeps it."""
-    parts = text().split("\n\n", 6)
+    parts = text().split("\n\n", 7)
     assert parts[1] == PERSON
     assert parts[2] == "Live demo (no install): https://every-heir.vercel.app"
-    assert parts[3] == ACTION
-    first = parts[4]
+    assert parts[3] == VIDEO
+    assert parts[4] == ACTION
+    first = parts[5]
     assert " ".join(first.split()).startswith(PITCH)
-    assert parts[5].startswith("Georgia only. A worksheet to bring to a lawyer, not legal advice.")
+    assert parts[6].startswith("Georgia only. A worksheet to bring to a lawyer, not legal advice.")
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
     # add each relative: the edit sheet's first tab and the own-family form both add people
@@ -843,7 +854,8 @@ def test_the_first_lines_give_one_action_and_say_relate_does_the_sum() -> None:
     lines = text().splitlines()
     assert lines[2] == PERSON
     assert lines[4].startswith("Live demo (no install): ")
-    assert lines[6] == ACTION
+    assert lines[6] == VIDEO
+    assert lines[8] == ACTION
     assert RELATE_SUMS in lines
     assert text().index(RELATE_SUMS) < text().index("<!-- RESULTS:START -->")
     e2e = REPO_ROOT / "web" / "tests" / "e2e"
