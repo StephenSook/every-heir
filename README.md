@@ -155,7 +155,7 @@ The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-au
 
 All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
 
-A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
+A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md). Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08.
 
 ### Other ways into the store
 
@@ -325,12 +325,14 @@ Today's engine, which changed after the seal, gives every held-out case the same
 
 The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
 
+Already have a newer relate? Keep it. The store opens on Relate 1.6.0 too: on 2026-12-08 the relate 1.6.0 CLI and relate-db 1.6.0 still gave J. C. Reed 5/8 ([relate-forward.yml](.github/workflows/relate-forward.yml)). The script won't replace a relate that isn't its pinned 1.5.0. It stops with exit 4 and leaves yours as it was. To add 1.5.0 for the scripts that check the version, give it another folder: `bash scripts/install-relate.sh "$HOME/.local/share/every-heir/bin"`.
+
 ```bash
 bash scripts/install-relate.sh
 ~/.local/bin/relate --version
 ```
 
-`relate --version` prints:
+After it installs, `~/.local/bin/relate --version` prints:
 
 ```text
 Relate v1.5.0

@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from everyheir.rules import REPO_ROOT
@@ -38,7 +39,7 @@ def run(*args: str, platform: str | None = None) -> subprocess.CompletedProcess[
 
 def readme_version() -> str:
     readme = README.read_text(encoding="utf-8")
-    tail = readme[readme.index("`relate --version` prints:") :]
+    tail = readme[readme.index("`~/.local/bin/relate --version` prints:") :]
     match = re.search(r"(?m)^```text\n(.*?)^```$", tail, flags=re.DOTALL)
     assert match is not None
     return match[1]
@@ -106,3 +107,53 @@ def test_a_platform_with_no_build_or_a_missing_file_stops_with_exit_2(tmp_path: 
     missing = run("--from", str(tmp_path / "absent"), str(tmp_path / "bin"))
     assert missing.returncode == 2
     assert not (tmp_path / "bin").exists()
+
+
+def test_a_newer_relate_already_in_the_folder_is_kept_and_exit_4_names_another_folder(
+    tmp_path: Path,
+) -> None:
+    cli = shutil.which("relate")
+    assert cli is not None, "the relate CLI 1.5.0 is needed"
+    target = tmp_path / "bin"
+    target.mkdir()
+    theirs = target / "relate"
+    ran = tmp_path / "ran"
+    # A stand-in that would hang if the script ran it, and leaves a mark if it starts at all.
+    theirs.write_text(f"#!/bin/sh\ntouch '{ran}'\nsleep 60\n", encoding="utf-8")
+    theirs.chmod(0o755)
+    before = theirs.read_bytes()
+    start = time.monotonic()
+    kept = run("--from", cli, str(target))
+    assert time.monotonic() - start < 30
+    assert kept.returncode == 4, kept.stderr
+    assert theirs.read_bytes() == before and not ran.exists()
+    assert f"{theirs} is already there and isn't the pinned relate 1.5.0" in kept.stderr
+    assert "Nothing was installed" in kept.stderr
+    assert 'bash scripts/install-relate.sh "$HOME/.local/share/every-heir/bin"' in kept.stderr
+    assert kept.stdout == ""
+    dangling = tmp_path / "dangling"
+    dangling.mkdir()
+    (dangling / "relate").symlink_to(tmp_path / "gone")
+    refused = run("--from", cli, str(dangling))
+    assert refused.returncode == 4, refused.stderr
+    assert (dangling / "relate").is_symlink()
+
+
+def test_the_pinned_relate_already_in_the_folder_installs_again(tmp_path: Path) -> None:
+    cli = shutil.which("relate")
+    assert cli is not None, "the relate CLI 1.5.0 is needed"
+    # A backslash in the path made shasum print an escaped digest, which never matched the pin.
+    target = tmp_path / "back\\slash" / "bin"
+    assert run("--from", cli, str(target)).returncode == 0
+    again = run("--from", cli, str(target))
+    assert again.returncode == 0, again.stderr
+
+
+def test_the_readme_says_a_newer_relate_stays_and_how_to_add_1_5_0() -> None:
+    readme = README.read_text(encoding="utf-8")
+    section = readme.split("### Install the relate CLI\n", 1)[1].split("\n### ", 1)[0]
+    assert "Already have a newer relate? Keep it." in section
+    assert "It stops with exit 4 and leaves yours as it was." in section
+    assert 'bash scripts/install-relate.sh "$HOME/.local/share/every-heir/bin"' in section
+    header = SCRIPT.read_text(encoding="utf-8").split("set -euo pipefail", 1)[0]
+    assert "4 when DIR already holds a relate that isn't this pinned 1.5.0" in header

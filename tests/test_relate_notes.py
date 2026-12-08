@@ -216,7 +216,8 @@ def test_a_capability_table_that_drifts_is_caught() -> None:
 
 
 # Each issue's state, read from GitHub on 2026-12-08: the PR that fixed it and was merged upstream,
-# or None while it is open. None of the fixes is in a Relate release yet (the latest is v1.5.0).
+# or None while it is open. All nine fixes shipped in Relate 1.6.0 (2026-12-08): on that day
+# GitHub's compare API put each fixing PR's merge commit behind the v1.6.0 tag, behind_by 0.
 # The pull request that fixed each issue, or None while it's open. The list itself comes from
 # GitHub, so an issue added there and not here fails the check below.
 STATES = {
@@ -268,7 +269,10 @@ def test_the_readme_and_notes_give_each_issues_state_and_fixing_pr() -> None:
     assert notes_states(readme) == STATES
     for text in (notes(), readme):
         assert "next release" not in text.lower()
-        assert "none is in a release yet" in text
+        assert "none is in a release yet" not in text
+        assert "All nine shipped in Relate 1.6.0, released on 2026-12-08" in text
+    front = README.read_text(encoding="utf-8")
+    assert "Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08." in front
 
 
 def test_a_state_that_drifts_is_caught() -> None:
