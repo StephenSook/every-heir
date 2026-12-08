@@ -6968,3 +6968,9 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - GitHub's compare API on 2026-12-08, from each fixing PR's merge commit to the v1.6.0 tag: all nine came back `ahead` with `behind_by` 0, so each fix is in the tag (#1131 PR #1147, #1132 PR #1149, #1133 PR #1412, #1134 PR #1430, #1194 PR #1225, #1195 PR #1231, #1196 PR #1224, #1331 PR #1419, #1332 PR #1416). #1329 is still open.
   - `tests/test_relate_notes.py` now fails on the old sentence and checks the new one in the notes and the README.
+
+### install-relate.sh hashes a relate it finds without running it, and checks again before it installs
+
+- What: the check added above ran the `relate` it found with `--version` to name it in the refusal. It now only hashes that file and tells you the command to see its version. It checks the folder again right before `install`, in case a `relate` turned up during the download. Both SHA-256 tools now read the file from stdin. The README's example output says it's what you see after an install.
+- Why: a Codex review of the branch found that a `relate` that hangs on `--version` stalled the script before it could refuse, and that one written into the folder while the script downloaded could still be replaced. It also found that `shasum` prints an escaped digest for a path with a backslash, so the pinned file in such a folder was refused with exit 4. And with 1.6.0 already in `~/.local/bin`, the README's two example commands print `Relate v1.6.0`, not the output shown.
+- Checked: `tests/test_install_relate.py` now uses a stand-in `relate` that sleeps 60 seconds and leaves a mark if it starts. The script refused it with exit 4 in under 30 seconds and the mark was never made. The pinned file installs twice into a folder with a backslash in its name.

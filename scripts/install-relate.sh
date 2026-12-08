@@ -36,24 +36,29 @@ case "$platform" in
     ;;
 esac
 
+# Read from stdin, so a path with a backslash or a newline can't change what the tool prints.
 digest() {
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d ' ' -f 1
+    sha256sum < "$1" | cut -d ' ' -f 1
   else
-    shasum -a 256 "$1" | cut -d ' ' -f 1
+    shasum -a 256 < "$1" | cut -d ' ' -f 1
   fi
 }
 
 # Relate's own installer puts relate in ~/.local/bin too. A newer relate there stays: the store
-# opens on Relate 1.6.0 as well, and replacing it would downgrade someone's own CLI.
-if [ -e "$dir/relate" ] || [ -L "$dir/relate" ]; then
-  if [ ! -f "$dir/relate" ] || [ "$(digest "$dir/relate")" != "$sha" ]; then
-    shown=$("$dir/relate" --version 2>/dev/null | sed -n '1p' || true)
-    echo "install-relate: $dir/relate is already there (${shown:-no version}) and isn't the pinned relate $version. Nothing was installed and it was left as it was." >&2
-    echo "install-relate: keep it: the store opens on Relate 1.6.0 too. To add $version for this repo's version-checked scripts, give another folder: bash scripts/install-relate.sh \"\$HOME/.local/share/every-heir/bin\"" >&2
-    exit 4
+# opens on Relate 1.6.0 as well, and replacing it would downgrade someone's own CLI. The file is
+# only hashed, never run. This runs before the download and again just before the install, in
+# case a relate turned up in between.
+keep_theirs() {
+  if [ -e "$dir/relate" ] || [ -L "$dir/relate" ]; then
+    if [ ! -f "$dir/relate" ] || [ "$(digest "$dir/relate" 2>/dev/null)" != "$sha" ]; then
+      echo "install-relate: $dir/relate is already there and isn't the pinned relate $version. Nothing was installed and it was left as it was. Run \"$dir/relate\" --version to see which one it is." >&2
+      echo "install-relate: keep it: the store opens on Relate 1.6.0 too. To add $version for this repo's version-checked scripts, give another folder: bash scripts/install-relate.sh \"\$HOME/.local/share/every-heir/bin\"" >&2
+      exit 4
+    fi
   fi
-fi
+}
+keep_theirs
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -77,6 +82,7 @@ if [ "$got" != "$sha" ]; then
   exit 1
 fi
 mkdir -p "$dir"
+keep_theirs
 install -m 0755 "$work/relate" "$dir/relate"
 echo "install-relate: $asset $version checked and installed as $dir/relate"
 # A folder that isn't on PATH leaves `relate` unfound, and the demo asks for this script again.
