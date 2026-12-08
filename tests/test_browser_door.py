@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 from typing import Any
 
@@ -74,17 +75,51 @@ def test_the_browser_query_draws_the_owner_paths_for_jc_reed() -> None:
     assert hashlib.sha256(store.read_bytes()).hexdigest() == before
 
 
+def bash_fences() -> list[str]:
+    return [
+        str(body).strip()
+        for language, body in re.findall(r"^```(\w+)\n(.*?)^```$", section(), re.M | re.S)
+        if language == "bash"
+    ]
+
+
+def test_the_hosted_browser_steps_allow_its_origin_on_loopback() -> None:
+    """The hosted Browser route: with --auth none, relate serve 1.5.0 accepts Bolt over
+    WebSocket only from loopback pages ("loopback only with --auth none" in its help), so the
+    command allows https://browser.neo4j.io by name and still serves read-only on loopback
+    with no TLS. The steps say localhost, because the hosted Browser offers only encrypted
+    schemes for 127.0.0.1. Run by hand on 2026-12-08 in Chrome: connected over bolt:// and
+    drew both paths. This test can't run a browser."""
+    serve = [block for block in bash_fences() if "relate serve" in block]
+    assert len(serve) == 1, serve
+    args = shlex.split(serve[0])
+    assert args[:3] == ["DO_NOT_TRACK=1", "relate", "serve"]
+    for option, value in (
+        ("--database", ":memory:"),
+        ("--load", "data/every-heir.rl"),
+        ("--bolt", "7687"),
+        ("--auth", "none"),
+        ("--ws-allow-origin", "https://browser.neo4j.io"),
+    ):
+        assert args[args.index(option) + 1] == value, option
+    assert "--host" not in args, "the hosted route stays on loopback"
+    text = " ".join(section().split())
+    for step in ("https://browser.neo4j.io", "`bolt://`", "`localhost:7687`", "`127.0.0.1`"):
+        assert step in text, step
+
+
 def test_the_browser_steps_serve_neo4j_browser_on_loopback() -> None:
     """The Browser line is pinned whole: Neo4j's own build at one version, unpacked in a new
     temporary folder (a failed mktemp stops the line), the tarball npm pack names for that
     version, served on loopback only. The steps name bolt:// to the Bolt server above with no
     authentication, the README links here, and the screenshot is a 2x PNG. The commands were
     run on a fresh clone; this test can't run npm or a browser."""
-    assert fence("bash") == (
+    npm = [block for block in bash_fences() if "npm pack" in block]
+    assert npm == [
         'd="$(mktemp -d)" && cd "$d" && npm pack neo4j-browser@5.26.2'
         " && tar -xzf neo4j-browser-5.26.2.tgz"
         " && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist"
-    )
+    ]
     text = " ".join(section().split())
     for step in ("`http://127.0.0.1:8095`", "`bolt://`", "`127.0.0.1:7687`", "No authentication"):
         assert step in text, step
