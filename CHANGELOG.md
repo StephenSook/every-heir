@@ -6943,3 +6943,11 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/relate_issues.py --live` matches GitHub, and `tests/test_relate_notes.py` and `tests/test_relate_issues.py` pass.
   - The old notes against the new list fail the check five ways: four rows still Open and the old count.
 - Also: `docs/commands.md` is written again with `scripts/write_commands_md.py`. Its only change is the date in the sample output of `scripts/relate_issues.py`, now 2026-12-08.
+
+### The hosted Neo4j Browser works on loopback
+
+- What: `docs/try-it.md` said the hosted Browser at browser.neo4j.io offers only encrypted connections, so it can't reach `relate serve`. That's only true for `127.0.0.1`. The section now gives the hosted route first: enter `localhost:7687` with `bolt://`, and start the server with `--ws-allow-origin https://browser.neo4j.io`, because with `--auth none` relate serve 1.5.0 accepts Bolt over WebSocket only from loopback pages. The npm build stays as the other route. The #1329 row in `docs/relate-notes.md` says the same, and the summary line names both routes.
+- Why: on relatedb/relate#1329 the maintainer showed that http mode works once you enter localhost and allow loopback access. Our reply there and this page had both said it couldn't.
+- Checked:
+  - By hand on 2026-12-08 in Chrome. With the documented `--auth none` command, the hosted Browser's Bolt connect failed and the server logged `websocket origin rejected: https://browser.neo4j.io`. With `--ws-allow-origin https://browser.neo4j.io` it connected over `bolt://localhost:7687`, and the section's query drew both paths (2 records, 4 nodes, 1 HELD and 3 PASSED_TO).
+  - `tests/test_browser_door.py` pins the new command (each option, loopback, no `--host`) and the steps. It fails when `--ws-allow-origin` is removed from the page. The npm command stays pinned whole.

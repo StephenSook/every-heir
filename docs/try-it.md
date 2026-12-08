@@ -6,7 +6,7 @@ This page shows more ways to ask the store and work with a copy.
 
 The steps for each one are below.
 
-- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j's own Browser, served locally, draws J. C. Reed's two paths from it ([try it](#see-the-paths-in-neo4j-browser)).
+- **Bolt and Neo4j Browser:** `relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none` serves the store over Bolt on loopback, with no TLS, for a Neo4j driver on the same machine. Neo4j Browser, the hosted one or a build served locally, draws J. C. Reed's two paths from it ([try it](#see-the-paths-in-neo4j-browser)).
 - **Pull and push:** `uv run python scripts/loopback_copy.py` serves a read-only copy of the store over Relate's HTTP Query API, copies its shares into a new store with `relate pull`, and writes them into a second local server with `relate push` ([try it](#copy-the-graph-with-pull-and-push-over-loopback)).
 - **Import:** `relate import` builds a new store from each court family's CSV files in `data/csv/`, and its owners match the engine's ([try it](#seed-a-store-from-csv)).
 - **Agent skill:** the relate CLI installs Relate's own agent skill for Claude Code, and this repo's own skill, [skills/every-heir/SKILL.md](../skills/every-heir/SKILL.md), has the agent run `everyheir holdings` and report each share with its statute line (steps below).
@@ -116,7 +116,17 @@ The query is fetched first, so if it can't be downloaded the line stops with cur
 
 ### See the paths in Neo4j Browser
 
-Neo4j Browser can draw J. C. Reed's two paths from the Bolt server above. The hosted Browser at browser.neo4j.io offers only encrypted connections (`bolt+s://`, `neo4j+s://`, `https://`), and `relate serve` has no TLS. Instead, serve Neo4j's own Browser build from npm on loopback, in a third terminal:
+Neo4j Browser can draw J. C. Reed's two paths from a Bolt server on your own machine. `relate serve` has no TLS, so the browser reaches it on loopback.
+
+**The hosted Browser.** browser.neo4j.io works on loopback when you enter `localhost`. With `127.0.0.1`, its protocol list offers only encrypted connections (`bolt+s://`, `neo4j+s://`, `https://`). With `--auth none`, `relate serve` accepts Bolt over WebSocket only from loopback pages, so stop the server above and start it with the hosted Browser's address allowed:
+
+```bash
+DO_NOT_TRACK=1 relate serve --database :memory: --load data/every-heir.rl --bolt 7687 --auth none --ws-allow-origin https://browser.neo4j.io
+```
+
+Open https://browser.neo4j.io, choose `bolt://`, enter `localhost:7687`, leave the user and password empty, and connect. Chrome may ask to let the site reach your local network. Allow it, and press Connect again if the first try failed while the question was open.
+
+**Or Neo4j's own Browser build from npm**, served on loopback in a third terminal, with the Bolt server above:
 
 ```bash
 d="$(mktemp -d)" && cd "$d" && npm pack neo4j-browser@5.26.2 && tar -xzf neo4j-browser-5.26.2.tgz && python3 -m http.server 8095 --bind 127.0.0.1 --directory package/dist
@@ -133,7 +143,7 @@ RETURN p
 
 ![Neo4j Browser drawing the two paths from the Reed premises to J. C. Reed](img/neo4j-browser-jc-reed.png)
 
-Both paths start at the Reed premises and J. J. Reed: one goes straight to J. C. Reed, the other through Rachel Norman Reed. Browser also draws the marriage and child links between the same people, because its Connect result nodes setting is on by default. Ctrl-C stops the Browser server.
+Both paths start at the Reed premises and J. J. Reed: one goes straight to J. C. Reed, the other through Rachel Norman Reed. The npm build shown here also draws the marriage and child links between the same people, because its Connect result nodes setting is on by default. Ctrl-C stops the Browser server.
 
 ### Ask across the court families
 
