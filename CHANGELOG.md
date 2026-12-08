@@ -6933,3 +6933,13 @@ One entry per change: what changed, why, and how it was checked.
   - It also checks that both workflows carry the same gate, and that each check job needs it and ends before judging starts.
 - The retire job can't fail a run itself. It continues on error, and a failed gate leaves its output empty, so the check is skipped.
 - Accepted: re-running only a check job by hand after the cutoff reuses the earlier gate's answer, and only a person can do that. Nobody reruns these once judging starts.
+
+### Nine of the ten Relate issues are merged upstream
+
+- What: `docs/relate-issues.json` is read again from GitHub with `scripts/relate_issues.py --write`. Four more of my issues were closed by merged pull requests on 2026-12-08: #1133 by PR #1412, #1134 by PR #1430, #1331 by PR #1419 and #1332 by PR #1416. The table in `docs/relate-notes.md` gives each one its PR, the count reads "Nine of the ten are merged upstream", and `tests/test_relate_notes.py` pins the new states. #1329 is still open.
+- Why: the Devpost story says nine of the ten are merged upstream, and it points to these notes.
+- Checked:
+  - All nine PRs merged after v1.5.0 (2026-12-01), which is still Relate's latest release, and after 567c793 (2026-12-02T04:07Z), the commit the Android library was built from. So "none is in a release yet" and "the builds Every Heir uses came before all nine" still hold.
+  - `scripts/relate_issues.py --live` matches GitHub, and `tests/test_relate_notes.py` and `tests/test_relate_issues.py` pass.
+  - The old notes against the new list fail the check five ways: four rows still Open and the old count.
+- Also: `docs/commands.md` is written again with `scripts/write_commands_md.py`. Its only change is the date in the sample output of `scripts/relate_issues.py`, now 2026-12-08.

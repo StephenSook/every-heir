@@ -215,21 +215,21 @@ def test_a_capability_table_that_drifts_is_caught() -> None:
     assert capability_rows(planted) != want
 
 
-# Each issue's state, read from GitHub on 2026-12-03: the PR that fixed it and was merged upstream,
+# Each issue's state, read from GitHub on 2026-12-08: the PR that fixed it and was merged upstream,
 # or None while it is open. None of the fixes is in a Relate release yet (the latest is v1.5.0).
 # The pull request that fixed each issue, or None while it's open. The list itself comes from
 # GitHub, so an issue added there and not here fails the check below.
 STATES = {
     1131: 1147,
     1132: 1149,
-    1133: None,
-    1134: None,
+    1133: 1412,
+    1134: 1430,
     1194: 1225,
     1195: 1231,
     1196: 1224,
     1329: None,
-    1331: None,
-    1332: None,
+    1331: 1419,
+    1332: 1416,
 }
 
 

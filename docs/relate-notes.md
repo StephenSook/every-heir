@@ -82,16 +82,16 @@ This isn't `relate pull`. Pull needs the instance's password, and nobody ran it.
 | --- | --- | --- |
 | [#1131](https://github.com/relatedb/relate/issues/1131) | Pulling from Neo4j 5.x skips its uniqueness constraints. | Merged upstream in [PR #1147](https://github.com/relatedb/relate/pull/1147), 2026-12-02 |
 | [#1132](https://github.com/relatedb/relate/issues/1132) | A multi-statement run reports 0 committed when statements before an open `.begin` were already committed. | Merged upstream in [PR #1149](https://github.com/relatedb/relate/pull/1149), 2026-12-02 |
-| [#1133](https://github.com/relatedb/relate/issues/1133) | For a traversal bound above 2000, `TraversalDepthExceeded` suggests `--max-traversal-depth`, which can't admit it. | Open |
-| [#1134](https://github.com/relatedb/relate/issues/1134) | Over MCP, `write_cypher` with `CREATE ... RETURN` gives column names and no rows. | Open |
+| [#1133](https://github.com/relatedb/relate/issues/1133) | For a traversal bound above 2000, `TraversalDepthExceeded` suggests `--max-traversal-depth`, which can't admit it. | Merged upstream in [PR #1412](https://github.com/relatedb/relate/pull/1412), 2026-12-08 |
+| [#1134](https://github.com/relatedb/relate/issues/1134) | Over MCP, `write_cypher` with `CREATE ... RETURN` gives column names and no rows. | Merged upstream in [PR #1430](https://github.com/relatedb/relate/pull/1430), 2026-12-08 |
 | [#1194](https://github.com/relatedb/relate/issues/1194) | `CALL db.labels()` on its own, on an empty store, returns no column names. | Merged upstream in [PR #1225](https://github.com/relatedb/relate/pull/1225), 2026-12-03 |
 | [#1195](https://github.com/relatedb/relate/issues/1195) | `relate skill list --force` rejects `--force`, then suggests `--force`. | Merged upstream in [PR #1231](https://github.com/relatedb/relate/pull/1231), 2026-12-03 |
 | [#1196](https://github.com/relatedb/relate/issues/1196) | MCP `read_cypher` syntax errors quote `EXPLAIN <statement>` instead of the statement sent. | Merged upstream in [PR #1224](https://github.com/relatedb/relate/pull/1224), 2026-12-03 |
 | [#1329](https://github.com/relatedb/relate/issues/1329) | The hosted Neo4j Browser can't reach `relate serve` over Bolt. Serve has no TLS, but its help lists browser.neo4j.io as a default origin. | Open |
-| [#1331](https://github.com/relatedb/relate/issues/1331) | A `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). | Open |
-| [#1332](https://github.com/relatedb/relate/issues/1332) | `relate push` stops on a store whose graph type declares relationship endpoints, even with `--dry-run`. | Open |
+| [#1331](https://github.com/relatedb/relate/issues/1331) | A `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). | Merged upstream in [PR #1419](https://github.com/relatedb/relate/pull/1419), 2026-12-08 |
+| [#1332](https://github.com/relatedb/relate/issues/1332) | `relate push` stops on a store whose graph type declares relationship endpoints, even with `--dry-run`. | Merged upstream in [PR #1416](https://github.com/relatedb/relate/pull/1416), 2026-12-08 |
 
-States as of 2026-12-05, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Five of the ten are merged upstream. All five merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all five: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
+States as of 2026-12-08, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Nine of the ten are merged upstream. All nine merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all nine: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
 
 ## What Every Heir uses
 
