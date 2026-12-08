@@ -155,7 +155,7 @@ The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-au
 
 All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
 
-A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md).
+A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md). Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08.
 
 ### Other ways into the store
 

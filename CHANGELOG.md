@@ -6960,3 +6960,11 @@ One entry per change: what changed, why, and how it was checked.
   - By hand with the real relate 1.6.0 macOS binary (its SHA-256 matched the digest on the v1.6.0 release): the script stopped with exit 4 before any download, and the file's hash and `relate --version` were the same after.
   - On a copy of `data/every-heir.rl`, relate 1.6.0 gave the same 8 holdings rows as 1.5.0, and `relate serve --mcp stdio --read-only` 1.6.0 answered `read_cypher` with J. C. Reed's 5/8 and refused a `CREATE`. `relate-forward.yml`, run by hand on 2026-12-08 (run 48080965504), passed with the 1.6.0 CLI and relate-db 1.6.0. `bash scripts/judge-demo.sh` with 1.6.0 first on PATH ended with exit 0 and Reed's 5/8 row.
   - Three new tests in `tests/test_install_relate.py`: a newer relate kept with exit 4 (and a link to nothing kept), the pinned file installed again, and the README section with the script's exit codes. The first and the last failed against the old script, then passed.
+
+### All nine Relate fixes shipped in Relate 1.6.0
+
+- What: `docs/relate-notes.md` said none of the nine merged fixes was in a release yet. It now says all nine shipped in Relate 1.6.0, released on 2026-12-08, that Every Heir stays on 1.5.0 for judging, and that the store opens on 1.6.0 too. The README line that points to the notes adds that nine of the ten are fixed in 1.6.0.
+- Why: Relate published v1.6.0 on 2026-12-08 (GitHub release 11:37 UTC, relate-db on PyPI and @relate/relate-wasm on npm about two hours later), so "none is in a release yet" was out of date.
+- Checked:
+  - GitHub's compare API on 2026-12-08, from each fixing PR's merge commit to the v1.6.0 tag: all nine came back `ahead` with `behind_by` 0, so each fix is in the tag (#1131 PR #1147, #1132 PR #1149, #1133 PR #1412, #1134 PR #1430, #1194 PR #1225, #1195 PR #1231, #1196 PR #1224, #1331 PR #1419, #1332 PR #1416). #1329 is still open.
+  - `tests/test_relate_notes.py` now fails on the old sentence and checks the new one in the notes and the README.

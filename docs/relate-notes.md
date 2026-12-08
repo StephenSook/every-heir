@@ -91,7 +91,7 @@ This isn't `relate pull`. Pull needs the instance's password, and nobody ran it.
 | [#1331](https://github.com/relatedb/relate/issues/1331) | A `--logical-graph-size-limit` error reports `used` far below the limit (`used=258 limit=20000`). | Merged upstream in [PR #1419](https://github.com/relatedb/relate/pull/1419), 2026-12-08 |
 | [#1332](https://github.com/relatedb/relate/issues/1332) | `relate push` stops on a store whose graph type declares relationship endpoints, even with `--dry-run`. | Merged upstream in [PR #1416](https://github.com/relatedb/relate/pull/1416), 2026-12-08 |
 
-States as of 2026-12-08, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Nine of the ten are merged upstream. All nine merged after Relate's latest release, v1.5.0, so none is in a release yet. The builds Every Heir uses came before all nine: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793.
+States as of 2026-12-08, checked by `scripts/relate_issues.py` against the list `gh issue list` printed, saved in [relate-issues.json](relate-issues.json). Nine of the ten are merged upstream. All nine shipped in Relate 1.6.0, released on 2026-12-08: each fixing PR's merge commit is in the v1.6.0 tag. The builds Every Heir uses came before all nine: Relate 1.5.0, and the Android library built from relatedb/relate at 567c793. Every Heir stays on 1.5.0 for judging, and the store opens on 1.6.0 too ([relate-forward.yml](../.github/workflows/relate-forward.yml)).
 
 ## What Every Heir uses
 
