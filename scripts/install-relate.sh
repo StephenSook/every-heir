@@ -8,7 +8,8 @@
 #
 # DIR defaults to ~/.local/bin. Exit 0 when installed, 1 when the SHA-256 differs (nothing is
 # installed), 2 when there's no build for this platform or an argument is wrong, 3 when the
-# download fails.
+# download fails, 4 when DIR already holds a relate that isn't this pinned 1.5.0 (nothing is
+# installed, and that relate is left as it was).
 set -euo pipefail
 
 version=1.5.0
@@ -42,6 +43,17 @@ digest() {
     shasum -a 256 "$1" | cut -d ' ' -f 1
   fi
 }
+
+# Relate's own installer puts relate in ~/.local/bin too. A newer relate there stays: the store
+# opens on Relate 1.6.0 as well, and replacing it would downgrade someone's own CLI.
+if [ -e "$dir/relate" ] || [ -L "$dir/relate" ]; then
+  if [ ! -f "$dir/relate" ] || [ "$(digest "$dir/relate")" != "$sha" ]; then
+    shown=$("$dir/relate" --version 2>/dev/null | sed -n '1p' || true)
+    echo "install-relate: $dir/relate is already there (${shown:-no version}) and isn't the pinned relate $version. Nothing was installed and it was left as it was." >&2
+    echo "install-relate: keep it: the store opens on Relate 1.6.0 too. To add $version for this repo's version-checked scripts, give another folder: bash scripts/install-relate.sh \"\$HOME/.local/share/every-heir/bin\"" >&2
+    exit 4
+  fi
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

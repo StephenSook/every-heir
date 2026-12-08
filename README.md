@@ -325,6 +325,8 @@ Today's engine, which changed after the seal, gives every held-out case the same
 
 The quick start doesn't need it. The `relate` line and the MCP config in [Ask the store yourself](#ask-the-store-yourself) do. `scripts/install-relate.sh` downloads the relate CLI 1.5.0 for macOS or Linux, on arm64 or x86_64, from the v1.5.0 release. It checks the file's SHA-256 against the one pinned in the script and installs it in `~/.local/bin` only if they match. Give it another folder as its argument if `~/.local/bin` isn't on your PATH. CI installs relate with the same script.
 
+Already have a newer relate? Keep it. The store opens on Relate 1.6.0 too: on 2026-12-08 the relate 1.6.0 CLI and relate-db 1.6.0 still gave J. C. Reed 5/8 ([relate-forward.yml](.github/workflows/relate-forward.yml)). The script won't replace a relate that isn't its pinned 1.5.0. It stops with exit 4 and leaves yours as it was. To add 1.5.0 for the scripts that check the version, give it another folder: `bash scripts/install-relate.sh "$HOME/.local/share/every-heir/bin"`.
+
 ```bash
 bash scripts/install-relate.sh
 ~/.local/bin/relate --version

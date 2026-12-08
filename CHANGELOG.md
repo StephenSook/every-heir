@@ -6951,3 +6951,12 @@ One entry per change: what changed, why, and how it was checked.
 - Checked:
   - By hand on 2026-12-08 in Chrome. With the documented `--auth none` command, the hosted Browser's Bolt connect failed and the server logged `websocket origin rejected: https://browser.neo4j.io`. With `--ws-allow-origin https://browser.neo4j.io` it connected over `bolt://localhost:7687`, and the section's query drew both paths (2 records, 4 nodes, 1 HELD and 3 PASSED_TO).
   - `tests/test_browser_door.py` pins the new command (each option, loopback, no `--host`) and the steps. It fails when `--ws-allow-origin` is removed from the page. The npm command stays pinned whole.
+
+### install-relate.sh keeps a newer relate it finds in the folder
+
+- What: `scripts/install-relate.sh` now checks the folder first. When it already holds a `relate` that isn't the pinned 1.5.0 (a different SHA-256, or a link to nothing), the script stops with exit 4, installs nothing and leaves that file as it was. It prints the version that file reports and the command to install 1.5.0 into another folder instead. The pinned 1.5.0 already in the folder still installs again. The README's install section says a newer relate can stay, and why.
+- Why: Relate 1.6.0 came out on 2026-12-08, and Relate's own installer puts `relate` in `~/.local/bin`, the folder this script used by default. A judge who already had 1.6.0 and ran the README's install step would have had their own CLI quietly replaced with 1.5.0. The store opens on 1.6.0 too, so there was nothing to gain from replacing it.
+- Checked:
+  - By hand with the real relate 1.6.0 macOS binary (its SHA-256 matched the digest on the v1.6.0 release): the script stopped with exit 4 before any download, and the file's hash and `relate --version` were the same after.
+  - On a copy of `data/every-heir.rl`, relate 1.6.0 gave the same 8 holdings rows as 1.5.0, and `relate serve --mcp stdio --read-only` 1.6.0 answered `read_cypher` with J. C. Reed's 5/8 and refused a `CREATE`. `relate-forward.yml`, run by hand on 2026-12-08 (run 48080965504), passed with the 1.6.0 CLI and relate-db 1.6.0. `bash scripts/judge-demo.sh` with 1.6.0 first on PATH ended with exit 0 and Reed's 5/8 row.
+  - Three new tests in `tests/test_install_relate.py`: a newer relate kept with exit 4 (and a link to nothing kept), the pinned file installed again, and the README section with the script's exit codes. The first and the last failed against the old script, then passed.
