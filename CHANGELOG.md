@@ -6974,3 +6974,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the check added above ran the `relate` it found with `--version` to name it in the refusal. It now only hashes that file and tells you the command to see its version. It checks the folder again right before `install`, in case a `relate` turned up during the download. Both SHA-256 tools now read the file from stdin. The README's example output says it's what you see after an install.
 - Why: a Codex review of the branch found that a `relate` that hangs on `--version` stalled the script before it could refuse, and that one written into the folder while the script downloaded could still be replaced. It also found that `shasum` prints an escaped digest for a path with a backslash, so the pinned file in such a folder was refused with exit 4. And with 1.6.0 already in `~/.local/bin`, the README's two example commands print `Relate v1.6.0`, not the output shown.
 - Checked: `tests/test_install_relate.py` now uses a stand-in `relate` that sleeps 60 seconds and leaves a mark if it starts. The script refused it with exit 4 in under 30 seconds and the mark was never made. The pinned file installs twice into a folder with a backslash in its name.
+
+### The README's install example names the file it runs
+
+- What: the README's install section now says "After it installs, `~/.local/bin/relate --version` prints:", the command its example runs, not a bare `relate --version`.
+- Why: a second Codex round on the install fix. A bare `relate` can find a different version earlier on PATH. The same round found one more gap it rated medium: a `relate` written into the folder in the instant between the last check and `install` can still be replaced. That needs Relate's own installer to run at the same moment as this one, so it's accepted, and the script isn't made more complex for it.
+- Checked: `tests/test_install_relate.py` reads the README's version block from the new line, and passes.

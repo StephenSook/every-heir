@@ -332,7 +332,7 @@ bash scripts/install-relate.sh
 ~/.local/bin/relate --version
 ```
 
-After it installs, `relate --version` prints:
+After it installs, `~/.local/bin/relate --version` prints:
 
 ```text
 Relate v1.5.0

@@ -39,7 +39,7 @@ def run(*args: str, platform: str | None = None) -> subprocess.CompletedProcess[
 
 def readme_version() -> str:
     readme = README.read_text(encoding="utf-8")
-    tail = readme[readme.index("`relate --version` prints:") :]
+    tail = readme[readme.index("`~/.local/bin/relate --version` prints:") :]
     match = re.search(r"(?m)^```text\n(.*?)^```$", tail, flags=re.DOTALL)
     assert match is not None
     return match[1]
