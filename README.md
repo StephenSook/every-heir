@@ -8,7 +8,7 @@ Demo video (1:59): https://youtu.be/9SQATZLBsHo
 
 Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it.
 
-Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. Each share shows the Georgia rule in force on the day of that death and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
+Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. On the page, each share passed at a death shows the rule in force that day, for the state the land sits in, and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
 
 The web page and the command line cover land in eight states, listed in [Land in more than one state](#land-in-more-than-one-state), and the phone apps cover Georgia. A worksheet to bring to a lawyer, not legal advice. Georgia's rule eras and the statute text behind them are in [docs/law.md](docs/law.md), and the other seven states' quoted statutes are in [docs/states/STATUTES.md](docs/states/STATUTES.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
@@ -28,9 +28,9 @@ _The same land and path on a phone._
 
 _Load the 1899 court death into your own family and press Work out shares. The widow's election is unknown, so it stops and says what's missing._
 
-Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death, works out that one death's split, and refuses when the record can't settle it.
+Relate works out that 5/8 itself. One Cypher query, [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads the Georgia rule for each death on the command line (the page does this in TypeScript when you enter a family or edit one), works out that one death's split, and refuses when the record can't settle it.
 
-No AI model works out a share. Relate and the Georgia rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
+No AI model works out a share. Relate and each state's rules do. Claude runs only in the optional [model test](#the-model-test), with your own API key.
 
 Built for the Relate by Neo4j Hackathon (Devpost), December 2026.
 
@@ -439,10 +439,10 @@ Every Heir builds on the relate-ideas item [Family Tree, But With the Awkward Pa
 
 - Deeds aren't read, so a sale or gift by an heir after a death doesn't change who the engine says owns the land. A year's support isn't modeled either. If one was set apart from a tract, that land left the estate, but the engine still splits it among the heirs.
 - Adoption isn't modeled. Every child link is treated as a birth child, and the apps ask [one question](docs/family-format.md#before-each-child-link-required) before every child link you add. The court example fills Yes from the court record.
-- The eligibility question also refuses a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule, from HB 327 (2025, effective July 1, 2025), is quoted but isn't applied, and its text for earlier deaths isn't encoded.
-- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025) aren't applied: each entered child link is treated as able to inherit, and `everyheir holdings` and the page's worksheet list, for each settled death, every child link its shares pass through as an assumption. A death before July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only.
+- The eligibility question's words, "not born outside the marriage without proof", can lead a family to answer no for a child born outside the marriage who's linked to the mother, though Georgia lets that child inherit from the mother. That rule, from HB 327 (2025, effective July 1, 2025), is quoted but isn't applied, and its text for earlier deaths isn't encoded.
+- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025) aren't applied: each entered child link is treated as able to inherit, and `everyheir holdings` and the page's worksheet list, for each settled death, every child link its shares pass through as an assumption. In Georgia, a death before July 1, 1985 that leaves a husband is refused: the engine's spouse rule for those dates covers widows only, and Georgia's 1982 rule for a surviving husband is quoted but not applied.
 - It assumes no heir renounced their share. Georgia lets an heir renounce within nine months in most cases (O.C.G.A. 53-1-20, and Act 685 for a spouse from 1985 to 1997), and that isn't modeled.
-- The graph holds only who was entered. A spouse or child who isn't entered is treated as not there, so they get no share, and an owner with no recorded death stays an owner on every date. Unless a date on record shows that owner alive, the page marks them "Living status unknown".
+- The graph holds only who was entered. In Georgia, a spouse or child who isn't entered is treated as not there, so they get no share. Outside Georgia, a death settles only when the record says the person's list of descendants is complete. An owner with no recorded death stays an owner on every date after they took their share, and the page's Georgia signature list marks them "Living status unknown" unless the record shows them alive on the date shown.
 - On Windows, run the quick start in WSL. Its pip fallback looks for `.venv-pip/bin`, which Windows Python doesn't make.
 
 The rest, from how dates are read to what the own-family forms ask, are in [docs/limits.md](docs/limits.md).

@@ -1036,7 +1036,7 @@
   status: WIRED
 - id: top-no-model-works-out-a-share
   surface: "README.md"
-  says: "No AI model works out a share. Relate and the Georgia rules do."
+  says: "No AI model works out a share. Relate and each state's rules do."
   technology: "model-test source boundary, phone apps"
   proof: "def test_the_top_says_no_model_works_out_a_share"
   in: ["tests/test_readme_results.py"]

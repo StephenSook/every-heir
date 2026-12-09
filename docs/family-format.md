@@ -276,8 +276,9 @@ If the person doesn't know, or doesn't answer, the client stops with `inheritanc
 Both codes' reasons and fixes are in `docs/refusals.json` (when: entry). The engine never raises
 either code. It can't see these facts, so the question is the only check.
 
-The eligibility question also refuses a child born outside the marriage who's linked to the
-mother, though Georgia lets that child inherit from the mother. That rule, from HB 327 (2025,
+The eligibility question's words, "not born outside the marriage without proof", can lead a
+family to answer no for a child born outside the marriage who's linked to the mother, though Georgia
+lets that child inherit from the mother. That rule, from HB 327 (2025,
 effective July 1, 2025), is quoted but isn't applied, and its text for earlier deaths isn't
 encoded. It's quoted in the rule era for deaths from July 1, 2022.
 

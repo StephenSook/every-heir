@@ -154,8 +154,9 @@ def test_the_holdings_command_prints_the_deeds_line_for_each_tract(
 
 
 MOTHER = (
-    "The eligibility question also refuses a child born outside the marriage who's linked to"
-    " the mother, though Georgia lets that child inherit from the mother. That rule, from HB 327"
+    'The eligibility question\'s words, "not born outside the marriage without proof", can lead'
+    " a family to answer no for a child born outside the marriage who's linked to the mother,"
+    " though Georgia lets that child inherit from the mother. That rule, from HB 327"
     " (2025, effective July 1, 2025), is quoted but isn't applied, and its text for earlier"
     " deaths isn't encoded."
 )

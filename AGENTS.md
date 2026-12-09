@@ -4,7 +4,7 @@ This file is for an agent that reads the committed store and reports a share. To
 
 ## Store
 
-`data/every-heir.rl` is one Relate 1.5.0 file. Open it read-only. Every Heir covers Georgia only. This is not legal advice.
+`data/every-heir.rl` is one Relate 1.5.0 file. Open it read-only. The store and the entry tools below cover Georgia only. This is not legal advice.
 
 ## Schema
 
