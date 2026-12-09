@@ -51,7 +51,10 @@ in the browser worker. For each new family, Relate WASM applies its ontology and
 creates its rule and quote graph in memory. The worksheet gives the rules export hash.
 On Land, use **Start your own family** to enter facts and work out shares.
 The form, shares, and worksheet stay in this tab. Only a family file you save,
-or a worksheet you print or save, leaves it.
+a worksheet you print or save, or a link you copy, leaves it. Typing and editing
+never change the address bar. **Copy link** puts the family after the `#` of a
+link, which the browser doesn't send to the server. Anyone with that link can
+open the family.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 

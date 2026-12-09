@@ -11,6 +11,10 @@ import { dateText, stoppedHoldingText } from './answer';
 import { AnswerHeadline } from './AnswerHeadline';
 import { AsOfRefusal } from './AsOfRefusal';
 import { CommandMenu } from './CommandMenu';
+import { CopyFamilyLink } from './CopyFamilyLink';
+import type { RestoredEdit } from './FamilyEntry';
+import type { FamilyFileValues } from './family-file';
+import type { FamilyLinkData } from './family-link';
 import { courtFamilies, courtFiguresAtDate, verdictWord } from './court-families';
 import { courtChip } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
@@ -120,7 +124,8 @@ function peopleOnPaths(paths: Snapshot['paths'], owners: string[]) {
   return people;
 }
 
-export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId, exportSha256 }: {
+export function Land({ family, initial, send, onRead, onError, hidden, startOwn, privateFamily, routeFamilyId,
+  exportSha256, restoredEdit }: {
   family: Pick<FamilyExport, 'title' | 'facts' | 'deaths' | 'relate_version'>
     & Partial<Pick<FamilyExport, 'family_id' | 'quotes' | 'refusal_quotes' | 'to_settle'>>;
   initial: Snapshot;
@@ -129,17 +134,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   onError: () => void;
   hidden: boolean;
   startOwn?: () => void;
-  privateFamily?: { sha256: string; openCourt?: () => void; changeFamily?: () => void };
+  privateFamily?: { sha256: string; values: FamilyFileValues; openCourt?: () => void; changeFamily?: () => void };
   routeFamilyId?: string;
   // A court family's export digest, for the worksheet.
   exportSha256?: string;
+  // A court family opened from a copied link, with its edits replayed in their batches.
+  restoredEdit?: RestoredEdit;
 }) {
   const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches);
   const [snapshot, setSnapshot] = useState(initial);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string>();
-  const [facts, setFacts] = useState(family.facts);
-  const [deaths, setDeaths] = useState(family.deaths);
+  const [facts, setFacts] = useState(restoredEdit?.facts ?? family.facts);
+  const [deaths, setDeaths] = useState(restoredEdit?.deaths ?? family.deaths);
   const [editOpen, setEditOpen] = useState(false);
   // The late-heir question on screen: the Reed example in the top bar, or a card's person.
   const [askLateHeir, setAskLateHeir] = useState<{ parent: string; card: boolean }>();
@@ -148,10 +155,16 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // Each card question asked; a reply to an older one, or to one closed, is dropped.
   const cardWhatIfTicket = useRef(0);
   const cardWhatIfOpener = useRef<HTMLButtonElement | null>(null);
-  const [edited, setEdited] = useState(false);
+  // Each edit batch that replayed, in order: Copy link puts them in the link, which replays them.
+  const [edits, setEdits] = useState<EditChange[][]>(restoredEdit?.edits ?? []);
+  const edited = edits.length > 0;
+  const ownValues = privateFamily?.values;
+  const shareData = useMemo<FamilyLinkData | undefined>(() => ownValues ? { kind: 'own', values: ownValues }
+    : family.family_id && edits.length ? { kind: 'edited', familyId: family.family_id, edits } : undefined,
+  [ownValues, family.family_id, edits]);
   const [busy, setBusy] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
-  const [undo, setUndo] = useState<{ asof: string; edited: boolean }>();
+  const [undo, setUndo] = useState<{ asof: string }>();
   const [comparison, setComparison] = useState<{ before: Snapshot; newHeir?: string }>();
   // Compare what holdings.cypher finds at {0,1} with every hop for the snapshot on screen.
   const [oneHopOn, setOneHopOn] = useState(false);
@@ -465,8 +478,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       setFailed(false);
       setNotices([]);
       setComparison(child ? { before, newHeir: child.child } : undefined);
-      setEdited(reply.kind === 'edited' || !!undo?.edited);
-      setUndo(reply.kind === 'edited' ? { asof: snapshot.asof, edited } : undefined);
+      // Undo takes back the last edit only, so the family is the edits before it.
+      setEdits(request.kind === 'edit' ? [...edits, request.changes] : edits.slice(0, -1));
+      setUndo(reply.kind === 'edited' ? { asof: snapshot.asof } : undefined);
       if (editOpen || reply.kind === 'undone') closeEdit();
       onRead(reply.snapshot);
     } catch {
@@ -844,6 +858,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       }} />}
       {phone && <div class="edit-actions">{secondaryActions}</div>}
     </LandBar></WorksheetHref.Provider>
+    {shareData && <CopyFamilyLink data={shareData} asof={snapshot.asof} familyId={routeFamilyId} />}
     {privateFamily && <p class="asof-note">No sale or gift by an heir is recorded, and deeds are not read.</p>}
     {/* Also for a court family whose every death was refused: a refusal another law answers can be tried. */}
     <WhatIf facts={facts} deaths={deaths} names={names} send={send} privateFamily={!!privateFamily} recorded={recorded} />

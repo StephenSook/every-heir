@@ -4,10 +4,13 @@ import { expect, test } from 'vitest';
 // web/README.md states what the privacy checks prove and what leaves the tab. Keep both true.
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
 
-test('the README names both ways a typed family leaves the tab', () => {
+test('the README names every way a typed family leaves the tab', () => {
   expect(readme).not.toContain('stay in this tab until you print or save the worksheet');
+  // A family link is opt-in: the page never writes one into the address bar (network.e2e.ts).
+  expect(readme).not.toContain('the link in the address bar holds the family');
   expect(readme).toContain('The form, shares, and worksheet stay in this tab. Only a family file you save, '
-    + 'or a worksheet you print or save, leaves it.');
+    + 'a worksheet you print or save, or a link you copy, leaves it. Typing and editing never change the address bar.');
+  expect(readme).toContain('Anyone with that link can open the family.');
 });
 
 test('the README claims only what the stubbed print check can see', () => {

@@ -4,14 +4,16 @@ import 'virtual:prerender-land.css';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
 import { liveRelateVersion } from './engine/live-version';
-import { originalHoldingsDate, type Snapshot } from './engine/protocol';
+import { originalHoldingsDate, type Snapshot, type WorkerResponse } from './engine/protocol';
 import { expectedHoldings, holdingsMatch, recordedDeathsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
+import { isDate } from './ui/family-file';
+import { badFamilyLink, decodeFamilyLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
-import { readRoute, startHeaderNavigation } from './ui/router';
+import { familyRoute, readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
 
 startHeaderNavigation();
@@ -28,12 +30,13 @@ const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
 // The prerendered page is Reed's plain land on its latest date. Until the app takes over it shows
 // only on that route: as soon as this script runs, and on every route change, it is taken down for
 // any other page, family, date, owner or start, and put back on return, so it never stands in for
-// a page it is not, even when the engine never starts. Only family, asof and start change the land.
+// a page it is not, even when the engine never starts. Only family, asof, start and a family link
+// (share) change the land.
 const prerenderedAsof = landRoot.querySelector('time')?.getAttribute('datetime');
 const prerendered = [...landRoot.childNodes].map((node) => node.cloneNode(true));
 function prerenderFits(hash: string) {
   const { path, params } = readRoute(hash);
-  return (path === '/' || path === '') && !params.has('start')
+  return (path === '/' || path === '') && !params.has('start') && !params.has('share')
     && (params.get('family') ?? reedFamilyId) === reedFamilyId
     && (params.get('asof') ?? prerenderedAsof) === prerenderedAsof;
 }
@@ -101,8 +104,27 @@ function setConnection() {
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-type FamilyLoad = { id: string; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
+// link: the copied family link this load opens. The page never writes one into the address bar:
+// only a link the person copied and opened puts a family there.
+type FamilyLoad = { id: string; link?: FamilyLink; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
+
+// A link that does not decode, names another family, or whose edits no longer replay shows a plain
+// refusal and a way back to the land, never a half-built family.
+function refuseFamilyLink(load: FamilyLoad, message: string) {
+  if (load !== active) return;
+  load.engine?.close();
+  active = undefined;
+  status.value = undefined;
+  removeLoader();
+  const refocus = takeOverLand();
+  render(<article class="record-page">
+    <h1 tabIndex={-1}>Family link</h1>
+    <p role="alert">{message}</p>
+    <p><a class="text-target" href={familyRoute('/', load.id === reedFamilyId ? undefined : load.id)}>Back to land</a></p>
+  </article>, landRoot);
+  refocus();
+}
 
 // The engine download, shown from its first byte. The first visit shows it in the intro loader. A
 // repeat visit or reduced motion has no intro, so the download shows only if it is still running
@@ -135,6 +157,18 @@ function engineDownload(load: FamilyLoad) {
 }
 
 async function start(load: FamilyLoad) {
+  const link = load.link;
+  let shared: FamilyLinkData | undefined;
+  if (link) {
+    try {
+      shared = await decodeFamilyLink(link.token);
+      if (!isDate(link.asof) || shared.kind === 'edited' && shared.familyId !== load.id) throw new Error(badFamilyLink);
+    } catch (error) {
+      refuseFamilyLink(load, error instanceof Error ? error.message : badFamilyLink);
+      return;
+    }
+    if (load !== active) return;
+  }
   const download = engineDownload(load);
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
@@ -189,6 +223,18 @@ async function start(load: FamilyLoad) {
       }
       latest = original;
     }
+    let restoredEdit: Extract<WorkerResponse, { kind: 'edited' | 'undone' }> | undefined;
+    if (shared?.kind === 'edited' && link) {
+      // Replay each successful edit in its original batch. One batch can settle a death for the next.
+      for (const changes of shared.edits) {
+        const result = await engine.send({ kind: 'edit', changes });
+        if (result.kind !== 'edited') throw new Error(badFamilyLink);
+        restoredEdit = result;
+      }
+      const snapshot = await engine.send({ kind: 'holdings', asof: link.asof });
+      if (snapshot.kind !== 'holdings') throw new Error(badFamilyLink);
+      latest = snapshot;
+    }
     updateLoader({ shares: latest.rows.length });
     // Load the disclosure font before announcing a quiet, verified tab.
     await Promise.all([offlineSetup, document.fonts.load('600 16px Phudu')]);
@@ -206,7 +252,9 @@ async function start(load: FamilyLoad) {
       if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
     const refocus = takeOverLand();
+    const restored = shared?.kind === 'edited' && restoredEdit ? { ...restoredEdit, edits: shared.edits } : undefined;
     render(<FamilyEntry family={{ ...family, deaths: replay.deaths }} exportSha256={exportSha256} initial={latest} send={send}
+      restoredEdit={restored} sharedOwn={shared?.kind === 'own' && link ? { values: shared.values, asof: link.asof } : undefined}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);
@@ -220,6 +268,10 @@ async function start(load: FamilyLoad) {
     }
   } catch {
     if (load !== active) return;
+    if (link) {
+      refuseFamilyLink(load, badFamilyLink);
+      return;
+    }
     removeLoader();
     load.engine?.close();
     status.value = { state: 'did-not-verify' };
@@ -228,11 +280,14 @@ async function start(load: FamilyLoad) {
 
 function syncFamily() {
   const { params, view } = readRoute(location.hash);
+  const token = params.get('share');
+  const link = token === null ? undefined : { token, asof: params.get('shareDate') ?? '' };
   // A judge link names its family only when it opens Ask the graph from another court family's path.
-  const id = view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
+  const id = link || view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
     ? params.get('family') ?? reedFamilyId
     : active?.engine ? active.id : reedFamilyId;
-  if (id === active?.id) return;
+  // Moving between pages keeps the family in the tab. A different link opens its own family.
+  if (id === active?.id && (!link || link.token === active.link?.token && link.asof === active.link.asof)) return;
   if (active) {
     showIntro = false;
     removeLoader();
@@ -240,13 +295,14 @@ function syncFamily() {
     active.engine?.close();
     window.scrollTo(0, 0);
   }
-  if (active || id !== reedFamilyId) {
+  // A refused link left its own page in the land, with no load behind it: clear that too.
+  if (active || id !== reedFamilyId || !landRoot.hasAttribute('data-prerendered')) {
     render(null, landRoot);
     landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
   }
   status.value = { state: 'checking' };
-  active = { id, downloads: new AbortController() };
+  active = { id, link, downloads: new AbortController() };
   void start(active);
 }
 

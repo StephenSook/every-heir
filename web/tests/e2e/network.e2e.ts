@@ -157,12 +157,12 @@ test('private entry and worksheet make no requests or storage changes', async ({
 
     const { name, eligibility } = await fillOwnFamily(page, ` ${marker}`);
     // The notice at the start of the form says what this test checks: no request carries the
-    // family, storage is unchanged, and a reload clears it.
+    // family, storage is unchanged, and a reload clears it. A family link is only made when asked.
     const notice = page.locator('[data-privacy-notice]');
     await expect(notice.getByRole('heading')).toHaveText('Your family stays on this device');
     await expect(notice.locator(':scope > p')).toHaveText('Nothing you type is sent anywhere. Every Heir has no account and stores '
       + 'nothing on a server. What you type stays in this tab and is gone when you close or reload it, unless you save a '
-      + 'family file or print the worksheet.');
+      + 'family file or print the worksheet. Copy link puts your family into a link. Anyone with that link can open it.');
     const why = notice.locator('details');
     await expect(why.locator('p')).toBeHidden();
     // Tall enough to tap, with a closed arrow that turns to an open one, and it opens and closes
@@ -181,7 +181,7 @@ test('private entry and worksheet make no requests or storage changes', async ({
     await why.getByText('Why this matters', { exact: true }).click();
     await expect(why.locator('p')).toHaveText("Some buyers look for heirs who don't know they own a share, buy it cheaply, "
       + "and then ask a court to divide or sell the whole property. A list of your family's owners can help them. Keep your "
-      + 'family file and worksheet private, and share them only with your lawyer.');
+      + 'family file, link and worksheet private, and share them only with your lawyer.');
     await eligibility.selectOption('no');
     await page.getByRole('button', { name: 'Work out shares' }).click();
     await expect(page.getByRole('alert')).toContainText('child_not_eligible');

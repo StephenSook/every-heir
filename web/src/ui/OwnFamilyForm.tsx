@@ -46,9 +46,10 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, show, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   initialValues?: FamilyFileValues;
+  restoreAsOf?: string;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
   cancel: () => void;
@@ -378,8 +379,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
     setExampleLoads((count) => count + 1);
   }
 
-  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault();
+  async function workOutShares(asofFromLink?: string) {
     if (busy || !electionEras) return;
     setFileError('');
     setRefusal(undefined);
@@ -443,7 +443,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
       const asof = openingAsOf(settledReply.outcome.settled, { id: holderId, died: dates }, heirs);
       const readRefusal = await runOwnSteps(send, [{ call: 'holdings', args: { tract: tractId, as_of: asof } }]);
       if (readRefusal) { setRefusal(readRefusal); return; }
-      const result = await send({ kind: 'own_view', asof, commit: true });
+      const result = await send({ kind: 'own_view', asof: asofFromLink ?? asof, commit: true });
       if (result.kind === 'refused') { setRefusal(result); return; }
       if (result.kind !== 'own_view') throw new Error('View failed.');
       show(result, values);
@@ -453,6 +453,14 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
       setPending(undefined);
     }
   }
+
+  const restored = useRef(false);
+  useEffect(() => {
+    // The file fields and the rules must both be ready before the normal submit path can read them.
+    if (!restoreAsOf || !electionEras || !holder || restored.current) return;
+    restored.current = true;
+    void workOutShares(restoreAsOf);
+  }, [restoreAsOf, electionEras, holder]);
 
   const title = formTitle;
   const menu = view === '/' && createPortal(<CommandMenu
@@ -474,7 +482,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, cancel, o
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
     <form ref={formRef} autoComplete="off" noValidate
-      onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
+      onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => {
+        event.preventDefault();
+        void workOutShares();
+      }}>
       <div class="own-actions">
         {courtFacts && <button type="button" disabled={busy} onClick={() => loadCourtExample(courtExample(courtFacts))}>
           Try the 1899 court death
