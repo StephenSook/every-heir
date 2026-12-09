@@ -1,43 +1,107 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { FamilyExport } from '../engine/export-types';
+import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExactJson } from '../engine/rational';
-import { unsettledDeathWords } from './death-status';
+import { explainUnsettled, heldAtDeath, unsettledDeathWords, type HoldingsRead } from './death-status';
 
-const court = (id: string) => parseExactJson(readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8')) as FamilyExport;
-const words = (id: string) => {
-  const { facts, deaths } = court(id);
-  return Object.fromEntries(unsettledDeathWords(facts, deaths));
-};
+const source = (id: string) => readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8');
+const court = (id: string) => parseExactJson(source(id)) as FamilyExport;
 
-test('a death of someone who held nothing says so in plain words, and a settled death says nothing', () => {
-  // Elizabeth Norman Reed died in 1902, while her mother Rachel still held her share.
-  expect(words('reed-v-norman')).toEqual({ 'elizabeth-norman-reed': 'Held no share when they died, so there was nothing to settle.' });
-  expect(words('roach-v-roach')).toEqual({});
+const nothing = 'Held no share when they died, so there was nothing to settle.';
+const stoppedWords = "Stopped: the record can't settle this death. The land says why.";
+const before = 'Held no share in this graph when they died. A death before theirs is stopped, and settling it could change that.';
+const orderOpen = "Held no share in this graph when they died. The record doesn't show whether a stopped death came before theirs, and settling it could change that.";
+
+// A settlement can still name an heir no land reaches: an edit that moves B's land away leaves B's
+// settlement giving C a share of nothing (edit-settle.test.ts). Holdings traced from the first
+// holder say C held nothing, and that is what counts, not the settlement.
+test('whether a person held a share comes from the owners on their last day, not from settlements', async () => {
+  const people = [
+    { id: 'd', name: 'D', died_from: '1900-01-01', died_to: '1900-12-31' },
+    { id: 'b', name: 'B', died_from: '1910-01-01', died_to: '1910-12-31' },
+    { id: 'c', name: 'C', died_from: '1920-01-01', died_to: '1920-12-31' },
+  ] as FamilyExport['facts']['people'];
+  const deaths = [
+    { person: 'd', settled: true, era: 'e', person_checked: true, codes: [], shares: [{ heir: 'e', num: '1', den: '1', quote_id: 'q' }] },
+    { person: 'b', settled: true, era: 'e', person_checked: true, codes: [], shares: [{ heir: 'c', num: '1', den: '1', quote_id: 'q' }] },
+  ] as FamilyExport['deaths'];
+  const asked: string[] = [];
+  const read = async (asof: string): Promise<HoldingsRead> => { asked.push(asof); return { rows: [{ owner: 'e' }], unclear: [] }; };
+  expect(await heldAtDeath(people, deaths, ['c'], read)).toEqual(new Map([['c', false]]));
+  expect(asked).toEqual(['1920-12-31']);
+  expect(await explainUnsettled(people, deaths, ['c'], read)).toEqual(new Map([['c', nothing]]));
+  // An owner on that day held a share when they died.
+  expect(await explainUnsettled(people, deaths, ['c'], async () => ({ rows: [{ owner: 'c' }], unclear: [] })))
+    .toEqual(new Map([['c', 'Held a share when they died. The estate is not worked out.']]));
+  // A day whose owners the graph can't name, or a read that fails, says nothing rather than guess.
+  expect(await explainUnsettled(people, deaths, ['c'], async () => ({ rows: [], unclear: ['b'] }))).toEqual(new Map());
+  expect(await explainUnsettled(people, deaths, ['c'], async () => undefined)).toEqual(new Map());
+  expect(await explainUnsettled(people, deaths, ['c'], () => Promise.reject(new Error('worker gone')))).toEqual(new Map());
 });
 
-test('a stopped death, and a death after it whose share the stop holds back, say which they are', () => {
-  expect(words('payton-v-johnson')).toEqual({
-    'james-payton-sr': "Stopped: the record can't settle this death. The land says why.",
-    'rena-payton': 'Held no share in this graph when they died. A death before theirs is stopped, and settling it could change that.',
-    'payton-jr': 'Held no share in this graph when they died. A death before theirs is stopped, and settling it could change that.',
-  });
-  expect(words('bell-v-carter')).toEqual({ 'mary-a-carter': "Stopped: the record can't settle this death. The land says why." });
+// "Before" only when the stopped death's last possible day comes before the other's first.
+test('a stopped death says "before" only when the dates put it first, and otherwise that the order is open', () => {
+  const { facts, deaths } = court('payton-v-johnson');
+  const held = new Map([['rena-payton', false], ['payton-jr', false]]);
+  const words = unsettledDeathWords(facts.people, deaths, held);
+  expect(words.get('james-payton-sr')).toBe(stoppedWords);
+  // James Payton, Sr. died in 1941, Rena Payton in 1950: his death came first.
+  expect(words.get('rena-payton')).toBe(before);
+  // Edit Rena's death into his 1941 range, and neither is known to come first.
+  const overlapping = facts.people.map((person) => person.id === 'rena-payton'
+    ? { ...person, died_from: '1941-01-01', died_to: '1941-12-31' } : person);
+  expect(unsettledDeathWords(overlapping, deaths, held).get('rena-payton')).toBe(orderOpen);
+  // A death that ended before the stopped one began has nothing to wait on.
+  const earlier = facts.people.map((person) => person.id === 'rena-payton'
+    ? { ...person, died_from: '1930-01-01', died_to: '1930-12-31' } : person);
+  expect(unsettledDeathWords(earlier, deaths, held).get('rena-payton')).toBe(nothing);
+  // No holding read for a person: no words.
+  expect(unsettledDeathWords(facts.people, deaths, new Map()).has('rena-payton')).toBe(false);
 });
 
-test('a person who held a share at a death the record never settles reads as an estate not worked out', () => {
-  // Her husband took 1/4 at her 1988 death, and the record lists no settlement of his 1994 death.
-  expect(words('gigger-v-white')).toEqual({ 'gigger-husband': 'Held a share when they died. The estate is not worked out.' });
-});
-
-test('a death behind an earlier stopped one waits on it, and children who died before the holder held nothing', () => {
+test('a death behind an earlier stopped one waits on it', () => {
   // The first generated family: the holder's 1982 death crosses two rule eras, so the spouse's 1996
-  // death waits on it. Two children died in 1968 and 1981, before the holder.
+  // death waits on it.
   const [vector] = (parseExactJson(readFileSync(new URL('../../../vectors/random.json', import.meta.url), 'utf8')) as { vectors: FamilyExport[] }).vectors;
-  expect(Object.fromEntries(unsettledDeathWords(vector.facts, vector.deaths))).toEqual({
-    a: "Stopped: the record can't settle this death. The land says why.",
-    s: 'Waits on a death before it that the record stops.',
-    c2: 'Held no share when they died, so there was nothing to settle.',
-    c3: 'Held no share when they died, so there was nothing to settle.',
-  });
+  const words = unsettledDeathWords(vector.facts.people, vector.deaths, new Map([['c2', false]]));
+  expect(words.get('a')).toBe(stoppedWords);
+  expect(words.get('s')).toBe('Waits on a death before it that the record stops.');
+  expect(words.get('c2')).toBe(nothing);
 });
+
+// The real holdings query on the replayed court families, and one edit that makes two death ranges
+// overlap.
+test('on the replayed graph, each court death reads as its holdings show', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    async function explain(id: string, edit?: WorkerRequest) {
+      expect(await send({ kind: 'load_family', export: source(id) })).toMatchObject({ kind: 'loaded' });
+      let { facts } = court(id);
+      const replayed = await send({ kind: 'replay' });
+      if (replayed.kind !== 'replayed') throw new Error(`No replay for ${id}`);
+      let { deaths } = replayed;
+      if (edit) {
+        const reply = await send(edit);
+        if (reply.kind !== 'edited') throw new Error(`The edit did not commit: ${JSON.stringify(reply).slice(0, 300)}`);
+        ({ facts, deaths } = reply);
+      }
+      const ids = facts.people.filter(({ died_from }) => died_from).map(({ id: person }) => person);
+      return Object.fromEntries(await explainUnsettled(facts.people, deaths, ids, async (asof) => {
+        const reply = await send({ kind: 'holdings', asof });
+        return reply.kind === 'holdings' ? reply : undefined;
+      }));
+    }
+    // Elizabeth Norman Reed died in 1902, while her mother Rachel still held her share.
+    expect(await explain('reed-v-norman')).toEqual({ 'elizabeth-norman-reed': nothing });
+    // Her husband took 1/4 at her 1988 death, and the record lists no settlement of his 1994 death.
+    expect(await explain('gigger-v-white')).toEqual({ 'gigger-husband': 'Held a share when they died. The estate is not worked out.' });
+    expect(await explain('payton-v-johnson')).toEqual({ 'james-payton-sr': stoppedWords, 'rena-payton': before, 'payton-jr': before });
+    const overlap = await explain('payton-v-johnson', { kind: 'edit', changes: [
+      { kind: 'move_dates', id: 'rena-payton', died: ['1941-01-01', '1941-12-31'] },
+    ] });
+    expect(overlap['rena-payton']).toBe(orderOpen);
+    expect(await explain('roach-v-roach')).toEqual({});
+  });
+}, 60000);

@@ -94,3 +94,25 @@ test("a death's settled false says why in plain words", async ({ page }) => {
   expect((await words.boundingBox())!.width).toBeLessThanOrEqual(24 * 16 + 1);
   expect((await words.boundingBox())!.height).toBeGreaterThan(30);
 });
+
+// The words belong to the deaths question as loaded. A typed query with the same columns, or the
+// deaths query edited by hand, shows the graph's own value and nothing more.
+test("a typed or edited query's settled false stays a plain false", async ({ page }) => {
+  const { ask, results } = await openAsk(page);
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  const run = ask.getByRole('button', { name: 'Run', exact: true });
+  await query.fill("RETURN 'elizabeth-norman-reed' AS id, false AS settled");
+  await run.click();
+  await expect(results.getByRole('status')).toHaveText('1 row shown.');
+  await expect(results.getByRole('cell').last()).toHaveText('false');
+  await expect(results.locator('[data-settled-why]')).toHaveCount(0);
+
+  await ask.getByRole('button', { name: /^Which deaths are on record/ }).click();
+  const elizabeth = results.getByRole('row').filter({ hasText: 'Elizabeth Norman Reed' });
+  await expect(elizabeth.locator('[data-settled-why]')).toHaveText('false. Held no share when they died, so there was nothing to settle.');
+  // The same query with one more line is typed by hand.
+  await query.fill(`${await query.inputValue()}\n`);
+  await run.click();
+  await expect(elizabeth.getByRole('cell').last()).toHaveText('false');
+  await expect(results.locator('[data-settled-why]')).toHaveCount(0);
+});

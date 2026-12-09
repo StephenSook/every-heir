@@ -30,6 +30,9 @@ export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher'
 // They get a picker of the family's people by name, so no one has to know an id like jj-reed.
 export const personParameters: ReadonlySet<string> = new Set(['x']);
 
+// The preset whose settled column the page explains in words: why each death is not settled.
+export const deathsPreset = 'deaths.cypher';
+
 // A picker's people by name, with the id after any name two people share, so each choice is one person.
 export function personChoices(people: readonly { id: string; name: string }[]) {
   const counts = new Map<string, number>();
@@ -172,7 +175,7 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
 }
 
 export function AskGraph({ defaults, send, scope = '', people = [], family, familyTitle, years, unclearDate = false, reveal = false,
-  settledWords }: {
+  explainDeaths }: {
   defaults: Readonly<Record<string, string | undefined>>;
   // Opened from a link to this box (a path's "Run it in Ask the graph"): it scrolls to the top of the
   // page's view and takes focus on its heading.
@@ -185,9 +188,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   // The family's people. A result cell holding exactly one's id links to that person's paths, and a
   // person parameter picks one by name.
   people?: readonly { id: string; name: string }[];
-  // Why each death the graph holds unsettled is not settled, by person id (death-status.ts): a result
-  // row's settled false reads in these words.
-  settledWords?: ReadonlyMap<string, string>;
+  // Why each of these people's deaths is not settled, in words, by person id (death-status.ts). Asked
+  // only for the deaths question's own result, as loaded: its settled false then reads in these words.
+  explainDeaths?: (ids: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   // The court family the graph holds, for its links, or nothing for Reed, the one the page opens on.
   family?: string;
   // Its title, which an empty answer names: the graph holds this one family, so a question about
@@ -212,12 +215,26 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   const [askFor, setAskFor] = useState(0);
   const note = preset ? presetNotes[preset] : undefined;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
+  // A result, the scope it was read in, and the preset whose query it ran as loaded, if it did: a
+  // query typed or edited by hand has none.
+  const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string; from?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
   const persons = useMemo(() => new Set(people.map(({ id }) => id)), [people]);
   const choices = useMemo(() => personChoices(people), [people]);
   // The question whose button shows pressed: the one chosen last, until the query is typed over.
   const [picked, setPicked] = useState('');
+  // The words for the deaths question's settled false, tied to the one result they were read for.
+  const [why, setWhy] = useState<{ read: typeof read; words: ReadonlyMap<string, string> }>();
+  const settledWords = why && why.read === read ? why.words : undefined;
+  useEffect(() => {
+    const current = read;
+    if (!current || current.from !== deathsPreset || current.reply.kind !== 'ask_result' || !explainDeaths) return;
+    const ids = current.reply.rows.flatMap((row) => row.settled === false && typeof row.id === 'string' ? [row.id] : []);
+    if (!ids.length) return;
+    let stale = false;
+    explainDeaths(ids).then((words) => { if (!stale) setWhy({ read: current, words }); }, () => undefined);
+    return () => { stale = true; };
+  }, [read]);
   const paths = useMemo(() => {
     const found = new Map<unknown, QueryPath>();
     if (result?.kind !== 'ask_result') return found;
@@ -273,7 +290,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
       if (unclear && skipsUnclearCheck.has(file)) return;
       const values = queryParameters(query).map((name) => [name, now[name] ?? ''] as const);
       if (values.some(([, value]) => !value)) { setAskFor((count) => count + 1); return; }
-      await run(query, Object.fromEntries(values), asked, show);
+      await run(query, Object.fromEntries(values), asked, show, file);
     } catch (error) {
       if (chosen.current !== file) return;
       setRead({ scope: latest.current.scope, reply: { kind: 'ask_error', code: 'query_error',
@@ -281,8 +298,10 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     }
   }
 
+  // from: the preset whose query this is, as loaded. The box's own preset is cleared the moment the
+  // query is typed over, so a hand-written query runs with none.
   async function run(query = statement, parameters = Object.fromEntries(fields.map(({ name, value }) => [name, value])),
-    asked = scope, show = false) {
+    asked = scope, show = false, from = preset) {
     if (running || !query.trim()) return;
     setRead(undefined);
     setRunning(true);
@@ -290,7 +309,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     const asof = parameters.as_of ?? defaults.as_of;
     try {
       const reply = await send({ kind: 'ask', statement: query, parameters });
-      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof });
+      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof, ...from ? { from } : {} });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
       setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
