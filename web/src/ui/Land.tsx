@@ -221,9 +221,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // match (a death an edit settles again carries its own, ownWords below); the line above doesn't
   // stay, since the edit can change the shares it counts.
   const recorded = privateFamily ? undefined : family.to_settle;
-  // The land the record leaves stuck and what it waits on, from the same to_settle, as one line under
-  // the bar. Like the card's line it states the record, so never for an edited family.
-  const waiting = privateFamily || edited ? undefined : landWaiting(family.to_settle, facts);
+  // The dated bar and its waiting line use the same holdings. The undated stopped bar summarizes
+  // the first stop in the record. The export's reasons only describe the unedited court family.
+  const waiting = privateFamily || edited ? undefined : landWaiting(family.to_settle, facts, stoppedLabel ? undefined : rows);
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;

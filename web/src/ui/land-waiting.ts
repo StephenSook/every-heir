@@ -1,4 +1,5 @@
 import type { FamilyExport } from '../engine/export-types';
+import type { Holding } from '../engine/verify';
 import { deathOf } from './refusal-text';
 import { reasonsQuestion } from './stop-reasons';
 
@@ -26,18 +27,22 @@ function landParts(list: readonly Part[], facts: Facts) {
     .join(' and ');
 }
 
-/** What the record's stuck land waits on, from the engine's to_settle and nothing else: the refused
- * death first, since the replay stops there and every other stopped estate waits on it, then each
+/** What the record's stuck land waits on: the refused death first, then each
  * estate waiting on it, in the engine's order. Each names the parts of the land it holds, in the
  * engine's own fractions, and the refused death the question its reasons ask, where they ask one
  * (stop-reasons.ts reasonsQuestion), or how many reasons stop it. It never says a fact settles the
  * land: to_settle claims no count of facts, and adding one can show another is missing (Bell's first
- * dated child still refuses). land is the land's one line, worksheet the worksheet's list. */
-export function landWaiting(found: ToSettle | undefined, facts: Facts): { land: string; worksheet: string[] } | undefined {
+ * dated child still refuses). A dated land view supplies its holdings, so it only names shares
+ * still held by the refused estate on that date. */
+export function landWaiting(found: ToSettle | undefined, facts: Facts,
+  rows?: readonly Holding[]): { land: string; worksheet: string[] } | undefined {
   if (!found) return undefined;
+  const holds = rows?.filter(({ owner, died_unsettled }) => owner === found.death && died_unsettled)
+    .map(({ tract, num, den }) => ({ tract, num: num.toString(), den: den.toString() })) ?? found.holds;
+  if (!holds.length) return undefined;
   const names = new Map(facts.people.map(({ id, name }) => [id, name]));
   const name = (id: string) => names.get(id) ?? id;
-  const parts = landParts(found.holds, facts);
+  const parts = landParts(holds, facts);
   const count = found.codes.length === 1 ? '1 reason' : `${found.codes.length} reasons`;
   const waitsOn = (question: string | undefined) => question
     ? `${parts} waits on ${sentence(question)}`

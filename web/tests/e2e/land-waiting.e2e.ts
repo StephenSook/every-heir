@@ -12,13 +12,11 @@ const lines = {
   'brittain-bros-v-davis': 'In the record, the whole of the undivided half interest of J. W. Davis in a described tract of land'
     + " waits on whether the widow of J. W. Davis took dower or a child's part.",
   'hughes-v-heard': 'In the record, the whole of the land waits on whether these 3 people outlived Tiskie Lindsey.',
-  'jones-v-alexander': 'In the record, 1/3 of the land waits on the death of a daughter of Mollie Nunnally (the wife who died in 1950).'
-    + ' It is stopped for 2 reasons.',
   'payton-v-johnson': 'In the record, the whole of the land waits on whether the other adult child of James Payton, Sr., by a'
     + ' previous marriage outlived James Payton, Sr.',
 };
 
-test('each stopped court family says under the bar how much land waits, and on what', async ({ page }, testInfo) => {
+test('each court family stopped at its first death says how much land waits, and on what', async ({ page }, testInfo) => {
   for (const [id, line] of Object.entries(lines)) {
     // The fraction is to_settle's own.
     const { num, den } = family(id).to_settle!.holds[0];
@@ -37,6 +35,19 @@ test('each stopped court family says under the bar how much land waits, and on w
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${width}px` }).toBe(width);
   }
   await expectAccessibleFromTop(page, testInfo);
+});
+
+test("Jones's 1924 land shows the daughter's share without a waiting line or hatch", async ({ page }) => {
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  const owners = page.locator('[data-holdings-asof="1924-12-31"]');
+  const daughter = owners.locator('[data-owner="nunnally-daughter"]');
+  await expect(daughter.locator('strong')).toHaveText('1/3');
+  await expect(daughter).not.toContainText('estate not worked out');
+  await expect(page.locator('[data-settles-most]')).toHaveCount(0);
+  await expect(page.locator('.land-strip [data-pattern="waiting"], .land-strip-waiting')).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test("Brittain's worksheet names the same interest as the waiting line", async ({ page }) => {

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { FamilyExport } from '../engine/export-types';
+import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExactJson } from '../engine/rational';
 import { landWaiting } from './land-waiting';
 import { reasonsQuestion } from './stop-reasons';
@@ -31,6 +33,24 @@ test("each court family's line names the land it holds in the engine's fractions
     expect(landWaiting(court(id).to_settle, court(id).facts), id).toBeUndefined();
   }
 });
+
+test("Jones's waiting line follows the date of the daughter's unsettled holding", async () => {
+  const jones = court('jones-v-alexander');
+  const found = jones.to_settle!;
+  const source = readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8');
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: source })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const before = await send({ kind: 'holdings', asof: '1924-12-31' });
+    const after = await send({ kind: 'holdings', asof: found.as_of });
+    if (before.kind !== 'holdings' || after.kind !== 'holdings') throw new Error('Could not read Jones holdings');
+    expect(before.rows.find(({ owner }) => owner === found.death)).toMatchObject({ num: 1n, den: 3n, died_unsettled: false });
+    expect(after.rows.find(({ owner }) => owner === found.death)).toMatchObject({ num: 1n, den: 3n, died_unsettled: true });
+    expect(landWaiting(found, jones.facts, before.rows)).toBeUndefined();
+    expect(landWaiting(found, jones.facts, after.rows)?.land).toContain('1/3 of the land waits');
+  });
+}, 15000);
 
 test("Brittain's worksheet gives the scope of Davis's 1/1 share", () => {
   const { to_settle, facts } = court('brittain-bros-v-davis');
