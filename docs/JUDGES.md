@@ -12,6 +12,7 @@ Demo video (1:58): https://youtu.be/h_fBL2ACivw
 2. Open [J. C. Reed's two paths](https://every-heir.vercel.app/#/owner/jc-reed?asof=1920-12-31). He holds 5/8 of the land: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
 3. Open [the worksheet](https://every-heir.vercel.app/#/worksheet). It prints each owner's share, the path behind it and the facts still missing. It ends with questions for your lawyer.
 4. Open [the Georgia and Florida worked example](https://every-heir.vercel.app/#/?example=ga-fl-shared-child). One death splits two tracts two ways, each under its own state's law, with the statute line beside each share.
+5. Open [a case the record can't settle](https://every-heir.vercel.app/#/?family=brittain-bros-v-davis). It stops at J. W. Davis's death, names the fact the record is missing, his widow's choice, and shows the shares under each answer.
 
 ## 2. Check the result (about a minute)
 
