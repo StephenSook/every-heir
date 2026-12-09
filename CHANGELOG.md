@@ -7066,3 +7066,10 @@ One entry per change: what changed, why, and how it was checked.
 - Why: below 900 px the header links hide and the Menu stands in for them. The state land never mounted one, so on a phone the Georgia and Florida worked example (step 4 on the For judges page) and a typed family with land outside Georgia had no header way off the page. Found in judge's-eye stills of the live site on December 9, 2026.
 - Focus: after a Menu action leaves the state land, the court land's heading takes focus. Choosing Reed v. Norman from the worked example's Menu left focus on nothing (Reed's land is the same view and already mounted, so the router does not move focus); a new test caught it, as a Codex review predicted.
 - Checked: the new `web/tests/e2e/state-menu.e2e.ts` failed before the change (no Menu button) and passes on the Chromium, WebKit and Firefox phone projects (27 of 27 with three repeats each). `menu`, `judge`, `phone`, `state-form`, `state-worksheet-land` and `state-estate` e2e pass on Chromium desktop and phone (54 passed), with lint, typecheck and 768 unit tests. App bundle 293,202 of 300,000 bytes.
+
+### The long-task check allows 2 s on CI and keeps 1 s on the laptop
+
+- What: `web/tests/e2e/family-limits.e2e.ts` checks that no main-thread task blocks the page for 2 s or more when `CI` is set, and for 1 s or more otherwise, while a family at every limit opens.
+- Why: on the test laptop the longest task is about 0.3 s, but GitHub's shared 4-vCPU runners took 1.1 to 1.3 s for the same family, so the 1 s check failed on CI about half the time (runs 48336341812 and 48349096053 on December 9, 2026) and left a red mark on main. No document claims the 1 s figure. Stephen chose this in chat: keep 1 s locally, 2 s on CI.
+- Checked: the test passes locally on Chromium desktop and phone with the 1 s bound; the CI run on this change is the check of the 2 s bound.
+
