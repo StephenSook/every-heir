@@ -45,7 +45,7 @@ test('North Carolina names the missing estate answer and then matches the Python
   await first.getByLabel('Tract name').fill(example.tractName);
   const death = first.getByLabel('Date of death or range');
   await death.fill(owner.died!);
-  await first.getByLabel('State', { exact: true }).selectOption('NC');
+  await first.getByRole('combobox', { name: 'State', exact: true }).selectOption('NC');
   await first.getByLabel('Birth year or date').fill(owner.born);
 
   for (const [index, id] of ['spouse', 'child'].entries()) {
@@ -62,8 +62,8 @@ test('North Carolina names the missing estate answer and then matches the Python
   await form.getByLabel("Spouse's sex").selectOption('F');
   await form.getByRole('button', { name: 'Add a child link' }).click();
   const link = form.getByRole('group', { name: 'Child link 1' });
-  await link.getByLabel('Child', { exact: true }).selectOption({ label: 'Child' });
-  await link.getByLabel('Parent', { exact: true }).selectOption({ label: owner.name });
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: owner.name });
   await link.getByLabel(/^Is /).selectOption('yes');
   const complete = first.getByLabel(/later generations listed/);
   await complete.selectOption('yes');
