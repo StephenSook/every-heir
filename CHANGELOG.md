@@ -7016,3 +7016,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `rules/north-carolina.json` (era `nc-2025`, 11 quotes) holds a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles North Carolina land.
 - Why: the release path uses a rule era only after a person check, and every quote matched the live official page word for word.
 - Checked: all 11 quotes were matched against ncleg.gov on December 8, 2026 (G.S. 29-16 from its official PDF), and the state tests pass (36).
+
+### Settle South Carolina's outright intestate land shares
+
+- What: the Python worksheet adds one South Carolina era from May 8, 2025. It applies the spouse's statutory fraction and divides descendants' shares from the nearest degree with a surviving heir. Each deceased heir's share stays in that heir's branch. The era awaits a person check.
+- Why: South Carolina's current exempt property provision can reach other estate assets. The worksheet requires evidence that the ordinary outright fractions apply, checks 120-hour survival, and stops at heir classes it does not cover.
+- Checked: 15 hand-worked examples cover fractions, representation, missing estate or family facts, short survival and the era boundary. The CLI release gate refuses the unchecked era. Ruff, format, mypy, rule coverage, 125 focused tests and the data comparison passed.

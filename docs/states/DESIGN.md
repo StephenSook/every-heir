@@ -22,17 +22,19 @@ A court family file keeps the existing people, links, holdings and death order. 
 
 | Field | Meaning |
 | --- | --- |
-| `holdings[].state` | Use `GA`, `FL`, `NY` or `NC`. All initial holders of the same tract must give the same state. |
+| `holdings[].state` | Use `GA`, `FL`, `NY`, `NC` or `SC`. All initial holders of the same tract must give the same state. |
 | `holdings[].homestead` | For Florida, map a person's id to whether this tract was **that person's homestead at their death**. Missing means unknown. An answer about the first holder says nothing about a later heir. |
 | `holdings[].homestead_evidence` | For each homestead answer in a court file, give a list of verbatim quotes from that opinion. |
-| `people[].descendants_complete` | True means the record lists all of this person's lineal descendants, including descendants through a deceased child. An absent or false answer stops settlement in Florida and New York. In a court file, cite the opinion under `evidence.descendants_complete`. |
-| `people[].special_rights_resolved` | For a North Carolina death with a surviving spouse, true means the estate record establishes that the ordinary intestate land fractions apply. Check the elective share, elective life estate and any equitable distribution award. Missing or false stops settlement. In a court file, cite the opinion under `evidence.special_rights_resolved`. |
+| `people[].descendants_complete` | True means the record lists all of this person's lineal descendants, including descendants through a deceased child. An absent or false answer stops settlement outside Georgia. In a court file, cite the opinion under `evidence.descendants_complete`. |
+| `people[].special_rights_resolved` | For a North Carolina death with a surviving spouse, true means the estate record establishes that the ordinary intestate land fractions apply. Check the elective share, elective life estate and any equitable distribution award. South Carolina also requires this confirmation for every death the worksheet can settle, even without a surviving spouse. Check title and any estate right that could affect the ordinary outright shares of any South Carolina tract in that estate. Missing or false stops settlement. In a court file, cite the opinion under `evidence.special_rights_resolved`. |
 
 Florida's spouse rule asks about both spouses' descendants. A marriage link alone cannot establish that a child is shared. The engine checks the child links and the recorded completeness of the descendant lists before choosing a spouse-with-descendants clause. A known or possible homestead blocks that death's Florida settlement, including other Florida tracts the person held. Each Florida transfer would otherwise apply the same fraction to all of them.
 
 New York pools the unused shares at each generation. Florida follows each child's branch separately. The examples below include one family where those methods produce different grandchildren's shares.
 
 North Carolina pools the unused shares at each generation. Its spouse's land fraction depends on how many children survived or left surviving descendants. The worksheet stops when the next eligible class depends on parent facts. It treats a known or possible elective life estate or other adjustment to the ordinary spouse's share as unresolved.
+
+South Carolina begins at the nearest degree with a surviving heir. A deceased heir's share goes down that heir's branch. A spouse takes the whole intestate interest without surviving descendants and half with surviving descendants. The other half goes to the descendants. The worksheet stops when the next class requires parent facts or when the record cannot confirm survival or the ordinary outright shares.
 
 ## Run a worksheet
 
@@ -42,6 +44,7 @@ From the repository root, use an existing family id, a sourced court family file
 uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
 uv run everyheir holdings --worked-example ga-fl-shared-child --asof 2024-12-31 --development
 uv run everyheir holdings --worked-example ny-spouse-and-issue --asof 2024-12-31 --development
+uv run everyheir holdings --worked-example sc-branch-representation --asof 2026-12-01 --development
 ```
 
 Use `--family-file PATH` in place of `--family ID` to read a sourced family outside the court set. Each state report names its tracts, each death's rule, and the statute line and URL behind each share. A mixed-state report can contain owners in one state and a refusal in another. Exit 4 (family or arithmetic error) takes precedence over 1 (unsettled death), then 3 (unclear date), then 0 (owners). A date before the earliest family record is still exit 5.

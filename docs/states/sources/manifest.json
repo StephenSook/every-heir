@@ -210,6 +210,156 @@
           "span": "annotation"
         }
       ]
+    },
+    {
+      "id": "sc-62-2-102",
+      "title": "S.C. Code § 62-2-102",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-102.txt",
+          "sha256": "255d3b5a1c2039b1a4ebc37d6fd43ec43352a865c0dbd836e22963238648b41f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-103",
+      "title": "S.C. Code § 62-2-103",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-103.txt",
+          "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-104",
+      "title": "S.C. Code § 62-2-104",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-104.txt",
+          "sha256": "3e8c577ea5137deff600b25524a9d210e7cd33e2d47532ee7f6afa59653c3099",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-106",
+      "title": "S.C. Code § 62-2-106",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-106.txt",
+          "sha256": "19361fd40c6ebb7c3cd17253f6f6149d8469bceedfa6f92a8d3f335f837babb6",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-108",
+      "title": "S.C. Code § 62-2-108",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-108.txt",
+          "sha256": "cacff42cb2395d8bee00287e60d33037f0c33a62692bba66d72c76b5dbe7bae1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-201",
+      "title": "S.C. Code § 62-2-201",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-201.txt",
+          "sha256": "4582035d0fa65603290dd1f300306473cffb2aa24a3c392d071e1f75dbe433d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-401",
+      "title": "S.C. Code § 62-2-401",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-401.txt",
+          "sha256": "4ff07e632af8216d7efd56e72869d3a7c05f2de91bfb97009c49ddbfc2b9f66d",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-3-101",
+      "title": "S.C. Code § 62-3-101",
+      "url": "https://www.scstatehouse.gov/code/t62c003",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-3-101.txt",
+          "sha256": "8b0ef775b22e126c58fbd59159adc106fd745b6dad9c61e812ae4d4472f5e80c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-act-100-2013-s4",
+      "title": "S.C. 2013 Act No. 100, § 4",
+      "url": "https://www.scstatehouse.gov/sess120_2013-2014/bills/143",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/act-100-2013-s4.txt",
+          "sha256": "c9bd09172bbb115d70255deabd9deedf49ac7b5578e6ffe23f1505f1d2440786",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "sc-act-26-2025-s5",
+      "title": "S.C. 2025 Act No. 26, § 5",
+      "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/act-26-2025-s5.txt",
+          "sha256": "f940308e9efcb8f1721bf82cee016424e6bdd001cbc50bf7ab11b34844087d74",
+          "span": "annotation"
+        }
+      ]
     }
   ]
 }

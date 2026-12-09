@@ -19,6 +19,12 @@ WORDING: dict[str, tuple[str, str]] = {
         " The record gives no net estate value or allocation to this land.",
         "Take the estate valuation and distribution records to a New York probate lawyer.",
     ),
+    "sc_ordinary_shares_unconfirmed": (
+        "The record does not establish ordinary outright shares for this South Carolina land."
+        " Title, exempt property, an election or another estate right can change what passes.",
+        "Check the title and estate records for any life estate, exempt property claim,"
+        " homestead right, election or other adjustment that affects the land.",
+    ),
     "state_descendants_incomplete": (
         "The record does not confirm that it includes all of this person's descendants.",
         "Confirm the complete list of descendants before working out the shares.",

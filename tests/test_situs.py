@@ -186,3 +186,17 @@ def test_state_family_validation(tmp_path: Path) -> None:
                 ],
             }
         )
+
+
+def test_south_carolina_cli_requires_a_person_check(capsys: pytest.CaptureFixture[str]) -> None:
+    args = ["holdings", "--worked-example", "sc-spouse-only", "--asof", "2026-12-01"]
+    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    release = capsys.readouterr().out
+    assert "not_person_checked:" in release
+    assert "no owners on 2026-12-01" in release
+
+    assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
+    development = capsys.readouterr().out
+    assert "South Carolina (SC): sc-tract" in development
+    assert "1/1" in development and "no recorded check yet" in development
+    assert "scstatehouse.gov/code/t62c002" in development and "Not legal advice." in development

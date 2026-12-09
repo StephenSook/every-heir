@@ -1,0 +1,257 @@
+{
+  "jurisdiction": "South Carolina",
+  "note": "This file covers only intestate probate land in the stated jurisdiction. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "sc-2025",
+      "title": "South Carolina intestate land shares for spouse and descendants",
+      "from": "2025-05-08",
+      "to": null,
+      "start_basis": "statute",
+      "start_note": "2013 Act No. 100, § 4(A), dates the intestate fractions and representation. 2025 Act No. 26, §§ 4-5, dates the current exempt property text to May 8, 2025.",
+      "spouse": {
+        "mode": "sc_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "by_branch_representation",
+      "quotes": [
+        {
+          "id": "spouse-alone",
+          "source": "sc-62-2-102",
+          "file": "sources/sc/62-2-102.txt",
+          "cite": "S.C. Code § 62-2-102(1)",
+          "text": "(1) if there is no surviving issue of the decedent, the entire intestate estate;",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-and-descendants",
+          "source": "sc-62-2-102",
+          "file": "sources/sc/62-2-102.txt",
+          "cite": "S.C. Code § 62-2-102(2)",
+          "text": "(2) if there are surviving issue, one-half of the intestate estate.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "descendant-balance",
+          "source": "sc-62-2-103",
+          "file": "sources/sc/62-2-103.txt",
+          "cite": "S.C. Code § 62-2-103",
+          "text": "The part of the intestate estate not passing to the surviving spouse under Section 62-2-102, or the entire estate if there is no surviving spouse, passes as follows:",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "sc-62-2-103",
+          "file": "sources/sc/62-2-103.txt",
+          "cite": "S.C. Code § 62-2-103(1)",
+          "text": "(1) to the issue of the decedent: if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree then those of more remote degree take by representation;",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "sc-62-2-103",
+          "file": "sources/sc/62-2-103.txt",
+          "cite": "S.C. Code § 62-2-103(2)",
+          "text": "(2) if there is no surviving issue, to his parent or parents equally;",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "survival",
+          "source": "sc-62-2-104",
+          "file": "sources/sc/62-2-104.txt",
+          "cite": "S.C. Code § 62-2-104(1)(a)",
+          "text": "(a) an individual who was born before a decedent's death but who fails to survive the decedent by one hundred twenty hours is deemed to have predeceased the decedent. If it is not established that an individual who was born before the decedent's death survived the decedent by one hundred twenty hours, it is deemed that the individual failed to survive for the required period;",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "representation",
+          "source": "sc-62-2-106",
+          "file": "sources/sc/62-2-106.txt",
+          "cite": "S.C. Code § 62-2-106",
+          "text": "If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "disclaimer",
+          "source": "sc-62-2-106",
+          "file": "sources/sc/62-2-106.txt",
+          "cite": "S.C. Code § 62-2-106",
+          "text": "If an interest created by intestate succession is disclaimed, the beneficiary is not treated as having predeceased the decedent for purposes of determining the generation at which the division of the estate is to be made.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "afterborn",
+          "source": "sc-62-2-108",
+          "file": "sources/sc/62-2-108.txt",
+          "cite": "S.C. Code § 62-2-108",
+          "text": "Issue of the decedent (but no other persons) conceived before his death but born within ten months thereafter inherit as if they had been born in the lifetime of the decedent.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "elective-share",
+          "source": "sc-62-2-201",
+          "file": "sources/sc/62-2-201.txt",
+          "cite": "S.C. Code § 62-2-201(a)-(b)",
+          "text": "(a) If a married person domiciled in this State dies, the surviving spouse has a right of election to take an elective share of one-third of the decedent's probate estate, as computed under Section 62-2-202, the share to be satisfied as detailed in Sections 62-2-206 and 62-2-207 and, generally, under the limitations and conditions hereinafter stated. (b) If a married person not domiciled in this State dies, the right, if any, of the surviving spouse to take an elective share in property in this State is governed by the law of the decedent's domicile at death.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "exempt-property",
+          "source": "sc-62-2-401",
+          "file": "sources/sc/62-2-401.txt",
+          "cite": "S.C. Code § 62-2-401",
+          "text": "The surviving spouse of a decedent who was domiciled in this State is entitled from the estate to a value not exceeding forty-five thousand dollars in excess of any security interests therein in household furniture, automobiles, furnishings, appliances, and personal effects. If there is no surviving spouse, minor or dependent children of the decedent are entitled jointly to the same value. If encumbered chattels are selected and if the value in excess of security interests, plus that of other exempt property, is less than forty-five thousand dollars, or if there is not forty-five thousand dollars worth of exempt property in the estate, the spouse or children are entitled to other assets of the estate, if any, to the extent necessary to make up the forty-five thousand dollar value.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "homestead",
+          "source": "sc-62-2-401",
+          "file": "sources/sc/62-2-401.txt",
+          "cite": "S.C. Code § 62-2-401",
+          "text": "These rights are in addition to any right of homestead and personal property exemption otherwise granted by law but are chargeable against and not in addition to any benefit or share passing to the surviving spouse or children by the will of the decedent unless otherwise provided, by intestate succession, or by the elective share.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "land",
+          "source": "sc-62-3-101",
+          "file": "sources/sc/62-3-101.txt",
+          "cite": "S.C. Code § 62-3-101",
+          "text": "in the absence of testamentary disposition, to his heirs, or to those indicated as substitutes for them in cases involving renunciation or other circumstances affecting the devolution of intestate estates, subject to the purpose of satisfying claims as to exempt property rights and the rights of creditors",
+          "url": "https://www.scstatehouse.gov/code/t62c003",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "core-effective-date",
+          "source": "sc-act-100-2013-s4",
+          "file": "sources/sc/act-100-2013-s4.txt",
+          "cite": "S.C. 2013 Act No. 100, § 4(A)",
+          "text": "SECTION 4. (A) This act takes effect on January 1, 2014.",
+          "url": "https://www.scstatehouse.gov/sess120_2013-2014/bills/143",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        },
+        {
+          "id": "effective-date",
+          "source": "sc-act-26-2025-s5",
+          "file": "sources/sc/act-26-2025-s5.txt",
+          "cite": "S.C. 2025 Act No. 26, § 5",
+          "text": "SECTION 5. This act takes effect upon approval by the Governor.",
+          "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        },
+        {
+          "id": "approval",
+          "source": "sc-act-26-2025-s5",
+          "file": "sources/sc/act-26-2025-s5.txt",
+          "cite": "S.C. 2025 Act No. 26, § 5, Approval",
+          "text": "Approved the 8th day of May, 2025.",
+          "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        },
+        {
+          "id": "exempt-property-history",
+          "source": "sc-62-2-401",
+          "file": "sources/sc/62-2-401.txt",
+          "cite": "S.C. Code § 62-2-401, History",
+          "text": "2025 Act No. 26 (H.3472), SECTION 4, eff May 8, 2025.",
+          "url": "https://www.scstatehouse.gov/code/t62c002",
+          "retrieved": "2026-12-08"
+        }
+      ],
+      "evidence": {
+        "from": [
+          {
+            "quote": "effective-date",
+            "says": "This act takes effect upon approval by the Governor."
+          },
+          {
+            "quote": "approval",
+            "says": "Approved the 8th day of May, 2025."
+          },
+          {
+            "quote": "exempt-property-history",
+            "says": "eff May 8, 2025."
+          }
+        ],
+        "spouse.mode": [
+          {
+            "quote": "spouse-alone",
+            "says": "the entire intestate estate"
+          },
+          {
+            "quote": "spouse-and-descendants",
+            "says": "one-half of the intestate estate"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "if there are surviving issue"
+        },
+        "descendants": [
+          {
+            "quote": "descendant-balance",
+            "says": "the entire estate if there is no surviving spouse"
+          },
+          {
+            "quote": "children-first-degree",
+            "says": "if they are all of the same degree of kinship to the decedent they take equally"
+          },
+          {
+            "quote": "representation",
+            "says": "the share of each deceased person in the same degree being divided among his issue in the same manner"
+          }
+        ],
+        "next-heir-class": {
+          "quote": "next-heir-class",
+          "says": "to his parent or parents equally"
+        },
+        "survival": {
+          "quote": "survival",
+          "says": "one hundred twenty hours"
+        },
+        "afterborn": {
+          "quote": "afterborn",
+          "says": "conceived before his death but born within ten months thereafter"
+        },
+        "special-rights": [
+          {
+            "quote": "land",
+            "says": "subject to the purpose of satisfying claims as to exempt property rights and the rights of creditors"
+          },
+          {
+            "quote": "elective-share",
+            "says": "has a right of election to take an elective share"
+          },
+          {
+            "quote": "exempt-property",
+            "says": "the spouse or children are entitled to other assets of the estate"
+          },
+          {
+            "quote": "homestead",
+            "says": "any right of homestead and personal property exemption otherwise granted by law"
+          },
+          {
+            "quote": "disclaimer",
+            "says": "an interest created by intestate succession is disclaimed"
+          }
+        ]
+      },
+      "person_checks": []
+    }
+  ],
+  "survivorship": []
+}

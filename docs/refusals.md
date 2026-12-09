@@ -1,6 +1,6 @@
 # Refusals
 
-The Georgia worksheet has 54 refusal codes. The Python worksheet has 9 additional codes for land outside Georgia.
+The Georgia worksheet has 54 refusal codes. The Python worksheet has 10 additional codes for land outside Georgia.
 
 `scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and `src/everyheir/states/refusals.py`. Not legal advice.
 
@@ -96,6 +96,7 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 - **`fl_homestead`** The tract was this person's Florida homestead. Special rules can give a spouse a life estate or a share as a tenant in common. Take the homestead records and any recorded election to a Florida probate lawyer.
 - **`fl_homestead_unknown`** The record does not say whether this Florida tract was this person's homestead. Record whether the tract was this person's homestead at death.
 - **`ny_estate_value_required`** A New York spouse who survives with issue takes $50,000 and one half of the residue. The record gives no net estate value or allocation to this land. Take the estate valuation and distribution records to a New York probate lawyer.
+- **`sc_ordinary_shares_unconfirmed`** The record does not establish ordinary outright shares for this South Carolina land. Title, exempt property, an election or another estate right can change what passes. Check the title and estate records for any life estate, exempt property claim, homestead right, election or other adjustment that affects the land.
 - **`state_descendants_incomplete`** The record does not confirm that it includes all of this person's descendants. Confirm the complete list of descendants before working out the shares.
 - **`state_era_unavailable`** The state's dated rules do not cover the full range of this death. Check the death date. For an uncovered date, obtain the law in force in that state.
 - **`state_heir_class_unmodeled`** The record calls for a class of heirs outside the rules this worksheet covers. Review this state's statute for that class of heirs.

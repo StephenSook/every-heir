@@ -12,7 +12,13 @@ from typing import Any
 from everyheir import rules as georgia
 from everyheir.quotes import manifest_files, normalise
 
-STATE_CODES = {"Georgia": "GA", "Florida": "FL", "New York": "NY", "North Carolina": "NC"}
+STATE_CODES = {
+    "Georgia": "GA",
+    "Florida": "FL",
+    "New York": "NY",
+    "North Carolina": "NC",
+    "South Carolina": "SC",
+}
 EVIDENCE_ROOT = Path("docs/states")
 
 
@@ -69,6 +75,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         "NY": ("ny_spouse", "by_representation"),
         "FL": ("fl_spouse", "per_stirpes"),
         "NC": ("nc_spouse", "by_representation"),
+        "SC": ("sc_spouse", "by_branch_representation"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -98,6 +105,10 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
                 "equitable-distribution",
                 "survival",
             )
+        )
+    if jurisdiction == "SC":
+        required.update(
+            ("survival", "afterborn", "disclaimer", "elective-share", "exempt-property", "land")
         )
     quotes = raw["quotes"]
     manifest = json.loads((evidence_root / "sources/manifest.json").read_bytes())

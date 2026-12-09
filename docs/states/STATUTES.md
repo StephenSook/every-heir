@@ -181,3 +181,113 @@ Session Law 2025-54, § 6(a) and (j), dates the current elective-life-estate tex
 > SECTION 6.(j) This section becomes effective December 1, 2025.
 
 [Official source](https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html) · Retrieved 2026-12-08.
+
+## South Carolina
+
+Act 100 of 2013, § 4(A), took effect January 1, 2014. The spouse fractions, descendant order, representation and survival provisions carry that date in the official code. The worksheet's single era starts May 8, 2025, when Act 26 of 2025, §§ 4-5, put the current exempt property text into effect.
+
+A spouse takes the whole intestate estate when no descendants survive, and one half when descendants survive. Descendants take the balance, or the whole if no spouse survives. Divide at the nearest degree with a surviving heir. Each deceased heir's part goes down their own branch. The worksheet stops at the parent class and for afterborn descendants. It also stops when the dates do not establish 120 hours of survival.
+
+The family file must confirm that the ordinary outright fractions apply to the land. Exempt property claims can reach other estate assets, even when no spouse survives and a minor or dependent child makes the claim. The file must also rule out any adjustment to the tract from an election, disclaimer, homestead right, unresolved title or other restriction. The worksheet only splits the confirmed intestate interest.
+
+**S.C. Code § 62-2-102(1)**
+
+> (1) if there is no surviving issue of the decedent, the entire intestate estate;
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-102(2)**
+
+> (2) if there are surviving issue, one-half of the intestate estate.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-103**
+
+> The part of the intestate estate not passing to the surviving spouse under Section 62-2-102, or the entire estate if there is no surviving spouse, passes as follows:
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-103(1)**
+
+> (1) to the issue of the decedent: if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree then those of more remote degree take by representation;
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-103(2)**
+
+> (2) if there is no surviving issue, to his parent or parents equally;
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-104(1)(a)**
+
+> (a) an individual who was born before a decedent's death but who fails to survive the decedent by one hundred twenty hours is deemed to have predeceased the decedent. If it is not established that an individual who was born before the decedent's death survived the decedent by one hundred twenty hours, it is deemed that the individual failed to survive for the required period;
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-106**
+
+> If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-106**
+
+> If an interest created by intestate succession is disclaimed, the beneficiary is not treated as having predeceased the decedent for purposes of determining the generation at which the division of the estate is to be made.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-108**
+
+> Issue of the decedent (but no other persons) conceived before his death but born within ten months thereafter inherit as if they had been born in the lifetime of the decedent.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-201(a)-(b)**
+
+> (a) If a married person domiciled in this State dies, the surviving spouse has a right of election to take an elective share of one-third of the decedent's probate estate, as computed under Section 62-2-202, the share to be satisfied as detailed in Sections 62-2-206 and 62-2-207 and, generally, under the limitations and conditions hereinafter stated. (b) If a married person not domiciled in this State dies, the right, if any, of the surviving spouse to take an elective share in property in this State is governed by the law of the decedent's domicile at death.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-401**
+
+> The surviving spouse of a decedent who was domiciled in this State is entitled from the estate to a value not exceeding forty-five thousand dollars in excess of any security interests therein in household furniture, automobiles, furnishings, appliances, and personal effects. If there is no surviving spouse, minor or dependent children of the decedent are entitled jointly to the same value. If encumbered chattels are selected and if the value in excess of security interests, plus that of other exempt property, is less than forty-five thousand dollars, or if there is not forty-five thousand dollars worth of exempt property in the estate, the spouse or children are entitled to other assets of the estate, if any, to the extent necessary to make up the forty-five thousand dollar value.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-401**
+
+> These rights are in addition to any right of homestead and personal property exemption otherwise granted by law but are chargeable against and not in addition to any benefit or share passing to the surviving spouse or children by the will of the decedent unless otherwise provided, by intestate succession, or by the elective share.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-3-101**
+
+> in the absence of testamentary disposition, to his heirs, or to those indicated as substitutes for them in cases involving renunciation or other circumstances affecting the devolution of intestate estates, subject to the purpose of satisfying claims as to exempt property rights and the rights of creditors
+
+[Official source](https://www.scstatehouse.gov/code/t62c003) · Retrieved 2026-12-08.
+
+**S.C. 2013 Act No. 100, § 4(A)**
+
+> SECTION 4. (A) This act takes effect on January 1, 2014.
+
+[Official source](https://www.scstatehouse.gov/sess120_2013-2014/bills/143) · Retrieved 2026-12-08.
+
+**S.C. 2025 Act No. 26, § 5**
+
+> SECTION 5. This act takes effect upon approval by the Governor.
+
+[Official source](https://www.scstatehouse.gov/sess126_2025-2026/bills/3472) · Retrieved 2026-12-08.
+
+**S.C. 2025 Act No. 26, § 5, Approval**
+
+> Approved the 8th day of May, 2025.
+
+[Official source](https://www.scstatehouse.gov/sess126_2025-2026/bills/3472) · Retrieved 2026-12-08.
+
+**S.C. Code § 62-2-401, History**
+
+> 2025 Act No. 26 (H.3472), SECTION 4, eff May 8, 2025.
+
+[Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
