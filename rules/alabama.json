@@ -212,7 +212,34 @@
           }
         ]
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (alaleg.gov (ALISON, the Alabama Legislature's Code of Alabama)). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "effective-date",
+            "spouse-alone",
+            "spouse-parent-value",
+            "spouse-shared-value",
+            "spouse-and-descendants",
+            "multistate-cap",
+            "children-first-degree",
+            "next-heir-class",
+            "representation",
+            "survival",
+            "survival-days",
+            "afterborn",
+            "inheritance-links",
+            "advancement",
+            "elective-share",
+            "family-allowance"
+          ],
+          "quotes_sha256": "5ed1f35b03b35cc989c68d3b3260ebba07b629c968fd8d17e2215644d66fed79",
+          "rule_sha256": "74e553a0cd98cb87f2158f75bff95f6b04de525d6b9b0717b90c05ada44125f2"
+        }
+      ]
     }
   ]
 }

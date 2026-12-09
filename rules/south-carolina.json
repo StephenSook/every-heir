@@ -250,7 +250,35 @@
           }
         ]
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (scstatehouse.gov). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "spouse-alone",
+            "spouse-and-descendants",
+            "descendant-balance",
+            "children-first-degree",
+            "next-heir-class",
+            "survival",
+            "representation",
+            "disclaimer",
+            "afterborn",
+            "elective-share",
+            "exempt-property",
+            "homestead",
+            "land",
+            "core-effective-date",
+            "effective-date",
+            "approval",
+            "exempt-property-history"
+          ],
+          "quotes_sha256": "08c483899f7637b31546ac1f0ed9da25409d0d97a07502c9016c8ab9fcd742a2",
+          "rule_sha256": "37795fae4c56ecdbabd09280d65031a3e9dac6ecc512a7c7d214ba70f9d7f2be"
+        }
+      ]
     }
   ],
   "survivorship": []

@@ -258,7 +258,36 @@
           "says": "by 120 hours is deemed to have predeceased the other"
         }
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (law.lis.virginia.gov). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "land",
+            "spouse-alone",
+            "spouse-and-descendants",
+            "descendants-with-spouse",
+            "children-first-degree",
+            "next-heir-class",
+            "personal-estate",
+            "representation",
+            "double-relationship",
+            "afterborn",
+            "survival",
+            "elective-share",
+            "family-residence",
+            "homestead-allowance",
+            "community-property",
+            "advancement",
+            "session-year",
+            "effective-date"
+          ],
+          "quotes_sha256": "fbfda434007de386efde3751aa2a1cd627ecd7cbf5786d49630dd43e156e8cbb",
+          "rule_sha256": "1d4b54f231391fa9c5f3266252fd03953b13f0004f98ac81536b7aef4229bfb5"
+        }
+      ]
     }
   ],
   "survivorship": []

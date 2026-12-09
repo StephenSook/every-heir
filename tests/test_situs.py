@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from contextlib import closing
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -74,11 +74,25 @@ def test_hand_worked_state_holdings(example: dict[str, Any], book: RuleBook) -> 
                 }
 
 
-@pytest.mark.parametrize("state", ["FL", "NY"])
+@pytest.mark.parametrize("state", ["FL", "NY", "NC", "SC", "TX", "VA", "AL"])
 def test_machine_check_alone_keeps_release_closed(book: RuleBook, state: str) -> None:
     raw = next(e["family"] for e in EXAMPLES if e["id"] == "ny-spouse-only")
     raw = {**raw, "holdings": [{**raw["holdings"][0], "state": state}]}
     [era] = book.eras_for(state)
+    # Put the death inside this state's era, so the only thing the release path can stop on
+    # is the person check (North Carolina's and South Carolina's eras start in 2025).
+    died = max(date(2024, 6, 1), era.start + timedelta(days=30))
+    raw = {
+        **raw,
+        "people": [
+            {**p, "died": died.isoformat()}
+            if p["id"] == "owner"
+            else {**p, "alive_on": (died + timedelta(days=214)).isoformat()}
+            if "alive_on" in p
+            else p
+            for p in raw["people"]
+        ],
+    }
     assert era.verified, era.problems
     assert era.person_checked
     # The same era with its recorded check taken away: the release path refuses it.
@@ -188,76 +202,77 @@ def test_state_family_validation(tmp_path: Path) -> None:
         )
 
 
-def test_south_carolina_cli_requires_a_person_check(capsys: pytest.CaptureFixture[str]) -> None:
+def test_south_carolina_cli_settles_with_its_recorded_check(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     args = ["holdings", "--worked-example", "sc-spouse-only", "--asof", "2026-12-01"]
-    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    assert cli.main(args) == cli.EXIT_OWNERS
     release = capsys.readouterr().out
-    assert "not_person_checked:" in release
-    assert "no owners on 2026-12-01" in release
+    assert "not_person_checked" not in release and "mode: release" in release
 
     assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
     development = capsys.readouterr().out
     assert "South Carolina (SC): sc-tract" in development
-    assert "1/1" in development and "no recorded check yet" in development
+    assert "1/1" in development and "no recorded check yet" not in development
     assert "scstatehouse.gov/code/t62c002" in development and "Not legal advice." in development
 
 
-def test_texas_cli_requires_a_person_check(
+def test_texas_cli_settles_with_its_recorded_check(
     book: RuleBook, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (era,) = book.eras_for("TX")
     assert era.verified, era.problems
-    assert not era.person_checked
+    assert era.person_checked
     args = ["holdings", "--worked-example", "tx-branch-representation", "--asof", "2026-12-01"]
-    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    assert cli.main(args) == cli.EXIT_OWNERS
     release = capsys.readouterr().out
-    assert "not_person_checked:" in release and "no owners on 2026-12-01" in release
+    assert "not_person_checked" not in release and "mode: release" in release
 
     assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
     development = capsys.readouterr().out
     assert "Worked example: tx-branch-representation" in development
-    assert "Texas (TX): tx-tract" in development and "no recorded check yet" in development
+    assert "Texas (TX): tx-tract" in development and "no recorded check yet" not in development
     assert "1/3" in development and "1/6" in development
     assert "§ 201.101(a)" in development and "§ 201.101(b)" in development
     assert "statutes.capitol.texas.gov/docviewer/" in development
     assert "Not legal advice." in development
 
 
-def test_virginia_cli_requires_a_person_check(
+def test_virginia_cli_settles_with_its_recorded_check(
     book: RuleBook, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (era,) = book.eras_for("VA")
     assert era.verified, era.problems
-    assert not era.person_checked
+    assert era.person_checked
     args = ["holdings", "--worked-example", "va-mixed-children", "--asof", "2026-12-01"]
-    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    assert cli.main(args) == cli.EXIT_OWNERS
     release = capsys.readouterr().out
-    assert "not_person_checked:" in release and "no owners on 2026-12-01" in release
+    assert "not_person_checked" not in release and "mode: release" in release
 
     assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
     development = capsys.readouterr().out
     assert "Worked example: va-mixed-children" in development
-    assert "Virginia (VA): va-tract" in development and "no recorded check yet" in development
+    assert "Virginia (VA): va-tract" in development and "no recorded check yet" not in development
     assert "1/3" in development and "§ 64.2-202(A)" in development
     assert "law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/" in development
     assert "Not legal advice." in development
 
 
-def test_alabama_cli_requires_a_person_check(
+def test_alabama_cli_settles_with_its_recorded_check(
     book: RuleBook, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (era,) = book.eras_for("AL")
     assert era.verified, era.problems
-    assert not era.person_checked
+    assert era.person_checked
     args = ["holdings", "--worked-example", "al-spouse-and-nonshared-issue", "--asof", "2026-12-01"]
-    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    assert cli.main(args) == cli.EXIT_OWNERS
     release = capsys.readouterr().out
-    assert "not_person_checked:" in release and "no owners on 2026-12-01" in release
+    assert "not_person_checked" not in release and "mode: release" in release
 
     assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
     development = capsys.readouterr().out
     assert "Worked example: al-spouse-and-nonshared-issue" in development
-    assert "Alabama (AL): al-tract" in development and "no recorded check yet" in development
+    assert "Alabama (AL): al-tract" in development and "no recorded check yet" not in development
     assert "1/2" in development and "1/4" in development
     assert "(4) If there are surviving issue" in development
     assert "(1) To the issue of the decedent" in development

@@ -47,11 +47,11 @@ def test_virginia_source_and_release_gate() -> None:
     test_state_source_and_release_gate("VA", "virginia")
     (era,) = rules.load_rules().eras_for("VA")
     assert era.start == date(2020, 7, 1)
-    assert not era.person_checked
+    assert era.person_checked
 
 
 def test_alabama_source_and_release_gate() -> None:
     test_state_source_and_release_gate("AL", "alabama")
     (era,) = rules.load_rules().eras_for("AL")
     assert era.start == date(1983, 1, 1)
-    assert not era.person_checked
+    assert era.person_checked

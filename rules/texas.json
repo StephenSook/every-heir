@@ -265,7 +265,38 @@
           }
         ]
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (tcss.legis.texas.gov (the Texas Legislative Council's copy of statutes.capitol.texas.gov) and capitol.texas.gov). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "no-spouse",
+            "children-first-degree",
+            "next-heir-class",
+            "separate-estate",
+            "spouse-and-descendants",
+            "spouse-alone",
+            "community-to-spouse",
+            "community-to-descendants",
+            "separate-property",
+            "community-property",
+            "per-capita",
+            "representation",
+            "survival",
+            "survival-unconfirmed",
+            "afterborn",
+            "homestead",
+            "allowance-value",
+            "allowance-in-property",
+            "advancement",
+            "effective-date"
+          ],
+          "quotes_sha256": "a0236149a7cf27984279ca865cccdef49f005aa3ea6726d2b51873aa174f6a04",
+          "rule_sha256": "140e3f06781afa81c02879625130b963d8bbcf7e5e658657a5336e99c45cf45b"
+        }
+      ]
     }
   ],
   "survivorship": []
