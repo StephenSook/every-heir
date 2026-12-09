@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
+import { landRows } from './edit-fixture';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
 type Branch = { answer: string; expect: { deaths: { person: string; shares: { heir: string; num: string; den: string }[] }[] } };
@@ -75,6 +76,26 @@ test("dower names the widow's life interest, and an answer about who died first 
   await expectReady(page);
   await expect(page.locator('[data-both-ways-answer="died_first"] [data-both-ways-heir]')).toHaveCount(2);
   await expect(page.locator('[data-both-ways-left-out]')).toHaveCount(0);
+});
+
+// An answer is the same edit the card's Add election makes: once the record says dower, the land holds
+// exactly the owners the dower answer gave, and the answers go with the card.
+test('adding the answer gives the land the owners that answer showed', async ({ page }) => {
+  await page.goto('./#/?family=brittain-bros-v-davis');
+  await expectReady(page);
+  const dower = page.locator('[data-both-ways-answer="dower"] [data-both-ways-heir]');
+  await expect(dower).toHaveCount(6);
+  const shown = (await dower.evaluateAll((items) => items.map((item) => `${(item as HTMLElement).dataset.bothWaysHeir} `
+    + item.querySelector('strong')!.textContent))).sort();
+  const card = page.locator('[data-stopped-death="jw-davis"]');
+  await card.getByRole('combobox', { name: 'Election' }).selectOption({ label: 'Dower' });
+  await card.getByRole('button', { name: 'Add election' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('[data-both-ways]')).toHaveCount(0);
+  await expect.poll(() => landRows(page).locator('[data-owner]').evaluateAll((items) => items.map((item) => {
+    const { owner, num, den } = (item as HTMLElement).dataset;
+    return `${owner} ${num}/${den}`;
+  }).sort())).toEqual(shown);
 });
 
 // Several people's survival, or a husband under a widow-only rule, is more than one question: the card
