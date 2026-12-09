@@ -8,7 +8,8 @@ type Shape = {
   // The engine's sentence for one person: the person first, then the parts every such sentence about
   // the same death shares.
   pattern: RegExp;
-  say: (people: string, count: number, shared: readonly string[]) => string;
+  // who: "these 5 people" where the names show how many people there are, or "these people".
+  say: (people: string, who: string, shared: readonly string[]) => string;
 };
 
 // The engine's reasons that each name one person, word for word as settle.ts and engine.py write
@@ -16,20 +17,20 @@ type Shape = {
 const shapes: Readonly<Record<string, Shape>> = {
   survivorship_unclear: {
     pattern: /^the record does not show whether (.+) outlived (.+): no date places them alive, or dead, on a day after \2's last possible death day$/,
-    say: (people, count, [decedent]) => `For each of these ${count} people, the record does not show whether they outlived ${decedent}: `
+    say: (people, who, [decedent]) => `For each of ${who}, the record does not show whether they outlived ${decedent}: `
       + `${ended(people)} No date places them alive, or dead, on a day after ${decedent}'s last possible death day.`,
   },
   born_after: {
     pattern: /^(.+) was born after (.+) died$/,
-    say: (people, count, [decedent]) => `Each of these ${count} people was born after ${decedent} died: ${ended(people)}`,
+    say: (people, who, [decedent]) => `Each of ${who} was born after ${decedent} died: ${ended(people)}`,
   },
   birth_unclear: {
     pattern: /^(.+)'s birth date range overlaps (.+)'s death$/,
-    say: (people, count, [decedent]) => `For each of these ${count} people, the birth date range overlaps ${decedent}'s death: ${ended(people)}`,
+    say: (people, who, [decedent]) => `For each of ${who}, the birth date range overlaps ${decedent}'s death: ${ended(people)}`,
   },
   two_lines_of_descent: {
     pattern: /^(.+) descends from (.+) by (\d+) lines$/,
-    say: (people, count, [decedent, lines]) => `Each of these ${count} people descends from ${decedent} by ${lines} lines: ${ended(people)}`,
+    say: (people, who, [decedent, lines]) => `Each of ${who} descends from ${decedent} by ${lines} lines: ${ended(people)}`,
   },
 };
 
@@ -40,8 +41,10 @@ export function reasonPerson(code: string, message: string): string | undefined 
 
 /** One code's reasons as a stop card says them: the reasons that say the same thing about different
  * people as one sentence naming them all, in the engine's order, and every other reason as its own
- * sentence. A person the engine names twice for one reason (a descendant reached by two lines gets a
- * reason per line) is named and counted once. */
+ * sentence. The engine's reasons name people, never their ids, so a name given twice for one reason
+ * stays twice: it may be two people who share a name (two children named Pat Carter), or one person
+ * the engine gives a reason per line of descent, and nothing in the record here tells which. Only
+ * where every name differs does the sentence say how many people that is. */
 export function groupedReasons(code: string, messages: readonly string[]): string[] {
   const shape = shapes[code];
   const groups: { key: string; shared: string[]; people: string[]; message: string }[] = [];
@@ -49,10 +52,12 @@ export function groupedReasons(code: string, messages: readonly string[]): strin
     const found = shape?.pattern.exec(message);
     const key = found ? JSON.stringify(found.slice(2)) : `unshaped ${index}`;
     const group = found && groups.find((other) => other.key === key);
-    if (group) {
-      if (!group.people.includes(found[1])) group.people.push(found[1]);
-    } else groups.push({ key, shared: found ? found.slice(2) : [], people: found ? [found[1]] : [], message });
+    if (group) group.people.push(found[1]);
+    else groups.push({ key, shared: found ? found.slice(2) : [], people: found ? [found[1]] : [], message });
   }
-  return groups.map(({ shared, people, message }) => people.length > 1
-    ? shape!.say(listed.format(people), people.length, shared) : messageSentence(message));
+  return groups.map(({ shared, people, message }) => {
+    if (people.length < 2) return messageSentence(message);
+    const who = new Set(people).size === people.length ? `these ${people.length} people` : 'these people';
+    return shape!.say(listed.format(people), who, shared);
+  });
 }

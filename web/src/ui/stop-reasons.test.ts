@@ -38,11 +38,16 @@ test('reasons group only where everything but the person is the same', () => {
     .toEqual(['Each of these 2 people descends from D by 2 lines: A and C.', 'B descends from D by 3 lines.']);
   expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('B', 'E')]))
     .toEqual([messageSentence(unclearMessage('A', 'D')), messageSentence(unclearMessage('B', 'E'))]);
-  // One descendant reached by two lines gets the same reason twice: named and counted once.
-  expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('A', 'D')]))
-    .toEqual([messageSentence(unclearMessage('A', 'D'))]);
+  // The reasons carry names, not ids: two children named Pat Carter are two people, and one child
+  // reached by two lines is one, and the words can't tell which. Every name stays, and the sentence
+  // says how many people only where the names do.
+  expect(groupedReasons('survivorship_unclear', [unclearMessage('Pat Carter', 'D'), unclearMessage('Pat Carter', 'D')])[0])
+    .toBe('For each of these people, the record does not show whether they outlived D: Pat Carter and Pat Carter. '
+      + "No date places them alive, or dead, on a day after D's last possible death day.");
   expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('B', 'D'), unclearMessage('A', 'D')])[0])
-    .toMatch(/^For each of these 2 people, .*: A and B\. No date/);
+    .toMatch(/^For each of these people, .*: A, B, and A\. No date/);
+  expect(groupedReasons('born_after', ['A was born after D died', 'A was born after D died']))
+    .toEqual(['Each of these people was born after D died: A and A.']);
   // A code with no person-by-person shape is never merged.
   expect(groupedReasons('election_unknown', ['first reason', 'second reason'])).toEqual(['First reason.', 'Second reason.']);
 });
