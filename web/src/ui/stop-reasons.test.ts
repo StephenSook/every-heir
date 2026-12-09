@@ -38,6 +38,11 @@ test('reasons group only where everything but the person is the same', () => {
     .toEqual(['Each of these 2 people descends from D by 2 lines: A and C.', 'B descends from D by 3 lines.']);
   expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('B', 'E')]))
     .toEqual([messageSentence(unclearMessage('A', 'D')), messageSentence(unclearMessage('B', 'E'))]);
+  // One descendant reached by two lines gets the same reason twice: named and counted once.
+  expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('A', 'D')]))
+    .toEqual([messageSentence(unclearMessage('A', 'D'))]);
+  expect(groupedReasons('survivorship_unclear', [unclearMessage('A', 'D'), unclearMessage('B', 'D'), unclearMessage('A', 'D')])[0])
+    .toMatch(/^For each of these 2 people, .*: A and B\. No date/);
   // A code with no person-by-person shape is never merged.
   expect(groupedReasons('election_unknown', ['first reason', 'second reason'])).toEqual(['First reason.', 'Second reason.']);
 });

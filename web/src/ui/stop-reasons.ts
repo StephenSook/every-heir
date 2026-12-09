@@ -40,7 +40,8 @@ export function reasonPerson(code: string, message: string): string | undefined 
 
 /** One code's reasons as a stop card says them: the reasons that say the same thing about different
  * people as one sentence naming them all, in the engine's order, and every other reason as its own
- * sentence. */
+ * sentence. A person the engine names twice for one reason (a descendant reached by two lines gets a
+ * reason per line) is named and counted once. */
 export function groupedReasons(code: string, messages: readonly string[]): string[] {
   const shape = shapes[code];
   const groups: { key: string; shared: string[]; people: string[]; message: string }[] = [];
@@ -48,8 +49,9 @@ export function groupedReasons(code: string, messages: readonly string[]): strin
     const found = shape?.pattern.exec(message);
     const key = found ? JSON.stringify(found.slice(2)) : `unshaped ${index}`;
     const group = found && groups.find((other) => other.key === key);
-    if (group) group.people.push(found[1]);
-    else groups.push({ key, shared: found ? found.slice(2) : [], people: found ? [found[1]] : [], message });
+    if (group) {
+      if (!group.people.includes(found[1])) group.people.push(found[1]);
+    } else groups.push({ key, shared: found ? found.slice(2) : [], people: found ? [found[1]] : [], message });
   }
   return groups.map(({ shared, people, message }) => people.length > 1
     ? shape!.say(listed.format(people), people.length, shared) : messageSentence(message));
