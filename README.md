@@ -408,7 +408,7 @@ More ways in, each with its command and what it prints, are in [docs/try-it.md](
 
 ### What leaves this device, and to whom
 
-A family you type into the page stays in the browser tab, and the phone apps make no network call. Anything an agent enters or reads over MCP goes to that agent's model provider, and a keyed model test run sends public court facts to Anthropic. [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check behind it. The page writes two things in your browser: a sessionStorage flag, `every-heir-tab-verified`, once its check of the court family passes, and an offline cache of its own public files (scripts, styles, WebAssembly, fonts, images, the JSON exports and the `.rl` stores), and nothing you type goes into either.
+A family you type into the page stays in the browser tab until you press Copy link, which puts it after the `#` of a link that the browser doesn't send to the server. The phone apps make no network call. Anything an agent enters or reads over MCP goes to that agent's model provider, and a keyed model test run sends public court facts to Anthropic. [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check behind it. The page writes two things in your browser: a sessionStorage flag, `every-heir-tab-verified`, once its check of the court family passes, and an offline cache of its own public files (scripts, styles, WebAssembly, fonts, images, the JSON exports and the `.rl` stores), and nothing you type goes into either.
 
 ### Rebuild the data
 
