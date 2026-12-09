@@ -1,23 +1,20 @@
-import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import receipt from '../src/engine/state-checks.json' with { type: 'json' };
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+const script = 'web/scripts/generate-state-checks.py';
+const receipt = 'web/src/engine/state-checks.json';
 
-// Vercel builds with Node only. Fail the build if any input to the Python release verdict moved.
-export function checkStateRules() {
-  const ruleFiles = readdirSync(join(root, 'rules')).filter((file) => file.endsWith('.json'));
-  const sources = readdirSync(join(root, 'docs/states/sources'), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile()).map(({ parentPath, name }) => relative(root, join(parentPath, name)).split(sep).join('/'));
-  const paths = [
-    ...sources, ...ruleFiles.map((name) => `rules/${name}`),
-    'src/everyheir/rules.py', 'src/everyheir/quotes.py', 'src/everyheir/states/rules.py',
-  ];
-  const pins: Record<string, string> = receipt.inputs;
-  if (paths.length !== Object.keys(pins).length || paths.some((path) =>
-    createHash('sha256').update(readFileSync(join(root, path))).digest('hex') !== pins[path])) {
-    throw new Error('Regenerate the web state checks with web/scripts/generate-state-checks.py.');
+export function checkStateRules(root = repoRoot) {
+  const result = spawnSync('python3', ['-I', '-B', script, '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (result.error) {
+    throw new Error(`Python 3 is required to verify ${receipt}. Make sure python3 is on PATH. ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    const detail = result.stderr.trim() || `Python exited with ${result.signal ?? result.status}.`;
+    throw new Error(`Could not verify ${receipt}. Run python3 -I ${script} from the repo root to regenerate it.\n${detail}`);
   }
 }
