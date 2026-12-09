@@ -220,7 +220,7 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     # watch the land split, who owns a piece and how small: the land bar sizes each owner's
     # piece by its share, and the date slider moves it through the deaths
     assert "<LandBar rows={snapshot.rows}" in land and "<DateSlider" in land
-    assert "layoutLandBar(ordered, width)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    assert "layoutLandBar(ordered, width, waitingOn)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
     # whose signature it may need: the signature list, opened from the land bar. Only a court
     # family none of whose deaths is worked out shows the worksheet link there instead, since its
     # dead holder is no signer; every family with a worked-out death keeps the list.
