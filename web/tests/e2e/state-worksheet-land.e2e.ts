@@ -14,6 +14,9 @@ test('the judge opens a worked example and the state rules give different shares
   const ga = land.getByRole('region', { name: 'GA parcel' });
   const fl = land.getByRole('region', { name: 'FL parcel' });
   await expect(land.getByText('Land follows the law of its state. Not legal advice.')).toBeVisible();
+  // The example's own reason, from vectors/states.json, says why the two states differ.
+  await expect(land.getByText(/^O\.C\.G\.A\. § 53-2-1\(c\)\(1\): spouse and child share equally\. .*so the spouse takes the Florida tract\.$/))
+    .toBeVisible();
   await expect(ga.getByRole('heading', { name: 'Child 1/2' })).toBeVisible();
   await expect(ga.getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
   await expect(ga.getByRole('link', { name: 'Court check' })).toBeVisible();

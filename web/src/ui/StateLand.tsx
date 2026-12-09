@@ -48,10 +48,11 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
   </section>;
 }
 
-export function StateLand({ initial, family, send, openCourt, changeFamily, hidden, view, worked = false }: {
+export function StateLand({ initial, family, send, openCourt, changeFamily, hidden, view, worked }: {
   initial: StateWorksheet; family: StateFamily;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
-  openCourt: () => void; changeFamily?: () => void; hidden: boolean; view: string; worked?: boolean;
+  // For the worked example, the reason each state gives its shares.
+  openCourt: () => void; changeFamily?: () => void; hidden: boolean; view: string; worked?: string;
 }) {
   const [worksheet, setWorksheet] = useState(initial);
   const [asof, setAsOf] = useState(initial.asof);
@@ -85,7 +86,8 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
 
   return <article class="state-land worksheet own-family" hidden={hidden}>
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
-    {worked && <p>This worked example uses a family made for the calculation. It has no court case.</p>}
+    {worked && <><p>This worked example uses a family made for the calculation. It has no court case.</p>
+      <p>{worked}</p></>}
     <p>Land follows the law of its state. Not legal advice.</p>
     <form class="record-action" onSubmit={(event) => { event.preventDefault(); if (asof && !busy) void readDate(); }}>
       <div class="own-actions state-date">

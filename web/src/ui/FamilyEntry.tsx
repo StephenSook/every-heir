@@ -29,7 +29,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const [entering, setEntering] = useState<{ from: 'manual' | 'link'; initialValues?: FamilyFileValues }>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
   const [stateOwn, setStateOwn] = useState<{ result: StateWorksheet; family: StateFamily; values: FamilyFileValues }>();
-  const [example, setExample] = useState<{ result: StateWorksheet; family: StateFamily } | 'failed'>();
+  const [example, setExample] = useState<{ result: StateWorksheet; family: StateFamily; basis: string } | 'failed'>();
   const formVisible = !!entering && view === '/';
   // The worked example shares the land's address. A family entered earlier stays hidden under it
   // while it opens, until the example clears that family.
@@ -50,10 +50,10 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     setEntering(undefined);
     clearOwn();
     void import('./worked-state-example').then(async ({ workedStateExample }) => {
-      const { family, asof } = workedStateExample();
+      const { family, asof, basis } = workedStateExample();
       if (!active) return;
       const reply = await send({ kind: 'state_worksheet', family, asof });
-      if (active) setExample(reply.kind === 'state_worksheet' ? { result: reply.worksheet, family } : 'failed');
+      if (active) setExample(reply.kind === 'state_worksheet' ? { result: reply.worksheet, family, basis } : 'failed');
     }).catch(() => { if (active) setExample('failed'); });
     return () => {
       active = false;
@@ -160,7 +160,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     {stateOwn && <StateLand initial={stateOwn.result} family={stateOwn.family} send={send} hidden={!stateVisible} view={view}
       openCourt={court} changeFamily={() => openEntry(stateOwn.values)} />}
     {exampleVisible && (example && example !== 'failed'
-      ? <StateLand initial={example.result} family={example.family} send={send} hidden={false} view={view} openCourt={court} worked />
+      ? <StateLand initial={example.result} family={example.family} send={send} hidden={false} view={view} openCourt={court} worked={example.basis} />
       : example === 'failed' ? <p role="alert">The worked example could not open. <a href="#/judge">Back to For judges</a></p>
         : <p role="status">Opening the worked example.</p>)}
   </>;
