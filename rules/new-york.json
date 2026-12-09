@@ -1,0 +1,112 @@
+{
+  "jurisdiction": "New York",
+  "note": "This file covers only intestate probate land in the stated jurisdiction. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "ny-1992",
+      "title": "New York intestate shares for spouse and descendants",
+      "from": "1992-09-01",
+      "to": null,
+      "start_basis": "court",
+      "start_note": "Laws of 1992, ch. 595, § 8. Stridiron v 4G6UI Holdings, LLC, 2017 NY Slip Op 30953(U), p. 8 n.3, identifies both the act and the effective date. The Surrogate's Court's before-and-after table dates the spouse and issue rules. The 2019 revision changed only subparagraphs (6) and (7) of paragraph (a).",
+      "spouse": {
+        "mode": "ny_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "by_representation",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "ny-ept-4-1.1",
+          "file": "sources/ny/ept-4-1.1.txt",
+          "cite": "N.Y. EPTL § 4-1.1(a)(1)",
+          "text": "(1) A spouse and issue, fifty thousand dollars and one-half of the residue to the spouse, and the balance thereof to the issue by representation.",
+          "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "ny-ept-4-1.1",
+          "file": "sources/ny/ept-4-1.1.txt",
+          "cite": "N.Y. EPTL § 4-1.1(a)(2)",
+          "text": "(2) A spouse and no issue, the whole to the spouse.",
+          "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "ny-ept-4-1.1",
+          "file": "sources/ny/ept-4-1.1.txt",
+          "cite": "N.Y. EPTL § 4-1.1(a)(3)",
+          "text": "(3) Issue and no spouse, the whole to the issue, by representation.",
+          "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "ny-ept-4-1.1",
+          "file": "sources/ny/ept-4-1.1.txt",
+          "cite": "N.Y. EPTL § 4-1.1(a)(4)",
+          "text": "(4) One or both parents, and no spouse and no issue, the whole to the surviving parent or parents.",
+          "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "representation",
+          "source": "ny-ept-1-2.16",
+          "file": "sources/ny/ept-1-2.16.txt",
+          "cite": "N.Y. EPTL § 1-2.16",
+          "text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
+          "url": "https://www.nysenate.gov/legislation/laws/EPT/1-2.16",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "effective-date",
+          "source": "ny-surrogate-date",
+          "file": "sources/ny/surrogate-date.txt",
+          "cite": "Tompkins County Surrogate's Court, Intestate Distribution",
+          "text": "(Effective September 1, 1992)",
+          "url": "https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "Effective September 1, 1992"
+        },
+        "spouse.mode": [
+          {
+            "quote": "spouse-alone",
+            "says": "the whole to the spouse"
+          },
+          {
+            "quote": "spouse-and-descendants",
+            "says": "fifty thousand dollars and one-half of the residue to the spouse"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-alone",
+          "says": "A spouse and no issue"
+        },
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "the whole to the issue, by representation"
+          },
+          {
+            "quote": "representation",
+            "says": "The remaining shares, if any, are combined and then divided in the same manner"
+          }
+        ],
+        "next-heir-class": {
+          "quote": "next-heir-class",
+          "says": "no spouse and no issue"
+        }
+      },
+      "person_checks": []
+    }
+  ],
+  "survivorship": []
+}

@@ -6980,3 +6980,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the README's install section now says "After it installs, `~/.local/bin/relate --version` prints:", the command its example runs, not a bare `relate --version`.
 - Why: a second Codex round on the install fix. A bare `relate` can find a different version earlier on PATH. The same round found one more gap it rated medium: a `relate` written into the folder in the instant between the last check and `install` can still be replaced. That needs Relate's own installer to run at the same moment as this one, so it's accepted, and the script isn't made more complex for it.
 - Checked: `tests/test_install_relate.py` reads the README's version block from the new line, and passes.
+
+### Florida and New York rule files, from the official statute text
+
+- What: `rules/florida.json` (era `fl-2011`, from October 1, 2011) and `rules/new-york.json` (era `ny-1992`, from September 1, 1992), in the same schema as `rules/georgia.json`. Each era's quotes are word for word from the official text saved under `docs/states/sources/` (Fla. Stat. 732.102, 732.103, 732.104 and 732.401 from leg.state.fl.us, N.Y. EPTL 4-1.1 and 1-2.16 from nysenate.gov), with each file's SHA-256, URL and retrieval date in `docs/states/sources/manifest.json`. `docs/states/STATUTES.md` lists every quote. `src/everyheir/states/rules.py` loads each state's file by its jurisdiction, and the release path refuses an era until a person check covers its quotes.
+- Why: families inherit land in more than one state, and land passes under the law of the state where it sits.
+- Checked: all 10 Florida quotes and all 6 New York quotes were matched against the live official pages on December 8, 2026, not only against the saved copies. `tests/test_state_rules.py` checks each era's source hashes and dates, and fails on a planted change to a quote or a start date.
