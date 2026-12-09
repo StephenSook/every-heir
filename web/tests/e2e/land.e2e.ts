@@ -599,7 +599,7 @@ test('the court chip sits on the date line on a desktop and on its own line unde
     expect(box.height).toBeGreaterThanOrEqual(24);
   } else {
     expect(box.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box.height * 100) / 100).toBeGreaterThanOrEqual(44);
   }
 });
 

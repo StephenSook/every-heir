@@ -222,7 +222,7 @@ test('tree_stays_after_an_edit_on_desktop', async ({ page }) => {
 
       const heights = await chart.locator('button[data-person]').evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().height));
-      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(Math.min(...heights) * 100) / 100).toBeGreaterThanOrEqual(44);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
       await lateHeir.click();

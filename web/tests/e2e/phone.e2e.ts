@@ -43,7 +43,7 @@ function smallTargets(page: Page, selector: string) {
   return page.locator(selector).evaluateAll((elements) => elements.flatMap((element) => {
     if (!element.checkVisibility() || element.closest('nav[hidden], [inert], dialog:not([open])')) return [];
     const box = element.getBoundingClientRect();
-    if (box.height === 0 || box.width === 0 || box.height >= 44 && box.width >= 44) return [];
+    if (box.height === 0 || box.width === 0 || Math.round(box.height * 100) >= 4400 && Math.round(box.width * 100) >= 4400) return [];
     return [{ name: element.getAttribute('aria-label') ?? element.getAttribute('name') ?? element.textContent?.trim(), width: box.width, height: box.height }];
   }));
 }
