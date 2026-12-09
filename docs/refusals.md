@@ -1,8 +1,8 @@
 # Refusals
 
-Every Heir stops and names the reason when the record can't settle a question, instead of guessing. This page lists all 54 refusal codes. Each code has a reason and a step to take.
+The Georgia worksheet has 54 refusal codes. The Python worksheet has 8 additional codes for Florida and New York.
 
-It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and `--check` fails when it's stale. Not legal advice.
+`scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and `src/everyheir/states/refusals.py`. Not legal advice.
 
 A death is checked in steps. A missing death date, a problem with its rule era, or a family deeper than 30 generations is reported first and alone. The reasons about the heirs show once that is fixed.
 
@@ -89,6 +89,17 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 | `tool_error` | The tool raised an error it didn't expect, so nothing it was asked to do can be trusted. | Start a new connection and enter the facts again. |
 | `unknown_tool` | There is no tool by that name. | Use one of the tools listed. |
 | `unknown_tract` | No first owner was entered for this tract, so there's no share of it to read. | Check the tract's id against the tracts you gave a first owner. To add a tract, start a new connection and enter the facts again. |
+
+## Florida and New York land
+
+- **`fl_descendants_unconfirmed`** Florida gives the spouse different shares depending on which descendants each spouse has. Confirm whether either spouse has descendants who are not the other spouse's descendants.
+- **`fl_homestead`** The tract was this person's Florida homestead. Special rules can give a spouse a life estate or a share as a tenant in common. Take the homestead records and any recorded election to a Florida probate lawyer.
+- **`fl_homestead_unknown`** The record does not say whether this Florida tract was this person's homestead. Record whether the tract was this person's homestead at death.
+- **`ny_estate_value_required`** A New York spouse who survives with issue takes $50,000 and one half of the residue. The record gives no net estate value or allocation to this land. Take the estate valuation and distribution records to a New York probate lawyer.
+- **`state_descendants_incomplete`** The record does not confirm that it includes all of this person's descendants. Confirm the complete list of descendants before working out the shares.
+- **`state_era_unavailable`** The state's dated rules do not cover the full range of this death. Check the death date. For an uncovered date, obtain the law in force in that state.
+- **`state_heir_class_unmodeled`** The record calls for a class of heirs outside the rules this worksheet covers. Review this state's statute for that class of heirs.
+- **`state_survivorship_unconfirmed`** The record does not establish survival under this state's rules for these deaths. Check the dates and times of death and the state's survival requirement.
 
 ## Exit codes of everyheir holdings
 
