@@ -410,7 +410,7 @@ The contest ran from 6:00 PM PST on November 11, 2026 to 6:00 PM PST on December
 
 ### Phone apps
 
-The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Version 1.4 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 5, 2026. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The Android APK is not published yet.
+The iPhone app is SwiftUI, built on the Relate Swift package 1.5.0. Version 1.4 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 5, 2026. The Android app is Kotlin, built on the Relate Android library 1.5.1 from the relatedb/relate commit that merged PR #1108. The signed Android APK is a [GitHub release](https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0), with its SHA-256 beside it.
 
 The full record is in [docs/mobile.md](docs/mobile.md#phone-apps) and [docs/mobile-test.md](docs/mobile-test.md): each app's features beside the page's, the phones they ran on, and the network guard.
 
