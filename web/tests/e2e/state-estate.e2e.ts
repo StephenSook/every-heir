@@ -1,0 +1,169 @@
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import type { FamilyFileValues } from '../../src/ui/family-file';
+import { expectReady } from './privacy';
+import { expectPhoneWidth } from './state-form-fixture';
+
+const { examples } = JSON.parse(readFileSync(new URL('../../../vectors/states.json', import.meta.url), 'utf8')) as {
+  examples: {
+    id: string;
+    as_of: string;
+    family: {
+      people: { id: string; name: string; born: string; died?: string; alive_on?: string }[];
+      holdings: { tract: string; tract_name: string }[];
+    };
+    expected: Record<string, { owners: Record<string, string> }>;
+  }[];
+};
+const usualShares = /usual land shares/;
+const parentList = /parents who could inherit/;
+const fiveDays = /at least five days/;
+
+function vector(id: string) {
+  const example = examples.find((example) => example.id === id);
+  if (!example) throw new Error(`Missing state vector ${id}`);
+  const [holding] = example.family.holdings;
+  const people = new Map(example.family.people.map((person) => [person.id, person]));
+  const owners = Object.entries(example.expected[holding.tract].owners)
+    .map(([person, share]) => `${people.get(person)!.name} ${share}`).sort();
+  return { people, tractName: holding.tract_name, asOf: example.as_of, owners };
+}
+
+async function openForm(page: Page) {
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  return page.locator('.own-family form');
+}
+
+test('North Carolina names the missing estate answer and then matches the Python vector', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const first = form.getByRole('group', { name: 'Land and first holder' });
+  await first.getByLabel('First holder', { exact: true }).fill(owner.name);
+  await first.getByLabel('Tract name').fill(example.tractName);
+  const death = first.getByLabel('Date of death or range');
+  await death.fill(owner.died!);
+  await first.getByLabel('State', { exact: true }).selectOption('NC');
+  await first.getByLabel('Birth year or date').fill(owner.born);
+
+  for (const [index, id] of ['spouse', 'child'].entries()) {
+    const relative = example.people.get(id)!;
+    await form.getByRole('button', { name: 'Add an heir' }).click();
+    const row = form.getByRole('group', { name: `Heir ${index + 1}`, exact: true });
+    await row.getByLabel('Name or role').fill(relative.name);
+    await row.getByLabel('Survival evidence').selectOption('alive');
+    await row.getByLabel('Evidence date').fill(relative.alive_on!);
+    await row.getByLabel('Birth year or date').fill(relative.born);
+  }
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  await form.getByLabel('Surviving spouse').selectOption({ label: 'Spouse' });
+  await form.getByLabel("Spouse's sex").selectOption('F');
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  const link = form.getByRole('group', { name: 'Child link 1' });
+  await link.getByLabel('Child', { exact: true }).selectOption({ label: 'Child' });
+  await link.getByLabel('Parent', { exact: true }).selectOption({ label: owner.name });
+  await link.getByLabel(/^Is /).selectOption('yes');
+  const complete = first.getByLabel(/later generations listed/);
+  await complete.selectOption('yes');
+  const rights = first.getByLabel(usualShares);
+  await expect(rights).toHaveValue('');
+  await expect(form.getByLabel(usualShares)).toHaveCount(1);
+  await expect(form.getByLabel(parentList)).toHaveCount(0);
+  await expect(form.getByLabel(fiveDays)).toHaveCount(0);
+  await complete.focus();
+  await page.keyboard.press('Tab');
+  await expect(rights).toBeFocused();
+  await expectPhoneWidth(page);
+
+  const land = page.locator('.state-land');
+  const tract = land.getByRole('region', { name: example.tractName });
+  const shares = tract.locator('.state-owners h3');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(tract.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await expect(tract.getByText(/answer the question about the usual land shares/i)).toBeVisible();
+  await expect(shares).toHaveCount(0);
+  await land.getByRole('button', { name: 'Change this family' }).click();
+  await rights.selectOption('yes');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await land.getByLabel('Date to check').fill(example.asOf);
+  await land.getByRole('button', { name: 'Check date' }).click();
+  await expect(land.locator('.state-as-of')).toHaveText('Shares on December 1, 2026');
+  await expect(shares).toHaveCount(example.owners.length);
+  for (const name of example.owners) await expect(tract.getByRole('heading', { name, exact: true })).toBeVisible();
+
+  await land.getByRole('button', { name: 'Change this family' }).click();
+  await expect(rights).toHaveValue('yes');
+  await death.fill(`${owner.died} to 2026-06-02`);
+  await expect(rights).toHaveValue('');
+  await expect(complete).toHaveValue('yes');
+});
+
+test('Alabama needs survival and parent answers on the deceased heir row', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('al-spouse-no-issue-or-parent');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const firstParent = example.people.get('parent-a')!;
+  const secondParent = example.people.get('parent-b')!;
+  // Keep the vector's year ranges. The extra tract makes the Alabama holder an heir row in the form.
+  const family: FamilyFileValues = {
+    holder: firstParent.name, tract: 'Georgia parcel', share: '1/1',
+    death: `${firstParent.died}-01-01 to ${firstParent.died}-12-31`,
+    heirs: [
+      { name: owner.name, evidence: 'died', day: owner.died! },
+      { name: spouse.name, evidence: 'alive', day: spouse.alive_on! },
+      { name: secondParent.name, evidence: 'died', day: `${secondParent.died}-01-01`, died_to: `${secondParent.died}-12-31` },
+    ],
+    marriages: [{ partner: 1, spouse: 2, sex: 'F' }],
+    children: [{ child: 1, parent: 'first-holder', eligible: 'yes' }, { child: 1, parent: 3, eligible: 'yes' }],
+    electionAnswer: '',
+    stateLand: {
+      primary: { state: 'GA', homestead: [] },
+      extra: [{ state: 'AL', homestead: [], name: example.tractName, share: '1/1', holder: 1 }],
+      people: [firstParent, owner, spouse, secondParent].map(({ born }, person) => ({ person, born, complete: true })),
+    },
+  };
+  const file = form.getByLabel('Open family file');
+  await file.setInputFiles({ name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) });
+  const row = form.getByRole('group', { name: 'Heir 1', exact: true });
+  const rights = row.getByLabel(usualShares);
+  const parents = row.getByLabel(parentList);
+  const survival = row.getByLabel(fiveDays);
+  for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
+  await expect(form.getByLabel(usualShares)).toHaveCount(1);
+  await expect(form.getByLabel(parentList)).toHaveCount(1);
+  await expect(form.getByLabel(fiveDays)).toHaveCount(1);
+  await expectPhoneWidth(page);
+
+  const land = page.locator('.state-land');
+  const tract = land.getByRole('region', { name: example.tractName });
+  const workOut = form.getByRole('button', { name: 'Work out shares' });
+  const change = land.getByRole('button', { name: 'Change this family' });
+  await rights.selectOption('yes');
+  await workOut.click();
+  await expect(tract.getByText('state_survivorship_unconfirmed', { exact: true })).toBeVisible();
+  await expect(tract.getByText(/answer the question about living at least five days/i)).toBeVisible();
+  await change.click();
+  await survival.selectOption('yes');
+  await workOut.click();
+  await expect(tract.getByText('al_parents_unconfirmed', { exact: true })).toBeVisible();
+  await expect(tract.getByText(/answer the question about the parents/i)).toBeVisible();
+  await change.click();
+  await parents.selectOption('yes');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    form.getByRole('button', { name: 'Save family file' }).click(),
+  ]);
+  const contents = await readFile(await download.path());
+  await row.getByLabel('Evidence date').fill('2025-06-06');
+  for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
+  await file.setInputFiles({ name: 'answered-family.json', mimeType: 'application/json', buffer: contents });
+  for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('yes');
+  await workOut.click();
+  await expect(tract.locator('.state-owners h3')).toHaveCount(example.owners.length);
+  for (const name of example.owners) await expect(tract.getByRole('heading', { name, exact: true })).toBeVisible();
+});

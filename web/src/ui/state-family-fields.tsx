@@ -10,7 +10,7 @@ export type ExtraLand<Person extends string | number> = LandChoice<Person> & { n
 export type StateEvidence<Person extends string | number> = {
   person: Person; born?: string; complete?: boolean; rights?: boolean; parents?: boolean; survival?: boolean;
 };
-export type EstateAnswer = 'complete' | 'rights' | 'parents' | 'survival';
+export type EstateAnswer = 'rights' | 'parents' | 'survival';
 export type StateFields<Person extends string | number> = {
   primary: LandChoice<Person>;
   extra: ExtraLand<Person>[];
@@ -29,6 +29,9 @@ export function stateLandAfterDeathEdit(
     ...fields,
     primary: { ...fields.primary, homestead: fields.primary.homestead.filter(keepAnswer) },
     extra: fields.extra.map((row) => ({ ...row, homestead: row.homestead.filter(keepAnswer) })),
+    people: fields.people.map((row) => row.person === id
+      ? { person: id, born: row.born, complete: row.complete }
+      : row),
   };
 }
 
@@ -99,19 +102,46 @@ export function CompleteChildren({ name, value, change }: {
 // Carolina only with a surviving spouse), and the two Alabama facts on Alabama land.
 const usualShareStates: ReadonlySet<State> = new Set(['NC', 'SC', 'TX', 'VA', 'AL']);
 
-export function EstateQuestions({ name, lands, value, change }: {
-  name: string; lands: LandChoice<string>[]; value?: StateEvidence<string>;
+// Before replay, find where each person could receive land. Follow descendants even through a
+// child who died first, since that child's descendants can inherit in their place.
+export function estateStatesByPerson(
+  holdings: readonly { holder: string; state: State }[],
+  children: readonly { child: string; parent: string; eligible: string }[],
+  marriages: readonly { partner: string; spouse: string }[],
+): Map<string, Set<State>> {
+  const candidates = new Map<string, Set<State>>();
+  for (const { holder, state } of holdings) {
+    if (!holder || !usualShareStates.has(state)) continue;
+    const pending = [holder];
+    for (const person of pending) {
+      const states = candidates.get(person) ?? new Set<State>();
+      if (states.has(state)) continue;
+      states.add(state);
+      candidates.set(person, states);
+      for (const { child, parent, eligible } of children) {
+        if (person === parent && child && eligible === 'yes') pending.push(child);
+      }
+      for (const { partner, spouse } of marriages) {
+        if (person === partner && spouse) pending.push(spouse);
+        if (person === spouse && partner) pending.push(partner);
+      }
+    }
+  }
+  return candidates;
+}
+
+export function EstateQuestions({ name, states, value, change }: {
+  name: string; states?: ReadonlySet<State>; value?: StateEvidence<string>;
   change: (answer: EstateAnswer, value: boolean | undefined) => void;
 }) {
-  const alabama = lands.some(({ state }) => state === 'AL');
+  if (!states?.size) return null;
   return <>
-    {lands.some(({ state }) => usualShareStates.has(state)) && <YesNo value={value?.rights}
-      question={`Does ${name}'s estate record show nothing changes the usual shares, such as a spouse's election or a life estate?`}
-      change={(answer) => change('rights', answer)} />}
-    {alabama && <>
+    <YesNo question={`Does ${name}'s estate record show that nothing changes the usual land shares?`}
+      value={value?.rights} change={(answer) => change('rights', answer)} />
+    {states.has('AL') && <>
       <YesNo question={`Are all of ${name}'s parents who could inherit listed?`} value={value?.parents}
         change={(answer) => change('parents', answer)} />
-      <YesNo question={`Does ${name}'s estate record show each heir lived at least five days after ${name} died?`}
+      <YesNo question={`Does ${name}'s estate record show that each surviving heir lived at least five days after the death? Skip weekends and legal holidays.`}
         value={value?.survival} change={(answer) => change('survival', answer)} />
     </>}
   </>;

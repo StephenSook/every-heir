@@ -52,7 +52,7 @@
 .own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-3); }
 /* A long question beside a short label makes the row tall. Each box keeps its own height and sits
    at the foot of its row, so the boxes in a row line up. */
-.own-fields > label { align-content: end; }
+.own-fields > label { align-content: end; overflow-wrap: anywhere; }
 .own-family .own-row { margin-block-end: var(--s-3); background: var(--soft); }
 .own-row legend { font-size: 1.125rem; }
 .own-row > button, .own-tract > button, .own-eligibility { margin-block-start: var(--s-3); }

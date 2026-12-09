@@ -30,7 +30,7 @@ import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
-  birthSpan, CompleteChildren, firstLand, stateLandAfterDeathEdit, StateLandFields,
+  birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -133,6 +133,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     { id: holderId, name: personName(holderId) },
     ...heirs.filter(({ evidence }) => evidence === 'died').map(({ id }, index) => ({ id, name: personName(id) || `Heir ${index + 1}` })),
   ];
+  const estateStates = estateStatesByPerson(
+    [{ holder: holderId, state: stateLand.primary.state }, ...stateLand.extra], children, marriages,
+  );
   const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
   const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
     setStateLand((land) => ({ ...land, people: [
@@ -502,6 +505,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             if (step.call !== 'add_person') return [];
             const entered = hasOtherState ? evidenceFor(formId.get(step.args.id) ?? step.args.id) : undefined;
             return [{ ...step.args, descendants_complete: entered?.complete,
+              special_rights_resolved: entered?.rights, alabama_parents_complete: entered?.parents,
+              alabama_survival_confirmed: entered?.survival,
               ...(entered?.born ? { born: birthSpan(entered.born) } : {}) }];
           }),
           children: steps.flatMap((step) => step.call === 'add_child' ? [step.args] : []),
@@ -652,6 +657,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
               onInput={(event) => changeEvidence(holderId, { born: event.currentTarget.value.trim() || undefined })} /></label>
             <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
               change={(complete) => changeEvidence(holderId, { complete })} />
+            <EstateQuestions name={personName(holderId)} states={estateStates.get(holderId)} value={evidenceFor(holderId)}
+              change={(answer, value) => changeEvidence(holderId, { [answer]: value })} />
           </>}
         </div>
         {problemNote('names')}
@@ -684,6 +691,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         {heirs.map((heir, index) => {
           const update = (change: Partial<Heir>) =>
             setHeirs((entries) => entries.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          const name = heir.name.trim() || `Heir ${index + 1}`;
           const updateEvidence = (evidence: Heir['evidence'], day: string) => {
             const before = heir.evidence === 'died' ? [heir.day, heir.dayTo ?? heir.day] as const : undefined;
             const after = evidence === 'died' ? [day, day] as const : undefined;
@@ -707,8 +715,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
                 <label>Birth year or date <input value={evidenceFor(heir.id)?.born ?? ''} maxLength={10}
                   {...marked(birthInvalid(evidenceFor(heir.id)?.born), 'birth')}
                   onInput={(event) => changeEvidence(heir.id, { born: event.currentTarget.value.trim() || undefined })} /></label>
-                <CompleteChildren name={heir.name.trim() || `Heir ${index + 1}`} value={evidenceFor(heir.id)?.complete}
+                <CompleteChildren name={name} value={evidenceFor(heir.id)?.complete}
                   change={(complete) => changeEvidence(heir.id, { complete })} />
+                {heir.evidence === 'died' && <EstateQuestions name={name} states={estateStates.get(heir.id)}
+                  value={evidenceFor(heir.id)} change={(answer, value) => changeEvidence(heir.id, { [answer]: value })} />}
               </>}
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
