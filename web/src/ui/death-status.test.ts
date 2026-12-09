@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import { connectWorker } from '../engine/client';
 import type { FamilyExport } from '../engine/export-types';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { queueRequests } from '../engine/queue';
 import { parseExactJson } from '../engine/rational';
-import { explainUnsettled, heldAtDeath, unsettledDeathWords, type HoldingsRead } from './death-status';
+import { explainUnsettled, heldAtDeath, ownersByAsk, unsettledDeathWords, type HoldingsRead } from './death-status';
 
 const source = (id: string) => readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8');
 const court = (id: string) => parseExactJson(source(id)) as FamilyExport;
@@ -88,10 +90,16 @@ test('on the replayed graph, each court death reads as its holdings show', async
         ({ facts, deaths } = reply);
       }
       const ids = facts.people.filter(({ died_from }) => died_from).map(({ id: person }) => person);
-      return Object.fromEntries(await explainUnsettled(facts.people, deaths, ids, async (asof) => {
-        const reply = await send({ kind: 'holdings', asof });
-        return reply.kind === 'holdings' ? reply : undefined;
-      }));
+      const read = ownersByAsk(send, facts.tracts.map(({ id: tract }) => tract));
+      // Read as Ask queries, the owners on each last day are the land's own holdings read's.
+      for (const { died_from, died_to } of facts.people.filter(({ died_from: from }) => from)) {
+        const asof = died_to ?? died_from!;
+        const land = await send({ kind: 'holdings', asof });
+        if (land.kind !== 'holdings') throw new Error(`No holdings on ${asof}`);
+        expect(await read(asof), `${id} ${asof}`).toEqual({
+          rows: land.rows.map(({ owner }) => ({ owner })), unclear: [...land.unclear].sort() });
+      }
+      return Object.fromEntries(await explainUnsettled(facts.people, deaths, ids, read));
     }
     // Elizabeth Norman Reed died in 1902, while her mother Rachel still held her share.
     expect(await explain('reed-v-norman')).toEqual({ 'elizabeth-norman-reed': nothing });
@@ -105,3 +113,67 @@ test('on the replayed graph, each court death reads as its holdings show', async
     expect(await explain('roach-v-roach')).toEqual({});
   });
 }, 60000);
+
+// The reads go as Ask queries, so they have Ask's time limit and its restart. One that hangs or
+// stops the engine reads as unknown, and the land's next read, waiting in the same line, still answers.
+test("a read that hangs or stops the engine says nothing, and the land's next read still answers", async () => {
+  class FakeWorker {
+    onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null = null;
+    onerror: (() => void) | null = null;
+    onmessageerror: (() => void) | null = null;
+    posted: WorkerRequest[] = [];
+    constructor(private readonly ask: 'hang' | 'trap' | 'answer') {}
+    postMessage(message: WorkerRequest) {
+      this.posted.push(message);
+      const reply = (data: WorkerResponse) => queueMicrotask(() => this.onmessage?.({ data } as MessageEvent<WorkerResponse>));
+      if (message.kind === 'init') reply({ kind: 'ready', version: '1.5.0', wasmBytes: 1 } as WorkerResponse);
+      else if (message.kind === 'ask_preset') reply({ kind: 'ask_preset', file: message.file, statement: `// ${message.file}` });
+      else if (message.kind === 'holdings') reply({ kind: 'holdings', asof: message.asof, rows: [], unclear: [], paths: [], queryMs: 1 });
+      else if (message.kind === 'ask' && this.ask === 'trap') reply({ kind: 'fatal', message: 'unreachable' } as WorkerResponse);
+      else if (message.kind === 'ask' && this.ask === 'answer') reply({ kind: 'ask_result', columns: ['owner'], rows: [], cut: 0 });
+    }
+    terminate() {}
+  }
+  for (const failure of ['hang', 'trap'] as const) {
+    const workers = [new FakeWorker(failure)];
+    const restart = vi.fn(() => {
+      workers.push(new FakeWorker('answer'));
+      return workers.at(-1) as unknown as Worker;
+    });
+    const client = connectWorker(workers[0] as unknown as Worker, { restart, askTimeoutMs: 200 });
+    const send = queueRequests((request) => client.send(request));
+    expect(await send({ kind: 'init', wasm: new Uint8Array([1]).buffer })).toMatchObject({ kind: 'ready' });
+    const people = [{ id: 'c', name: 'C', died_from: '1920-01-01', died_to: '1920-12-31' }] as FamilyExport['facts']['people'];
+    const words = explainUnsettled(people, [], ['c'], ownersByAsk(send, ['land']));
+    const land = send({ kind: 'holdings', asof: '1921-12-31' });
+    expect(await words, failure).toEqual(new Map());
+    expect(await land, failure).toMatchObject({ kind: 'holdings', asof: '1921-12-31' });
+    expect(restart, failure).toHaveBeenCalledTimes(1);
+    // The next read for the words goes through on the fresh worker.
+    expect(await ownersByAsk(send, ['land'])('1920-12-31'), failure).toEqual({ rows: [], unclear: [] });
+  }
+});
+
+// Once the result the words are for is replaced, or the page is left, no further read goes out.
+test('no read goes out once the words are no longer wanted', async () => {
+  const sent: WorkerRequest[] = [];
+  const reading = new AbortController();
+  const send = async (request: WorkerRequest): Promise<WorkerResponse> => {
+    sent.push(request);
+    if (request.kind === 'ask_preset') return { kind: 'ask_preset', file: request.file, statement: request.file };
+    // The first query answers, and by then the result was replaced.
+    reading.abort();
+    return { kind: 'ask_result', columns: ['id'], rows: [], cut: 0 };
+  };
+  const people = [
+    { id: 'b', name: 'B', died_from: '1910-01-01', died_to: '1910-12-31' },
+    { id: 'c', name: 'C', died_from: '1920-01-01', died_to: '1920-12-31' },
+  ] as FamilyExport['facts']['people'];
+  expect(await explainUnsettled(people, [], ['b', 'c'], ownersByAsk(send, ['land', 'other'], reading.signal), reading.signal))
+    .toEqual(new Map());
+  expect(sent.filter(({ kind }) => kind === 'ask')).toHaveLength(1);
+  // Aborted before it starts, it sends nothing at all.
+  sent.length = 0;
+  expect(await heldAtDeath(people, [], ['b', 'c'], ownersByAsk(send, ['land'], reading.signal), reading.signal)).toEqual(new Map());
+  expect(sent).toEqual([]);
+});

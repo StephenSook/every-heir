@@ -5,7 +5,7 @@ import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { AskGraph, type LinkYears } from './AskGraph';
-import { explainUnsettled } from './death-status';
+import { explainUnsettled, ownersByAsk } from './death-status';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const repo = 'https://github.com/StephenSook/every-heir';
@@ -15,7 +15,8 @@ const mcp = 'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data
 const reedDecedent = 'jj-reed';
 
 type AskContext = {
-  // The land's own worker: Ask's questions, and the holdings a death's settled false is read from.
+  // The land's own worker, in its one line: Ask's questions, and the owner reads behind a death's
+  // settled false, which go as Ask queries too.
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A change clears the box's last result, so no rows read
   // from another family or date stay on the page.
@@ -84,10 +85,9 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
       </li>
     </ol>
     {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people}
-      explainDeaths={(ids) => explainUnsettled(ask.facts.people, ask.deaths, ids, async (asof) => {
-        const reply = await ask.send({ kind: 'holdings', asof });
-        return reply.kind === 'holdings' ? reply : undefined;
-      })}
+      // Read as Ask queries, with Ask's time limit and restart, never as a plain land read.
+      explainDeaths={(ids, signal) => explainUnsettled(ask.facts.people, ask.deaths, ids,
+        ownersByAsk(ask.send, ask.facts.tracts.map(({ id }) => id), signal), signal)}
       family={ask.family === reedFamilyId ? undefined : ask.family} familyTitle={ask.title} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,

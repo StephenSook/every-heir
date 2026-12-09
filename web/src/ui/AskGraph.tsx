@@ -195,7 +195,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   people?: readonly { id: string; name: string }[];
   // Why each of these people's deaths is not settled, in words, by person id (death-status.ts). Asked
   // only for the deaths question's own result, as loaded: its settled false then reads in these words.
-  explainDeaths?: (ids: readonly string[]) => Promise<ReadonlyMap<string, string>>;
+  // The signal aborts once that result is replaced or the box leaves the page, so no further reads go out.
+  explainDeaths?: (ids: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, string>>;
   // The court family the graph holds, for its links, or nothing for Reed, the one the page opens on.
   family?: string;
   // Its title, which an empty answer names: the graph holds this one family, so a question about
@@ -234,9 +235,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     if (!current || current.from !== deathsPreset || current.reply.kind !== 'ask_result' || !explainDeaths) return;
     const ids = current.reply.rows.flatMap((row) => row.settled === false && typeof row.id === 'string' ? [row.id] : []);
     if (!ids.length) return;
-    let stale = false;
-    explainDeaths(ids).then((words) => { if (!stale) setWhy({ read: current, words }); }, () => undefined);
-    return () => { stale = true; };
+    const reading = new AbortController();
+    explainDeaths(ids, reading.signal).then((words) => { if (!reading.signal.aborted) setWhy({ read: current, words }); }, () => undefined);
+    return () => reading.abort();
   }, [read]);
   const paths = useMemo(() => {
     const found = new Map<unknown, QueryPath>();
