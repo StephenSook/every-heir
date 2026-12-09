@@ -104,6 +104,9 @@ const drawnPaths = 3;
 // Keep the merged drawing small enough to follow without scrolling past dozens of named boxes.
 const maxMergedNodes = 24;
 
+// Each Ask run's id, counted across the page so no two runs share one.
+let askRuns = 0;
+
 // Whether a box that scrolls sideways is wider inside than it shows, kept up to date as the box or
 // what's in it changes size. `key` changes with what's in it.
 function useOverflow<T extends HTMLElement>(key: unknown) {
@@ -266,6 +269,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   }));
 
   const chosen = useRef('');
+  // The id of the run the Stop button stops.
+  const runId = useRef(0);
   // Set once anything is typed in the box: the opening question then leaves the box alone.
   const typed = useRef(false);
   // A preset loads its query and runs it at once with the graph's own values, when it has one for
@@ -306,8 +311,11 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     setRunning(true);
     // The date a person link opens: the one the query read, or the graph's own.
     const asof = parameters.as_of ?? defaults.as_of;
+    // This run's id, which Stop names, so Stop ends this run even while it waits behind another request.
+    const id = ++askRuns;
+    runId.current = id;
     try {
-      const reply = await send({ kind: 'ask', statement: query, parameters });
+      const reply = await send({ kind: 'ask', statement: query, parameters, id });
       if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof, ...from ? { from } : {} });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
@@ -423,7 +431,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
         })}
       </div>}
       <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={busy}>Run</button>
-      {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop' }); }}>Stop</button>}
+      {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop', id: runId.current }); }}>Stop</button>}
     </form>
     <section ref={resultsRef} aria-label="Results">
       <h3>Results</h3>

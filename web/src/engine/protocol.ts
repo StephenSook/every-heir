@@ -9,11 +9,14 @@ import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 export const originalHoldingsDate = '0001-01-01';
 
 export type AskRequest =
-  | { kind: 'ask'; statement: string; parameters: Record<string, string> }
+  // id: a run Stop can name, so Stop ends that run whether it is still waiting its turn or running
+  // (queue.ts). The worker doesn't read it.
+  | { kind: 'ask'; statement: string; parameters: Record<string, string>; id?: number }
   // The worker already holds every cypher/ file, so a preset's text comes from it, not the page bundle.
   | { kind: 'ask_preset'; file: string }
-  // Ends a running query. The client handles it and restarts the worker; it never reaches Relate.
-  | { kind: 'ask_stop' };
+  // Ends a running query, the run with this id where it names one. The client handles it and
+  // restarts the worker; it never reaches Relate.
+  | { kind: 'ask_stop'; id?: number };
 
 export type AskResponse =
   | { kind: 'ask_result'; columns: string[]; rows: Record<string, unknown>[]; cut: number }
