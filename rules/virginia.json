@@ -1,0 +1,294 @@
+{
+  "jurisdiction": "Virginia",
+  "note": "This file covers only outright shares of intestate probate land. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "va-2020",
+      "title": "Virginia intestate land shares for spouse and descendants",
+      "from": "2020-07-01",
+      "to": null,
+      "start_basis": "coverage",
+      "start_note": "The history of § 64.2-200 names 2020 Acts of Assembly chapter 900 as its latest amendment. The official HB 623 history dates that chapter to July 1, 2020. Sections 64.2-201 and 64.2-202 retain their 2012 text.",
+      "spouse": {
+        "mode": "va_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "nearest_degree_then_per_stirpes",
+      "quotes": [
+        {
+          "id": "land",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)",
+          "text": "A. The real estate of any decedent not effectively disposed of by will descends and passes by intestate succession in the following course:",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)(1)",
+          "text": "1. To the surviving spouse of the decedent,",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-and-descendants",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)(1)",
+          "text": "1. To the surviving spouse of the decedent, unless the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, in which case, two-thirds of the estate descends and passes to the decedent's children and their descendants, and one-third of the estate descends and passes to the surviving spouse.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "descendants-with-spouse",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)(1)",
+          "text": "two-thirds of the estate descends and passes to the decedent's children and their descendants",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)(2)",
+          "text": "2. If there is no surviving spouse, then the estate descends and passes to the decedent's children and their descendants.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "va-64.2-200",
+          "file": "sources/va/64.2-200.txt",
+          "cite": "Va. Code § 64.2-200(A)(3)",
+          "text": "3. If there is none of the foregoing, then to the decedent's parents, or to the surviving parent.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "personal-estate",
+          "source": "va-64.2-201",
+          "file": "sources/va/64.2-201.txt",
+          "cite": "Va. Code § 64.2-201(A)",
+          "text": "A. The surplus of the personal estate or any part thereof of any decedent, after payment of funeral expenses, charges of administration, and debts, and subject to the provisions of Article 2 (§ 64.2-309 et seq.) of Chapter 3, not effectively disposed of by will passes by intestate succession and is distributed to the same persons, and in the same proportions, as real estate descends pursuant to § 64.2-200.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-201/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "representation",
+          "source": "va-64.2-202",
+          "file": "sources/va/64.2-202.txt",
+          "cite": "Va. Code § 64.2-202(A)",
+          "text": "A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "double-relationship",
+          "source": "va-64.2-203",
+          "file": "sources/va/64.2-203.txt",
+          "cite": "Va. Code § 64.2-203(B)",
+          "text": "B. A person who is related to the decedent through two lines of relationship is entitled to only a single share based on the relationship that would entitle him to the larger share.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-203/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "afterborn",
+          "source": "va-64.2-204",
+          "file": "sources/va/64.2-204.txt",
+          "cite": "Va. Code § 64.2-204",
+          "text": "Relatives of the decedent conceived before his death but born thereafter, and children resulting from assisted conception born after the decedent's death who are determined to be relatives of the decedent as provided in Chapter 9 (§ 20-156 et seq.) of Title 20, shall inherit as if they had been born during the lifetime of the decedent.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-204/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "survival",
+          "source": "va-64.2-2201",
+          "file": "sources/va/64.2-2201.txt",
+          "cite": "Va. Code § 64.2-2201",
+          "text": "Except as provided in § 64.2-2205, if the (i) title to property, (ii) devolution of property, or (iii) right to elect an interest in property, an augmented estate share or exempt property, or homestead or family allowance depends upon an individual surviving another, an individual who is not established by clear and convincing evidence to have survived the other individual by 120 hours is deemed to have predeceased the other. However, this section does not apply if its application would result in a taking of an intestate estate by the Commonwealth.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter22/section64.2-2201/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "elective-share",
+          "source": "va-64.2-308.3",
+          "file": "sources/va/64.2-308.3.txt",
+          "cite": "Va. Code § 64.2-308.3(A)",
+          "text": "A. The surviving spouse of a decedent who dies domiciled in this state has a right of election, under the limitations and conditions stated in this article, to take an elective-share amount equal to 50 percent of the value of the marital-property portion of the augmented estate.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.3/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "family-residence",
+          "source": "va-64.2-308.16",
+          "file": "sources/va/64.2-308.16.txt",
+          "cite": "Va. Code § 64.2-308.16",
+          "text": "Until the surviving spouse's rights in the principal family residence have been determined and satisfied by an agreement between the parties or a final court decree, in cases (i) where the principal family residence passes under the provisions of § 64.2-200 and the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, or (ii) where the surviving spouse claims an elective share in the decedent's augmented estate under this article, the surviving spouse may hold, occupy, and enjoy the principal family residence and curtilage without charge for rent, repairs, taxes, or insurance.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.16/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "homestead-allowance",
+          "source": "va-64.2-311",
+          "file": "sources/va/64.2-311.txt",
+          "cite": "Va. Code § 64.2-311(C)",
+          "text": "C. The homestead allowance is in lieu of any share passing to the surviving spouse or minor children by the decedent's will or by intestate succession; provided, however, if the amount passing to the surviving spouse and minor children by the decedent's will or by intestate succession is less than $25,000, then the surviving spouse or minor children are entitled to a homestead allowance in an amount that when added to the property passing to the surviving spouse and minor children by the decedent's will or by intestate succession, equals the sum of $25,000.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-311/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "community-property",
+          "source": "va-64.2-317",
+          "file": "sources/va/64.2-317.txt",
+          "cite": "Va. Code § 64.2-317",
+          "text": "Upon death of a married person, one-half of the property to which this article applies is the property of the surviving spouse and is not subject to testamentary disposition by the decedent or distribution under the laws of intestate succession of the Commonwealth. One-half of that property is the property of the decedent and is subject to testamentary disposition or distribution under the laws of intestate succession of the Commonwealth.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-317/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "advancement",
+          "source": "va-64.2-206",
+          "file": "sources/va/64.2-206.txt",
+          "cite": "Va. Code § 64.2-206",
+          "text": "When the descendant of a decedent receives any property as an advancement from the decedent during the decedent's lifetime or under the decedent's will, and the descendant, or any descendant of his, is also to receive a distribution of any portion of the decedent's intestate estate, real or personal, the advancement shall be brought into hotchpot with the intestate estate and the descendant is entitled to his proper portion of the entire intestate estate, including such advancement.",
+          "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-206/",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "session-year",
+          "source": "va-hb623-history",
+          "file": "sources/va/hb623-history.txt",
+          "cite": "Va. HB 623, session heading",
+          "text": "2020 SESSION",
+          "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
+          "retrieved": "2026-12-09",
+          "use": "date"
+        },
+        {
+          "id": "effective-date",
+          "source": "va-hb623-history",
+          "file": "sources/va/hb623-history.txt",
+          "cite": "Va. HB 623, approval history",
+          "text": "04/09/20 Governor: Approved by Governor-Chapter 900 (effective 7/1/20)",
+          "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
+          "retrieved": "2026-12-09",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": [
+          {
+            "quote": "session-year",
+            "says": "2020 SESSION"
+          },
+          {
+            "quote": "effective-date",
+            "says": "effective 7/1/20)"
+          }
+        ],
+        "spouse.mode": [
+          {
+            "quote": "spouse-alone",
+            "says": "To the surviving spouse of the decedent"
+          },
+          {
+            "quote": "spouse-and-descendants",
+            "says": "one-third of the estate descends and passes to the surviving spouse"
+          },
+          {
+            "quote": "descendants-with-spouse",
+            "says": "two-thirds of the estate descends and passes to the decedent's children and their descendants"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "surviving spouse of the decedent"
+        },
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "the estate descends and passes to the decedent's children and their descendants"
+          },
+          {
+            "quote": "representation",
+            "says": "in the closest degree of kinship to the decedent"
+          },
+          {
+            "quote": "representation",
+            "says": "one share shall descend and pass per stirpes to such descendants"
+          }
+        ],
+        "land": {
+          "quote": "land",
+          "says": "The real estate of any decedent not effectively disposed of by will"
+        },
+        "next-heir-class": {
+          "quote": "next-heir-class",
+          "says": "to the decedent's parents, or to the surviving parent"
+        },
+        "special-rights": [
+          {
+            "quote": "elective-share",
+            "says": "50 percent of the value of the marital-property portion of the augmented estate"
+          },
+          {
+            "quote": "family-residence",
+            "says": "the surviving spouse may hold, occupy, and enjoy the principal family residence"
+          },
+          {
+            "quote": "homestead-allowance",
+            "says": "is in lieu of any share passing to the surviving spouse or minor children"
+          },
+          {
+            "quote": "community-property",
+            "says": "is the property of the surviving spouse and is not subject to testamentary disposition"
+          },
+          {
+            "quote": "advancement",
+            "says": "the advancement shall be brought into hotchpot with the intestate estate"
+          }
+        ],
+        "survival": {
+          "quote": "survival",
+          "says": "by 120 hours is deemed to have predeceased the other"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (law.lis.virginia.gov). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "land",
+            "spouse-alone",
+            "spouse-and-descendants",
+            "descendants-with-spouse",
+            "children-first-degree",
+            "next-heir-class",
+            "personal-estate",
+            "representation",
+            "double-relationship",
+            "afterborn",
+            "survival",
+            "elective-share",
+            "family-residence",
+            "homestead-allowance",
+            "community-property",
+            "advancement",
+            "session-year",
+            "effective-date"
+          ],
+          "quotes_sha256": "fbfda434007de386efde3751aa2a1cd627ecd7cbf5786d49630dd43e156e8cbb",
+          "rule_sha256": "1d4b54f231391fa9c5f3266252fd03953b13f0004f98ac81536b7aef4229bfb5"
+        }
+      ]
+    }
+  ],
+  "survivorship": []
+}

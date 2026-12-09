@@ -46,7 +46,7 @@ def render(data: dict[str, Any]) -> str:
         "# Refusals",
         "",
         f"The Georgia worksheet has {len(refusals)} refusal codes. The Python worksheet has"
-        f" {len(STATE_WORDING)} additional codes for Florida and New York.",
+        f" {len(STATE_WORDING)} additional codes for land outside Georgia.",
         "",
         "`scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and"
         " `src/everyheir/states/refusals.py`. Not legal advice.",
@@ -61,7 +61,7 @@ def render(data: dict[str, Any]) -> str:
             continue
         out += ["", f"## {heading}", "", "| Code | Why | What to do |", "| --- | --- | --- |"]
         out += [f"| `{r['code']}` | {cell(r['reason'])} | {cell(r['fix'])} |" for r in rows]
-    out += ["", "## Florida and New York land", ""]
+    out += ["", "## Land outside Georgia", ""]
     for code, (reason, fix) in sorted(STATE_WORDING.items()):
         out += [f"- **`{code}`** {reason} {fix}"]
     out += [

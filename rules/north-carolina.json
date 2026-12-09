@@ -1,0 +1,201 @@
+{
+  "jurisdiction": "North Carolina",
+  "note": "This file covers only intestate probate land in the stated jurisdiction. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "nc-2025",
+      "title": "North Carolina intestate land shares for spouse and descendants",
+      "from": "2025-12-01",
+      "to": null,
+      "start_basis": "statute",
+      "start_note": "Session Law 2025-54, § 6(a), (j), dates the current version of § 29-30 used with the existing land fractions and descendant rules.",
+      "spouse": {
+        "mode": "nc_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "by_representation",
+      "quotes": [
+        {
+          "id": "spouse-and-descendants",
+          "source": "nc-29-14",
+          "file": "sources/nc/29-14.txt",
+          "cite": "N.C. G.S. § 29-14(a)(1)",
+          "text": "(1) If the intestate is survived by only one child or by any lineal descendant of only one deceased child, a one-half undivided interest in the real property;",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-multiple-lines",
+          "source": "nc-29-14",
+          "file": "sources/nc/29-14.txt",
+          "cite": "N.C. G.S. § 29-14(a)(2)",
+          "text": "(2) If the intestate is survived by two or more children, or by one child and any lineal descendant of one or more deceased children or by lineal descendants of two or more deceased children, a one-third undivided interest in the real property;",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "nc-29-14",
+          "file": "sources/nc/29-14.txt",
+          "cite": "N.C. G.S. § 29-14(a)(4)",
+          "text": "(4) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, or by a parent, all the real property.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "nc-29-15",
+          "file": "sources/nc/29-15.txt",
+          "cite": "N.C. G.S. § 29-15(1)",
+          "text": "(1) If the intestate is survived by only one child or by only one lineal descendant of only one deceased child, that person shall take the entire net estate or share, but if the intestate is survived by two or more lineal descendants of only one deceased child, they shall take as provided in G.S. 29-16; or",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "descendants-multiple-lines",
+          "source": "nc-29-15",
+          "file": "sources/nc/29-15.txt",
+          "cite": "N.C. G.S. § 29-15(2)",
+          "text": "(2) If the intestate is survived by two or more children or by one child and any lineal descendant of one or more deceased children, or by lineal descendants of two or more deceased children, they shall take as provided in G.S. 29-16; or",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "nc-29-15",
+          "file": "sources/nc/29-15.txt",
+          "cite": "N.C. G.S. § 29-15(3)",
+          "text": "(3) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, but is survived by both parents, they shall take in equal shares, or if either parent is dead, the surviving parent shall take the entire share; or",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "representation",
+          "source": "nc-29-16",
+          "file": "sources/nc/29-16.txt",
+          "cite": "N.C. G.S. § 29-16(a)(1)-(5)",
+          "text": "(1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "elective-life",
+          "source": "nc-29-30",
+          "file": "sources/nc/29-30.txt",
+          "cite": "N.C. G.S. § 29-30(a)",
+          "text": "(a) Except as provided in this subsection, in lieu of the intestate share provided in G.S. 29-14 or G.S. 29-21, or of the elective share provided in G.S. 30-3.1, the surviving spouse of an intestate or the surviving spouse who has petitioned for an elective share is entitled to take as the surviving spouse's intestate share or elective share a life estate in one third in value of all the real estate of which the deceased spouse was seised and possessed of an estate of inheritance at any time during the marriage.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-30.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "equitable-distribution",
+          "source": "nc-29-14",
+          "file": "sources/nc/29-14.txt",
+          "cite": "N.C. G.S. § 29-14(c)",
+          "text": "and then reduced by the net value of the marital estate awarded to the surviving spouse pursuant to G.S. 50-20 subsequent to the death of the decedent.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "survival",
+          "source": "nc-28a-24-2",
+          "file": "sources/nc/28a-24-2.txt",
+          "cite": "N.C. G.S. § 28A-24-2(a)",
+          "text": "(a) Except as otherwise provided in this Article, where the title to property, the devolution of property, the right to elect an interest in property, or any other right or benefit depends upon an individual's survivorship of the death of another individual, an individual who is not established by clear and convincing evidence to have survived the other individual by at least 120 hours is deemed to have predeceased the other individual.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_28A/GS_28A-24-2.html",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "effective-date",
+          "source": "nc-sl2025-54",
+          "file": "sources/nc/sl2025-54.txt",
+          "cite": "N.C. Session Law 2025-54, § 6(j)",
+          "text": "SECTION 6.(j) This section becomes effective December 1, 2025.",
+          "url": "https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "December 1, 2025"
+        },
+        "spouse.mode": [
+          {
+            "quote": "spouse-and-descendants",
+            "says": "a one-half undivided interest"
+          },
+          {
+            "quote": "spouse-multiple-lines",
+            "says": "a one-third undivided interest"
+          },
+          {
+            "quote": "spouse-alone",
+            "says": "all the real property"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "the intestate is survived"
+        },
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "(1) If the intestate is survived by only one child or by only one lineal descendant of only one deceased child, that person shall take the entire net estate or share, but if the intestate is survived by two or more lineal descendants of only one deceased child, they shall take as provided in G.S. 29-16; or"
+          },
+          {
+            "quote": "descendants-multiple-lines",
+            "says": "(2) If the intestate is survived by two or more children or by one child and any lineal descendant of one or more deceased children, or by lineal descendants of two or more deceased children, they shall take as provided in G.S. 29-16; or"
+          },
+          {
+            "quote": "representation",
+            "says": "in the property not taken under the preceding subdivision"
+          }
+        ],
+        "next-heir-class": {
+          "quote": "next-heir-class",
+          "says": "(3) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, but is survived by both parents, they shall take in equal shares, or if either parent is dead, the surviving parent shall take the entire share; or"
+        },
+        "special-rights": [
+          {
+            "quote": "elective-life",
+            "says": "a life estate in one third in value"
+          },
+          {
+            "quote": "equitable-distribution",
+            "says": "and then reduced by the net value of the marital estate awarded to the surviving spouse pursuant to G.S. 50-20 subsequent to the death of the decedent."
+          }
+        ],
+        "survival": {
+          "quote": "survival",
+          "says": "at least 120 hours"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-08",
+          "method": "Each quote matched word for word against the live official page on 2026-12-08 (ncleg.gov: G.S. 29-14, 29-15, 29-16, 29-30, 28A-24-2 and Session Law 2025-54). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-multiple-lines",
+            "spouse-alone",
+            "children-first-degree",
+            "descendants-multiple-lines",
+            "next-heir-class",
+            "representation",
+            "elective-life",
+            "equitable-distribution",
+            "survival",
+            "effective-date"
+          ],
+          "quotes_sha256": "92edd54a2415a8fb753735f764f8223d6121476588282af78245a8a196fcb4e9",
+          "rule_sha256": "69ed5f057b665e8b270eecb32f696e455bb92a7ae3b7169ff425de35ae98d310"
+        }
+      ]
+    }
+  ],
+  "survivorship": []
+}

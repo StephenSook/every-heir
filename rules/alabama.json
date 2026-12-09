@@ -1,0 +1,245 @@
+{
+  "jurisdiction": "Alabama",
+  "note": "This file covers only outright shares of intestate probate land. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "al-1983",
+      "title": "Alabama intestate land shares for spouse and descendants",
+      "from": "1983-01-01",
+      "to": null,
+      "start_basis": "statute",
+      "start_note": "Ala. Code § 43-8-8(a) dates Act No. 82-399. The history notes for §§ 43-8-41 to 43-8-43 and 43-8-45 cite that act.",
+      "spouse": {
+        "mode": "al_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "by_branch_representation",
+      "quotes": [
+        {
+          "id": "effective-date",
+          "source": "al-43-8-8",
+          "file": "sources/al/43-8-8.txt",
+          "cite": "Ala. Code § 43-8-8(a)",
+          "text": "(a) This chapter takes effect on January 1, 1983.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-8",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-alone",
+          "source": "al-43-8-41",
+          "file": "sources/al/43-8-41.txt",
+          "cite": "Ala. Code § 43-8-41(1)",
+          "text": "(1) If there is no surviving issue or parent of the decedent, the entire intestate estate;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-parent-value",
+          "source": "al-43-8-41",
+          "file": "sources/al/43-8-41.txt",
+          "cite": "Ala. Code § 43-8-41(2)",
+          "text": "(2) If there is no surviving issue but the decedent is survived by a parent or parents, the first $100,000.00 in value, plus one-half of the balance of the intestate estate;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-shared-value",
+          "source": "al-43-8-41",
+          "file": "sources/al/43-8-41.txt",
+          "cite": "Ala. Code § 43-8-41(3)",
+          "text": "(3) If there are surviving issue all of whom are issue of the surviving spouse also, the first $50,000.00 in value, plus one-half of the balance of the intestate estate;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "spouse-and-descendants",
+          "source": "al-43-8-41",
+          "file": "sources/al/43-8-41.txt",
+          "cite": "Ala. Code § 43-8-41(4)",
+          "text": "(4) If there are surviving issue one or more of whom are not issue of the surviving spouse, one-half of the intestate estate;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "multistate-cap",
+          "source": "al-43-8-41",
+          "file": "sources/al/43-8-41.txt",
+          "cite": "Ala. Code § 43-8-41(5)",
+          "text": "(5) If the estate is located in two or more states, the share shall not exceed in the aggregate the allowable amounts under this chapter.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "al-43-8-42",
+          "file": "sources/al/43-8-42.txt",
+          "cite": "Ala. Code § 43-8-42(1)",
+          "text": "The part of the intestate estate not passing to the surviving spouse under Section 43-8-41, or the entire intestate estate if there is no surviving spouse, passes as follows: (1) To the issue of the decedent; if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree, then those of more remote degree take by representation;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "al-43-8-42",
+          "file": "sources/al/43-8-42.txt",
+          "cite": "Ala. Code § 43-8-42(2)",
+          "text": "(2) If there is no surviving issue, to his or her parent or parents equally;",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "representation",
+          "source": "al-43-8-45",
+          "file": "sources/al/43-8-45.txt",
+          "cite": "Ala. Code § 43-8-45",
+          "text": "If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "survival",
+          "source": "al-43-8-43",
+          "file": "sources/al/43-8-43.txt",
+          "cite": "Ala. Code § 43-8-43",
+          "text": "Any person who fails to survive the decedent by five days is deemed to have predeceased the decedent for purposes of homestead allowance, the exempt property, and intestate succession, and the decedent’s heirs are determined accordingly. If the time of death of the decedent or of the person who would otherwise be an heir, or the times of death of both, cannot be determined, and it cannot be established that the person who would otherwise be an heir has survived the decedent by five days, it is deemed that the person failed to survive for the required period. This section is not to be applied where its application would result in a taking of intestate estate by the state under Section 43-8-44.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-43",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "survival-days",
+          "source": "al-43-8-1",
+          "file": "sources/al/43-8-1.txt",
+          "cite": "Ala. Code § 43-8-1(4)",
+          "text": "(4) DAYS. That period of time as computed in accordance with Section 1-1-4 and Rule 6(a), Alabama Rules of Civil Procedure.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-1",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "afterborn",
+          "source": "al-43-8-47",
+          "file": "sources/al/43-8-47.txt",
+          "cite": "Ala. Code § 43-8-47",
+          "text": "Relative of the decedent conceived before his or her death but born thereafter inherit as if they had been born in the lifetime of the decedent.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-47",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "inheritance-links",
+          "source": "al-43-8-48",
+          "file": "sources/al/43-8-48.txt",
+          "cite": "Ala. Code § 43-8-48",
+          "text": "If, for purposes of intestate succession, a relationship of parent and child must be established to determine succession by, through, or from a person:",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-48",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "advancement",
+          "source": "al-43-8-49",
+          "file": "sources/al/43-8-49.txt",
+          "cite": "Ala. Code § 43-8-49",
+          "text": "If a person dies intestate as to all his or her estate, property which he or she gave in his or her lifetime to an heir is treated as an advancement against the latter’s share of the estate only if declared in a contemporaneous writing by the decedent or acknowledged in writing by the heir to be an advancement. For this purpose, the property advanced is valued as of the time the heir came into possession or enjoyment of the property or as of the time of death of the decedent, whichever first occurs. If the recipient of the property fails to survive the decedent, the property is not taken into account in computing the intestate share to be received by the recipient’s issue, unless the declaration or acknowledgment provides otherwise.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-49",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "elective-share",
+          "source": "al-43-8-70",
+          "file": "sources/al/43-8-70.txt",
+          "cite": "Ala. Code § 43-8-70(a)",
+          "text": "(a) If a married person domiciled in this state dies, the surviving spouse has a right of election to take an elective share of the estate. The elective share shall be the lesser of: (1) All of the estate of the deceased reduced by the value of the surviving spouse’s separate estate; or (2) One-third of the estate of the deceased.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-70",
+          "retrieved": "2026-12-09"
+        },
+        {
+          "id": "family-allowance",
+          "source": "al-43-8-112",
+          "file": "sources/al/43-8-112.txt",
+          "cite": "Ala. Code § 43-8-112",
+          "text": "In addition to the right to homestead allowance and exempt property, if the decedent was domiciled in this state, the surviving spouse and minor children whom the decedent was obligated to support and children who were in fact being supported by him or her are entitled to a reasonable allowance in money out of the estate for their maintenance during the period of administration, which allowance may not continue for longer than one year if the estate is inadequate to discharge allowed claims. The allowance may be paid as a lump sum or in periodic installments. It is payable to the surviving spouse, if living, for the use of the surviving spouse and minor and dependent children; otherwise to the children, or persons having their care and custody; but in case any minor child or dependent child is not living with the surviving spouse, the allowance may be made partially to the child or his or her guardian or other person having his or her care and custody, and partially to the spouse, as their needs may appear. The family allowance is exempt from and has priority over all claims but does not have priority over the homestead allowance.",
+          "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-112",
+          "retrieved": "2026-12-09"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "January 1, 1983"
+        },
+        "spouse.mode": [
+          {
+            "quote": "spouse-alone",
+            "says": "the entire intestate estate"
+          },
+          {
+            "quote": "spouse-parent-value",
+            "says": "the first $100,000.00 in value, plus one-half of the balance"
+          },
+          {
+            "quote": "spouse-shared-value",
+            "says": "the first $50,000.00 in value, plus one-half of the balance"
+          },
+          {
+            "quote": "spouse-and-descendants",
+            "says": "one-half of the intestate estate"
+          },
+          {
+            "quote": "multistate-cap",
+            "says": "the share shall not exceed in the aggregate"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "the surviving spouse"
+        },
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "if they are all of the same degree of kinship to the decedent they take equally"
+          },
+          {
+            "quote": "representation",
+            "says": "the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner"
+          }
+        ],
+        "survival": [
+          {
+            "quote": "survival",
+            "says": "fails to survive the decedent by five days"
+          },
+          {
+            "quote": "survival-days",
+            "says": "Section 1-1-4 and Rule 6(a), Alabama Rules of Civil Procedure"
+          }
+        ]
+      },
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-09",
+          "method": "Each quote matched word for word against the live official page on 2026-12-09 (alaleg.gov (ALISON, the Alabama Legislature's Code of Alabama)). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "effective-date",
+            "spouse-alone",
+            "spouse-parent-value",
+            "spouse-shared-value",
+            "spouse-and-descendants",
+            "multistate-cap",
+            "children-first-degree",
+            "next-heir-class",
+            "representation",
+            "survival",
+            "survival-days",
+            "afterborn",
+            "inheritance-links",
+            "advancement",
+            "elective-share",
+            "family-allowance"
+          ],
+          "quotes_sha256": "5ed1f35b03b35cc989c68d3b3260ebba07b629c968fd8d17e2215644d66fed79",
+          "rule_sha256": "74e553a0cd98cb87f2158f75bff95f6b04de525d6b9b0717b90c05ada44125f2"
+        }
+      ]
+    }
+  ]
+}
