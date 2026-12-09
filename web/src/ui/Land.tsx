@@ -295,16 +295,19 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const [bothWaysRead, setBothWaysRead] = useState<{ facts: Facts; deaths: Deaths; ways: Record<string, BothWays | null> }>();
   useEffect(() => {
     if (!bothWaysAsked || hidden) return;
+    // Match Python's both_ways.py: use the last day among the deaths the record lists for replay.
+    const listed = new Set(family.deaths.map(({ person }) => person));
+    const asof = facts.people.flatMap(({ id, died_to }) => listed.has(id) && died_to ? [died_to] : []).sort().at(-1);
+    if (!asof) return;
     let live = true;
     const asked = { facts, deaths };
-    const asof = compareDate(facts, null);
     void Promise.all(bothWaysAsked.split(' ').map((person) => send({ kind: 'both_ways', person, asof }).then(
       (reply) => [person, reply.kind === 'both_ways' && reply.person === person ? reply.ways : null] as const,
       () => [person, null] as const))).then((entries) => {
       if (live) setBothWaysRead({ ...asked, ways: Object.fromEntries(entries) });
     });
     return () => { live = false; };
-  }, [bothWaysAsked, hidden, facts, deaths, send]);
+  }, [bothWaysAsked, hidden, facts, deaths, family.deaths, send]);
   // Answers read for another family state, or before an edit, are not shown.
   const bothWaysShown = bothWaysRead?.facts === facts && bothWaysRead.deaths === deaths ? bothWaysRead.ways : undefined;
   // A left-out read for another step, or from before an edit, is not shown.

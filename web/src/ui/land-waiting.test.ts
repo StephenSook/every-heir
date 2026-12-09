@@ -10,11 +10,14 @@ import { landWaiting } from './land-waiting';
 import { reasonsQuestion } from './stop-reasons';
 
 // Read LandBar's markup in Node without running its DOM measurement effects.
+let bandWidth = 0;
+let openTail = false;
 vi.mock('preact/hooks', () => ({
   useId: () => 'land-bar-test',
   useLayoutEffect: () => {},
   useRef: (current: unknown) => ({ current }),
-  useState: (initial: unknown) => [initial, () => {}],
+  useState: (initial: unknown) => initial === 0 ? [bandWidth, () => {}]
+    : initial === false ? [openTail, (open: boolean) => { openTail = open; }] : [initial, () => {}],
 }));
 
 type ElementNode = VNode<Record<string, unknown>>;
@@ -90,6 +93,38 @@ test("Jones's waiting line and owner description follow the daughter's unsettled
     }
   });
 }, 15000);
+
+test('small waiting shares keep their hatch beside other small shares at 320px', () => {
+  const waitingOn = new Map([['waiting-a', 'A. Reed'], ['waiting-b', 'B. Reed']]);
+  const rows = ['large', 'waiting-a', 'other', 'waiting-b'].map((owner) => ({
+    tract: 'test', owner, num: owner === 'large' ? 125n : 1n, den: 128n, paths: 1n, died_unsettled: waitingOn.has(owner),
+  }));
+  const render = () => elements(LandBar({ rows, names: new Map(), waitingOn, select: () => {}, family: () => null,
+    path: null, signatures: null, children: null, childLinks: [], lightLines: () => {}, finishCrossing: () => {} }));
+  bandWidth = 320;
+  try {
+    const collapsed = render();
+    const groups = collapsed.filter(({ props }) => props['data-segment'] === 'tail');
+    expect(Object.fromEntries(groups.map(({ props }) =>
+      [props['data-pattern'], JSON.parse(String(props['data-segment-owners']))]))).toEqual({
+      tail: ['other'], waiting: ['waiting-a', 'waiting-b'],
+    });
+    const toggle = collapsed.find(({ props }) => props.class === 'tail-toggle')!;
+    expect(toggle.type).toBe('button');
+    expect(toggle.props['aria-expanded']).toBe(false);
+    (toggle.props.onClick as () => void)();
+    const expanded = render();
+    expect(expanded.find(({ props }) => props.class === 'tail-toggle')?.props['aria-expanded']).toBe(true);
+    const detail = expanded.find(({ props }) => props.class === 'land-strip land-strip-detail')!;
+    expect(Object.fromEntries(elements(detail.props.children as ComponentChildren).map(({ props }) =>
+      [JSON.parse(String(props['data-segment-owners']))[0], [props['data-pattern'], props['data-waiting-on']]]))).toEqual({
+      'waiting-a': ['waiting', 'A. Reed'], 'waiting-b': ['waiting', 'B. Reed'], other: ['tail', undefined],
+    });
+  } finally {
+    bandWidth = 0;
+    openTail = false;
+  }
+});
 
 test("Brittain's worksheet gives the scope of Davis's 1/1 share", () => {
   const { to_settle, facts } = court('brittain-bros-v-davis');

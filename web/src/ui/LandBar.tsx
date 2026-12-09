@@ -66,7 +66,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const [openTail, setOpenTail] = useState(false);
   const waitingId = useId();
   const ordered = orderLandRows(rows);
-  const layout = refusal || stoppedLabel ? undefined : layoutLandBar(ordered, width);
+  const layout = refusal || stoppedLabel ? undefined : layoutLandBar(ordered, width, waitingOn);
   const segments = layout?.segments ?? [];
   // A waiting share is labeled with the death it waits on, where the owner's name would go.
   const waitingLabels = new Map([...(waitingOn ?? [])].map(([owner, death]) =>
@@ -79,10 +79,10 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     owners: segmentRows(segment).map(({ owner }) => owner),
   }));
   const patterns = new Map(pieces.flatMap(({ pattern, owners }) => owners.map((owner) => [owner, pattern] as const)));
-  const tail = segments.find((segment) => segment.kind === 'tail');
-  const small = new Set(tail?.members.map(({ row }) => row.owner));
+  const tailMembers = segments.flatMap((segment) => segment.kind === 'tail' ? segment.members : []);
+  const small = new Set(tailMembers.map(({ row }) => row.owner));
   const columns = segments.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ');
-  const detailColumns = tail?.members.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ') ?? '';
+  const detailColumns = tailMembers.map(({ weight }) => `minmax(0, ${weight}fr)`).join(' ');
 
   useLayoutEffect(() => {
     const element = strip.current!;
@@ -146,7 +146,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
           <span class="land-empty-narrow">See why below.</span></p>}
         {pieces.map(({ segment, pattern, owners }) => {
           const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
-          return <span key={owner ?? segment.kind} data-segment={segment.kind}
+          return <span key={owner ?? `${segment.kind}-${pattern}`} data-segment={segment.kind}
             data-pattern={pattern} data-segment-owners={JSON.stringify(owners)}
             data-waiting-on={owner !== undefined ? waitingOn?.get(owner) : undefined}
             data-new-heir={owner !== undefined && owner === newHeir || undefined}
@@ -166,11 +166,12 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
       </div>
     </div>
     {children}
-    {tail && <button type="button" class="tail-toggle" aria-expanded={openTail}
-      onClick={() => setOpenTail(!openTail)}>{tail.members.length} small {tail.members.length === 1 ? 'share' : 'shares'}</button>}
-    {tail && openTail && <div class="land-strip land-strip-detail" ref={detailStrip} aria-hidden="true">
-      {tail.members.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)}
-        data-segment-owners={JSON.stringify([row.owner])} class={row.owner === selected ? 'land-selected' : ''}
+    {tailMembers.length > 0 && <button type="button" class="tail-toggle" aria-expanded={openTail}
+      onClick={() => setOpenTail(!openTail)}>{tailMembers.length} small {tailMembers.length === 1 ? 'share' : 'shares'}</button>}
+    {tailMembers.length > 0 && openTail && <div class="land-strip land-strip-detail" ref={detailStrip} aria-hidden="true">
+      {tailMembers.map(({ row }) => <span key={row.owner} data-segment="owner" data-pattern={patterns.get(row.owner)}
+        data-segment-owners={JSON.stringify([row.owner])} data-waiting-on={waitingOn?.get(row.owner)}
+        class={row.owner === selected ? 'land-selected' : ''}
         onClick={() => chooseFromBar(row.owner)} />)}
     </div>}
     {/* Under the date controls, not above them: an answer that arrives late must never push the
