@@ -31,6 +31,12 @@ WORDING: dict[str, tuple[str, str]] = {
         "The record calls for a class of heirs outside the rules this worksheet covers.",
         "Review this state's statute for that class of heirs.",
     ),
+    "state_special_rights_unresolved": (
+        "The record does not establish that the tract passes under the ordinary outright shares."
+        " A statutory election, allowance or other special right may change what passes.",
+        "Check the estate record for any election, life estate, allowance or other right"
+        " that affects this tract.",
+    ),
     "state_survivorship_unconfirmed": (
         "The record does not establish survival under this state's rules for these deaths.",
         "Check the dates and times of death and the state's survival requirement.",

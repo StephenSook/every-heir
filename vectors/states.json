@@ -889,6 +889,496 @@
           }
         }
       }
+    },
+    {
+      "id": "nc-spouse-one-line",
+      "basis": "N.C. G.S. §§ 29-14(a)(1), 29-15(1): one child line leaves half for the spouse and half for the child.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "child": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-spouse-two-lines",
+      "basis": "N.C. G.S. §§ 29-14(a)(2), 29-15(2), 29-16(a): one child and one grandchild through a deceased child leave two child lines. Each owner takes one third.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1990",
+            "died": "2020"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "child": "1/3",
+            "a-one": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-multiple-lines",
+            "child": "descendants-multiple-lines",
+            "a-one": "descendants-multiple-lines"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-pooled-descendants",
+      "basis": "N.C. G.S. §§ 29-15(2), 29-16(a)(1)-(2): the child takes one third. Pool two thirds and divide by three, so each grandchild takes two ninths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1990",
+            "died": "2020"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1990",
+            "died": "2021"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "B One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "B Two",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "child": "1/3",
+            "a-one": "2/9",
+            "b-one": "2/9",
+            "b-two": "2/9"
+          },
+          "quote_ids": {
+            "child": "descendants-multiple-lines",
+            "a-one": "descendants-multiple-lines",
+            "b-one": "descendants-multiple-lines",
+            "b-two": "descendants-multiple-lines"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-elective-rights-unresolved",
+      "basis": "N.C. G.S. §§ 29-30(a), 29-14(c): an election or equitable distribution can change the land share. The record does not resolve those rights.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "nc-parent-class",
+      "basis": "N.C. G.S. §§ 29-14(a)(3)-(4), 29-15(3): without surviving descendants, parents affect the spouse's land share.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1940",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "nc-short-survival",
+      "basis": "N.C. G.S. § 28A-24-2(a): a date one day after death does not establish survival for 120 hours.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-06-02"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "nc-before-era",
+      "basis": "N.C. Session Law 2025-54, § 6(j): the current elective-life-estate text begins December 1, 2025.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2025-11-30",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
     }
   ]
 }

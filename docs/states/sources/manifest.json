@@ -120,6 +120,96 @@
           "span": "annotation"
         }
       ]
+    },
+    {
+      "id": "nc-29-14",
+      "title": "N.C. General Statutes § 29-14",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-14.txt",
+          "sha256": "20520cb6475ea0c799a8a6de5f232e550aa38c060d75c64695d7c0093369dcd2",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-15",
+      "title": "N.C. General Statutes § 29-15",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-15.txt",
+          "sha256": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-16",
+      "title": "N.C. General Statutes § 29-16",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-16.txt",
+          "sha256": "8e82b7d6cfb9db76b40100dd53b28293052f7119466747c27d575a70e12c741e",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-30",
+      "title": "N.C. General Statutes § 29-30",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-30.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-30.txt",
+          "sha256": "f26edc3a68dd4aed6cca11a4a27b7888c23ceae84b45908502ef015e1b581528",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-28a-24-2",
+      "title": "N.C. General Statutes § 28A-24-2",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_28A/GS_28A-24-2.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/28a-24-2.txt",
+          "sha256": "1a7dc06b8cf0645703f44c594d4f185aa88bd4c9f178f64429d08ddf7a308904",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-sl2025-54",
+      "title": "N.C. Session Law 2025-54, § 6(j)",
+      "url": "https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/sl2025-54.txt",
+          "sha256": "9f440e8f2d54e762c2aee6f7b8ff4f2b451cb98ef0e7c3c44e9795385a2b8010",
+          "span": "annotation"
+        }
+      ]
     }
   ]
 }

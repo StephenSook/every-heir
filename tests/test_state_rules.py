@@ -10,7 +10,9 @@ from everyheir import rules as georgia
 from everyheir.states import rules
 
 
-@pytest.mark.parametrize(("state", "filename"), [("FL", "florida"), ("NY", "new-york")])
+@pytest.mark.parametrize(
+    ("state", "filename"), [("FL", "florida"), ("NY", "new-york"), ("NC", "north-carolina")]
+)
 def test_state_source_and_release_gate(state: str, filename: str) -> None:
     book = rules.load_rules()
     body = (georgia.REPO_ROOT / f"rules/{filename}.json").read_bytes()

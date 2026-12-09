@@ -7004,3 +7004,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `rules/florida.json` (era `fl-2011`, 10 quotes) and `rules/new-york.json` (era `ny-1992`, 6 quotes) each hold a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles Florida and New York land.
 - Why: the release path uses a rule era only after a person check, and both eras' quotes matched the live official pages word for word.
 - Checked: `tests/test_situs.py` now takes the check away from a copy of the rule book and confirms release refuses with `not_person_checked`, then confirms the real book no longer stops on it. The worked examples settle with `person_checked` true, and the state tests pass (27).
+
+### Settle North Carolina's outright intestate land shares
+
+- What: the Python worksheet uses the North Carolina land fractions and pools unused descendant shares by generation. It checks the 120-hour survival rule and stops when an election or adjustment may change the land share, or when the next heir class needs parent facts. The rule starts December 1, 2025, when the current elective-life-estate text took effect. Its person check is pending.
+- Why: North Carolina separates land from personal property and counts surviving child lines to choose the spouse's land fraction.
+- Checked: seven hand-worked examples cover one and two child lines, pooled shares, unresolved rights, the parent class, short survival and a death before the era. Ruff, format, mypy, Georgia rule coverage and the focused tests passed (109 tests).

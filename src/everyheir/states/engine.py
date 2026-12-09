@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 from functools import cache
@@ -41,11 +42,16 @@ def state_query(name: str) -> str:
     return (Path(__file__).with_name("cypher") / f"{name}.cypher").read_text(encoding="utf-8")
 
 
-def by_representation(decedent: str, descendants: list[Kin]) -> list[PlannedShare]:
-    """EPTL 1-2.16. Pool the shares of deceased branches before going down a generation."""
+def child_branches(descendants: list[Kin]) -> dict[str, list[Kin]]:
     children: dict[str, list[Kin]] = {}
     for person in descendants:
         children.setdefault(person.parent or "", []).append(person)
+    return children
+
+
+def by_representation(decedent: str, descendants: list[Kin]) -> list[PlannedShare]:
+    """Pool the shares of deceased branches before going down a generation."""
+    children = child_branches(descendants)
     generation = live_lines(decedent, children)
     remainder = Fraction(1)
     plan: list[PlannedShare] = []
@@ -75,7 +81,7 @@ class StateGraph(Graph):
     def new_for_state(
         cls, jurisdiction: str, book: RuleBook, development: bool = False
     ) -> StateGraph:
-        if jurisdiction not in {"GA", "FL", "NY"}:
+        if jurisdiction != "GA" and jurisdiction not in book.state_eras:
             raise ValueError(f"no state graph for {jurisdiction!r}")
         # A Georgia survivorship rule can only match a Georgia tract.
         local_rules = GraphRules(
@@ -138,9 +144,12 @@ class StateGraph(Graph):
         sex: str | None = None,
         spouse_election: str | None = None,
         descendants_complete: bool | None = None,
+        special_rights_resolved: bool | None = None,
     ) -> None:
         if descendants_complete is not None and not isinstance(descendants_complete, bool):
             raise Refused("bad_value", "descendants_complete must be true or false when given")
+        if special_rights_resolved is not None and not isinstance(special_rights_resolved, bool):
+            raise Refused("bad_value", "special_rights_resolved must be true or false when given")
         with self._fact_transaction():
             super().add_person(
                 id,
@@ -156,6 +165,12 @@ class StateGraph(Graph):
                     state_query("set_descendants_complete"),
                     person=id,
                     complete=descendants_complete,
+                )
+            if special_rights_resolved is not None:
+                self.query(
+                    state_query("set_special_rights_resolved"),
+                    person=id,
+                    resolved=special_rights_resolved,
                 )
 
     def add_holding(
@@ -219,7 +234,7 @@ class StateGraph(Graph):
             (dates,) = self.query(query("person_dates"), id=person.id)
             if person.parent and not dates["born_to"]:
                 return Reason("birth_unclear", f"{person.name}'s birth date is unrecorded")
-            if self.jurisdiction == "NY":
+            if self.jurisdiction in {"NY", "NC"}:
                 last_alive = max(d for d in (dates["alive_on"], dates["died_from"]) if d)
                 # Dates lack times and a local day can lose an hour. Seven calendar dates
                 # apart establishes at least 120 hours. Refuse a closer call without
@@ -271,6 +286,8 @@ class StateGraph(Graph):
         self, context: dict[str, Any], era: RuleEra, spouse: Kin | None, descendants: list[Kin]
     ) -> list[PlannedShare] | Reason:
         person = context["id"]
+        if self.jurisdiction == "NC":
+            return self._nc_plan(context, spouse, descendants)
         if not any(k.status == "survives" for k in descendants):
             if spouse is None:
                 return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")
@@ -293,6 +310,30 @@ class StateGraph(Graph):
             return [PlannedShare(spouse.id, Fraction(1), clause)]
         return [PlannedShare(spouse.id, Fraction(1, 2), clause)] + [
             PlannedShare(p.heir, p.share / 2, p.quote_id) for p in descendants_only
+        ]
+
+    @staticmethod
+    def _nc_plan(
+        context: dict[str, Any], spouse: Kin | None, descendants: list[Kin]
+    ) -> list[PlannedShare] | Reason:
+        if spouse and context["special_rights_resolved"] is not True:
+            return Reason("state_special_rights_unresolved", "North Carolina spousal rights")
+        decedent = context["id"]
+        lines = live_lines(decedent, child_branches(descendants))
+        if not lines:
+            return Reason("state_heir_class_unmodeled", "North Carolina requires parent facts")
+        multiple = len(lines) > 1
+        quote = "descendants-multiple-lines" if multiple else DESCENDANTS
+        plan = []
+        balance = Fraction(1)
+        if spouse:
+            part = Fraction(1, 3) if multiple else Fraction(1, 2)
+            clause = "spouse-multiple-lines" if multiple else SPOUSE_WITH_DESCENDANTS
+            plan.append(PlannedShare(spouse.id, part, clause))
+            balance -= part
+        return plan + [
+            replace(p, share=p.share * balance, quote_id=quote)
+            for p in by_representation(decedent, descendants)
         ]
 
     def _settle(self, x: str) -> Settlement | Refusal:
@@ -331,6 +372,7 @@ class StateGraph(Graph):
                 if reason := self._homestead(x, row):
                     return Refusal(x, (reason,))
         (evidence,) = self.query(state_query("person_evidence"), person=x)
+        ctx["special_rights_resolved"] = evidence["special_rights_resolved"]
         if evidence["complete"] is not True:
             return Refusal(
                 x,
@@ -375,7 +417,7 @@ class StateGraph(Graph):
         if any(p.quote_id not in quotes for p in planned):
             return Refusal(x, (Reason("unverified_era", f"{era.id} lacks a required quote"),))
         assumptions = ["The surviving family and marriages are taken as entered."]
-        if any(p.quote_id == DESCENDANTS for p in planned):
+        if any(p.quote_id in {DESCENDANTS, "descendants-multiple-lines"} for p in planned):
             method = quotes["representation"]
             assumptions.append(f'{method.cite}: "{method.text}" ({method.url})')
         result = self._finish(x, ctx["name"], era, planned, names, assumptions, era.person_checked)

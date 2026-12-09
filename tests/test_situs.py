@@ -50,11 +50,18 @@ def test_hand_worked_state_holdings(example: dict[str, Any], book: RuleBook) -> 
                 for _, settlement in results:
                     assert isinstance(settlement, Settlement)
                     era = book.era(settlement.era_id)
-                    assert settlement.person_checked
+                    if state in {"GA", "FL", "NY"}:
+                        assert settlement.person_checked
+                    else:
+                        assert settlement.person_checked == era.person_checked
                     for share in settlement.shares:
                         quote = next(q for q in era.quotes if q.id == share.quote_id)
                         assert share.quote_text == quote.text and quote.text
                         assert share.source_url == quote.url and quote.url.startswith("https://")
+                if "quote_ids" in expected:
+                    settlement = results[-1][1]
+                    assert isinstance(settlement, Settlement)
+                    assert {s.heir: s.quote_id for s in settlement.shares} == expected["quote_ids"]
                 labels = graph.query(
                     "MATCH (t:Tract) MATCH ()-[p:PASSED_TO]->() "
                     "RETURN DISTINCT t.state AS tract, p.jurisdiction AS share"
@@ -91,6 +98,21 @@ def test_machine_check_alone_keeps_release_closed(book: RuleBook, state: str) ->
     with closing(build_partition(raw, state, book, development=False)) as graph:
         result = graph.settle("owner")
         assert not (isinstance(result, Refusal) and result.has_code("not_person_checked"))
+
+
+@pytest.mark.parametrize("example_id", ["nc-spouse-one-line"])
+def test_new_state_release_gate(book: RuleBook, example_id: str) -> None:
+    raw = next(e["family"] for e in EXAMPLES if e["id"] == example_id)
+    (state,) = by_state(raw)
+    (era,) = book.eras_for(state)
+    assert era.verified, era.problems
+    with closing(build_partition(raw, state, book, development=False)) as graph:
+        result = graph.settle("owner")
+        if era.person_checked:
+            assert isinstance(result, Settlement)
+        else:
+            assert isinstance(result, Refusal) and result.has_code("not_person_checked")
+            assert not graph.query("MATCH ()-[p:PASSED_TO]->() RETURN p")
 
 
 def test_refusal_in_florida_preserves_georgia_cli_answer(

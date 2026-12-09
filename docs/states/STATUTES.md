@@ -111,3 +111,73 @@ The separate survival rule has a later date. Under current § 2-1.6(a)(1), survi
 > (Effective September 1, 1992)
 
 [Official source](https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution) · Retrieved 2026-12-08.
+
+## North Carolina
+
+Session Law 2025-54, § 6(a) and (j), dates the current elective-life-estate text to December 1, 2025. The worksheet pairs it with the existing land fractions and succession rules. Section 29-14(b) concerns personal property. Section 29-14(c) can change the ordinary land share after an equitable distribution award. The worksheet also stops if a surviving spouse's elective rights could affect the tract.
+
+**N.C. G.S. § 29-14(a)(1)**
+
+> (1) If the intestate is survived by only one child or by any lineal descendant of only one deceased child, a one-half undivided interest in the real property;
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-14(a)(2)**
+
+> (2) If the intestate is survived by two or more children, or by one child and any lineal descendant of one or more deceased children or by lineal descendants of two or more deceased children, a one-third undivided interest in the real property;
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-14(a)(4)**
+
+> (4) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, or by a parent, all the real property.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-15(1)**
+
+> (1) If the intestate is survived by only one child or by only one lineal descendant of only one deceased child, that person shall take the entire net estate or share, but if the intestate is survived by two or more lineal descendants of only one deceased child, they shall take as provided in G.S. 29-16; or
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-15(2)**
+
+> (2) If the intestate is survived by two or more children or by one child and any lineal descendant of one or more deceased children, or by lineal descendants of two or more deceased children, they shall take as provided in G.S. 29-16; or
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-15(3)**
+
+> (3) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, but is survived by both parents, they shall take in equal shares, or if either parent is dead, the surviving parent shall take the entire share; or
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-16(a)(1)-(5)**
+
+> (1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-30(a)**
+
+> (a) Except as provided in this subsection, in lieu of the intestate share provided in G.S. 29-14 or G.S. 29-21, or of the elective share provided in G.S. 30-3.1, the surviving spouse of an intestate or the surviving spouse who has petitioned for an elective share is entitled to take as the surviving spouse's intestate share or elective share a life estate in one third in value of all the real estate of which the deceased spouse was seised and possessed of an estate of inheritance at any time during the marriage.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-30.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 29-14(c)**
+
+> and then reduced by the net value of the marital estate awarded to the surviving spouse pursuant to G.S. 50-20 subsequent to the death of the decedent.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html) · Retrieved 2026-12-08.
+
+**N.C. G.S. § 28A-24-2(a)**
+
+> (a) Except as otherwise provided in this Article, where the title to property, the devolution of property, the right to elect an interest in property, or any other right or benefit depends upon an individual's survivorship of the death of another individual, an individual who is not established by clear and convincing evidence to have survived the other individual by at least 120 hours is deemed to have predeceased the other individual.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_28A/GS_28A-24-2.html) · Retrieved 2026-12-08.
+
+**N.C. Session Law 2025-54, § 6(j)**
+
+> SECTION 6.(j) This section becomes effective December 1, 2025.
+
+[Official source](https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html) · Retrieved 2026-12-08.

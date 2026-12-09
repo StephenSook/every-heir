@@ -12,7 +12,7 @@ from typing import Any
 from everyheir import rules as georgia
 from everyheir.quotes import manifest_files, normalise
 
-STATE_CODES = {"Georgia": "GA", "Florida": "FL", "New York": "NY"}
+STATE_CODES = {"Georgia": "GA", "Florida": "FL", "New York": "NY", "North Carolina": "NC"}
 EVIDENCE_ROOT = Path("docs/states")
 
 
@@ -68,6 +68,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
     mode, descent = {
         "NY": ("ny_spouse", "by_representation"),
         "FL": ("fl_spouse", "per_stirpes"),
+        "NC": ("nc_spouse", "by_representation"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -86,6 +87,16 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
                 "spouse-nonshared-spouse",
                 "homestead-life",
                 "homestead-election",
+            )
+        )
+    if jurisdiction == "NC":
+        required.update(
+            (
+                "spouse-multiple-lines",
+                "descendants-multiple-lines",
+                "elective-life",
+                "equitable-distribution",
+                "survival",
             )
         )
     quotes = raw["quotes"]
@@ -148,7 +159,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         start=start,
         end=date.fromisoformat(raw["to"]) if raw.get("to") else None,
         note=raw.get("note", ""),
-        # The two state modes have no child-line floor or election. Only the Georgia
+        # The state modes have no child-line floor or election parameter. Only the Georgia
         # split reads the numeric floor fields of this shared graph representation.
         spouse=georgia.SpouseRule(mode, 0, 1, False, "either"),
         descendants=descent,
@@ -174,7 +185,11 @@ def load_rules(root: Path = georgia.REPO_ROOT) -> RuleBook:
         jurisdiction = STATE_CODES.get(data["jurisdiction"], data["jurisdiction"])
         if path.name == "georgia.json" and jurisdiction == "GA":
             continue
-        if jurisdiction not in {"FL", "NY"} or jurisdiction in by_state:
+        if (
+            jurisdiction not in STATE_CODES.values()
+            or jurisdiction == "GA"
+            or jurisdiction in by_state
+        ):
             raise ValueError(f"{path.name}: unknown or duplicate jurisdiction {jurisdiction!r}")
         eras = tuple(_state_era(raw, jurisdiction, root) for raw in data["eras"])
         for era in eras:

@@ -22,14 +22,17 @@ A court family file keeps the existing people, links, holdings and death order. 
 
 | Field | Meaning |
 | --- | --- |
-| `holdings[].state` | Use `GA`, `FL` or `NY`. All initial holders of the same tract must give the same state. |
+| `holdings[].state` | Use `GA`, `FL`, `NY` or `NC`. All initial holders of the same tract must give the same state. |
 | `holdings[].homestead` | For Florida, map a person's id to whether this tract was **that person's homestead at their death**. Missing means unknown. An answer about the first holder says nothing about a later heir. |
 | `holdings[].homestead_evidence` | For each homestead answer in a court file, give a list of verbatim quotes from that opinion. |
 | `people[].descendants_complete` | True means the record lists all of this person's lineal descendants, including descendants through a deceased child. An absent or false answer stops settlement in Florida and New York. In a court file, cite the opinion under `evidence.descendants_complete`. |
+| `people[].special_rights_resolved` | For a North Carolina death with a surviving spouse, true means the estate record establishes that the ordinary intestate land fractions apply. Check the elective share, elective life estate and any equitable distribution award. Missing or false stops settlement. In a court file, cite the opinion under `evidence.special_rights_resolved`. |
 
 Florida's spouse rule asks about both spouses' descendants. A marriage link alone cannot establish that a child is shared. The engine checks the child links and the recorded completeness of the descendant lists before choosing a spouse-with-descendants clause. A known or possible homestead blocks that death's Florida settlement, including other Florida tracts the person held. Each Florida transfer would otherwise apply the same fraction to all of them.
 
 New York pools the unused shares at each generation. Florida follows each child's branch separately. The examples below include one family where those methods produce different grandchildren's shares.
+
+North Carolina pools the unused shares at each generation. Its spouse's land fraction depends on how many children survived or left surviving descendants. The worksheet stops when the next eligible class depends on parent facts. It treats a known or possible elective life estate or other adjustment to the ordinary spouse's share as unresolved.
 
 ## Run a worksheet
 

@@ -21,6 +21,7 @@ def apply_state_ontology(db: Any) -> dict[str, Any]:
         homestead_no={"type": "LIST<STRING>"},
     )
     nodes["Person"]["properties"]["descendants_complete"] = {"type": "BOOLEAN"}
+    nodes["Person"]["properties"]["special_rights_resolved"] = {"type": "BOOLEAN"}
     nodes["Rule"]["description"] = "A dated intestacy rule for this state's land."
     nodes["Rule"]["properties"]["jurisdiction"] = {"type": "STRING"}
     schema["relationships"]["PASSED_TO"]["properties"]["jurisdiction"] = {"type": "STRING"}
