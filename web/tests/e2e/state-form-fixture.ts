@@ -44,6 +44,12 @@ export async function fillStateForm(page: Page, state: 'FL' | 'NY') {
   return { first, second, form };
 }
 
+// No sideways scroll at the project's own width, or on a 320 or 390 px phone.
 export async function expectPhoneWidth(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  const viewport = page.viewportSize()!;
+  for (const width of [viewport.width, 320, 390]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
+  }
+  await page.setViewportSize(viewport);
 }

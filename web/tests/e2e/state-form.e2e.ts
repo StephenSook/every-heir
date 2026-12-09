@@ -32,9 +32,11 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await expect(form.getByLabel(/later generations listed/)).toBeVisible();
 });
 
-test('a family file keeps each tract and its answers when reopened', async ({ page }) => {
+test('a family file keeps each tract and its answers when reopened', async ({ page }, testInfo) => {
   const { first, second, form } = await fillStateForm(page, 'FL');
   await second.getByLabel(/homestead at death/).selectOption('no');
+  await expectPhoneWidth(page);
+  await expectAccessibleFromTop(page, testInfo);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     form.getByRole('button', { name: 'Save family file' }).click(),

@@ -55,7 +55,7 @@ test('Florida homestead stops Florida but Georgia still gives shares', async ({ 
   await expect(ga.getByRole('heading', { name: 'Child 1/2' })).toBeVisible();
 });
 
-test('New York shows its law and stops when the child list is unconfirmed', async ({ page }) => {
+test('New York shows its law and stops when the child list is unconfirmed', async ({ page }, testInfo) => {
   const { first, form } = await fillStateForm(page, 'NY');
   await form.getByRole('button', { name: 'Work out shares' }).click();
   const ny = page.getByRole('region', { name: 'NY parcel' });
@@ -69,6 +69,8 @@ test('New York shows its law and stops when the child list is unconfirmed', asyn
   await expect(ny.getByText('state_descendants_incomplete', { exact: true })).toBeVisible();
   await expect(ny.getByText("At Owner's death.", { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
+  await expectPhoneWidth(page);
+  await expectAccessibleFromTop(page, testInfo);
 });
 
 test('a family worked out earlier stays hidden while the worked example opens', async ({ page }) => {
