@@ -2,6 +2,14 @@ import type { OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { Heir } from './court-example';
 
+// The ids the engine sees for a typed family: the first holder's own, and each heir's by its row.
+// Deaths that tie on date and name settle in id order (deaths.cypher), so the same rows give the same
+// order and the same shares however they came in: typed, a court example, a file, GEDCOM or a link.
+export function rowOrderIds(heirs: readonly { id: string }[], holder: string) {
+  const rows = new Map(heirs.map(({ id }, index) => [id, `heir-${String(index + 1).padStart(4, '0')}`]));
+  return (id: string) => id === holder ? holder : rows.get(id) ?? id;
+}
+
 /** The day the land opens on: the last day of the latest settled death, the first holder's or an
  * heir's, as a court family opens on its latest date. */
 export function openingAsOf(

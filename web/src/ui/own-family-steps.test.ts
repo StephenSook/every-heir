@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { ownFamilySteps } from '../../tests/fixtures/own-family-steps';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
-import { openingAsOf, runOwnSteps } from './own-family-steps';
+import { openingAsOf, rowOrderIds, runOwnSteps } from './own-family-steps';
 
 test('returns the engine refusal for overflowing entered owner shares', async () => {
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
@@ -50,4 +50,16 @@ test.each(shared.opening.cases)('opens on the shared vector date: $id', ({ holde
     .map(({ person, died_from, died_to }) => ({ id: person, day: died_from, dayTo: died_to }));
   const settled = deaths.filter((death) => death.settled).map(({ person }) => ({ person }));
   expect(openingAsOf(settled, { id: holder, died: [first.died_from, first.died_to] }, heirs)).toBe(opens_on);
+});
+
+// Typed rows get random ids and opened rows get ids from the file, but the engine sees the same ids
+// for the same rows either way, in row order, so tied deaths settle the same way (deaths.cypher).
+test('the engine sees each heir by its row, however the row was made', () => {
+  const typed = rowOrderIds([{ id: 'a7f3-random' }, { id: '19c2-random' }, { id: 'fe01-random' }], 'first-holder');
+  const opened = rowOrderIds([{ id: 'opened-0001' }, { id: 'opened-0002' }, { id: 'opened-0003' }], 'first-holder');
+  expect(['a7f3-random', '19c2-random', 'fe01-random'].map(typed)).toEqual(['opened-0001', 'opened-0002', 'opened-0003'].map(opened));
+  const ids = ['a7f3-random', '19c2-random', 'fe01-random'].map(typed);
+  expect(ids).toEqual(['heir-0001', 'heir-0002', 'heir-0003']);
+  expect([...ids].sort()).toEqual(ids);
+  expect(typed('first-holder')).toBe('first-holder');
 });

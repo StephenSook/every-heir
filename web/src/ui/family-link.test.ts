@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { firstHolder, openedIds, openFamilyValues, serializeFamilyFile, type FamilyFileValues } from './family-file';
+import { descentRefusal, familyLimits, familySizeRefusal, repeatedLinkRefusal } from './family-limits';
 import { decodeFamilyLink, encodeFamilyLink, familyLinkHash, type FamilyLinkData } from './family-link';
 
 test('round-trips a typed family and keeps the date outside the compressed facts', async () => {
@@ -79,19 +80,19 @@ const ladder = typedFamily(40, [
 test('refuses a typed family whose lines of descent explode, quickly, on open and on copy', async () => {
   const started = performance.now();
   await expect(decodeFamilyLink(typedToken(ladder)))
-    .rejects.toThrow('This family has more lines of descent than a link can hold. Save a family file instead.');
+    .rejects.toThrow(descentRefusal);
   await expect(encodeFamilyLink({ kind: 'own', values: ladder }))
-    .rejects.toThrow('This family has more lines of descent than a link can hold.');
+    .rejects.toThrow(descentRefusal);
   expect(performance.now() - started).toBeLessThan(1000);
 });
 
-test('refuses a repeated child link and a family past the link limits, in words', async () => {
+test('refuses a repeated child link and a family past the limits, in the words every way in uses', async () => {
   const repeated = typedFamily(1, [{ child: 1, parent: firstHolder, eligible: 'yes' }, { child: 1, parent: firstHolder, eligible: 'yes' }]);
-  await expect(decodeFamilyLink(typedToken(repeated))).rejects.toThrow('This family has the same child link twice.');
-  await expect(encodeFamilyLink({ kind: 'own', values: repeated })).rejects.toThrow('This family has the same child link twice.');
-  const large = typedFamily(201, []);
-  await expect(decodeFamilyLink(typedToken(large))).rejects.toThrow('A family link holds at most 200 heirs');
-  await expect(encodeFamilyLink({ kind: 'own', values: large })).rejects.toThrow('A family link holds at most 200 heirs');
+  await expect(decodeFamilyLink(typedToken(repeated))).rejects.toThrow(repeatedLinkRefusal);
+  await expect(encodeFamilyLink({ kind: 'own', values: repeated })).rejects.toThrow(repeatedLinkRefusal);
+  const large = typedFamily(familyLimits.heirs + 1, []);
+  await expect(decodeFamilyLink(typedToken(large))).rejects.toThrow(familySizeRefusal);
+  await expect(encodeFamilyLink({ kind: 'own', values: large })).rejects.toThrow(familySizeRefusal);
 });
 
 test('the same typed link opens with the same people ids every time', async () => {

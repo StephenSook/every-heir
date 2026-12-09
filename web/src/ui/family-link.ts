@@ -1,6 +1,6 @@
 import type { EditChange } from '../engine/edit-facts';
-import { firstHolder, isDate, parseFamilyFile, serializeFamilyFile, type FamilyFileValues } from './family-file';
-import { descentSteps, maxDescentSteps } from './own-family-status';
+import { isDate, parseFamilyFile, serializeFamilyFile, type FamilyFileValues } from './family-file';
+import { familyLimits, familyValuesProblem } from './family-limits';
 
 // A family link holds a typed family, or a court family's edits, in the part of the address after
 // #, which the browser never sends to a server. The page builds one only when Copy link is pressed:
@@ -13,33 +13,18 @@ export type FamilyLink = { token: string; asof: string };
 
 const prefix = 'v1.';
 const maxLinkLength = 16_000;
-const maxFamilyBytes = 128_000;
+// The facts inside a link are no larger than a family file can be.
+const maxFamilyBytes = familyLimits.fileBytes;
 export const badFamilyLink = 'This family link could not be opened.';
 export const longFamilyLink = 'This family link is too long.';
 export const otherRecordLink = 'This family link was made on another version of this court record, so its edits '
   + 'are not replayed.';
-// A family link holds a family someone else may have written, and the form lays it out and walks its
-// lines on the page's main thread before the engine sees it. These bounds keep that quick.
-const linkLimits = { heirs: 200, marriages: 200, children: 400, editBatches: 200 } as const;
+// An edited link replays each batch in the worker before the land shows, so it holds a bounded number.
+const maxEditBatches = 200;
 
 // A refusal with words for the person: the page shows the message as it is.
 export class FamilyLinkError extends Error {}
 
-// What keeps a typed family out of a link, in words, or nothing. Copy link and opening a link ask the
-// same, so a family that copies also opens.
-export function typedFamilyLinkProblem({ heirs, marriages, children }: FamilyFileValues) {
-  if (heirs.length > linkLimits.heirs || marriages.length > linkLimits.marriages || children.length > linkLimits.children) {
-    return `A family link holds at most ${linkLimits.heirs} heirs, ${linkLimits.marriages} marriages and `
-      + `${linkLimits.children} child links. Save a family file instead.`;
-  }
-  const links = children.map(({ child, parent }) => ({ child: String(child), parent: String(parent) }));
-  if (new Set(links.map(({ child, parent }) => `${child}>${parent}`)).size < links.length) {
-    return 'This family has the same child link twice.';
-  }
-  if (descentSteps(firstHolder, links) > maxDescentSteps) {
-    return 'This family has more lines of descent than a link can hold. Save a family file instead.';
-  }
-}
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -71,9 +56,10 @@ function isEdit(value: unknown): value is EditChange {
 }
 
 export async function encodeFamilyLink(data: FamilyLinkData): Promise<string> {
-  const problem = data.kind === 'own' ? typedFamilyLinkProblem(data.values) : undefined;
+  // Copy link and opening a link ask what every way in asks (family-limits.ts), so a family that copies opens.
+  const problem = data.kind === 'own' ? familyValuesProblem(data.values) : undefined;
   if (problem) throw new FamilyLinkError(problem);
-  if (data.kind === 'edited' && data.edits.length > linkLimits.editBatches) throw new FamilyLinkError(longFamilyLink);
+  if (data.kind === 'edited' && data.edits.length > maxEditBatches) throw new FamilyLinkError(longFamilyLink);
   const payload = data.kind === 'own' ? { kind: 'own', file: serializeFamilyFile(data.values) } : data;
   const source = new Blob([JSON.stringify(payload)]);
   if (source.size > maxFamilyBytes) throw new FamilyLinkError(longFamilyLink);
@@ -114,13 +100,13 @@ export async function decodeFamilyLink(token: string): Promise<FamilyLinkData> {
     if (record(payload)) {
       if (payload.kind === 'own' && typeof payload.file === 'string') {
         const values = parseFamilyFile(payload.file);
-        const problem = typedFamilyLinkProblem(values);
+        const problem = familyValuesProblem(values);
         if (problem) throw new FamilyLinkError(problem);
         return { kind: 'own', values };
       }
       const { familyId, exportSha256, edits } = payload;
       if (payload.kind === 'edited' && name(familyId) && typeof exportSha256 === 'string' && /^[0-9a-f]{64}$/.test(exportSha256)
-        && Array.isArray(edits) && edits.length && edits.length <= linkLimits.editBatches
+        && Array.isArray(edits) && edits.length && edits.length <= maxEditBatches
         && edits.every((batch): batch is EditChange[] => Array.isArray(batch) && !!batch.length && batch.every(isEdit))) {
         return { kind: 'edited', familyId, exportSha256, edits };
       }

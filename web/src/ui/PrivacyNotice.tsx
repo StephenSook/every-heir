@@ -2,8 +2,8 @@
 // request carries it (network.e2e.ts), and only a saved family file, or a link the person chose to
 // copy, keeps it after the tab closes. The page never puts a family in the address bar by itself.
 // A plain block under its own heading: a labelled section here crashed Firefox under axe.
-// For a field that takes a person's name or a place: a browser's enhanced spellcheck can send
-// the text to its maker, and autocomplete keeps it for later.
+// For every free-text field of a family (a name, a place, a share, a date typed as text): a browser's
+// enhanced spellcheck can send the text to its maker, and autocomplete keeps it for later.
 export const privateText = { spellcheck: false, autoCorrect: 'off', autoComplete: 'off' } as const;
 
 export function PrivacyNotice() {

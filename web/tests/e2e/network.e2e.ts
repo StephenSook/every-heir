@@ -249,6 +249,16 @@ test('name and place fields ask the browser not to spellcheck, correct or rememb
   const names = page.getByRole('group', { name: /^Heir \d+$/ }).getByLabel('Name or role');
   await expect(names).toHaveCount(2);
   for (const field of await names.all()) await expectPrivateField(field, 'Name or role');
+  // And every other free-text field of the family, the share and the death date included: a sweep of
+  // every text input and text area in the form, so a field added later can't miss it.
+  const free = await page.locator('.own-family form').evaluate((form) => [...form.querySelectorAll('input, textarea')]
+    .filter((field) => field instanceof HTMLTextAreaElement || ['text', 'search', ''].includes(field.getAttribute('type') ?? ''))
+    .map((field) => ({ label: field.closest('label')?.firstChild?.textContent?.trim() ?? field.getAttribute('name') ?? '',
+      private: field.getAttribute('spellcheck') === 'false' && field.getAttribute('autocorrect') === 'off'
+        && field.getAttribute('autocomplete') === 'off' })));
+  expect(free.map(({ label }) => label)).toEqual(expect.arrayContaining(['First holder share', 'Date of death or range']));
+  expect(free.length).toBeGreaterThanOrEqual(6);
+  expect(free.filter((field) => !field.private)).toEqual([]);
 
   await page.getByRole('button', { name: 'Back to court family' }).click();
   await page.getByRole('button', { name: 'Edit family' }).click();

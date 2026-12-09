@@ -1,5 +1,5 @@
-import { createPortal } from 'preact/compat';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createPortal, memo } from 'preact/compat';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { facts as roachFacts } from '../../../data/export/roach-v-roach.json';
 import { childEligibility, eligibilityRefusal } from '../engine/child-eligibility';
 import type { FamilyExport } from '../engine/export-types';
@@ -18,10 +18,12 @@ import {
 import {
   holderMarriages, marriageCalls, repeatedMarriage, sexConflict, type MarriageRow,
 } from './marriages';
+import { familyLimits, familyShapeProblem, familySizeRefusal, familyValuesProblem, fileSizeRefusal } from './family-limits';
 import { ownFamilyStatus } from './own-family-status';
+import { personChoices, type PersonChoice } from './person-choices';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
 import { linkedDateFits } from './land-dates';
-import { openingAsOf, runOwnSteps } from './own-family-steps';
+import { openingAsOf, rowOrderIds, runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
@@ -37,6 +39,12 @@ const duplicateMarriage = Symbol('duplicate marriage');
 const importGedcomLabel = 'Import GEDCOM file';
 type Marriage = MarriageRow;
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
+
+// A picker's people, built once per list of names and shared by every picker that shows them, so a
+// keystroke that changes no name skips every picker's options.
+const PersonOptions = memo(({ choices }: { choices: PersonChoice[] }) => <>
+  {choices.map(({ value, label }) => <option value={value} key={value}>{label}</option>)}
+</>);
 
 function readFamilyText(file: File) {
   return new Promise<string | null>((resolve) => {
@@ -151,8 +159,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     ].join(' '),
     children: [
       ...(children.some(({ child, parent }) => !child || !parent) ? ['Choose the child and the parent for each child link.'] : []),
-      ...(status?.descentOverBound ? ['These child links make more lines of descent than the form can follow. '
-        + 'Remove any link entered twice.'] : []),
+      // The same limits and words as a family file, a GEDCOM file or a family link (family-limits.ts).
+      ...[familyShapeProblem(holderId, heirs.length, marriages.length, children.filter(({ child, parent }) => child && parent))]
+        .filter((problem): problem is string => !!problem),
     ].join(' '),
   };
   type Problem = keyof typeof problems;
@@ -244,9 +253,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     focusedExample.current = exampleLoads;
   }, [exampleLoads, electionNeeded]);
 
-  const options = (includeHolder: boolean) => people.slice(includeHolder ? 0 : 1).filter(({ name }) => name.trim())
-    .map(({ id, name }, i, list) => <option value={id} key={id}>{name.trim()}
-      {list.filter((other) => other.name.trim() === name.trim()).length > 1 && ` (${i + 1})`}</option>);
+  // Every picker's people, built once for each list of names (person-choices.ts).
+  const namesKey = JSON.stringify(people.map(({ id, name }) => [id, name.trim()]));
+  const withHolder = useMemo(() => personChoices(people), [namesKey]);
+  const heirChoices = useMemo(() => personChoices(heirs), [namesKey]);
+  const options = (includeHolder: boolean) => <PersonOptions choices={includeHolder ? withHolder : heirChoices} />;
 
   function changeLink(id: string, change: Partial<ChildLink>) {
     setChildren(children.map((link) => link.id === id ? { ...link, eligible: '', ...change } : link));
@@ -298,10 +309,13 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setPending('file');
     setFileError('');
     try {
+      // Checked before the file is read, so a huge file never reaches the page's memory.
+      if (file.size > familyLimits.fileBytes) throw new Error(fileSizeRefusal);
       const text = await readFamilyText(file);
       if (!input.isConnected) return;
       if (text === null) throw new Error('This file could not be read.');
-      loadFamilyFile(parseFamilyFile(text));
+      const problem = loadFamilyFile(parseFamilyFile(text));
+      if (problem) throw new Error(problem);
     } catch (error) {
       setFileError(error instanceof Error ? error.message : 'This file could not be read.');
     } finally {
@@ -309,7 +323,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     }
   }
 
-  function loadFamilyFile(values: FamilyFileValues) {
+  // Opens a family from a file, a GEDCOM file or a link, or says in words why it can't.
+  function loadFamilyFile(values: FamilyFileValues): string | undefined {
+    const problem = familyValuesProblem(values);
+    if (problem) return problem;
     const opened = openFamilyValues(values, openedIds());
     const { answer, widows } = opened.election;
     setHolder(opened.holder);
@@ -333,6 +350,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   useLayoutEffect(() => {
+    // A link's family was checked when the link was opened (family-link.ts).
     if (initialValues) loadFamilyFile(initialValues);
   }, [initialValues]);
 
@@ -348,6 +366,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setPending('gedcom');
     setGedcomFileError('');
     try {
+      // Checked before the file is read or parsed, the same limit as a family file.
+      if (file.size > familyLimits.fileBytes) {
+        setGedcomFileError(fileSizeRefusal);
+        return;
+      }
       const result = parseGedcom(await file.text());
       if (!input.isConnected) return;
       if ('refused' in result) setGedcomFileError(result.refused[0].reason);
@@ -419,16 +442,18 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     try {
       const values = currentFamilyValues();
       if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
+      // The engine sees each heir by its row, so a family settles the same way however it was entered.
+      const engineId = rowOrderIds(heirs, holderId);
       const steps: OwnStep[] = [
         { call: 'add_person', args: { id: holderId, died: dates, name: holder.trim(),
           spouse_election: electionNeeded ? electionAnswer || null : null } },
         { call: 'add_holding', args: { person: holderId, tract: tractId, tract_name: tractName,
           num: BigInt(shareFraction[1]), den: BigInt(shareFraction[2]) } },
-        ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: heir.id, name: heir.name.trim(),
+        ...heirs.map((heir): OwnStep => ({ call: 'add_person', args: { id: engineId(heir.id), name: heir.name.trim(),
           sex: marriages.find(({ spouse }) => spouse === heir.id)?.sex || null, ...heirLife(heir),
         } })),
-        ...marriageCalls(marriages),
-        ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
+        ...marriageCalls(marriages.map((row) => ({ ...row, partner: engineId(row.partner), spouse: engineId(row.spouse) }))),
+        ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child: engineId(child), parent: engineId(parent) } })),
       ];
       const stepRefusal = await runOwnSteps(send, steps);
       if (stepRefusal) { setRefusal(stepRefusal); return; }
@@ -445,7 +470,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         return;
       }
       // Open on the owners after the last settled death, as a court family opens on its latest date.
-      const asof = openingAsOf(settledReply.outcome.settled, { id: holderId, died: dates }, heirs);
+      const asof = openingAsOf(settledReply.outcome.settled, { id: holderId, died: dates },
+        heirs.map((heir) => ({ ...heir, id: engineId(heir.id) })));
       const readRefusal = await runOwnSteps(send, [{ call: 'holdings', args: { tract: tractId, as_of: asof } }]);
       if (readRefusal) { setRefusal(readRefusal); return; }
       const result = await send({ kind: 'own_view', asof, commit: true });
@@ -524,10 +550,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             {...marked(!holder.trim(), 'names')} onInput={(event) => { setHolder(event.currentTarget.value); clearConsent(holderId); setRefusal(undefined); }} /></label>
           <label>Tract name <input name="tract" value={tract} required maxLength={familyFieldLimits.name} {...privateText}
             {...marked(!tract.trim(), 'names')} onInput={(event) => setTract(event.currentTarget.value)} /></label>
-          <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share}
+          <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} {...privateText}
             {...marked(true, 'share')} onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
+            {...privateText} {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
         </div>
         {problemNote('names')}
         {problemNote('death')}
@@ -566,7 +592,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         })}
         {problemNote('heirNames')}
         {problemNote('evidence')}
-        <button type="button" onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
+        {heirs.length >= familyLimits.heirs && <p class="own-hint" id="own-heirs-full">{familySizeRefusal}</p>}
+        <button type="button" disabled={heirs.length >= familyLimits.heirs}
+          aria-describedby={heirs.length >= familyLimits.heirs ? 'own-heirs-full' : undefined}
+          onClick={() => setHeirs([...heirs, { id: crypto.randomUUID(), name: '', evidence: '', day: '' }])}>Add an heir</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
         <legend>Marriages</legend>
@@ -604,7 +633,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         })}
         {!fileError && duplicateMarriageError && <p role="alert">{duplicateMarriageError}</p>}
         {problemNote('marriages')}
-        <button type="button" aria-describedby={heirs.length ? undefined : 'own-marriages-hint'}
+        {marriages.length >= familyLimits.marriages && <p class="own-hint" id="own-marriages-full">{familySizeRefusal}</p>}
+        <button type="button" disabled={marriages.length >= familyLimits.marriages}
+          aria-describedby={!heirs.length ? 'own-marriages-hint' : marriages.length >= familyLimits.marriages ? 'own-marriages-full' : undefined}
           onClick={() => setMarriages([...marriages, { id: crypto.randomUUID(), partner: holderId, spouse: '', sex: '' }])}>Add a marriage</button>
       </fieldset>
       <fieldset disabled={busy || !heirs.length}>
@@ -632,7 +663,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
           <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
         </fieldset>)}
         {problemNote('children')}
-        <button type="button" aria-describedby={heirs.length ? undefined : 'own-children-hint'}
+        {children.length >= familyLimits.childLinks && <p class="own-hint" id="own-children-full">{familySizeRefusal}</p>}
+        <button type="button" disabled={children.length >= familyLimits.childLinks}
+          aria-describedby={!heirs.length ? 'own-children-hint' : children.length >= familyLimits.childLinks ? 'own-children-full' : undefined}
           onClick={() => setChildren([...children, { id: crypto.randomUUID(), child: '', parent: '', eligible: '' }])}>Add a child link</button>
       </fieldset>
       {electionNeeded && <fieldset disabled={busy}>
