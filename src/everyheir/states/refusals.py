@@ -64,4 +64,15 @@ WORDING: dict[str, tuple[str, str]] = {
         " separate property and may depend on surviving relatives.",
         "Check the title and estate records for the land's classification and surviving relatives.",
     ),
+    "va_descendants_unconfirmed": (
+        "The record does not establish whether a qualifying descendant of the person who died"
+        " is outside the surviving spouse's line. That fact changes the Virginia spouse's share.",
+        "Confirm the parent links, the spouse's full descendant list and the survival dates.",
+    ),
+    "va_ordinary_shares_unconfirmed": (
+        "The record does not establish outright intestate shares for this Virginia land."
+        " Title, community property, a family residence right, a life estate, an allowance,"
+        " an election or an advancement may change what passes.",
+        "Check the title and estate records for rights or adjustments that affect the land.",
+    ),
 }

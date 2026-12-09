@@ -19,6 +19,7 @@ STATE_CODES = {
     "North Carolina": "NC",
     "South Carolina": "SC",
     "Texas": "TX",
+    "Virginia": "VA",
 }
 EVIDENCE_ROOT = Path("docs/states")
 
@@ -78,6 +79,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         "NC": ("nc_spouse", "by_representation"),
         "SC": ("sc_spouse", "by_branch_representation"),
         "TX": ("tx_spouse_requires_property_class", "by_branch_representation"),
+        "VA": ("va_spouse", "nearest_degree_then_per_stirpes"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -129,6 +131,22 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
                 "advancement",
             )
         )
+    if jurisdiction == "VA":
+        required.update(
+            (
+                "land",
+                "descendants-with-spouse",
+                "personal-estate",
+                "survival",
+                "afterborn",
+                "double-relationship",
+                "elective-share",
+                "family-residence",
+                "homestead-allowance",
+                "community-property",
+                "advancement",
+            )
+        )
     quotes = raw["quotes"]
     manifest = json.loads((evidence_root / "sources/manifest.json").read_bytes())
     retrieved = {source["id"]: source.get("retrieved") for source in manifest["sources"]}
@@ -167,9 +185,16 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
 
     start = date.fromisoformat(raw["from"])
     from_evidence = georgia._evidence_items(evidence.get("from"))
-    printed_date = f"{start:%B} {start.day}, {start.year}"
-    if not any(printed_date in (item.get("says") or "") for item in from_evidence):
-        problems.append(f"from: no date evidence states {printed_date}")
+    # The Virginia bill history prints the full year in the session heading and a
+    # two-digit year in the effective date. Require both for the start evidence.
+    printed_dates = (
+        (f"{start.year} SESSION", f"effective {start.month}/{start.day}/{start:%y})")
+        if jurisdiction == "VA"
+        else (f"{start:%B} {start.day}, {start.year}",)
+    )
+    for printed_date in printed_dates:
+        if not any(printed_date in (item.get("says") or "") for item in from_evidence):
+            problems.append(f"from: no date evidence states {printed_date}")
 
     checks = [
         c

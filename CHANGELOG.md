@@ -7028,3 +7028,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `rules/texas.json` adds one era from September 1, 2019. The Python worksheet divides the recorded interest among confirmed descendants when no spouse survives. It starts at the nearest degree with a surviving descendant and keeps each deceased heir's share in that heir's branch. The person check is pending.
 - Why: Separate and community land can pass differently when a spouse survives. A life estate, homestead right, allowance, advancement or other right can affect the land. The worksheet stops when the recorded facts do not establish ordinary outright shares or 120-hour survival.
 - Checked: 20 quotes match 13 SHA-256 pinned official extracts. The 16 hand-worked examples cover shares and refusals. The CLI release gate blocks the unchecked era. Ruff, format, mypy, rule coverage, 142 focused tests and the data comparison passed.
+
+### Settle Virginia's outright intestate land shares
+
+- What: `rules/virginia.json` adds one era from July 1, 2020, the effective date in the official HB 623 history. The worksheet splits the land interest among a surviving spouse and qualifying descendants. It starts the descendant split at the nearest degree with a survivor and keeps each representative share in its own line. The person check is pending.
+- Why: A qualifying nonshared descendant changes the spouse's share. The worksheet checks 120-hour survival and stops when the estate record leaves title, an allowance, an election, or another right unresolved.
+- Checked: 18 verbatim quotes match 12 SHA-256 pinned extracts from Virginia's official code and bill history. The 22 hand-worked examples cover shares and refusals. The CLI tests verify the statute citations and the release gate.

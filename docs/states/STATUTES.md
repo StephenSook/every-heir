@@ -1,6 +1,6 @@
 # Statutes used for the state examples
 
-These extracts were retrieved on 2026-12-08 (New York time). They cover intestate land in the worked examples. This is not legal advice.
+Each extract gives its retrieval date in New York time. The extracts cover intestate land in the worked examples. This is not legal advice.
 
 ## Florida
 
@@ -417,3 +417,119 @@ The worksheet divides the recorded interest when no spouse survives and the esta
 > SECTION 49. This Act takes effect September 1, 2019.
 
 [Official source](https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM) · Retrieved 2026-12-08.
+
+## Virginia
+
+The current land-descent text in § 64.2-200 starts July 1, 2020. Its history names chapter 900 of the 2020 Acts of Assembly. The official HB 623 history gives the effective date. The representation rule in § 64.2-202 predates that amendment. [Land-descent statute and history](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · [HB 623 bill history](https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623)
+
+The worksheet divides the decedent's outright interest in intestate land among a surviving spouse or descendants. When a nonshared descendant qualifies, the spouse gets one third and the descendants share two thirds. The first split among descendants starts at the nearest degree with a survivor. Each share that passes by representation stays in the deceased heir's line. Section 64.2-201 describes personal property, which is outside this worksheet.
+
+The worksheet checks 120-hour survival. It stops if the record cannot rule out a title issue or a right that changes the ordinary outright shares. The special-rights excerpts below explain why the worksheet stops. It does not calculate any allowance, elective share, family residence right, or community property allocation.
+
+**Va. Code § 64.2-200(A)**
+
+> A. The real estate of any decedent not effectively disposed of by will descends and passes by intestate succession in the following course:
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-200(A)(1)**
+
+> 1. To the surviving spouse of the decedent,
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-200(A)(1)**
+
+> 1. To the surviving spouse of the decedent, unless the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, in which case, two-thirds of the estate descends and passes to the decedent's children and their descendants, and one-third of the estate descends and passes to the surviving spouse.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-200(A)(1)**
+
+> two-thirds of the estate descends and passes to the decedent's children and their descendants
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-200(A)(2)**
+
+> 2. If there is no surviving spouse, then the estate descends and passes to the decedent's children and their descendants.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-200(A)(3)**
+
+> 3. If there is none of the foregoing, then to the decedent's parents, or to the surviving parent.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-201(A)**
+
+> A. The surplus of the personal estate or any part thereof of any decedent, after payment of funeral expenses, charges of administration, and debts, and subject to the provisions of Article 2 (§ 64.2-309 et seq.) of Chapter 3, not effectively disposed of by will passes by intestate succession and is distributed to the same persons, and in the same proportions, as real estate descends pursuant to § 64.2-200.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-201/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-202(A)**
+
+> A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-203(B)**
+
+> B. A person who is related to the decedent through two lines of relationship is entitled to only a single share based on the relationship that would entitle him to the larger share.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-203/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-204**
+
+> Relatives of the decedent conceived before his death but born thereafter, and children resulting from assisted conception born after the decedent's death who are determined to be relatives of the decedent as provided in Chapter 9 (§ 20-156 et seq.) of Title 20, shall inherit as if they had been born during the lifetime of the decedent.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-204/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-2201**
+
+> Except as provided in § 64.2-2205, if the (i) title to property, (ii) devolution of property, or (iii) right to elect an interest in property, an augmented estate share or exempt property, or homestead or family allowance depends upon an individual surviving another, an individual who is not established by clear and convincing evidence to have survived the other individual by 120 hours is deemed to have predeceased the other. However, this section does not apply if its application would result in a taking of an intestate estate by the Commonwealth.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter22/section64.2-2201/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-308.3(A)**
+
+> A. The surviving spouse of a decedent who dies domiciled in this state has a right of election, under the limitations and conditions stated in this article, to take an elective-share amount equal to 50 percent of the value of the marital-property portion of the augmented estate.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.3/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-308.16**
+
+> Until the surviving spouse's rights in the principal family residence have been determined and satisfied by an agreement between the parties or a final court decree, in cases (i) where the principal family residence passes under the provisions of § 64.2-200 and the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, or (ii) where the surviving spouse claims an elective share in the decedent's augmented estate under this article, the surviving spouse may hold, occupy, and enjoy the principal family residence and curtilage without charge for rent, repairs, taxes, or insurance.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.16/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-311(C)**
+
+> C. The homestead allowance is in lieu of any share passing to the surviving spouse or minor children by the decedent's will or by intestate succession; provided, however, if the amount passing to the surviving spouse and minor children by the decedent's will or by intestate succession is less than $25,000, then the surviving spouse or minor children are entitled to a homestead allowance in an amount that when added to the property passing to the surviving spouse and minor children by the decedent's will or by intestate succession, equals the sum of $25,000.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-311/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-317**
+
+> Upon death of a married person, one-half of the property to which this article applies is the property of the surviving spouse and is not subject to testamentary disposition by the decedent or distribution under the laws of intestate succession of the Commonwealth. One-half of that property is the property of the decedent and is subject to testamentary disposition or distribution under the laws of intestate succession of the Commonwealth.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-317/) · Retrieved 2026-12-09.
+
+**Va. Code § 64.2-206**
+
+> When the descendant of a decedent receives any property as an advancement from the decedent during the decedent's lifetime or under the decedent's will, and the descendant, or any descendant of his, is also to receive a distribution of any portion of the decedent's intestate estate, real or personal, the advancement shall be brought into hotchpot with the intestate estate and the descendant is entitled to his proper portion of the entire intestate estate, including such advancement.
+
+[Official source](https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-206/) · Retrieved 2026-12-09.
+
+**Va. HB 623, session heading**
+
+> 2020 SESSION
+
+[Official source](https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623) · Retrieved 2026-12-09.
+
+**Va. HB 623, approval history**
+
+> 04/09/20 Governor: Approved by Governor-Chapter 900 (effective 7/1/20)
+
+[Official source](https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623) · Retrieved 2026-12-09.

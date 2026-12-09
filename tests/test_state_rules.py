@@ -41,3 +41,10 @@ def test_state_source_and_release_gate(state: str, filename: str) -> None:
     mistimed = rules._state_era(raw, state, georgia.REPO_ROOT)
     assert not mistimed.verified
     assert any(msg.startswith("from:") for msg in mistimed.problems)
+
+
+def test_virginia_source_and_release_gate() -> None:
+    test_state_source_and_release_gate("VA", "virginia")
+    (era,) = rules.load_rules().eras_for("VA")
+    assert era.start == date(2020, 7, 1)
+    assert not era.person_checked

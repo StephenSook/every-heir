@@ -22,7 +22,7 @@ A court family file keeps the existing people, links, holdings and death order. 
 
 | Field | Meaning |
 | --- | --- |
-| `holdings[].state` | Use `GA`, `FL`, `NY`, `NC`, `SC` or `TX`. All initial holders of the same tract must give the same state. |
+| `holdings[].state` | Use `GA`, `FL`, `NY`, `NC`, `SC`, `TX` or `VA`. All initial holders of the same tract must give the same state. |
 | `holdings[].homestead` | For Florida, map a person's id to whether this tract was **that person's homestead at their death**. Missing means unknown. An answer about the first holder says nothing about a later heir. |
 | `holdings[].homestead_evidence` | For each homestead answer in a court file, give a list of verbatim quotes from that opinion. |
 | `people[].descendants_complete` | True means the record lists all of this person's lineal descendants, including descendants through a deceased child. An absent or false answer stops settlement outside Georgia. In a court file, cite the opinion under `evidence.descendants_complete`. |
@@ -38,6 +38,8 @@ South Carolina begins at the nearest degree with a surviving heir. A deceased he
 
 Texas divides the recorded land interest among descendants when no spouse survives. It starts with the nearest degree with a surviving descendant. A deceased heir's share stays in that heir's branch. Texas requires `special_rights_resolved: true` even when no spouse survives. The estate record must establish the decedent's outright title and confirm that no homestead right, allowance, advancement, election or other adjustment affects any Texas tract in the estate. The worksheet stops for a surviving spouse, unconfirmed 120-hour survival or an heir class outside the rule.
 
+Virginia gives the surviving spouse all of the recorded land interest if every qualifying descendant of the person who died is also a descendant of the spouse. Otherwise, the spouse takes one third and the descendants share two thirds. The worksheet starts the descendants' split at the nearest degree with a survivor. Each share assigned to a deceased person's line stays in that line. A parent link proves shared descent. To treat a missing link as nonshared descent, the worksheet needs a confirmed full list of the spouse's descendants. It requires `special_rights_resolved: true` for each Virginia death. Check title and any community property, allowance, election, family residence right or advancement that could change the outright land shares.
+
 ## Run a worksheet
 
 From the repository root, use an existing family id, a sourced court family file, or a named worked example. The file name of a sourced court family must match its id.
@@ -48,6 +50,7 @@ uv run everyheir holdings --worked-example ga-fl-shared-child --asof 2024-12-31 
 uv run everyheir holdings --worked-example ny-spouse-and-issue --asof 2024-12-31 --development
 uv run everyheir holdings --worked-example sc-branch-representation --asof 2026-12-01 --development
 uv run everyheir holdings --worked-example tx-branch-representation --asof 2026-12-01 --development
+uv run everyheir holdings --worked-example va-mixed-children --asof 2026-12-01 --development
 ```
 
 Use `--family-file PATH` in place of `--family ID` to read a sourced family outside the court set. Each state report names its tracts, each death's rule, and the statute line and URL behind each share. A mixed-state report can contain owners in one state and a refusal in another. Exit 4 (family or arithmetic error) takes precedence over 1 (unsettled death), then 3 (unclear date), then 0 (owners). A date before the earliest family record is still exit 5.

@@ -555,6 +555,186 @@
           "span": "statute"
         }
       ]
+    },
+    {
+      "id": "va-64.2-200",
+      "title": "Va. Code § 64.2-200",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-200.txt",
+          "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-201",
+      "title": "Va. Code § 64.2-201",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-201/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-201.txt",
+          "sha256": "c690e767773ad51dbdf0bc075c86259604323d8d7dac5a0c3d0814b566b2f6b6",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-202",
+      "title": "Va. Code § 64.2-202",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-202.txt",
+          "sha256": "eeb4a42eb26c4083085e0319b482f6a4dbca5d4d6a65dee4c3213b8085f043f5",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-203",
+      "title": "Va. Code § 64.2-203",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-203/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-203.txt",
+          "sha256": "2c09139d2888743345bbfb1200d33fad5f515ff5e0b6a0670c69599500da97d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-204",
+      "title": "Va. Code § 64.2-204",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-204/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-204.txt",
+          "sha256": "d14b15d41864c0294d1c7547d33cebd8a254fa56c762c911602cb21bbdc72c8f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-206",
+      "title": "Va. Code § 64.2-206",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-206/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-206.txt",
+          "sha256": "59c229abc18238c5565ca6b71d0bc271c3e8c4811248f6c269d856b5942aae1c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-308.3",
+      "title": "Va. Code § 64.2-308.3",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.3/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-308.3.txt",
+          "sha256": "d885657cf5938d92afc56567b0256b194e806ee403d86c2d54e2ae1395cf8326",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-308.16",
+      "title": "Va. Code § 64.2-308.16",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.16/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-308.16.txt",
+          "sha256": "a570f1107ad5dfb9ee418f6596dbff9aabe4506eb6242a7577f9e8b4ceff5617",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-311",
+      "title": "Va. Code § 64.2-311",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-311/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-311.txt",
+          "sha256": "144efd7a490617bad3bafe1537b968429abfb9c2a4f0dcacef438b0191c57610",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-317",
+      "title": "Va. Code § 64.2-317",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-317/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-317.txt",
+          "sha256": "08275b7c9c33e4c2f968a906697c3e2b2b56594771a91e1d74934ef9ea3bf6b0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-2201",
+      "title": "Va. Code § 64.2-2201",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter22/section64.2-2201/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-2201.txt",
+          "sha256": "e44c5a3860040ec486befd07656c955d465923e1f570864e73722a88e2067182",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-hb623-history",
+      "title": "Virginia Legislative Information System, HB 623, 2020 session bill history",
+      "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
+      "retrieved": "2026-12-09",
+      "kind": "legislative-history",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/hb623-history.txt",
+          "sha256": "85c775780b04eaceb099c1db0d58d40b3e59d87c9979970064a89907937674d7",
+          "span": "annotation"
+        }
+      ]
     }
   ]
 }

@@ -221,3 +221,23 @@ def test_texas_cli_requires_a_person_check(
     assert "§ 201.101(a)" in development and "§ 201.101(b)" in development
     assert "statutes.capitol.texas.gov/docviewer/" in development
     assert "Not legal advice." in development
+
+
+def test_virginia_cli_requires_a_person_check(
+    book: RuleBook, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (era,) = book.eras_for("VA")
+    assert era.verified, era.problems
+    assert not era.person_checked
+    args = ["holdings", "--worked-example", "va-mixed-children", "--asof", "2026-12-01"]
+    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    release = capsys.readouterr().out
+    assert "not_person_checked:" in release and "no owners on 2026-12-01" in release
+
+    assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
+    development = capsys.readouterr().out
+    assert "Worked example: va-mixed-children" in development
+    assert "Virginia (VA): va-tract" in development and "no recorded check yet" in development
+    assert "1/3" in development and "§ 64.2-202(A)" in development
+    assert "law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/" in development
+    assert "Not legal advice." in development

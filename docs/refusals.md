@@ -1,6 +1,6 @@
 # Refusals
 
-The Georgia worksheet has 54 refusal codes. The Python worksheet has 13 additional codes for land outside Georgia.
+The Georgia worksheet has 54 refusal codes. The Python worksheet has 15 additional codes for land outside Georgia.
 
 `scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and `src/everyheir/states/refusals.py`. Not legal advice.
 
@@ -105,6 +105,8 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 - **`tx_life_estate_possible`** A surviving spouse and descendants can take a life estate and remainder in separate land. Community land follows a different rule. Check the land's classification and any life estate and remainder in the estate record.
 - **`tx_ordinary_shares_unconfirmed`** The record does not establish ordinary outright shares for this Texas land. A homestead right, allowance based on property value, advancement, election or other estate right can change what passes. Check the title, appraisement and estate records for rights or adjustments that affect the land.
 - **`tx_property_class_required`** A surviving spouse's Texas land share depends on whether the land is community or separate property and may depend on surviving relatives. Check the title and estate records for the land's classification and surviving relatives.
+- **`va_descendants_unconfirmed`** The record does not establish whether a qualifying descendant of the person who died is outside the surviving spouse's line. That fact changes the Virginia spouse's share. Confirm the parent links, the spouse's full descendant list and the survival dates.
+- **`va_ordinary_shares_unconfirmed`** The record does not establish outright intestate shares for this Virginia land. Title, community property, a family residence right, a life estate, an allowance, an election or an advancement may change what passes. Check the title and estate records for rights or adjustments that affect the land.
 
 ## Exit codes of everyheir holdings
 

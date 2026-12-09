@@ -3397,6 +3397,1462 @@
           "refusal": "state_era_unavailable"
         }
       }
+    },
+    {
+      "id": "va-spouse-only",
+      "basis": "Va. Code § 64.2-200(A)(1) gives the spouse the whole share when no descendant survives.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2020-07-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-shared-child",
+      "basis": "Va. Code § 64.2-200(A)(1) gives the spouse the whole share when the owner's child is shared. The spouse's other child does not change the result.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse-child",
+            "name": "Child of the spouse only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "spouse-child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-unshared-child-predeceased",
+      "basis": "Va. Code § 64.2-200(A)(1) counts surviving descendants. The unshared child died first and left no descendant, so the surviving spouse takes all.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-mixed-children",
+      "basis": "Va. Code § 64.2-200(A)(1) gives one third to the spouse. Under § 64.2-202(A), the shared and nonshared children divide the remaining two thirds equally.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "shared": "1/3",
+            "other": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "shared": "descendants-with-spouse",
+            "other": "descendants-with-spouse"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-nonshared-grandchild",
+      "basis": "Va. Code § 64.2-200(A)(1) gives one third to the spouse when a nonshared grandchild survives. Under § 64.2-202(A), half of the descendants' two thirds goes to the shared child and the other half goes down the deceased child's line.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "shared": "1/3",
+            "grandchild": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "shared": "descendants-with-spouse",
+            "grandchild": "descendants-with-spouse"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-equal-children",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) give the whole share to two surviving children, one half each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "child": "1/2",
+            "other": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "other": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-nearest-grandchildren",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) start at the grandchildren when both children died first. Three grandchildren at that degree take one third each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "dead-b",
+            "name": "Other child who died first",
+            "born": "1975",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Other grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2001",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "grandchild": "1/3",
+            "grand-b": "1/3",
+            "grand-c": "1/3"
+          },
+          "quote_ids": {
+            "grandchild": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-branch-representation",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) give one half to the surviving child and one half to the deceased child's line. Its two deceased grandchildren's lines each receive one quarter of the land. The second line splits its quarter in two.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grand-a",
+            "name": "Grandchild who died first",
+            "born": "1990",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Other grandchild who died first",
+            "born": "1991",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "great-a",
+            "name": "Great-grandchild in the first line",
+            "born": "2010",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-b",
+            "name": "Great-grandchild in the second line",
+            "born": "2010",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-c",
+            "name": "Other great-grandchild in the second line",
+            "born": "2011",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead"
+          },
+          {
+            "child": "great-a",
+            "parent": "grand-a"
+          },
+          {
+            "child": "great-b",
+            "parent": "grand-b"
+          },
+          {
+            "child": "great-c",
+            "parent": "grand-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "child": "1/2",
+            "great-a": "1/4",
+            "great-b": "1/8",
+            "great-c": "1/8"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "great-a": "children-first-degree",
+            "great-b": "children-first-degree",
+            "great-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-spouse-line-unconfirmed",
+      "basis": "Va. Code § 64.2-200(A)(1) needs to know whether the surviving child is also the spouse's descendant. The spouse's list is incomplete and the file has no link.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_descendants_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-elective-share-value-unresolved",
+      "basis": "Va. Code § 64.2-308.3(A) bases an elective share on the value of the marital-property portion of the augmented estate. The file cannot confirm that the election leaves the land's intestate shares intact.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-homestead-allowance-unresolved",
+      "basis": "Va. Code § 64.2-311(C) may give a minor child a homestead allowance without a surviving spouse. The file does not resolve that right.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "minor",
+            "name": "Minor child",
+            "born": "2018",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "minor",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-family-residence-unresolved",
+      "basis": "Va. Code § 64.2-308.16 permits a surviving spouse to occupy the principal family residence in this family configuration until the rights are resolved. The file does not establish outright rights in the home.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-community-title-unresolved",
+      "basis": "Va. Code § 64.2-317 can reserve half of applicable community property to the surviving spouse outside probate. This title record does not resolve that.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-life-estate-title-unresolved",
+      "basis": "Va. Code § 64.2-200(A) divides the decedent's intestate real estate. The file does not establish a passing ownership interest where title may be a life estate.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-advancement-unresolved",
+      "basis": "Va. Code § 64.2-206 can change a descendant's share when the decedent advanced property. The file does not resolve whether it affects this land.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-parent-class",
+      "basis": "Va. Code § 64.2-200(A)(3) calls for the parents when no spouse or descendant survives. The worksheet does not settle that class.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Surviving parent",
+            "born": "1925",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "va-afterborn-descendant",
+      "basis": "Va. Code § 64.2-204 may include an afterborn heir. The family file cannot establish the required facts.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Afterborn child",
+            "born": "2026-05-01",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "va-short-survival",
+      "basis": "Va. Code § 64.2-2201 requires proof of 120 hours. Without times, six calendar dates across the spring clock change do not establish that interval.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-03-07",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-03-13"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-simultaneous-deaths",
+      "basis": "Va. Code § 64.2-2201 requires proof of 120 hours. The record cannot order the deaths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "died": "2026-01-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ],
+        "simultaneous_deaths": [
+          {
+            "people": [
+              "owner",
+              "spouse"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-descendants-incomplete",
+      "basis": "Va. Code § 64.2-200(A)(2) gives the estate to the descendants. An unconfirmed list can leave out someone who changes the fractions.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "va-two-lines-of-descent",
+      "basis": "Va. Code § 64.2-203(B) requires one share based on the higher entitlement for an heir reached through two lines. The worksheet does not compare those shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "dead-b",
+            "name": "Other child who died first",
+            "born": "1975",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "two_lines_of_descent"
+        }
+      }
+    },
+    {
+      "id": "va-before-era",
+      "basis": "Virginia's official HB 623 history dates chapter 900 to July 1, 2020. The death was one day earlier.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2020-06-30",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
     }
   ]
 }
