@@ -10,11 +10,18 @@ type Facts = Pick<FamilyExport['facts'], 'people' | 'tracts'>;
 const sentence = (text: string) => text.endsWith('.') ? text : `${text}.`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// The parts of the land a stopped estate holds, in the engine's fractions: "the whole of the land" in a
-// family with one tract, each tract by name where there are more.
+// A tract can represent an interest in a larger property. Keep the scope in its recorded name.
+export function singleTractInterest(tracts: Facts['tracts']) {
+  if (tracts.length !== 1) return undefined;
+  const { name } = tracts[0];
+  return /\binterest\b/i.test(name) ? name : undefined;
+}
+
+// Keep the engine's fractions. Name each tract if there are several or the only tract is an interest.
 function landParts(list: readonly Part[], facts: Facts) {
   const tracts = new Map(facts.tracts.map(({ id, name }) => [id, name]));
-  const of = (id: string) => facts.tracts.length === 1 ? 'the land' : tracts.get(id) ?? id;
+  const useLand = facts.tracts.length === 1 && !singleTractInterest(facts.tracts);
+  const of = (id: string) => useLand ? 'the land' : tracts.get(id) ?? id;
   return list.map(({ tract, num, den }) => `${num === '1' && den === '1' ? 'the whole' : `${num}/${den}`} of ${of(tract)}`)
     .join(' and ');
 }

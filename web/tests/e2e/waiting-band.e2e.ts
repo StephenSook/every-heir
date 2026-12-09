@@ -5,20 +5,25 @@ import { expectAccessibleFromTop, expectReady } from './privacy';
 
 const family = (id: string) => parseExport(readFileSync(new URL(`../../../data/export/${id}.json`, import.meta.url), 'utf8'));
 
-// A family the record stops at its first death holds all its land in that estate: the whole bar is
-// hatched as waiting and says which death it waits on, above the line it already gave.
+// For a record stopped at the first death, the full bar is hatched and names what it waits on.
 for (const id of ['bell-v-carter', 'brittain-bros-v-davis', 'hughes-v-heard', 'payton-v-johnson']) {
   test(`${id}'s bar is hatched as waiting on its stopped death`, async ({ page }, testInfo) => {
     const { to_settle: found, facts } = family(id);
     const name = facts.people.find(({ id: person }) => person === found!.death)!.name;
     const death = /^[a-z]/.test(name) || /\)$/.test(name) ? `the death of ${name}` : `${name}'s death`;
+    const interest = id === 'brittain-bros-v-davis' ? facts.tracts[0].name : undefined;
     await page.goto(`./#/?family=${id}`);
     await expectReady(page);
     const strip = page.locator('.land-strip');
     await expect(strip).toHaveClass(/\bland-strip-waiting\b/);
-    await expect(strip.locator('[data-waiting-on]')).toHaveText(`Waiting on ${death}.`);
-    // The line it already gave stays its own line, under the label.
-    await expect(strip.getByText(`${name} held the land. The split is not worked out.`, { exact: true })).toBeVisible();
+    await expect(strip.locator('[data-waiting-on]')).toHaveText(`Waiting on ${death}${interest ? ` for ${interest}` : ''}.`);
+    const split = 'The split is not worked out.';
+    await expect(strip.getByText(interest ? split : `${name} held the land. ${split}`, { exact: true })).toBeVisible();
+    if (interest) {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await expect(strip).not.toContainText('held the land');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
     // The hatch is the waiting pattern, not an owner's.
     const hatch = await strip.evaluate((element) => getComputedStyle(element).backgroundImage);
     expect(hatch).toMatch(/^repeating-linear-gradient\(-45deg/);

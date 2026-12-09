@@ -15,7 +15,8 @@ test("each court family's line names the land it holds in the engine's fractions
     'payton-v-johnson'].map((id) => [id, landWaiting(court(id).to_settle, court(id).facts)!.land]));
   expect(lines).toEqual({
     'bell-v-carter': 'In the record, the whole of the land waits on whether these 5 people outlived Mary A. Carter.',
-    'brittain-bros-v-davis': "In the record, the whole of the land waits on whether the widow of J. W. Davis took dower or a child's part.",
+    'brittain-bros-v-davis': 'In the record, the whole of the undivided half interest of J. W. Davis in a described tract of land'
+      + " waits on whether the widow of J. W. Davis took dower or a child's part.",
     'hughes-v-heard': 'In the record, the whole of the land waits on whether these 3 people outlived Tiskie Lindsey.',
     'jones-v-alexander': 'In the record, 1/3 of the land waits on the death of a daughter of Mollie Nunnally (the wife who died in 1950).'
       + ' It is stopped for 2 reasons.',
@@ -29,6 +30,15 @@ test("each court family's line names the land it holds in the engine's fractions
   for (const id of ['reed-v-norman', 'frady-v-irvin', 'gigger-v-white', 'roach-v-roach']) {
     expect(landWaiting(court(id).to_settle, court(id).facts), id).toBeUndefined();
   }
+});
+
+test("Brittain's worksheet gives the scope of Davis's 1/1 share", () => {
+  const { to_settle, facts } = court('brittain-bros-v-davis');
+  expect(to_settle?.holds).toEqual([{ tract: 'davis-half-interest', num: '1', den: '1' }]);
+  expect(landWaiting(to_settle, facts)?.worksheet).toEqual([
+    'The whole of the undivided half interest of J. W. Davis in a described tract of land'
+      + " waits on whether the widow of J. W. Davis took dower or a child's part.",
+  ]);
 });
 
 test("the worksheet names each person a question is about, and lists every estate waiting, in the engine's order", () => {

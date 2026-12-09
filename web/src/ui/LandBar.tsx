@@ -28,7 +28,7 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under, court, waitingOn, stoppedWaiting }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under, court, waitingOn, stoppedWaiting, stoppedInterest }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -45,6 +45,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   // the same for a family stopped at its first death, whose whole bar is the stopped label.
   waitingOn?: ReadonlyMap<string, string>;
   stoppedWaiting?: string;
+  stoppedInterest?: string;
   court?: { url: string; figures: Figure[] };
   // Shown under the bar's date controls: a what-if read from a death card.
   under?: ComponentChildren;
@@ -133,7 +134,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
     <div class="land-stage" aria-hidden={stoppedLabel ? undefined : 'true'} ref={stage}>
       <div class={stoppedLabel ? `land-strip land-strip-stopped${stoppedWaiting ? ' land-strip-waiting' : ''}`
         : refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
-        {stoppedLabel && stoppedWaiting && <p data-waiting-on><strong>Waiting on {deathOf(stoppedWaiting)}.</strong></p>}
+        {stoppedLabel && stoppedWaiting && <p data-waiting-on><strong>
+          Waiting on {deathOf(stoppedWaiting)}{stoppedInterest && ` for ${stoppedInterest}`}.
+        </strong></p>}
         {stoppedLabel && <p>{stoppedLabel}</p>}
         {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
             below the bar gives the reason, so this stays out of the reading order. */}

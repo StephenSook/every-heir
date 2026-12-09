@@ -44,7 +44,7 @@ import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 import { ownWords, recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
-import { landWaiting } from './land-waiting';
+import { landWaiting, singleTractInterest } from './land-waiting';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -195,7 +195,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // A court family none of whose deaths could be worked out: the land shows the first holding, and
   // the headline says the shares are not worked out instead of counting the first holders.
   const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
-  const stoppedLabel = stoppedFamily && !unclear ? stoppedHoldingText(rows, names) : undefined;
+  const stoppedInterest = stoppedFamily && !unclear ? singleTractInterest(facts.tracts) : undefined;
+  const stoppedLabel = stoppedFamily && !unclear
+    ? stoppedInterest ? 'The split is not worked out.' : stoppedHoldingText(rows, names)
+    : undefined;
   // The death a stopped family stops at, which its date line names.
   const firstStop = stoppedFamily
     ? deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused') : undefined;
@@ -838,7 +841,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      stoppedLabel={stoppedLabel} court={court} waitingOn={waitingOn}
+      stoppedLabel={stoppedLabel} court={court} waitingOn={waitingOn} stoppedInterest={stoppedInterest}
       stoppedWaiting={stoppedLabel && firstStop ? names.get(firstStop.person) ?? firstStop.person : undefined}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome

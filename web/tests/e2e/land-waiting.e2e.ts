@@ -9,7 +9,8 @@ const family = (id: string) => parseExport(readFileSync(new URL(`../../../data/e
 // fractions from to_settle, and what it waits on.
 const lines = {
   'bell-v-carter': 'In the record, the whole of the land waits on whether these 5 people outlived Mary A. Carter.',
-  'brittain-bros-v-davis': "In the record, the whole of the land waits on whether the widow of J. W. Davis took dower or a child's part.",
+  'brittain-bros-v-davis': 'In the record, the whole of the undivided half interest of J. W. Davis in a described tract of land'
+    + " waits on whether the widow of J. W. Davis took dower or a child's part.",
   'hughes-v-heard': 'In the record, the whole of the land waits on whether these 3 people outlived Tiskie Lindsey.',
   'jones-v-alexander': 'In the record, 1/3 of the land waits on the death of a daughter of Mollie Nunnally (the wife who died in 1950).'
     + ' It is stopped for 2 reasons.',
@@ -21,7 +22,7 @@ test('each stopped court family says under the bar how much land waits, and on w
   for (const [id, line] of Object.entries(lines)) {
     // The fraction is to_settle's own.
     const { num, den } = family(id).to_settle!.holds[0];
-    expect(line, id).toContain(num === '1' && den === '1' ? 'the whole of the land' : `${num}/${den} of the land`);
+    expect(line, id).toContain(num === '1' && den === '1' ? 'the whole of ' : `${num}/${den} of `);
     await page.goto('about:blank');
     await page.goto(`./#/?family=${id}`);
     await expectReady(page);
@@ -36,6 +37,14 @@ test('each stopped court family says under the bar how much land waits, and on w
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${width}px` }).toBe(width);
   }
   await expectAccessibleFromTop(page, testInfo);
+});
+
+test("Brittain's worksheet names the same interest as the waiting line", async ({ page }) => {
+  await page.goto('./#/worksheet?family=brittain-bros-v-davis');
+  await expectReady(page);
+  await expect(page.locator('[data-settles-most] li')).toHaveText(
+    lines['brittain-bros-v-davis'].replace(/^In the record, the /, 'The '),
+  );
 });
 
 test('a family the record settles, or one edited here, has no such line', async ({ page }) => {
