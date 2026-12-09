@@ -20,6 +20,7 @@ STATE_CODES = {
     "South Carolina": "SC",
     "Texas": "TX",
     "Virginia": "VA",
+    "Alabama": "AL",
 }
 EVIDENCE_ROOT = Path("docs/states")
 
@@ -80,6 +81,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         "SC": ("sc_spouse", "by_branch_representation"),
         "TX": ("tx_spouse_requires_property_class", "by_branch_representation"),
         "VA": ("va_spouse", "nearest_degree_then_per_stirpes"),
+        "AL": ("al_spouse", "by_branch_representation"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -91,6 +93,21 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
     if not raw["id"].startswith(jurisdiction.lower() + "-"):
         problems.append(f"era id must begin with the jurisdiction {jurisdiction.lower()}-")
     required = {*georgia.SHARE_LINE_QUOTES, "representation", "next-heir-class"}
+    if jurisdiction == "AL":
+        required.update(
+            (
+                "spouse-parent-value",
+                "spouse-shared-value",
+                "multistate-cap",
+                "survival",
+                "survival-days",
+                "afterborn",
+                "inheritance-links",
+                "elective-share",
+                "family-allowance",
+                "advancement",
+            )
+        )
     if jurisdiction == "FL":
         required.update(
             (

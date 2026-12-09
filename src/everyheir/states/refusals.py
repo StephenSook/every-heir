@@ -1,6 +1,27 @@
 """Refusals specific to the Python state worksheet."""
 
 WORDING: dict[str, tuple[str, str]] = {
+    "al_descendants_unconfirmed": (
+        "The record does not establish whether the person who died has surviving issue outside"
+        " the spouse's line. This decides whether Alabama uses a dollar amount or a fraction.",
+        "Confirm the spouse's full list of descendants, the parent links and the survival facts.",
+    ),
+    "al_estate_value_required": (
+        "Alabama gives the spouse a dollar amount plus part of the balance in this case."
+        " The record gives no estate valuation or allocation to this land.",
+        "Check the estate valuation and distribution with an Alabama probate lawyer.",
+    ),
+    "al_ordinary_shares_unconfirmed": (
+        "The record does not establish ordinary outright shares for this Alabama land."
+        " Title, a homestead or other allowance, an election, an advancement, or the cap"
+        " on a spouse's share across states can change what passes.",
+        "Check the title and estate records for a life estate, property classification or"
+        " other right or adjustment that affects the land.",
+    ),
+    "al_parents_unconfirmed": (
+        "Without surviving issue, an Alabama spouse's share depends on whether a parent survived.",
+        "Identify every parent eligible to inherit and confirm whether each died first.",
+    ),
     "fl_descendants_unconfirmed": (
         "Florida gives the spouse different shares depending on which descendants each spouse has.",
         "Confirm whether either spouse has descendants who are not the other spouse's descendants.",

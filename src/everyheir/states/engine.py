@@ -117,7 +117,7 @@ class StateGraph(Graph):
         db = relate.Database(":memory:", preview=PREVIEW)
         try:
             graph = cls(db, local_rules, development, jurisdiction=jurisdiction)
-            graph.applied = apply_state_ontology(db)
+            graph.applied = apply_state_ontology(db, jurisdiction)
             for era in local_rules.eras:
                 graph._load_era(era)
                 graph.query(state_query("set_rule_state"), id=era.id, state=jurisdiction)
@@ -170,11 +170,19 @@ class StateGraph(Graph):
         spouse_election: str | None = None,
         descendants_complete: bool | None = None,
         special_rights_resolved: bool | None = None,
+        alabama_parents_complete: bool | None = None,
+        alabama_survival_confirmed: bool | None = None,
     ) -> None:
         if descendants_complete is not None and not isinstance(descendants_complete, bool):
             raise Refused("bad_value", "descendants_complete must be true or false when given")
         if special_rights_resolved is not None and not isinstance(special_rights_resolved, bool):
             raise Refused("bad_value", "special_rights_resolved must be true or false when given")
+        alabama_facts = (alabama_parents_complete, alabama_survival_confirmed)
+        if any(fact is not None for fact in alabama_facts) and (
+            self.jurisdiction != "AL"
+            or any(fact is not None and not isinstance(fact, bool) for fact in alabama_facts)
+        ):
+            raise Refused("bad_value", "Alabama parent and survival facts must be booleans")
         with self._fact_transaction():
             super().add_person(
                 id,
@@ -196,6 +204,13 @@ class StateGraph(Graph):
                     state_query("set_special_rights_resolved"),
                     person=id,
                     resolved=special_rights_resolved,
+                )
+            if alabama_parents_complete is not None or alabama_survival_confirmed is not None:
+                self.query(
+                    state_query("set_alabama_person_evidence"),
+                    person=id,
+                    parents_complete=alabama_parents_complete,
+                    survival_confirmed=alabama_survival_confirmed,
                 )
 
     def add_holding(
@@ -259,6 +274,12 @@ class StateGraph(Graph):
             (dates,) = self.query(query("person_dates"), id=person.id)
             if person.parent and not dates["born_to"]:
                 return Reason("birth_unclear", f"{person.name}'s birth date is unrecorded")
+            if self.jurisdiction == "AL" and not self._al_survival_confirmed(context, dates):
+                return Reason(
+                    "state_survivorship_unconfirmed",
+                    f"the record does not establish five days of survival under Ala. Code"
+                    f" § 43-8-43 for {person.name} after {context['name']}'s death",
+                )
             if self.jurisdiction in {"NY", "NC", "SC", "TX", "VA"}:
                 last_alive = max(d for d in (dates["alive_on"], dates["died_from"]) if d)
                 # Dates lack times and a local day can lose an hour. Seven calendar dates
@@ -271,6 +292,23 @@ class StateGraph(Graph):
                         f" {person.name} after {context['name']}'s death",
                     )
         return None
+
+    @staticmethod
+    def _al_survival_confirmed(context: dict[str, Any], dates: dict[str, Any]) -> bool:
+        # The estate confirmation covers the legal holiday count. The dates must also
+        # span five weekdays at a minimum, starting on the day after the latest death date.
+        last_alive: date | None = max(
+            (day for day in (dates["alive_on"], dates["died_from"]) if day is not None),
+            default=None,
+        )
+        if context["alabama_survival_confirmed"] is not True or last_alive is None:
+            return False
+        death: date = context["died_to"]
+        if last_alive <= death:
+            return False
+        weeks, days = divmod((last_alive - death).days, 7)
+        weekdays = weeks * 5 + sum((death.weekday() + i) % 7 < 5 for i in range(1, days + 1))
+        return weekdays >= 5
 
     def _fl_spouse_quote(self, context: dict[str, Any], spouse: Kin) -> str | Reason:
         if reason := self._descent_too_deep(spouse.id, spouse.name):
@@ -319,6 +357,8 @@ class StateGraph(Graph):
             return self._tx_plan(context, spouse, descendants)
         if self.jurisdiction == "VA":
             return self._va_plan(context, spouse, descendants)
+        if self.jurisdiction == "AL":
+            return self._al_plan(context, spouse, descendants)
         if not any(k.status == "survives" for k in descendants):
             if spouse is None:
                 return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")
@@ -419,7 +459,9 @@ class StateGraph(Graph):
             )
         return by_branch_representation(context["id"], child_branches(descendants), Fraction(1))
 
-    def _va_has_nonshared_descendant(self, context: dict[str, Any], spouse: Kin) -> bool | Reason:
+    def _has_nonshared_descendant(
+        self, context: dict[str, Any], spouse: Kin, unconfirmed: Reason
+    ) -> bool | Reason:
         if reason := self._descent_too_deep(spouse.id, spouse.name):
             return reason
         rows = self.query(
@@ -431,17 +473,17 @@ class StateGraph(Graph):
             for row in rows:
                 if row["born_to"] is None or row["born_to"] >= context["died_from"]:
                     continue
+                if self.jurisdiction == "AL":
+                    if self._al_survival_confirmed(context, row):
+                        return True
+                    continue
                 last_alive = max(
                     (d for d in (row["alive_on"], row["died_from"]) if d is not None),
                     default=None,
                 )
                 if last_alive is not None and (last_alive - context["died_to"]).days >= 7:
                     return True
-        return Reason(
-            "va_descendants_unconfirmed",
-            "the record does not establish whether a qualifying descendant of"
-            f" {context['name']} is outside {spouse.name}'s line under Va. Code § 64.2-200(A)(1)",
-        )
+        return unconfirmed
 
     def _va_plan(
         self, context: dict[str, Any], spouse: Kin | None, descendants: list[Kin]
@@ -463,7 +505,16 @@ class StateGraph(Graph):
             return by_branch_representation(
                 decedent, children, Fraction(1), nearest_each_branch=False
             )
-        nonshared = self._va_has_nonshared_descendant(context, spouse)
+        nonshared = self._has_nonshared_descendant(
+            context,
+            spouse,
+            Reason(
+                "va_descendants_unconfirmed",
+                "the record does not establish whether a qualifying descendant of"
+                f" {context['name']} is outside {spouse.name}'s line under"
+                " Va. Code § 64.2-200(A)(1)",
+            ),
+        )
         if isinstance(nonshared, Reason):
             return nonshared
         if not nonshared:
@@ -474,6 +525,76 @@ class StateGraph(Graph):
         return [PlannedShare(spouse.id, Fraction(1, 3), SPOUSE_WITH_DESCENDANTS)] + [
             replace(share, quote_id="descendants-with-spouse") for share in plan
         ]
+
+    def _al_plan(
+        self, context: dict[str, Any], spouse: Kin | None, descendants: list[Kin]
+    ) -> list[PlannedShare] | Reason:
+        has_descendants = any(k.status == "survives" for k in descendants)
+        if not spouse and not has_descendants:
+            return Reason("state_heir_class_unmodeled", "Ala. Code § 43-8-42(2)-(4)")
+        if context["special_rights_resolved"] is not True or context["election"] in {
+            "child_part",
+            "dower",
+        }:
+            return Reason(
+                "al_ordinary_shares_unconfirmed",
+                f"the estate record does not establish ordinary outright shares for"
+                f" {context['name']}'s Alabama land",
+            )
+        decedent = context["id"]
+        if spouse is None:
+            return by_branch_representation(decedent, child_branches(descendants), Fraction(1))
+        if not has_descendants:
+            return self._al_spouse_without_descendants(context, spouse)
+        nonshared = self._has_nonshared_descendant(
+            context,
+            spouse,
+            Reason(
+                "al_descendants_unconfirmed",
+                f"the record does not establish whether {context['name']} has surviving issue"
+                f" outside {spouse.name}'s line under Ala. Code § 43-8-41(3)-(4)",
+            ),
+        )
+        if isinstance(nonshared, Reason):
+            return nonshared
+        if not nonshared:
+            return Reason(
+                "al_estate_value_required",
+                "Ala. Code § 43-8-41(3) gives the spouse a dollar amount plus a fraction",
+            )
+        return [
+            PlannedShare(spouse.id, Fraction(1, 2), SPOUSE_WITH_DESCENDANTS),
+            *by_branch_representation(decedent, child_branches(descendants), Fraction(1, 2)),
+        ]
+
+    def _al_spouse_without_descendants(
+        self, context: dict[str, Any], spouse: Kin
+    ) -> list[PlannedShare] | Reason:
+        parents = self.query(state_query("alabama_parents"), person=context["id"])
+        possible_survivors = [
+            parent
+            for parent in parents
+            if parent["died_to"] is None or parent["died_to"] >= context["died_from"]
+        ]
+        for parent in possible_survivors:
+            if self._al_survival_confirmed(context, parent):
+                return Reason(
+                    "al_estate_value_required",
+                    "Ala. Code § 43-8-41(2) gives the spouse a dollar amount plus a fraction",
+                )
+        if possible_survivors:
+            return Reason(
+                "state_survivorship_unconfirmed",
+                f"the record does not establish whether a parent of {context['name']}"
+                " survived for five days under Ala. Code § 43-8-43",
+            )
+        if context["alabama_parents_complete"] is not True:
+            return Reason(
+                "al_parents_unconfirmed",
+                f"the record does not account for every eligible parent of {context['name']}"
+                " under Ala. Code § 43-8-41(1)-(2)",
+            )
+        return [PlannedShare(spouse.id, Fraction(1), SPOUSE_ALONE)]
 
     def _settle(self, x: str) -> Settlement | Refusal:
         if self.jurisdiction == "GA":
@@ -512,6 +633,9 @@ class StateGraph(Graph):
                     return Refusal(x, (reason,))
         (evidence,) = self.query(state_query("person_evidence"), person=x)
         ctx["special_rights_resolved"] = evidence["special_rights_resolved"]
+        if self.jurisdiction == "AL":
+            (alabama_evidence,) = self.query(state_query("alabama_person_evidence"), person=x)
+            ctx.update(alabama_evidence)
         if evidence["complete"] is not True:
             return Refusal(
                 x,

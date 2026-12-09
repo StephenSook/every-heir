@@ -4853,6 +4853,1467 @@
           "refusal": "state_era_unavailable"
         }
       }
+    },
+    {
+      "id": "al-equal-children",
+      "basis": "Ala. Code § 43-8-42(1). No spouse survives. Two children of equal degree each take one half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/2",
+            "other": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "other": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-equal-grandchildren",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-45. The closest survivors are three grandchildren. Each takes one third even though the two deceased children left different numbers of children.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "dead-b",
+            "name": "Second deceased child",
+            "born": "1982",
+            "died": "2020"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second grandchild",
+            "born": "2002",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2004",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "grand-a": "1/3",
+            "grand-b": "1/3",
+            "grand-c": "1/3"
+          },
+          "quote_ids": {
+            "grand-a": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-branch-representation",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-45. A living child and two deceased children with survivors make three shares. One grandchild takes one third. Two grandchildren split their own parent's third into sixths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "dead-b",
+            "name": "Second deceased child",
+            "born": "1982",
+            "died": "2020"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second grandchild",
+            "born": "2002",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2004",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/3",
+            "grand-a": "1/3",
+            "grand-b": "1/6",
+            "grand-c": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "grand-a": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-nearest-degree-within-branch",
+      "basis": "Ala. Code § 43-8-45. The child takes one half. In the other line neither grandchild survives. The three great-grandchildren split that line's half into sixths in the same manner.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "grand-a",
+            "name": "First deceased grandchild",
+            "born": "2001",
+            "died": "2021"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second deceased grandchild",
+            "born": "2002",
+            "died": "2022"
+          },
+          {
+            "id": "great-1",
+            "name": "Great-grandchild 1",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "great-2",
+            "name": "Great-grandchild 2",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "great-3",
+            "name": "Great-grandchild 3",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-a"
+          },
+          {
+            "child": "great-1",
+            "parent": "grand-a"
+          },
+          {
+            "child": "great-2",
+            "parent": "grand-b"
+          },
+          {
+            "child": "great-3",
+            "parent": "grand-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/2",
+            "great-1": "1/6",
+            "great-2": "1/6",
+            "great-3": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "great-1": "children-first-degree",
+            "great-2": "children-first-degree",
+            "great-3": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-and-nonshared-issue",
+      "basis": "Ala. Code §§ 43-8-41(4), 43-8-42(1), 43-8-45. A grandchild in the deceased child's line is outside the spouse's confirmed line. The spouse takes one half. The living child and the grandchild take one quarter each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/4",
+            "grand-a": "1/4"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "child": "children-first-degree",
+            "grand-a": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-no-issue-or-parent",
+      "basis": "Ala. Code § 43-8-41(1). The record confirms no surviving issue and accounts for every eligible parent. Both parents died first, so the spouse takes the whole interest.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2011"
+          },
+          {
+            "id": "parent-b",
+            "name": "Second parent",
+            "born": "1932",
+            "died": "2012"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          },
+          {
+            "child": "owner",
+            "parent": "parent-b"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-value",
+      "basis": "Ala. Code § 43-8-41(2). A parent survives and no issue survive. The spouse takes the first $100,000.00 plus one half of the balance. The tract fraction needs a valuation and allocation.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2026"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-shared-issue-value",
+      "basis": "Ala. Code § 43-8-41(3). The decedent's only child is shared. The spouse's own other child has no effect. The spouse's first $50,000.00 plus half of the balance cannot be allocated to this tract.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "other",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-facts-missing",
+      "basis": "Ala. Code § 43-8-41(1)-(2). The family lists no parents and gives no assurance that it accounts for them all. The spouse's fraction depends on whether an eligible parent survived.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_parents_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-survival-unclear",
+      "basis": "Ala. Code §§ 43-8-41(1)-(2), 43-8-43. A parent's death range overlaps the holder's death. A complete parent list alone leaves the survival decision open.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2025"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-issue-links-missing",
+      "basis": "Ala. Code § 43-8-41(3)-(4). A missing link in an incomplete spouse line cannot prove that the child is outside that line.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_descendants_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-homestead-or-life-estate-unresolved",
+      "basis": "Ala. Code §§ 43-8-41(1), 43-8-43, 43-8-112. The family establishes the spouse and the parent facts. The record leaves the homestead and any life interest unresolved.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": false,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2011"
+          },
+          {
+            "id": "parent-b",
+            "name": "Second parent",
+            "born": "1932",
+            "died": "2012"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          },
+          {
+            "child": "owner",
+            "parent": "parent-b"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-elective-or-property-right-unresolved",
+      "basis": "Ala. Code § 43-8-70(a). The spouse's election can depend on the value of separate property. A recorded dower claim also prevents an outright intestate split.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "spouse_election": "dower"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-multistate-cap-unresolved",
+      "basis": "Ala. Code § 43-8-41(4)-(5). A nonshared child would give the spouse one half before the cap. The record gives no confirmation that the cap leaves this land share intact.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-advancement-unresolved",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-49. The estate record leaves a possible written advancement unresolved. The worksheet cannot divide the land on the strength of the family links alone.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": false,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-parent-class-outside-scope",
+      "basis": "Ala. Code § 43-8-42(2). No spouse or issue survives. The next heir class is the holder's parents, which the worksheet does not settle.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2026"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "al-afterborn-issue",
+      "basis": "Ala. Code § 43-8-47. A child born after the death could have been conceived before it. The worksheet does not infer that fact from dates.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2025-08-01",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "al-survival-not-confirmed",
+      "basis": "Ala. Code §§ 43-8-1(4), 43-8-43. A date recorded after the holder's death does not supply the required estate confirmation for the five-day rule.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-five-calendar-days-across-weekend",
+      "basis": "Ala. Code §§ 43-8-1(4), 43-8-43. The holder died on a Friday and the child died the next Wednesday. The dates span only three weekdays, so the confirmation cannot establish five qualifying days.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2026-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "died": "2026-06-10"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-descendant-list-incomplete",
+      "basis": "Ala. Code § 43-8-42(1). The record does not establish a complete list of issue, so the worksheet cannot give the recorded child the whole share.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": false,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "al-before-era",
+      "basis": "Ala. Code § 43-8-8(a). The Probate Code takes effect on January 1, 1983. The holder died one day before that date.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "1982-12-31",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
     }
   ]
 }

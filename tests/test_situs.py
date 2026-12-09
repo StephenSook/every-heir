@@ -241,3 +241,27 @@ def test_virginia_cli_requires_a_person_check(
     assert "1/3" in development and "§ 64.2-202(A)" in development
     assert "law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/" in development
     assert "Not legal advice." in development
+
+
+def test_alabama_cli_requires_a_person_check(
+    book: RuleBook, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (era,) = book.eras_for("AL")
+    assert era.verified, era.problems
+    assert not era.person_checked
+    args = ["holdings", "--worked-example", "al-spouse-and-nonshared-issue", "--asof", "2026-12-01"]
+    assert cli.main(args) == cli.EXIT_DEATH_UNSETTLED
+    release = capsys.readouterr().out
+    assert "not_person_checked:" in release and "no owners on 2026-12-01" in release
+
+    assert cli.main([*args, "--development"]) == cli.EXIT_OWNERS
+    development = capsys.readouterr().out
+    assert "Worked example: al-spouse-and-nonshared-issue" in development
+    assert "Alabama (AL): al-tract" in development and "no recorded check yet" in development
+    assert "1/2" in development and "1/4" in development
+    assert "(4) If there are surviving issue" in development
+    assert "(1) To the issue of the decedent" in development
+    assert "§ 43-8-45" in development
+    official = "https://alison.legislature.state.al.us/code-of-alabama?section="
+    assert official + "43-8-41" in development and official + "43-8-42" in development
+    assert "Not legal advice." in development

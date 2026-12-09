@@ -533,3 +533,107 @@ The worksheet checks 120-hour survival. It stops if the record cannot rule out a
 > 04/09/20 Governor: Approved by Governor-Chapter 900 (effective 7/1/20)
 
 [Official source](https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623) · Retrieved 2026-12-09.
+
+## Alabama
+
+The current spouse, other-heir, survival and representation provisions come from Acts 1982, No. 82-399. Section 43-8-8(a) gives the start date of January 1, 1983.
+
+The Legislature's former address redirects to alaleg.gov. The extracts use the text and history returned by the official code page's public data service.
+
+The worksheet checks confirmed outright interests in probate land. It stops when the spouse's share needs an estate valuation, another right can affect the land, or the estate record does not establish the required survival. Section 43-8-1(4) refers to the state's time-counting rules.
+
+**Ala. Code § 43-8-8(a)**
+
+> (a) This chapter takes effect on January 1, 1983.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-8) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-41(1)**
+
+> (1) If there is no surviving issue or parent of the decedent, the entire intestate estate;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-41(2)**
+
+> (2) If there is no surviving issue but the decedent is survived by a parent or parents, the first $100,000.00 in value, plus one-half of the balance of the intestate estate;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-41(3)**
+
+> (3) If there are surviving issue all of whom are issue of the surviving spouse also, the first $50,000.00 in value, plus one-half of the balance of the intestate estate;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-41(4)**
+
+> (4) If there are surviving issue one or more of whom are not issue of the surviving spouse, one-half of the intestate estate;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-41(5)**
+
+> (5) If the estate is located in two or more states, the share shall not exceed in the aggregate the allowable amounts under this chapter.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-42(1)**
+
+> The part of the intestate estate not passing to the surviving spouse under Section 43-8-41, or the entire intestate estate if there is no surviving spouse, passes as follows: (1) To the issue of the decedent; if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree, then those of more remote degree take by representation;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-42(2)**
+
+> (2) If there is no surviving issue, to his or her parent or parents equally;
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-45**
+
+> If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-43**
+
+> Any person who fails to survive the decedent by five days is deemed to have predeceased the decedent for purposes of homestead allowance, the exempt property, and intestate succession, and the decedent’s heirs are determined accordingly. If the time of death of the decedent or of the person who would otherwise be an heir, or the times of death of both, cannot be determined, and it cannot be established that the person who would otherwise be an heir has survived the decedent by five days, it is deemed that the person failed to survive for the required period. This section is not to be applied where its application would result in a taking of intestate estate by the state under Section 43-8-44.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-43) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-1(4)**
+
+> (4) DAYS. That period of time as computed in accordance with Section 1-1-4 and Rule 6(a), Alabama Rules of Civil Procedure.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-1) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-47**
+
+> Relative of the decedent conceived before his or her death but born thereafter inherit as if they had been born in the lifetime of the decedent.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-47) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-48**
+
+> If, for purposes of intestate succession, a relationship of parent and child must be established to determine succession by, through, or from a person:
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-48) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-49**
+
+> If a person dies intestate as to all his or her estate, property which he or she gave in his or her lifetime to an heir is treated as an advancement against the latter’s share of the estate only if declared in a contemporaneous writing by the decedent or acknowledged in writing by the heir to be an advancement. For this purpose, the property advanced is valued as of the time the heir came into possession or enjoyment of the property or as of the time of death of the decedent, whichever first occurs. If the recipient of the property fails to survive the decedent, the property is not taken into account in computing the intestate share to be received by the recipient’s issue, unless the declaration or acknowledgment provides otherwise.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-49) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-70(a)**
+
+> (a) If a married person domiciled in this state dies, the surviving spouse has a right of election to take an elective share of the estate. The elective share shall be the lesser of: (1) All of the estate of the deceased reduced by the value of the surviving spouse’s separate estate; or (2) One-third of the estate of the deceased.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-70) · Retrieved 2026-12-09.
+
+**Ala. Code § 43-8-112**
+
+> In addition to the right to homestead allowance and exempt property, if the decedent was domiciled in this state, the surviving spouse and minor children whom the decedent was obligated to support and children who were in fact being supported by him or her are entitled to a reasonable allowance in money out of the estate for their maintenance during the period of administration, which allowance may not continue for longer than one year if the estate is inadequate to discharge allowed claims. The allowance may be paid as a lump sum or in periodic installments. It is payable to the surviving spouse, if living, for the use of the surviving spouse and minor and dependent children; otherwise to the children, or persons having their care and custody; but in case any minor child or dependent child is not living with the surviving spouse, the allowance may be made partially to the child or his or her guardian or other person having his or her care and custody, and partially to the spouse, as their needs may appear. The family allowance is exempt from and has priority over all claims but does not have priority over the homestead allowance.
+
+[Official source](https://alison.legislature.state.al.us/code-of-alabama?section=43-8-112) · Retrieved 2026-12-09.

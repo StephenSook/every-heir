@@ -7034,3 +7034,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `rules/virginia.json` adds one era from July 1, 2020, the effective date in the official HB 623 history. The worksheet splits the land interest among a surviving spouse and qualifying descendants. It starts the descendant split at the nearest degree with a survivor and keeps each representative share in its own line. The person check is pending.
 - Why: A qualifying nonshared descendant changes the spouse's share. The worksheet checks 120-hour survival and stops when the estate record leaves title, an allowance, an election, or another right unresolved.
 - Checked: 18 verbatim quotes match 12 SHA-256 pinned extracts from Virginia's official code and bill history. The 22 hand-worked examples cover shares and refusals. The CLI tests verify the statute citations and the release gate.
+
+### Settle Alabama's outright intestate land shares
+
+- What: `rules/alabama.json` adds one era from January 1, 1983, the effective date in Ala. Code § 43-8-8(a). The worksheet settles confirmed outright shares for a spouse, descendants, or both. It divides each deceased heir's part within that heir's line. The person check is pending.
+- Why: Alabama's spouse share can depend on surviving parents, shared descendants or estate value. The worksheet checks those facts and the five-day survival evidence. It stops when title or another estate right can change the ordinary shares.
+- Checked: 16 verbatim quotes match 11 SHA-256 pinned extracts from the Alabama Legislature. The 21 hand-worked examples cover shares and refusals. The CLI test verifies the release gate. Ruff, format, mypy, rule coverage, 189 focused tests and the data comparison passed.

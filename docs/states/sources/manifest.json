@@ -735,6 +735,171 @@
           "span": "annotation"
         }
       ]
+    },
+    {
+      "id": "al-43-8-1",
+      "title": "Section 43-8-1 General Definitions.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-1",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-1.txt",
+          "sha256": "dc4b1293df4a915e5bf474355d13d295b4de7d59a324dc81810dc340b782eec1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-8",
+      "title": "Section 43-8-8 Effective Date; Transition Provisions.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-8",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-8.txt",
+          "sha256": "b2b720998187acc79398e14969631897d8d24d89df2d5e82a1607933fa0b5f50",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-41",
+      "title": "Section 43-8-41 Share of the Spouse.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-41.txt",
+          "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-42",
+      "title": "Section 43-8-42 Share of Heirs Other Than Surviving Spouse.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-42.txt",
+          "sha256": "6f815fe9f5cb2a885a26f7a07cd872c1ee4f3789250e8a420c9ebe55d235c2f1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-43",
+      "title": "Section 43-8-43 Requirement That Heir Survive Decedent for Five Days.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-43",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-43.txt",
+          "sha256": "90442cc7191d54ca3337ae15c4df67bbffab4a4d31d73cc5f69f3c3299031bf1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-45",
+      "title": "Section 43-8-45 Division of Estate Where Representation Is Involved.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-45.txt",
+          "sha256": "fa1d2b82d1d7ce0955fa8afeb71087897d4f62e5eab10a649388ebe34a1940d3",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-47",
+      "title": "Section 43-8-47 Inheritance by Afterborn Heirs.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-47",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-47.txt",
+          "sha256": "55b76a94aee55ecee3399c8f55f3c85ba0baf2be7e0c0d8f6342297efc4a94e9",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-48",
+      "title": "Section 43-8-48 Parent and Child Relationship.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-48",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-48.txt",
+          "sha256": "4bc79ecd8c13e252ce330dae73ab89b3732440fda02ceb991b6bc32063a3ed77",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-49",
+      "title": "Section 43-8-49 Advancements.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-49",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-49.txt",
+          "sha256": "c7cc9415ac75ae540741e1633ad0a24f9446c82d85da056d6dd111e6ec9752ee",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-70",
+      "title": "Section 43-8-70 Right of Surviving Spouse to Elective Share.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-70",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-70.txt",
+          "sha256": "83df591a864c0f1ae2d6afcbe8c20f509f5262e3be4b87fb827037cb89968867",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-112",
+      "title": "Section 43-8-112 Family Allowance.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-112",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-112.txt",
+          "sha256": "8975de37637a9a6cdf10d7c8acd81f721dbeb15613534ab869836ca7e412c573",
+          "span": "statute"
+        }
+      ]
     }
   ]
 }
