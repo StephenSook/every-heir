@@ -846,8 +846,9 @@ RELATE_SUMS = (
     "Relate works out that 5/8 itself. One Cypher query,"
     " [cypher/holdings.cypher](cypher/holdings.cypher), multiplies the fractions down each"
     " `PASSED_TO` line of descent and adds up the lines that end at the same person. Python reads"
-    " the Georgia rule for each death, works out that one death's split, and refuses when the"
-    " record can't settle it."
+    " the Georgia rule for each death on the command line (the page does this in TypeScript"
+    " when you enter a family or edit one), works out that one death's split, and refuses when"
+    " the record can't settle it."
 )
 
 

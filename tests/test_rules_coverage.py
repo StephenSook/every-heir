@@ -127,8 +127,9 @@ LIMIT = (
     "- Georgia's 2025 rules on a child born outside a marriage (HB 327, effective July 1, 2025)"
     " aren't applied: each entered child link is treated as able to inherit, and `everyheir"
     " holdings` and the page's worksheet list, for each settled death, every child link its"
-    " shares pass through as an assumption. A death before"
-    " July 1, 1985 that leaves a husband is refused, since the rules before then cover widows only."
+    " shares pass through as an assumption. In Georgia, a death before July 1, 1985 that leaves"
+    " a husband is refused: the engine's spouse rule for those dates covers widows only, and"
+    " Georgia's 1982 rule for a surviving husband is quoted but not applied."
 )
 
 
