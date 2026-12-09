@@ -75,29 +75,35 @@ test('court_family_param_opens_each_export', async ({ page }) => {
         await expect(signatureOpener).toHaveText(`Whose signature (${rows.length})`);
       }
       // The refused death to_settle records takes the engine's own messages, which name its people: one
-      // message as one line, several for a code as a list under "... for N reasons:". Others, the catalogue.
+      // message as one line, and several that say the same thing about different people as one sentence
+      // naming them all. Others, the catalogue.
       const recorded = family.to_settle;
       const messagesFor = (person: string, code: string) => recorded?.death === person
         ? recorded.messages.filter((_, index) => recorded.codes[index] === code) : [];
+      // A role the record names someone by (a lowercase start or a closing parenthesis) takes "The
+      // death of", where "'s" would land on the parenthesis.
+      const deathOf = (person: string) => {
+        const name = family.facts.people.find(({ id }) => id === person)!.name;
+        return /^[a-z]|\)$/.test(name) ? `The death of ${name}` : `${name}'s death`;
+      };
       const refusalLines = family.deaths.filter(({ settled }) => !settled).flatMap(({ person, codes }) =>
         [...new Set(codes)].flatMap((code) => {
           expect(reasons.has(code), code).toBe(true);
-          const name = family.facts.people.find(({ id }) => id === person)!.name;
           const said = messagesFor(person, code);
           if (said.length > 1) return [];
-          // A role the record names someone by (a lowercase start or a closing parenthesis) takes "The
-          // death of", where "'s" would land on the parenthesis.
-          const death = /^[a-z]|\)$/.test(name) ? `The death of ${name}` : `${name}'s death`;
-          return [`${death} is not worked out: ${said.length ? `${said[0]}.` : reasons.get(code)}`];
+          return [`${deathOf(person)} is not worked out: ${said.length ? `${said[0]}.` : reasons.get(code)}`];
         }));
       for (const { person, codes } of family.deaths.filter(({ settled }) => !settled)) {
         for (const code of new Set(codes)) {
           const said = messagesFor(person, code);
           if (said.length < 2) continue;
           const card = page.locator(`[data-stopped-death="${person}"]`);
-          await expect(card.getByText(` is not worked out for ${said.length} reasons:`)).toBeVisible();
-          await expect(card.locator('.land-stop-messages li'))
-            .toHaveText(said.map((message) => `${message.charAt(0).toUpperCase()}${message.slice(1)}.`));
+          // Bell's five children and Hughes's three each share one reason (stop-card.e2e.ts reads it whole).
+          const reason = card.locator('.land-stop-reason > p').first();
+          const start = `${deathOf(person)} is not worked out. For each of these ${said.length} people, `;
+          await expect.poll(async () => (await reason.textContent())?.startsWith(start)).toBe(true);
+          for (const message of said) await expect(reason).toContainText(/whether (.+) outlived /.exec(message)![1]);
+          await expect(card.locator('.land-stop-messages li')).toHaveCount(0);
         }
       }
       const notices = page.getByText(/ is not worked out: /);
@@ -580,7 +586,7 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   await expectReady(page);
   await expect(page.locator('.land-context')).toHaveText('J. J. Reed died in 1898 or 1899 with no will.');
   // One copy shows at each width, so a screen reader meets one link.
-  const chip = page.getByRole('link', { name: /^Court check: / });
+  const chip = page.getByRole('link', { name: / · Sealed court check: / });
   await expect(chip).toHaveCount(1);
   await expect(chip).toBeVisible();
   const box = (await chip.boundingBox())!;

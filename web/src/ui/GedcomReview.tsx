@@ -7,7 +7,8 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
   draft: GedcomDraft;
   questions: GedcomQuestion[];
   notes: string[];
-  add: (family: FamilyFileValues) => void;
+  // Opens the family in the form, or says in words why it can't (family-limits.ts).
+  add: (family: FamilyFileValues) => string | undefined;
   close: () => void;
 }) {
   const titleId = useId();
@@ -41,7 +42,11 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
       setError(result.refused[0].reason);
       return;
     }
-    add(result.family);
+    const problem = add(result.family);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     dismiss();
   }
 

@@ -1,4 +1,4 @@
-import { stateNames, worksheetStates, type State } from '../engine/state-rules';
+import { stateNames, worksheetStates, type State } from '../engine/state-names';
 
 export type LandChoice<Person extends string | number> = {
   state: State;
@@ -18,6 +18,19 @@ export type StateFields<Person extends string | number> = {
 };
 
 export const firstLand: LandChoice<string> = { state: 'GA', homestead: [] };
+
+export function stateLandAfterDeathEdit(
+  fields: StateFields<string>, id: string,
+  before: readonly [string, string] | undefined, after: readonly [string, string] | undefined,
+): StateFields<string> {
+  if (before?.[0] === after?.[0] && before?.[1] === after?.[1]) return fields;
+  const keepAnswer = ({ person }: { person: string }) => person !== id;
+  return {
+    ...fields,
+    primary: { ...fields.primary, homestead: fields.primary.homestead.filter(keepAnswer) },
+    extra: fields.extra.map((row) => ({ ...row, homestead: row.homestead.filter(keepAnswer) })),
+  };
+}
 
 export function mapStatePeople<A extends string | number, B extends string | number>(
   fields: StateFields<A>, person: (id: A) => B | undefined,

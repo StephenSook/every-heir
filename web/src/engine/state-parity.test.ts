@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import init from '@relate/relate-wasm';
 import { beforeAll, expect, test } from 'vitest';
 import { parseExactJson } from './rational';
-import { erasFor, releasedEra } from './state-eras';
-import release from './state-release.json';
-import { stateNames, worksheetStates, type OtherState } from './state-rules';
+import release from './state-release.json' with { type: 'json' };
+import { stateNames } from './state-names';
+import { erasFor, releasedEra, worksheetStates, type OtherState } from './state-rules';
 import { vectorFamily } from './state-vector';
 import { readStateWorksheet, type StateFamily } from './state-worksheet';
 
@@ -49,7 +49,7 @@ test('the state rule receipt matches Python and both release checks are required
   // The picker's list from Python agrees with the release gate on the rule data the worker reads.
   const states = Object.keys(stateNames).filter((state): state is OtherState => state !== 'GA');
   expect(states.filter((state) => erasFor(state).some(releasedEra)).sort()).toEqual(release.released);
-  expect(worksheetStates).toEqual(['GA', 'FL', 'NY']);
+  expect(worksheetStates).toEqual(['GA', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA', 'AL']);
   expect(releasedEra({ verified: true, person_checked: false, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: false, person_checked: true, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: true, person_checked: true, gap_code: 'gap' })).toBe(false);
@@ -104,4 +104,70 @@ test('an unclear death date withholds its state partition', () => {
     { state: 'NY', codes: ['as_of_unclear'] },
     { state: 'GA', owners: [{ owner: 'spouse', num: 1n, den: 1n }] },
   ]);
+});
+
+// Each tract as the Python state report gives it: its owners, or the code that stopped it.
+function summary(tracts: ReturnType<typeof readStateWorksheet>['tracts']) {
+  return Object.fromEntries(tracts.map((tract) => [tract.id, 'codes' in tract
+    ? { refusals: tract.codes }
+    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])) }]));
+}
+
+test('a fact refused in one state leaves the shares in another', () => {
+  // Python's state report refuses the Florida partition (bad_value) and still gives both
+  // Georgia shares.
+  const vector = examples.find(({ id }) => id === 'ga-fl-shared-child')!;
+  const family = vectorFamily(vector.family);
+  family.holdings.find(({ tract }) => tract === 'fl-tract')!.num = 2n;
+  const { tracts } = readStateWorksheet(family, vector.as_of);
+  expect(summary(tracts)).toEqual({
+    'ga-tract': { owners: { spouse: '1/2', child: '1/2' } },
+    'fl-tract': { refusals: ['bad_value'] },
+  });
+  expect(tracts.find(({ id }) => id === 'fl-tract')).toMatchObject({ entry: true });
+});
+
+test('a simultaneous death is checked as Python checks it', () => {
+  // Python refuses an undated partner (bad_value) and dates that already order the deaths
+  // (deaths_ordered), and accepts dates that cannot order them.
+  const vector = examples.find(({ id }) => id === 'ny-spouse-only')!;
+  function withSpouse(change: (spouse: StateFamily['people'][number]) => void) {
+    const family = vectorFamily(vector.family);
+    family.simultaneous_deaths = [{ people: ['owner', 'spouse'] }];
+    change(family.people.find(({ id }) => id === 'spouse')!);
+    family.deaths = ['owner', 'spouse'];
+    return summary(readStateWorksheet(family, vector.as_of).tracts);
+  }
+  expect(withSpouse(() => {})).toEqual({ 'ny-tract': { refusals: ['bad_value'] } });
+  expect(withSpouse((spouse) => { delete spouse.alive_on; spouse.died = ['2024-07-01', '2024-07-01']; }))
+    .toEqual({ 'ny-tract': { refusals: ['deaths_ordered'] } });
+  expect(withSpouse((spouse) => { delete spouse.alive_on; spouse.died = ['2024-05-01', '2024-07-01']; }))
+    .toEqual({ 'ny-tract': { refusals: ['state_survivorship_unconfirmed'] } });
+  const self = vectorFamily(vector.family);
+  self.simultaneous_deaths = [{ people: ['owner', 'owner'] }];
+  expect(summary(readStateWorksheet(self, vector.as_of).tracts)).toEqual({ 'ny-tract': { refusals: ['bad_value'] } });
+});
+
+test('each tract reads its owners, then its dates, in tract order', () => {
+  // Python reads tract a first: its owners overflow 64 bits, so the report gives
+  // share_arithmetic_out_of_range, though tract z's date is unclear.
+  const family: StateFamily = {
+    people: [
+      { id: 'owner', name: 'Owner', born: ['1950-01-01', '1950-12-31'], died: ['2024-06-01', '2024-06-01'], descendants_complete: true },
+      { id: 'c1', name: 'First child', born: ['1980-01-01', '1980-12-31'], alive_on: '2025-01-01' },
+      { id: 'c2', name: 'Second child', born: ['1982-01-01', '1982-12-31'], alive_on: '2025-01-01' },
+      { id: 'p2', name: 'Other holder', born: ['1955-01-01', '1955-12-31'], died: ['2024-06-01', '2024-06-30'], descendants_complete: true },
+      { id: 'c3', name: 'Third child', born: ['1985-01-01', '1985-12-31'], alive_on: '2025-01-01' },
+    ],
+    children: [{ child: 'c1', parent: 'owner' }, { child: 'c2', parent: 'owner' }, { child: 'c3', parent: 'p2' }],
+    marriages: [],
+    holdings: [
+      { person: 'p2', tract: 'z', tract_name: 'Tract Z', state: 'FL', num: 1n, den: 1n, homestead: { p2: false } },
+      { person: 'owner', tract: 'a', tract_name: 'Tract A', state: 'FL', num: 1n, den: 9223372036854775807n, homestead: { owner: false } },
+    ],
+    deaths: ['owner', 'p2'],
+  };
+  expect(summary(readStateWorksheet(family, '2024-06-15').tracts)).toEqual({
+    a: { refusals: ['share_arithmetic_out_of_range'] }, z: { refusals: ['share_arithmetic_out_of_range'] },
+  });
 });

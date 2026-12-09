@@ -880,8 +880,8 @@ COMMANDS = (
         "web/scripts/generate-state-checks.py",
         "[--check]",
         "Read the Python release checks and write the state rules for the browser.",
-        "Writes `web/src/engine/state-checks.json` and `web/src/engine/state-release.json`."
-        " With `--check`, it compares the files.",
+        "Writes `web/src/engine/state-checks.json`, `state-inputs.json`, `state-release.json` and"
+        " `state-worked-example.json`. With `--check`, it compares the files.",
         ((0, "The files were written or matched."), (1, "A file is stale."), BAD_ARGS),
         example="--check",
     ),

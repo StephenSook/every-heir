@@ -1,0 +1,73 @@
+{
+  "id": "ga-fl-shared-child",
+  "as_of": "2024-12-31",
+  "basis": "O.C.G.A. § 53-2-1(c)(1): spouse and child share equally. Fla. Stat. § 732.102(2): both have only this child, so the spouse takes the Florida tract.",
+  "family": {
+    "people": [
+      {
+        "id": "owner",
+        "name": "Owner",
+        "born": "1950",
+        "died": "2024-06-01",
+        "descendants_complete": true
+      },
+      {
+        "id": "spouse",
+        "name": "Spouse",
+        "born": "1951",
+        "alive_on": "2025-01-01",
+        "descendants_complete": true
+      },
+      {
+        "id": "child",
+        "name": "Child",
+        "born": "1980",
+        "alive_on": "2025-01-01"
+      }
+    ],
+    "children": [
+      {
+        "child": "child",
+        "parent": "owner"
+      },
+      {
+        "child": "child",
+        "parent": "spouse"
+      }
+    ],
+    "marriages": [
+      {
+        "a": "owner",
+        "b": "spouse"
+      }
+    ],
+    "holdings": [
+      {
+        "person": "owner",
+        "tract": "ga-tract",
+        "tract_name": "GA parcel",
+        "state": "GA",
+        "share": [
+          1,
+          1
+        ]
+      },
+      {
+        "person": "owner",
+        "tract": "fl-tract",
+        "tract_name": "FL parcel",
+        "state": "FL",
+        "share": [
+          1,
+          1
+        ],
+        "homestead": {
+          "owner": false
+        }
+      }
+    ],
+    "deaths": [
+      "owner"
+    ]
+  }
+}

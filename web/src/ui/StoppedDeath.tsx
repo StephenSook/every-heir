@@ -1,11 +1,13 @@
 import { ElectionFix, type RecordElection } from './ElectionFix';
-import { RefusalCodes } from './RefusalCodes';
+import { CodeList } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
 import { deathNotWorkedOut, deathOf, deathRefusalFix, nextStepText } from './refusal-text';
-import { messageSentence, notWorkedOutFor } from './to-settle-text';
+import { groupedReasons } from './stop-reasons';
+import { notWorkedOutFor } from './to-settle-text';
 
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
-// docs/refusals.json and its fix, with the codes under Details. It is on the page from the start, so it is not an alert.
+// docs/refusals.json, its fix, and the code itself, in plain sight at the end of the reason. It is on
+// the page from the start, so it is not an alert.
 export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes, recordElection }: {
   person: string;
   name: string;
@@ -34,13 +36,16 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
       const fix = fixes?.get(code) ?? deathRefusalFix(code, typedIn);
       const law = codes.map((other, index) => other === code ? laws[index] : null).find(Boolean);
       return <div key={code} class="land-stop-reason">
-        {/* One message reads as one line; several for one code, as a short list. */}
+        {/* One message reads as one line. Several for one code that say the same thing about different
+            people read as one sentence naming them all, and the rest as a short list. */}
         {(() => {
           const said = messages?.get(code);
           if (!said?.length) return <p>{deathNotWorkedOut(name, code, typedIn)}</p>;
           if (said.length === 1) return <p>{notWorkedOutFor(name, said)}</p>;
-          return <><p>{deathOf(name, true)} is not worked out for {said.length} reasons:</p>
-            <ul class="land-stop-messages">{said.map((message, index) => <li key={index}>{messageSentence(message)}</li>)}</ul></>;
+          const reasons = groupedReasons(code, said);
+          if (reasons.length === 1) return <p>{deathOf(name, true)} is not worked out. {reasons[0]}</p>;
+          return <><p>{deathOf(name, true)} is not worked out for {reasons.length} reasons:</p>
+            <ul class="land-stop-messages">{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul></>;
         })()}
         {who.length > 0 && <p class="refusal-about">About {who.join(', ')}</p>}
         {law && <RefusalLawLine law={law} />}
@@ -49,12 +54,13 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
             election to add (spouse_not_covered), and a typed-in family has its own election field. */}
         {code === 'election_unknown' && !codes.includes('spouse_not_covered') && !typedIn && recordElection
           && <ElectionFix person={person} {...recordElection} />}
+        {/* The engine's code for this reason, for matching it to the catalogue on the check page. */}
+        <CodeList codes={[code]} />
       </div>;
     })}
     {/* The record's state, not the shown date's. */}
     {toSettle && toSettle.length > 0 && <div class="land-to-settle" data-to-settle>
       {toSettle.map((line, index) => <p key={index}>{index === 0 && <><strong>In the record:</strong>{' '}</>}{line}</p>)}
     </div>}
-    <RefusalCodes codes={codes} />
   </article>;
 }

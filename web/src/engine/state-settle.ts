@@ -4,8 +4,7 @@ import { query, queryStatement, ReplayRefusal, type Death } from './graph';
 import type { Param } from './parameters';
 import { reducedShare, type Share } from './rational';
 import { checkedShare, checkFamily, fixesFor, refusal, type Descendant, type Spouse } from './settle';
-import { erasFor } from './state-eras';
-import type { OtherState } from './state-rules';
+import { erasFor, type OtherState } from './state-rules';
 
 const statements = import.meta.glob<string>('../../../src/everyheir/states/cypher/*.cypher', {
   query: '?raw', import: 'default', eager: true,
