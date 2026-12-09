@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Phone apps
 
-| Feature | Web page | iPhone (App Store 1.4) | Android (not published) |
+| Feature | Web page | iPhone (App Store 1.4) | Android ([APK 1.5.0](https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0)) |
 | --- | --- | --- | --- |
 | Reed v. Norman, the court family | Yes | Yes | Yes |
 | A family you enter yourself | Yes | Yes | Yes |

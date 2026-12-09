@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { holdingsCommand } from 'virtual:readme-facts';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
@@ -10,6 +10,8 @@ import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { shareLimit } from './limits';
 import { createHoldingsCommandFormatter } from './holdings-command';
+import { PathPlayback } from './PathPlayback';
+import { playbackFrames } from './path-playback';
 import { formatPathLine, fraction, opinionSentences, pathDeathText, readReceipt } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
@@ -53,7 +55,14 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   const sentences = courtFamilyId === reedFamilyId && person ? opinionSentences(person) : [];
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const holdings = rows.filter((row) => row.owner === owner);
+  const [openDate, setOpenDate] = useState<string>();
+  const showPlayback = openDate === asof;
+  const holdings = useMemo(() => rows.filter((row) => row.owner === owner).map((holding) => {
+    const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)?.lines ?? [];
+    const tract = tracts.find(({ id }) => id === holding.tract)?.name ?? holding.tract;
+    const frames = showPlayback ? playbackFrames(holding, lines, names) : [];
+    return { holding, tract, lines, frames };
+  }), [rows, owner, paths, tracts, showPlayback, names]);
   // One path in the graph's own notation: the tract, its first holder, and each PASSED_TO share.
   const chain = (tract: string, { start, initial, steps }: Snapshot['paths'][number]['lines'][number]) => {
     const tractName = tracts.find(({ id }) => id === tract)?.name ?? tract;
@@ -63,6 +72,8 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   };
   const chains = paths.filter((path) => path.owner === owner)
     .flatMap(({ tract, lines }) => lines.map((line) => chain(tract, line)));
+
+  useLayoutEffect(() => { setOpenDate(undefined); }, [asof]);
 
   useLayoutEffect(() => {
     const panel = dialog.current!;
@@ -83,8 +94,11 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
 
   // The query, its parameters and every path in the graph's notation. It sits right under the
   // first share's sum, the line it explains; keyed by date, so a new date opens it closed.
-  const howItWorked = <details class="record-disclosure path-query" key={asof}>
+  const howItWorked = <details class="record-disclosure path-query" key={asof}
+    onToggle={(event) => setOpenDate(event.currentTarget.open ? asof : undefined)}>
     <summary>How the graph worked this out</summary>
+    {showPlayback && holdings.map(({ holding, tract, lines, frames }) => frames.length > 0
+      && <PathPlayback key={holding.tract} holding={holding} tract={tract} lines={lines} names={names} frames={frames} />)}
     <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
     {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
     {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
@@ -114,15 +128,14 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
       <p>No recorded share on this date.</p>
       {howItWorked}
     </>}
-    {holdings.map((holding, index) => {
-      const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)!.lines;
+    {holdings.map(({ holding, tract, lines, frames }, index) => {
       const total = fraction(holding);
       return <div class="path-holding" key={holding.tract}>
         <p class="path-result"><strong>{total}</strong> <span>{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span></p>
         {lines.length > 1 && <p class="path-sum" data-path-sum>{lines.map(({ product }) => fraction(product)).join(' + ')} = {total}</p>}
         {index === 0 && howItWorked}
-        {lines.some(({ steps }) => steps.length > 0) && <ShareDiamond owner={holding.owner} total={holding} lines={lines} names={names}
-          tract={tracts.find(({ id }) => id === holding.tract)?.name ?? holding.tract} />}
+        {frames.length === 0 && lines.some(({ steps }) => steps.length > 0)
+          && <ShareDiamond owner={holding.owner} total={holding} lines={lines} names={names} tract={tract} />}
         {lines.map((line, i) => {
           const { start, initial, steps } = line;
           const { transfers, factors, product } = formatPathLine(line, names);

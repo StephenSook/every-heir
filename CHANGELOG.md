@@ -6981,6 +6981,13 @@ One entry per change: what changed, why, and how it was checked.
 - Why: a second Codex round on the install fix. A bare `relate` can find a different version earlier on PATH. The same round found one more gap it rated medium: a `relate` written into the folder in the instant between the last check and `install` can still be replaced. That needs Relate's own installer to run at the same moment as this one, so it's accepted, and the script isn't made more complex for it.
 - Checked: `tests/test_install_relate.py` reads the README's version block from the new line, and passes.
 
+## 2026-12-08
+
+### The Android APK is a GitHub release
+
+- What: the signed Android APK 1.5.0 is published as the GitHub release `android-1.5.0`, with its `.sha256` beside it, at the commit that last changed `android/` (d9a7aee8). The README's phone apps paragraph links it where it said "The Android APK is not published yet.", the feature table in `docs/mobile.md` heads its Android column with the link, and the claims row is now `phone-android-published`.
+- Why: the APK was built, signed and checked on December 7 but never published, so a judge with an Android phone had no way to install it.
+- Checked: the release lists `every-heir-1.5.0.apk` at 62,523,355 bytes. Downloaded back from the release, it hashes to 20a679c290d66c883b97b28657125b52d7b3b5805a2748cfe4e5085543536bb0, the archived build's hash, and `aapt2` reads it as `com.stephensookra.everyheir` 1.5.0 (versionCode 3), targetSdk 36. Installed from that downloaded file on a Pixel 10 (Android 17), it opens with "RELATE 1.5.1 / VERIFIED ON THIS PHONE", 8 owners and J. C. Reed 5/8. `tests/test_no_play_store_claims.py` now checks the release link in both places, and `tests/test_claims_ledger.py` passes with the renamed row.
 ### Florida and New York rule files, from the official statute text
 
 - What: `rules/florida.json` (era `fl-2011`, from October 1, 2011) and `rules/new-york.json` (era `ny-1992`, from September 1, 1992), in the same schema as `rules/georgia.json`. Each era's quotes are word for word from the official text saved under `docs/states/sources/` (Fla. Stat. 732.102, 732.103, 732.104 and 732.401 from leg.state.fl.us, N.Y. EPTL 4-1.1 and 1-2.16 from nysenate.gov), with each file's SHA-256, URL and retrieval date in `docs/states/sources/manifest.json`. `docs/states/STATUTES.md` lists every quote. `src/everyheir/states/rules.py` loads each state's file by its jurisdiction, and the release path refuses an era until a person check covers its quotes.
