@@ -315,6 +315,17 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const tookNothingMarks = new Map(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
     .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
     .map(({ person, reason }) => [person, reason] as const)) : []);
+  // Each share still held by an estate the record stopped at, by owner, with the person whose death it
+  // waits on, as to_settle counts them: an estate whose own death was refused waits on that death, and
+  // one the replay never reached (earlier_death_refused) waits on the refused death before it. An
+  // estate the record lists no reason for (a death never listed) is not marked.
+  const refusedFirst = deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused');
+  const waitingOn = new Map(rows.flatMap(({ owner, died_unsettled }) => {
+    const own = died_unsettled ? deaths.find(({ person }) => person === owner) : undefined;
+    if (!own || own.settled || !own.codes.length) return [];
+    const on = own.codes[0] !== 'earlier_death_refused' ? owner : refusedFirst?.person;
+    return on ? [[owner, names.get(on) ?? on] as const] : [];
+  }));
   // The open comparison can keep its last dated read while a new one loads. An edit drops that read.
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
@@ -827,7 +838,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      stoppedLabel={stoppedLabel} court={court}
+      stoppedLabel={stoppedLabel} court={court} waitingOn={waitingOn}
+      stoppedWaiting={stoppedLabel && firstStop ? names.get(firstStop.person) ?? firstStop.person : undefined}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
           ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}

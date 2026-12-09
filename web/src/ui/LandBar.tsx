@@ -7,6 +7,7 @@ import { dateText } from './answer';
 import { courtFigureLine, opinionPage, type Figure } from './court-families';
 import { landPattern, layoutLandBar, orderLandRows, planLandLabels, segmentRows, type LandPattern } from './land-layout';
 import { ownerButtonLabel } from './owner-button-label';
+import { deathOf } from './refusal-text';
 
 // On a desktop the share path opens in the right column under the bar and the slider, which can
 // start near the bottom of a laptop screen. When less than this much of the panel is in the window,
@@ -27,7 +28,7 @@ function bringPathIntoView(stage: HTMLElement, panel: HTMLElement) {
 }
 
 export function LandBar({ rows, asof, names, selected, select, family, path, signatures, children, newHeir,
-  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under, court }: {
+  crossing, childLinks, lightLines, finishCrossing, refusal, stoppedLabel, under, court, waitingOn, stoppedWaiting }: {
   rows: Holding[];
   asof?: string;
   names: ReadonlyMap<string, string>;
@@ -39,6 +40,11 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   signatures: ComponentChildren;
   refusal?: ComponentChildren;
   stoppedLabel?: string;
+  // A share held by an estate the record stopped at, or one waiting on it: the name of the person whose
+  // death it waits on, by owner. Its segment is hatched and labeled with that death. stoppedWaiting is
+  // the same for a family stopped at its first death, whose whole bar is the stopped label.
+  waitingOn?: ReadonlyMap<string, string>;
+  stoppedWaiting?: string;
   court?: { url: string; figures: Figure[] };
   // Shown under the bar's date controls: a what-if read from a death card.
   under?: ComponentChildren;
@@ -60,9 +66,14 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const ordered = orderLandRows(rows);
   const layout = refusal || stoppedLabel ? undefined : layoutLandBar(ordered, width);
   const segments = layout?.segments ?? [];
-  const labels = layout && measureLabel ? planLandLabels(layout, names, width, measureLabel, newHeir) : [];
+  // A waiting share is labeled with the death it waits on, where the owner's name would go.
+  const labelNames = waitingOn?.size ? new Map([...names, ...[...waitingOn].map(([owner, death]) =>
+    [owner, `Waiting on ${deathOf(death)}`] as const)]) : names;
+  const labels = layout && measureLabel ? planLandLabels(layout, labelNames, width, measureLabel, newHeir) : [];
+  // Every other owner keeps the pattern its place gives it.
   const pieces = segments.map((segment, index) => ({
-    segment, pattern: landPattern(segment, index), owners: segmentRows(segment).map(({ owner }) => owner),
+    segment, pattern: segment.kind === 'owner' && waitingOn?.has(segment.row.owner) ? 'waiting' as const : landPattern(segment, index),
+    owners: segmentRows(segment).map(({ owner }) => owner),
   }));
   const patterns = new Map(pieces.flatMap(({ pattern, owners }) => owners.map((owner) => [owner, pattern] as const)));
   const tail = segments.find((segment) => segment.kind === 'tail');
@@ -120,7 +131,9 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
 
   return <>
     <div class="land-stage" aria-hidden={stoppedLabel ? undefined : 'true'} ref={stage}>
-      <div class={stoppedLabel ? 'land-strip land-strip-stopped' : refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
+      <div class={stoppedLabel ? `land-strip land-strip-stopped${stoppedWaiting ? ' land-strip-waiting' : ''}`
+        : refusal ? 'land-strip land-strip-empty' : 'land-strip'} ref={strip}>
+        {stoppedLabel && stoppedWaiting && <p data-waiting-on><strong>Waiting on {deathOf(stoppedWaiting)}.</strong></p>}
         {stoppedLabel && <p>{stoppedLabel}</p>}
         {/* With no shares to draw, one plain line instead of an empty box. The stop card beside or
             below the bar gives the reason, so this stays out of the reading order. */}
@@ -130,6 +143,7 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
           const owner = segment.kind === 'owner' ? segment.row.owner : undefined;
           return <span key={owner ?? segment.kind} data-segment={segment.kind}
             data-pattern={pattern} data-segment-owners={JSON.stringify(owners)}
+            data-waiting-on={owner !== undefined ? waitingOn?.get(owner) : undefined}
             data-new-heir={owner !== undefined && owner === newHeir || undefined}
             class={owner && owner === selected ? 'land-selected' : ''}
             onClick={owner ? () => chooseFromBar(owner) : segment.kind === 'tail' ? () => setOpenTail(!openTail) : undefined} />;

@@ -153,6 +153,25 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   const row = page.locator('.land-owners [data-owner]').filter({ hasText: name });
   await expect(row.locator('.land-owner-estate')).toHaveText('estate not worked out');
   await expect(row.getByRole('button')).toHaveAccessibleName(/, estate not worked out, \d+\/\d+, \d+ lines? of descent$/);
+  // On the bar that share is hatched as waiting, labeled with the death it waits on, its own; every
+  // other owner keeps the pattern its place gives it, as its swatch shows.
+  // The page gives the people it enters its own ids.
+  const id = (await row.getAttribute('data-owner'))!;
+  const piece = page.locator(`.land-strip > [data-segment-owners='${JSON.stringify([id])}']`);
+  await expect(piece).toHaveAttribute('data-pattern', 'waiting');
+  await expect(piece).toHaveAttribute('data-waiting-on', name);
+  await expect(row.locator('.land-swatch')).toHaveAttribute('data-pattern', 'waiting');
+  // Its label, or the folded label it shares on a narrow bar, names that death on hover.
+  const waitedOn = `Waiting on ${death.replace(/^The /, 'the ')}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(page.locator(`.land-label[data-label-owners*='"${id}"']`))
+    .toHaveAttribute('title', new RegExp(`(^|, )${waitedOn} \\d+/\\d+(,|$)`));
+  for (const other of await page.locator('.land-strip > [data-segment="owner"]').all()) {
+    const [owner] = JSON.parse((await other.getAttribute('data-segment-owners'))!) as string[];
+    if (owner === id) continue;
+    const pattern = await other.getAttribute('data-pattern');
+    expect(pattern).toMatch(/^[012]$/);
+    await expect(page.locator(`.land-owners [data-owner="${owner}"] .land-swatch`)).toHaveAttribute('data-pattern', pattern!);
+  }
   const summary = page.locator('.signatures > summary');
   if (await summary.isVisible()) await summary.click();
   else await page.getByRole('button', { name: /^Whose signature/ }).click();

@@ -8,7 +8,8 @@ export type LandSegment =
   | { kind: 'unrecorded'; weight: bigint };
 
 const ownerPatterns = ['0', '1', '2'] as const;
-export type LandPattern = typeof ownerPatterns[number] | 'tail' | 'unrecorded';
+// waiting: a share held by an estate the record stopped at, or one that waits on it (LandBar's waitingOn).
+export type LandPattern = typeof ownerPatterns[number] | 'tail' | 'unrecorded' | 'waiting';
 
 export function landPattern(segment: LandSegment, index: number): LandPattern {
   return segment.kind === 'owner' ? ownerPatterns[index % ownerPatterns.length] : segment.kind;
