@@ -1,0 +1,125 @@
+{
+  "note": "Extracts from the linked official publications. File paths are relative to docs/states. Hashes identify the committed UTF-8 text. The date is the local retrieval day in New York.",
+  "sources": [
+    {
+      "id": "fl-732.102",
+      "title": "2026 Florida Statutes § 732.102",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/fl/732.102.txt",
+          "sha256": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "fl-732.103",
+      "title": "2026 Florida Statutes § 732.103",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/fl/732.103.txt",
+          "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "fl-732.104",
+      "title": "2026 Florida Statutes § 732.104",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.104.html&StatuteYear=2026",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/fl/732.104.txt",
+          "sha256": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "fl-732.401",
+      "title": "2026 Florida Statutes § 732.401",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/fl/732.401.txt",
+          "sha256": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "fl-ch-2012-109-s2",
+      "title": "Laws of Florida, ch. 2012-109, § 2, reproduced in note 1(A) to the 2012 Florida Statutes § 732.102",
+      "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2012",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/fl/ch-2012-109-s2.txt",
+          "sha256": "ebeeafc2fb20a0d7f81537b473d0c6e941213bdda7f2990ee00fdfbc539412a3",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "ny-ept-4-1.1",
+      "title": "New York Estates, Powers and Trusts Law § 4-1.1",
+      "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ny/ept-4-1.1.txt",
+          "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "ny-ept-1-2.16",
+      "title": "New York Estates, Powers and Trusts Law § 1-2.16",
+      "url": "https://www.nysenate.gov/legislation/laws/EPT/1-2.16",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ny/ept-1-2.16.txt",
+          "sha256": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "ny-surrogate-date",
+      "title": "Tompkins County Surrogate's Court, Intestate Distribution",
+      "url": "https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution",
+      "retrieved": "2026-12-08",
+      "kind": "court-guidance",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ny/surrogate-date.txt",
+          "sha256": "0899acd2fac4e9aaa52e8f8d9a6f6a392eb1fa44423bf723e6db349d5179adfb",
+          "span": "annotation"
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,8 @@ from typing import Any
 
 from everyheir import engine
 from everyheir.rules import REPO_ROOT, RuleBook, load_rules
+from everyheir.states.refusals import WORDING as STATE_WORDING
+from everyheir.states.rules import RuleBook as StateRuleBook
 
 OUTPUT = "docs/refusals.json"
 NO_FAMILY_FIX = "Nothing you can add changes this."
@@ -335,6 +337,8 @@ def table(
     book: RuleBook | None = None,
     gap_reasons: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
+    """All supported codes, or only the codes for a given book when one is supplied."""
+    include_states = book is None or isinstance(book, StateRuleBook)
     wording = WORDING if wording is None else wording
     gap_reasons = GAP_REASONS if gap_reasons is None else gap_reasons
     book = load_rules() if book is None else book
@@ -384,6 +388,11 @@ def table(
         for code, reason in gaps.items()
         if code not in wording
     ]
+    if include_states:
+        rows.extend(
+            {"code": code, "when": ["settle"], "reason": reason, "fix": fix}
+            for code, (reason, fix) in STATE_WORDING.items()
+        )
     return sorted(rows, key=lambda r: r["code"])
 
 

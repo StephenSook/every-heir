@@ -52,8 +52,11 @@ from everyheir.engine import (
     unclear_date_message,
 )
 from everyheir.explain import explain
-from everyheir.families import build_graph, date_range, family_paths, load_family
+from everyheir.families import build_graph, date_range, family_paths
 from everyheir.rules import REPO_ROOT, load_rules
+from everyheir.states.families import STATES, build_partition, by_state, load_family
+from everyheir.states.refusals import WORDING as STATE_REFUSALS
+from everyheir.states.rules import load_rules as load_state_rules
 
 RELEASE = "release (only eras with a recorded check)"
 DEVELOPMENT = "development (eras no person has checked yet are used, and marked)"
@@ -560,10 +563,42 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f"family file refused by the loader: {error}", file=sys.stderr)
         return EXIT_FAMILY_REFUSED
+    return _holdings_report(raw, as_of, development, root)
+
+
+def _holdings_report(raw: dict[str, Any], as_of: date, development: bool, root: Path) -> int:
     too_early = _before_the_record(raw, as_of)
     if too_early:
         print(too_early, file=sys.stderr)
         return EXIT_BEFORE_RECORD
+    groups = by_state(raw)
+    if any("state" in h for h in raw["holdings"]):
+        state_book = load_state_rules(root)
+        print("Every Heir holdings. Not legal advice.")
+        print(raw["opinion"]["cite"])
+        print(f"mode: {DEVELOPMENT if development else RELEASE}")
+        statuses = set()
+        for state, holdings_in_state in groups.items():
+            print(
+                f"\n{STATES[state]} ({state}): "
+                + ", ".join(sorted({h["tract"] for h in holdings_in_state}))
+            )
+            try:
+                with closing(build_partition(raw, state, state_book, development)) as graph:
+                    partition = {**raw, "holdings": holdings_in_state}
+                    statuses.add(_partition_report(graph, partition, as_of, state))
+            except Refused as error:
+                print(f"family file refused: a fact can't be entered: {error}", file=sys.stderr)
+                statuses.add(EXIT_FAMILY_REFUSED)
+        print("\nNot legal advice.")
+        return next(
+            (
+                s
+                for s in (EXIT_FAMILY_REFUSED, EXIT_DEATH_UNSETTLED, EXIT_DATE_UNCLEAR)
+                if s in statuses
+            ),
+            EXIT_OWNERS,
+        )
     book = load_rules(root)
     print("Every Heir holdings. Georgia only. Not legal advice.")
     print(raw["opinion"]["cite"])
@@ -576,59 +611,65 @@ def holdings(family: str, as_of: date, development: bool = False, root: Path = R
         print()
         print("Georgia only. Not legal advice.")
         return EXIT_FAMILY_REFUSED
-    try:
-        results = export.settle_in_order(graph, raw)
-        counted = [(p, r) for p, r in results if _span(raw, p)[0] <= as_of]
-        later = [p for p, _ in results if _span(raw, p)[0] > as_of]
-        print()
-        if not counted:
-            print(f"no death in this family file falls on or before {as_of}")
-        else:
-            print(f"deaths up to {as_of}, in the family file's order:")
-        blocked = None
-        for person, result in counted:
-            left_out = graph.left_out(person) if isinstance(result, Settlement) else []
-            fixed = to_settle.fixes(graph, person, result) if isinstance(result, Refusal) else ()
-            print("\n".join(_death_block(raw, person, result, blocked, left_out, fixed)))
-            if isinstance(result, Refusal):
-                blocked = person
-        for person in later:
-            print(f"not counted on {as_of}: {person} ({_when(_span(raw, person))})")
-        settled = [r for _, r in counted if isinstance(r, Settlement)]
-        if lines := statute_lines(settled):
-            print()
-            print("the statute lines the shares above rest on:")
-            print("\n".join(lines))
-        print()
-        unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
-        code: int | None = None
-        if unsettled:
-            print(f"no owners on {as_of}: the death of {unsettled[0]} is not settled")
-            found = to_settle.to_settle(graph, raw, results, as_of)
-            if found is not None:
-                print("\n".join(to_settle.lines(found)))
-            code = EXIT_DEATH_UNSETTLED
-        else:
-            try:
-                lines, reason = _owner_lines(graph, raw, as_of)
-            except ShareRangeError as error:
-                print(
-                    f"no owners on {as_of}: share_arithmetic_out_of_range: {error}", file=sys.stderr
-                )
-                lines, reason = [], None
-                code = EXIT_FAMILY_REFUSED
-            if lines and not counted:
-                lines.append(_undated_holding(raw))
-            if lines:
-                print("\n".join(lines))
-            if reason:
-                print(f"no owners on {as_of}: {reason}")
-            if code is None:
-                code = EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
-    finally:
-        graph.close()
+    with closing(graph):
+        code = _partition_report(graph, raw, as_of, "GA")
     print()
     print("Georgia only. Not legal advice.")
+    return code
+
+
+def _partition_report(graph: Graph, raw: dict[str, Any], as_of: date, state: str) -> int:
+    results = export.settle_in_order(graph, raw)
+    counted = [(p, r) for p, r in results if _span(raw, p)[0] <= as_of]
+    later = [p for p, _ in results if _span(raw, p)[0] > as_of]
+    print()
+    if not counted:
+        print(f"no death in this family file falls on or before {as_of}")
+    else:
+        print(f"deaths up to {as_of}, in the family file's order:")
+    blocked = None
+    for person, result in counted:
+        left_out = (
+            graph.left_out(person) if state == "GA" and isinstance(result, Settlement) else []
+        )
+        fixed: tuple[str, ...] = ()
+        if isinstance(result, Refusal):
+            wording = to_settle.catalog() | STATE_REFUSALS if state != "GA" else None
+            fixed = to_settle.fixes(graph, person, result, wording)
+        print("\n".join(_death_block(raw, person, result, blocked, left_out, fixed)))
+        if isinstance(result, Refusal):
+            blocked = person
+    for person in later:
+        print(f"not counted on {as_of}: {person} ({_when(_span(raw, person))})")
+    settled = [r for _, r in counted if isinstance(r, Settlement)]
+    if lines := statute_lines(settled):
+        print()
+        print("the statute lines the shares above rest on:")
+        print("\n".join(lines))
+    print()
+    unsettled = [p for p, r in counted if not isinstance(r, Settlement)]
+    code: int | None = None
+    if unsettled:
+        print(f"no owners on {as_of}: the death of {unsettled[0]} is not settled")
+        found = to_settle.to_settle(graph, raw, results, as_of) if state == "GA" else None
+        if found is not None:
+            print("\n".join(to_settle.lines(found)))
+        code = EXIT_DEATH_UNSETTLED
+    else:
+        try:
+            lines, reason = _owner_lines(graph, raw, as_of)
+        except ShareRangeError as error:
+            print(f"no owners on {as_of}: share_arithmetic_out_of_range: {error}", file=sys.stderr)
+            lines, reason = [], None
+            code = EXIT_FAMILY_REFUSED
+        if lines and not counted:
+            lines.append(_undated_holding(raw))
+        if lines:
+            print("\n".join(lines))
+        if reason:
+            print(f"no owners on {as_of}: {reason}")
+        if code is None:
+            code = EXIT_DATE_UNCLEAR if reason else EXIT_OWNERS
     return code
 
 
@@ -849,6 +890,8 @@ def _what_if(args: argparse.Namespace, root: Path) -> int:
     if (args.era is not None) != (args.death is not None):
         raise ValueError("give --era with --death")
     raw = load_family(path, root)
+    if any(h.get("state", "GA") != "GA" for h in raw["holdings"]):
+        raise ValueError("what-if covers Georgia land only")
     tracts = sorted({h["tract"] for h in raw["holdings"]})
     if args.tract is not None and args.tract not in tracts:
         raise ValueError(
@@ -946,7 +989,10 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
         help="exit 1 unless every figure a court decided matched (a validation gate)",
     )
     held = commands.add_parser("holdings", help="who owns each tract of one family on a date")
-    held.add_argument("--family", required=True, help="a family id, as in families/<id>.json")
+    source = held.add_mutually_exclusive_group(required=True)
+    source.add_argument("--family", help="a family id, as in families/<id>.json")
+    source.add_argument("--family-file", type=Path, help="a sourced court family file")
+    source.add_argument("--worked-example", help="a hand-worked example id in vectors/states.json")
     held.add_argument("--asof", required=True, type=_date, help="the date, YYYY-MM-DD")
     held.add_argument("--development", action="store_true", help="also run unchecked eras")
     commands.add_parser("what-if", help="ask about a death and roll back every change")
@@ -990,7 +1036,24 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO_ROOT) -> int:
     if args.command == "check-opinions" and args.engine is not None and not args.seal:
         check.error("--engine needs --seal: it names the engine digest the seal is checked against")
     if args.command == "holdings":
-        return holdings(args.family, args.asof, args.development, root)
+        if args.family is not None:
+            return holdings(args.family, args.asof, args.development, root)
+        try:
+            if args.worked_example is not None:
+                examples = json.loads((root / "vectors" / "states.json").read_text())["examples"]
+                case = next((e for e in examples if e["id"] == args.worked_example), None)
+                if case is None:
+                    print(
+                        "Worked examples: " + ", ".join(e["id"] for e in examples), file=sys.stderr
+                    )
+                    return EXIT_USAGE
+                raw = {**case["family"], "opinion": {"cite": f"Worked example: {case['id']}"}}
+            else:
+                raw = load_family(args.family_file, root)
+            return _holdings_report(raw, args.asof, args.development, root)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+            print(f"family file refused by the loader: {error}", file=sys.stderr)
+            return EXIT_FAMILY_REFUSED
     if args.command == "explain":
         return explain(args.tract, args.asof, root)
     if args.command == "law-search":

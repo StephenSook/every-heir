@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from everyheir.quotes import manifest_files
 from everyheir.rules import quotes_digest, rule_digest
+from everyheir.states.rules import EVIDENCE_ROOT
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "rules" / "georgia.json"
@@ -39,11 +40,24 @@ def main() -> int:
     args = parser.parse_args()
     if not (args.words or args.delegation_words):
         parser.error("give --words or --delegation-words")
-    data = json.loads(RULES.read_text(encoding="utf-8"))
-    rules = [*data["eras"], *data.get("survivorship", [])]
-    era = next((e for e in rules if e["id"] == args.era), None)
-    if era is None:
+    matches = []
+    for path in sorted(RULES.parent.glob("*.json")):
+        data = json.loads(path.read_bytes())
+        if "jurisdiction" not in data:
+            continue
+        for era in [*data["eras"], *data.get("survivorship", [])]:
+            if era["id"] == args.era:
+                matches.append((path, data, era))
+    if not matches:
         parser.error(f"no era or survivorship rule {args.era}")
+    if len(matches) != 1:
+        parser.error(f"multiple rules have id {args.era}")
+    path, data, era = matches[0]
+    source_root = ROOT if data["jurisdiction"] == "Georgia" else ROOT / EVIDENCE_ROOT
+    if source_root != ROOT and not (
+        args.delegation_words or (args.by == "Stephen Sookra" and args.words)
+    ):
+        parser.error("this state rule needs Stephen's own check or his verbatim delegation")
     ids = [q.strip() for q in args.quotes.split(",") if q.strip()]
     if not ids:
         parser.error("give at least one quote id")
@@ -64,11 +78,11 @@ def main() -> int:
             "method": args.method,
             "quotes": ids,
             "quotes_sha256": quotes_digest(era["quotes"], ids),
-            "rule_sha256": rule_digest(era, manifest_files(ROOT)),
+            "rule_sha256": rule_digest(era, manifest_files(source_root)),
         }
     )
     era.setdefault("person_checks", []).append(check)
-    RULES.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"recorded a check by {args.by} on {len(ids)} quotes of {args.era}")
     return 0
 
