@@ -1,4 +1,5 @@
-import release from './state-checks.json';
+// The attribute lets Node load this file too: the e2e specs import family-file.ts, which reaches it.
+import release from './state-checks.json' with { type: 'json' };
 
 export const stateNames = { GA: 'Georgia', FL: 'Florida', NY: 'New York' } as const;
 export type State = keyof typeof stateNames;
