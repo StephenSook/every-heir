@@ -3,12 +3,15 @@
 // the full rules in state-rules.ts. The attribute lets Node load this file too, as there.
 import release from './state-release.json' with { type: 'json' };
 
-export const stateNames = { GA: 'Georgia', FL: 'Florida', NY: 'New York' } as const;
+export const stateNames = {
+  GA: 'Georgia', FL: 'Florida', NY: 'New York', NC: 'North Carolina', SC: 'South Carolina', TX: 'Texas',
+  VA: 'Virginia', AL: 'Alabama',
+} as const;
 export type State = keyof typeof stateNames;
 export type OtherState = Exclude<State, 'GA'>;
 
 const released: readonly string[] = release.released;
 
 export const worksheetStates: State[] = [
-  'GA', ...(['FL', 'NY'] as const).filter((state) => released.includes(state)),
+  'GA', ...(Object.keys(stateNames) as State[]).filter((state) => state !== 'GA' && released.includes(state)),
 ];

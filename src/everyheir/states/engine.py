@@ -323,6 +323,7 @@ class StateGraph(Graph):
         first, last = context["died_from"], context["died_to"]
         nonshared_spouse = False
         uncertain = False
+        spouse_line_uncertain = False
         for row in rows:
             if row["of_decedent"] and row["of_spouse"]:
                 continue
@@ -340,10 +341,14 @@ class StateGraph(Graph):
             else:
                 # Do not choose between subsections (2) and (4) on the strength of a
                 # spouse-only descendant whose status at this death has not been established.
-                uncertain = True
+                spouse_line_uncertain = True
         if uncertain or not rows[0]["decedent_complete"]:
             return unknown
-        return "spouse-nonshared-spouse" if nonshared_spouse else SPOUSE_WITH_DESCENDANTS
+        if nonshared_spouse:
+            # One surviving descendant of the spouse alone meets subsection (4). Other
+            # spouse-only descendants, such as that descendant's deceased parent, cannot undo it.
+            return "spouse-nonshared-spouse"
+        return unknown if spouse_line_uncertain else SPOUSE_WITH_DESCENDANTS
 
     def _plan(
         self, context: dict[str, Any], era: RuleEra, spouse: Kin | None, descendants: list[Kin]

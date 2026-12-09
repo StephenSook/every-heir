@@ -137,12 +137,40 @@ test('saves and reopens the first holder as a child with a birth date', () => {
   expect(saveFamilyValues(reopened)).toEqual(saved);
 });
 
+test('keeps estate answers by row number and opens older state files without adding answers', () => {
+  const original: FamilyFileValues = {
+    ...family, electionAnswer: '',
+    stateLand: {
+      primary: { state: 'AL', homestead: [] }, extra: [],
+      people: [{ person: 0, complete: true }, { person: 2, born: '1850' }],
+    },
+  };
+  const reopen = (values: FamilyFileValues) => {
+    let id = 0;
+    return openFamilyValues(parseFamilyFile(serializeFamilyFile(values)), () => `row-${++id}`);
+  };
+  expect(reopen(original).stateLand?.people).toEqual([
+    { person: 'first-holder', complete: true }, { person: 'row-2', born: '1850' },
+  ]);
+  const draft = reopen(original);
+  draft.stateLand!.people = [
+    { person: 'first-holder', complete: true, rights: true, parents: false },
+    { person: draft.heirs[1].id, born: '1850', rights: false, parents: true, survival: true },
+  ];
+  const saved = saveFamilyValues(draft);
+  expect(saved.stateLand?.people).toEqual([
+    { person: 0, complete: true, rights: true, parents: false },
+    { person: 2, born: '1850', rights: false, parents: true, survival: true },
+  ]);
+  expect(reopen(saved).stateLand?.people).toEqual(draft.stateLand?.people);
+});
+
 test.each([
   { edit: 'changes the date', day: '2024-06-02' },
   { edit: 'changes only the range end', day: '2024-06-01', dayTo: '2024-06-03' },
   { edit: 'makes the range exact', day: '2024-06-01' },
   { edit: 'replaces a death with a day known alive' },
-])('drops an answer from the saved tracts when an heir $edit', ({ day, dayTo }) => {
+])('drops death-specific answers from the saved family when an heir $edit', ({ day, dayTo }) => {
   const holderAnswer = { person: 0, answer: false };
   const heirAnswer = { person: 1, answer: false };
   const original: FamilyFileValues = {
@@ -151,7 +179,10 @@ test.each([
     stateLand: {
       primary: { state: 'FL', homestead: [holderAnswer, heirAnswer] },
       extra: [{ state: 'FL', name: 'Other tract', share: '1/1', holder: 1, homestead: [heirAnswer] }],
-      people: [{ person: 1, born: '1950', complete: true }],
+      people: [
+        { person: 0, rights: true, parents: true, survival: true },
+        { person: 1, born: '1950', complete: true, rights: false, parents: true, survival: true },
+      ],
     },
   };
   const draft = openFamilyValues(original, () => 'owner');
@@ -166,7 +197,7 @@ test.each([
   expect(saved.stateLand).toEqual({
     primary: { state: 'FL', homestead: [holderAnswer] },
     extra: [{ state: 'FL', name: 'Other tract', share: '1/1', holder: 1, homestead: [] }],
-    people: original.stateLand!.people,
+    people: [original.stateLand!.people[0], { person: 1, born: '1950', complete: true }],
   });
   const reopened = openFamilyValues(saved, () => 'reopened-owner');
   expect(reopened.stateLand?.primary.homestead).toEqual([{ person: 'first-holder', answer: false }]);

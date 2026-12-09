@@ -681,6 +681,101 @@
       }
     },
     {
+      "id": "fl-spouse-grandchild-through-deceased-child",
+      "basis": "Fla. Stat. §§ 732.102(4), 732.103(1): the couple share a child, and the spouse has a living grandchild through a child who died first.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "other-child",
+            "name": "Other Child",
+            "born": "1972",
+            "died": "2015-03-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "other-child",
+            "parent": "spouse"
+          },
+          {
+            "child": "grandchild",
+            "parent": "other-child"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          },
+          "quote_ids": {
+            "spouse": "spouse-nonshared-spouse",
+            "child": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
       "id": "ny-parents-outside-scope",
       "basis": "EPTL § 4-1.1(a)(4): a parent survives, beyond the encoded classes.",
       "as_of": "2024-12-31",

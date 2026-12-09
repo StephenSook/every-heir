@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { stateNames } from '../engine/state-names';
+import { stateNames, type State } from '../engine/state-names';
 import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
@@ -7,6 +7,7 @@ import { refusalCopy } from './refusal-text';
 import { pageTitle } from './router';
 import './state-land.css';
 
+const usualSharesQuestion = 'Check the estate record for rights that could change the shares. Answer the question about the usual land shares on the family form.';
 const stateReasons: Record<string, string> = {
   fl_homestead: 'Florida has separate rules for a homestead. Ask a Florida probate lawyer.',
   fl_homestead_unknown: "Record whether this tract was the person's homestead at death.",
@@ -16,13 +17,21 @@ const stateReasons: Record<string, string> = {
   state_era_unavailable: 'The state rules here do not cover those death dates.',
   state_heir_class_unmodeled: 'The state rules here do not cover these heirs.',
   state_survivorship_unconfirmed: 'The dates do not show whether a person lived long enough to inherit.',
+  state_special_rights_unresolved: usualSharesQuestion,
+  sc_ordinary_shares_unconfirmed: usualSharesQuestion,
+  tx_ordinary_shares_unconfirmed: usualSharesQuestion,
+  va_ordinary_shares_unconfirmed: usualSharesQuestion,
+  al_ordinary_shares_unconfirmed: usualSharesQuestion,
+  al_parents_unconfirmed: 'Add each parent who could inherit. Enter their dates and link them in Children. Answer the question about the parents on the family form.',
   birth_unclear: 'Check the birth date for each child who could receive a share.',
   as_of_unclear: 'Choose a date before the first possible day of death or on or after the last day.',
 };
 
-function StopReasons({ codes }: { codes: string[] }) {
+function StopReasons({ codes, state }: { codes: string[]; state: State }) {
   return <ul class="state-owners">{codes.map((code, index) => <li key={`${code}-${index}`}>
-    <p>{stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
+    <p>{state === 'AL' && code === 'state_survivorship_unconfirmed'
+      ? 'Check the dates for each surviving heir. Answer the question about living at least five days after the death on the family form.'
+      : stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
     <code>{code}</code>
   </li>)}</ul>;
 }
@@ -38,7 +47,7 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
       <h3>Shares stopped</h3>
       {tract.entry ? <p>{tract.about ? `A fact about ${tract.about}` : 'A fact for this state'} could not be entered.</p>
         : tract.about && <p>At {tract.about}'s death.</p>}
-      <StopReasons codes={tract.codes} />
+      <StopReasons codes={tract.codes} state={tract.state} />
     </> : <>{!tract.owners.length ? <p>No recorded owners.</p> :
       <ul class="state-owners">{tract.owners.map(({ owner, num, den }) => {
         const steps = tract.paths.find((path) => path.owner === owner)?.lines.flatMap(({ steps }) => steps) ?? [];
@@ -51,10 +60,17 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
             </div>) : <p>Original holding.</p>}
         </li>;
       })}</ul>}
+      {tract.methodQuotes && <>
+        <h3>How the shares divide</h3>
+        {tract.methodQuotes.map(({ key, cite, url, text }) => <div class="state-source" key={key}>
+          <a href={url} target="_blank" rel="noreferrer">{cite}</a>
+          <blockquote cite={url}>{text}</blockquote>
+        </div>)}
+      </>}
       {tract.later && <>
         <h3>A later death is not worked out</h3>
         {tract.later.about && <p>At {tract.later.about}'s death.</p>}
-        <StopReasons codes={tract.later.codes} />
+        <StopReasons codes={tract.later.codes} state={tract.state} />
       </>}
     </>}
   </section>;

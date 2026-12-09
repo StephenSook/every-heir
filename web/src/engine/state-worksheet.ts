@@ -9,11 +9,18 @@ import { readHoldings, settleAfterEdit, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
 import { refusal, settle } from './settle';
 import { erasFor, stateRuleParameters, type State } from './state-rules';
-import { checkFloridaTransfers, settleState, stateQuery } from './state-settle';
+import { checkFloridaTransfers, settleState, stateQuery, type MethodQuote, type StateDeath } from './state-settle';
 import { isWasmTrap } from './trap';
 import type { Holding } from './verify';
 
-export type StatePerson = Omit<Extract<EditChange, { kind: 'add_person' }>, 'kind'> & { descendants_complete?: boolean };
+// The state facts each person can carry, as the Python family file names them.
+export type StatePerson = Omit<Extract<EditChange, { kind: 'add_person' }>, 'kind'> & {
+  descendants_complete?: boolean;
+  special_rights_resolved?: boolean;
+  // Read only on Alabama land, as build_partition passes them only there.
+  alabama_parents_complete?: boolean;
+  alabama_survival_confirmed?: boolean;
+};
 export type StateHolding = EnteredHolding & { state?: State; homestead?: Record<string, boolean> };
 export type StateFamily = {
   people: StatePerson[];
@@ -26,7 +33,7 @@ export type StateFamily = {
 // entry: a fact for this state could not be entered, so none of its deaths were worked out.
 // later: a death after the date that this state's rules could not work out.
 export type StateTract = { id: string; name: string; state: State } & (
-  | { owners: Holding[]; paths: HoldingPaths[]; later?: { codes: string[]; about?: string } }
+  | { owners: Holding[]; paths: HoldingPaths[]; methodQuotes?: MethodQuote[]; later?: { codes: string[]; about?: string } }
   | { codes: string[]; about?: string; entry?: true }
 );
 // settled: the ids of the people whose deaths were worked out, in any state.
@@ -44,10 +51,18 @@ function openPartition(family: StateFamily, state: State, holdings: StateHolding
       }
     }
     const facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
-    for (const { descendants_complete, ...person } of family.people) {
+    for (const { descendants_complete, special_rights_resolved, alabama_parents_complete, alabama_survival_confirmed,
+      ...person } of family.people) {
       applyChange(db, facts, { ...person, kind: 'add_person' });
       if (descendants_complete !== undefined) {
         stateQuery(db, 'set_descendants_complete', { person: person.id, complete: descendants_complete });
+      }
+      if (special_rights_resolved !== undefined) {
+        stateQuery(db, 'set_special_rights_resolved', { person: person.id, resolved: special_rights_resolved });
+      }
+      if (state === 'AL' && (alabama_parents_complete !== undefined || alabama_survival_confirmed !== undefined)) {
+        stateQuery(db, 'set_alabama_person_evidence', { person: person.id,
+          parents_complete: alabama_parents_complete ?? null, survival_confirmed: alabama_survival_confirmed ?? null });
       }
     }
     for (const link of family.children) applyChange(db, facts, { ...link, kind: 'add_child', eligible: 'yes' });
@@ -102,7 +117,7 @@ type Stop = { codes: string[]; about?: string };
 // Each tract's owners on the date, or the reason a partition shows none: a death on or before the
 // date that was stopped, owners that overflow 64 bits, or a death date that leaves the date unclear.
 function tractResults(db: RelateDb, state: State, holdings: StateHolding[], asof: string,
-  stopped: Stop | undefined, later: Stop | undefined): StateTract[] {
+  written: readonly StateDeath[], stopped: Stop | undefined, later: Stop | undefined): StateTract[] {
   const tracts = [...new Map(holdings.map(({ tract, tract_name }) => [tract, tract_name]))]
     .map(([id, name]) => ({ id, name, state }));
   if (stopped) return tracts.map((tract) => ({ ...tract, ...stopped }));
@@ -122,8 +137,18 @@ function tractResults(db: RelateDb, state: State, holdings: StateHolding[], asof
   }
   const pathsFor = ownerPathsReader(db, [], true);
   try {
-    return tracts.map((tract) => ({ ...tract, owners: owners.get(tract.id)!,
-      paths: pathsFor(tract.id, asof, owners.get(tract.id)!), ...(later ? { later } : {}) }));
+    return tracts.map((tract) => {
+      const rows = owners.get(tract.id)!;
+      const paths = pathsFor(tract.id, asof, rows);
+      // A tract only shows quotes for deaths along its owners' paths on the requested date.
+      const deaths = new Set(paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps.map(({ from }) => from))));
+      const methods = new Map<string, MethodQuote>();
+      for (const { person, methodQuotes } of written) {
+        if (methodQuotes && deaths.has(person)) for (const quote of methodQuotes) methods.set(quote.key, quote);
+      }
+      return { ...tract, owners: rows, paths,
+        ...(methods.size ? { methodQuotes: [...methods.values()] } : {}), ...(later ? { later } : {}) };
+    });
   } catch (error) {
     if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
     throw error;
@@ -135,7 +160,7 @@ function readPartition(family: StateFamily, state: State, holdings: StateHolding
   let trapped = false;
   try {
     const listed = family.deaths ?? query<{ id: string }>(db, 'deaths').map(({ id }) => id);
-    const written: Death[] = [];
+    const written: StateDeath[] = [];
     const outcomes = settleAfterEdit(listed, new Set(holdings.map(({ person }) => person)), new Map(), (id) => {
       let trial: RelateDb | undefined;
       try {
@@ -165,7 +190,7 @@ function readPartition(family: StateFamily, state: State, holdings: StateHolding
     // family on its last settled death and names this one beside the owners.
     const refused = outcomes.find(({ settled }) => !settled);
     return {
-      tracts: tractResults(db, state, holdings, asof,
+      tracts: tractResults(db, state, holdings, asof, written,
         stopped && { codes: stopped.codes, about: name(stopped.person) },
         refused && !stopped ? { codes: refused.codes, about: name(refused.person) } : undefined),
       settled: outcomes.filter((death) => death.settled).map(({ person }) => person),

@@ -2,6 +2,7 @@
 
 The README's [Limits](../README.md#limits) names the seven that matter most when you try it. These are the rest. Not legal advice.
 
+- In Alabama a parent counts only when entered with a child link. The engine reads parents by those links, so a parent listed only as an heir is treated as not there, and the form says so beside the parents question.
 - Outside Georgia, no court case checks the shares yet. Each state's shares are checked against worked examples written from its statutes, in [vectors/states.json](../vectors/states.json).
 - A family file's facts aren't machine-bound to their quotes. The court check and the sealed digests in `results/held-out-sealed.json` catch edits.
 - At the exact count where a spouse's floor might apply (five child lines for deaths from January 1, 1863 through April 7, 1968 and from July 1, 1969 through June 30, 1985, four child lines for deaths from July 1, 1985 through December 31, 1997), the statute doesn't say whether the spouse's own share counts, so the engine refuses with `shares_count_unsettled`. Tolbert v. Murrell (Supreme Court of Georgia, 1984) and the General Assembly's summary of the 1985 act are leads to settle it.

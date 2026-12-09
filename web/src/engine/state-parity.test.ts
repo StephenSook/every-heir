@@ -2,45 +2,95 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import init from '@relate/relate-wasm';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { parseExactJson } from './rational';
 import release from './state-release.json' with { type: 'json' };
-import { stateNames } from './state-names';
-import { erasFor, releasedEra, worksheetStates, type OtherState } from './state-rules';
+import { stateNames, type OtherState } from './state-names';
+import * as stateRules from './state-rules';
 import { vectorFamily } from './state-vector';
 import { readStateWorksheet, type StateFamily } from './state-worksheet';
 
 const source = readFileSync(new URL('../../../vectors/states.json', import.meta.url), 'utf8');
 const { examples } = parseExactJson(source) as { examples: {
   id: string; as_of: string; family: Parameters<typeof vectorFamily>[0];
-  expected: Record<string, { owners: Record<string, string> } | { refusal: string }>;
+  expected: Record<string, { owners: Record<string, string>; quote_ids?: Record<string, string> } | { refusal: string }>;
 }[] };
-
-// Python's vectors cover every state it settles. This page settles the states it names, and the
-// others join as their web engine lands, so a vector is checked here once all its land is named.
-const covered = examples.filter(({ family }) =>
-  (family.holdings as { state?: string }[]).every(({ state }) => (state ?? 'GA') in stateNames));
 
 beforeAll(async () => {
   await init({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
 });
 
-test.each(covered)('matches Python state vector $id', ({ family, as_of, expected }) => {
+test('the parity check covers every state the engine settles', () => {
+  const states = new Set(examples.flatMap(({ family }) => family.holdings.map(({ state }) => state ?? 'GA')));
+  expect([...states].sort()).toEqual(Object.keys(stateNames).sort());
+});
+
+test.each(examples)('matches Python state vector $id', ({ family, as_of, expected }) => {
   const { tracts } = readStateWorksheet(vectorFamily(family), as_of);
+  // The statute line behind each share of the last listed death, where the vector names it.
+  const lastDeath = family.deaths?.at(-1);
+  const quoteIds = (tract: (typeof tracts)[number]) => {
+    if ('codes' in tract) return {};
+    const steps = tract.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
+      .filter(({ from }) => from === lastDeath);
+    return Object.fromEntries(steps.map(({ to, statute }) => [to, statute.key.slice(statute.key.indexOf('/') + 1)]));
+  };
   const actual = Object.fromEntries(tracts.map((tract) => [tract.id, 'codes' in tract
     ? { refusals: tract.codes }
-    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])) }]));
+    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])),
+      ...('quote_ids' in expected[tract.id] ? { quote_ids: quoteIds(tract) } : {}) }]));
   expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([id, result]) => [id,
     'refusal' in result ? { refusals: [result.refusal] } : result])));
+});
+
+// The method lines Python adds to the settlement assumptions, in the order it prints them.
+test.each([
+  { id: 'tx-branch-representation', methods: ['per-capita', 'representation'] },
+  { id: 'sc-branch-representation', methods: ['representation'] },
+])('matches Python method quotes for $id', ({ id, methods }) => {
+  const vector = examples.find((example) => example.id === id)!;
+  const family = vectorFamily(vector.family);
+  expect(readStateWorksheet(family, vector.as_of).tracts[0]).toMatchObject({
+    methodQuotes: methods.map((id) => ({ id })),
+  });
+  const before = readStateWorksheet(family, '2025-12-31').tracts[0];
+  expect(before).toMatchObject({ owners: [{ owner: 'owner', num: 1n, den: 1n }] });
+  expect(before).not.toHaveProperty('methodQuotes');
+});
+
+test('a Florida spouse who takes the whole share has no method quotes', () => {
+  const vector = examples.find(({ id }) => id === 'ga-fl-shared-child')!;
+  const fl = readStateWorksheet(vectorFamily(vector.family), vector.as_of).tracts.find(({ state }) => state === 'FL');
+  expect(fl).toMatchObject({ owners: [{ owner: 'spouse', num: 1n, den: 1n }] });
+  expect(fl).not.toHaveProperty('methodQuotes');
 });
 
 test('the state rule receipt matches Python and both release checks are required', () => {
   const script = fileURLToPath(new URL('../../scripts/generate-state-checks.py', import.meta.url));
   expect(() => execFileSync('python3', ['-I', script, '--check'])).not.toThrow();
-  expect(worksheetStates).toEqual(['GA', 'FL', 'NY']);
+  // The picker's list from Python agrees with the release gate on the rule data the worker reads.
+  const states = Object.keys(stateNames).filter((state): state is OtherState => state !== 'GA');
+  const { erasFor, releasedEra, worksheetStates } = stateRules;
+  expect(states.filter((state) => erasFor(state).some(releasedEra)).sort()).toEqual(release.released);
+  expect(worksheetStates).toEqual(['GA', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA', 'AL']);
   expect(releasedEra({ verified: true, person_checked: false, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: false, person_checked: true, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: true, person_checked: true, gap_code: 'gap' })).toBe(false);
+});
+
+test.each([
+  { flag: 'verified', code: 'unverified_era' },
+  { flag: 'person_checked', code: 'not_person_checked' },
+] as const)('the worksheet refuses the New York era when $flag is false', ({ flag, code }) => {
+  const vector = examples.find(({ id }) => id === 'ny-spouse-only')!;
+  const eras = stateRules.erasFor('NY').map((era) => ({ ...era, [flag]: false }));
+  const stub = vi.spyOn(stateRules, 'erasFor').mockReturnValue(eras);
+  try {
+    const { tracts } = readStateWorksheet(vectorFamily(vector.family), vector.as_of);
+    expect(summary(tracts)).toEqual({ 'ny-tract': { refusals: [code] } });
+  } finally {
+    stub.mockRestore();
+  }
 });
 
 function lateTransfer(): StateFamily {
@@ -158,18 +208,4 @@ test('each tract reads its owners, then its dates, in tract order', () => {
   expect(summary(readStateWorksheet(family, '2024-06-15').tracts)).toEqual({
     a: { refusals: ['share_arithmetic_out_of_range'] }, z: { refusals: ['share_arithmetic_out_of_range'] },
   });
-});
-
-test('the page checks every Florida and New York vector, and offers each state the rules release', () => {
-  const states = (id: string) => (examples.find((example) => example.id === id)!.family.holdings as { state?: string }[])
-    .map(({ state }) => state ?? 'GA');
-  const named = examples.filter(({ id }) => states(id).some((state) => state === 'FL' || state === 'NY'));
-  expect(named.length).toBeGreaterThan(10);
-  expect(covered.map(({ id }) => id)).toEqual(expect.arrayContaining(named
-    .filter(({ id }) => states(id).every((state) => state in stateNames)).map(({ id }) => id)));
-  // The small list the page reads says the same as the full rules the worker reads.
-  for (const state of Object.keys(stateNames).filter((code) => code !== 'GA') as OtherState[]) {
-    expect(release.released.includes(state)).toBe(erasFor(state).some(releasedEra));
-  }
-  expect(worksheetStates).toEqual(['GA', 'FL', 'NY']);
 });

@@ -44,6 +44,16 @@
             "reading_text": "The part of the intestate estate not passing to the surviving spouse under Section 43-8-41, or the entire intestate estate if there is no surviving spouse, passes as follows: (1) To the issue of the decedent; if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree, then those of more remote degree take by representation;",
             "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
             "sha256": "6f815fe9f5cb2a885a26f7a07cd872c1ee4f3789250e8a420c9ebe55d235c2f1"
+          },
+          {
+            "id": "representation",
+            "key": "al-1983/representation",
+            "file": "docs/states/sources/al/43-8-45.txt",
+            "cite": "Ala. Code § 43-8-45",
+            "text": "If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.",
+            "reading_text": "If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.",
+            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45",
+            "sha256": "fa1d2b82d1d7ce0955fa8afeb71087897d4f62e5eab10a649388ebe34a1940d3"
           }
         ]
       }
@@ -112,6 +122,16 @@
             "reading_text": "The part of the intestate estate not passing to the surviving spouse under s. 732.102, or the entire intestate estate if there is no surviving spouse, descends as follows: (1) To the descendants of the decedent.",
             "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
             "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8"
+          },
+          {
+            "id": "representation",
+            "key": "fl-2011/representation",
+            "file": "docs/states/sources/fl/732.104.txt",
+            "cite": "Fla. Stat. § 732.104",
+            "text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
+            "reading_text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.104.html&StatuteYear=2026",
+            "sha256": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b"
           }
         ]
       }
@@ -180,6 +200,16 @@
             "reading_text": "(2) If the intestate is survived by two or more children or by one child and any lineal descendant of one or more deceased children, or by lineal descendants of two or more deceased children, they shall take as provided in G.S. 29-16; or",
             "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
             "sha256": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8"
+          },
+          {
+            "id": "representation",
+            "key": "nc-2025/representation",
+            "file": "docs/states/sources/nc/29-16.txt",
+            "cite": "N.C. G.S. § 29-16(a)(1)-(5)",
+            "text": "(1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.",
+            "reading_text": "(1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.",
+            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf",
+            "sha256": "8e82b7d6cfb9db76b40100dd53b28293052f7119466747c27d575a70e12c741e"
           }
         ]
       }
@@ -228,6 +258,16 @@
             "reading_text": "(3) Issue and no spouse, the whole to the issue, by representation.",
             "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
             "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
+          },
+          {
+            "id": "representation",
+            "key": "ny-1992/representation",
+            "file": "docs/states/sources/ny/ept-1-2.16.txt",
+            "cite": "N.Y. EPTL § 1-2.16",
+            "text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
+            "reading_text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/1-2.16",
+            "sha256": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7"
           }
         ]
       }
@@ -276,6 +316,16 @@
             "reading_text": "(1) to the issue of the decedent: if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree then those of more remote degree take by representation;",
             "url": "https://www.scstatehouse.gov/code/t62c002",
             "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49"
+          },
+          {
+            "id": "representation",
+            "key": "sc-2025/representation",
+            "file": "docs/states/sources/sc/62-2-106.txt",
+            "cite": "S.C. Code § 62-2-106",
+            "text": "If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.",
+            "reading_text": "If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.",
+            "url": "https://www.scstatehouse.gov/code/t62c002",
+            "sha256": "19361fd40c6ebb7c3cd17253f6f6149d8469bceedfa6f92a8d3f335f837babb6"
           }
         ]
       }
@@ -324,6 +374,26 @@
             "reading_text": "(2) the surviving spouse is entitled to one-half of the person's land without a remainder to any person; and (3) one-half of the person's land passes and is inherited according to the rules of descent and distribution. (d) If the person described by Subsection (c) does not leave a surviving parent or one or more surviving siblings, or their descendants, the surviving spouse is entitled to the entire estate.",
             "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002",
             "sha256": "6e14f1cb5515b2642a736d11e7a77248d4a0abce3747b11aea5164010b53e2d0"
+          },
+          {
+            "id": "per-capita",
+            "key": "tx-2019/per-capita",
+            "file": "docs/states/sources/tx/201.101.txt",
+            "cite": "Tex. Est. Code § 201.101(a)",
+            "text": "(a) The children, descendants, brothers, sisters, uncles, aunts, or other relatives of an intestate who stand in the first or same degree of relationship alone and come into the distribution of the intestate's estate take per capita, which means by persons.",
+            "reading_text": "(a) The children, descendants, brothers, sisters, uncles, aunts, or other relatives of an intestate who stand in the first or same degree of relationship alone and come into the distribution of the intestate's estate take per capita, which means by persons.",
+            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
+            "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a"
+          },
+          {
+            "id": "representation",
+            "key": "tx-2019/representation",
+            "file": "docs/states/sources/tx/201.101.txt",
+            "cite": "Tex. Est. Code § 201.101(b)",
+            "text": "(b) If some of the persons described by Subsection (a) are dead and some are living, each descendant of those persons who have died is entitled to a distribution of the intestate's estate. Each descendant inherits only that portion of the property to which the parent through whom the descendant inherits would be entitled if that parent were alive.",
+            "reading_text": "(b) If some of the persons described by Subsection (a) are dead and some are living, each descendant of those persons who have died is entitled to a distribution of the intestate's estate. Each descendant inherits only that portion of the property to which the parent through whom the descendant inherits would be entitled if that parent were alive.",
+            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
+            "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a"
           }
         ]
       }
@@ -382,6 +452,16 @@
             "reading_text": "2. If there is no surviving spouse, then the estate descends and passes to the decedent's children and their descendants.",
             "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
             "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a"
+          },
+          {
+            "id": "representation",
+            "key": "va-2020/representation",
+            "file": "docs/states/sources/va/64.2-202.txt",
+            "cite": "Va. Code § 64.2-202(A)",
+            "text": "A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.",
+            "reading_text": "A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.",
+            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/",
+            "sha256": "eeb4a42eb26c4083085e0319b482f6a4dbca5d4d6a65dee4c3213b8085f043f5"
           }
         ]
       }

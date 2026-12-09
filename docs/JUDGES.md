@@ -1,6 +1,6 @@
 # For judges: three minutes
 
-The page covers land in Georgia, Florida and New York. A worksheet to bring to a lawyer, not legal advice.
+The page covers land in Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama. A worksheet to bring to a lawyer, not legal advice.
 
 You don't need a key or an account. The page runs the engine in your browser, and the repo runs it on your machine.
 

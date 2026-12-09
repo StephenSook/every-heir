@@ -100,3 +100,44 @@ def test_fl_nonshared_descendants_cite_the_matching_half_share_clause(
         assert (spouse_share.num, spouse_share.den, spouse_share.quote_id) == (1, 2, clause)
     finally:
         graph.close()
+
+
+@pytest.mark.parametrize("grandchild_lives", [True, False])
+def test_fl_spouse_grandchild_through_a_deceased_child_settles_the_half_share(
+    grandchild_lives: bool,
+) -> None:
+    """A living grandchild of the spouse alone meets § 732.102(4), whatever their parent's status.
+
+    Without that grandchild, the spouse's only other descendant died first. Whether the spouse
+    still "has" that child under § 732.102(2) is not decided here, so the death stays refused.
+    """
+    graph = StateGraph.new_for_state("FL", load_rules(), development=True)
+    try:
+        graph.add_person(
+            "owner", "Holder", born=day(1940), died=day(2021), descendants_complete=True
+        )
+        graph.add_person(
+            "spouse", "Spouse", born=day(1940), alive_on=day(2022)[0], descendants_complete=True
+        )
+        graph.add_marriage("owner", "spouse")
+        graph.add_person("common", "Shared child", born=day(1970), alive_on=day(2022)[0])
+        graph.add_child("common", "owner")
+        graph.add_child("common", "spouse")
+        graph.add_person("other", "Spouse's child", born=day(1965), died=day(2010))
+        graph.add_child("other", "spouse")
+        if grandchild_lives:
+            graph.add_person("grand", "Spouse's grandchild", born=day(1990), alive_on=day(2022)[0])
+            graph.add_child("grand", "other")
+        graph.add_holding("owner", "parcel", "Florida parcel", 1, 1, homestead={"owner": False})
+        result = graph.settle("owner")
+        if not grandchild_lives:
+            assert isinstance(result, Refusal) and result.has_code("fl_descendants_unconfirmed")
+            return
+        assert isinstance(result, Settlement)
+        shares = {s.heir: (s.num, s.den, s.quote_id) for s in result.shares}
+        assert shares == {
+            "spouse": (1, 2, "spouse-nonshared-spouse"),
+            "common": (1, 2, "children-first-degree"),
+        }
+    finally:
+        graph.close()

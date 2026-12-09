@@ -9,8 +9,12 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   const form = page.locator('.own-family form');
   const state = form.getByRole('combobox', { name: 'State', exact: true });
   await expect(state).toHaveValue('GA');
-  await expect(state.locator('option')).toHaveText(['Georgia', 'Florida', 'New York']);
+  await expect(state.locator('option')).toHaveText([
+    'Georgia', 'Florida', 'New York', 'North Carolina', 'South Carolina', 'Texas', 'Virginia', 'Alabama',
+  ]);
+  const estateQuestions = form.getByLabel(/usual land shares|parents who could inherit entered, each with a child link|at least five days/);
   await expect(form.getByLabel(/homestead at death|later generations listed|Birth year or date/)).toHaveCount(0);
+  await expect(estateQuestions).toHaveCount(0);
 
   // The state comes next in the tab order after the death date, with a visible focus ring. A letter
   // picks the matching state on every platform. ArrowDown would not: on macOS it opens the menu.
@@ -25,12 +29,21 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await expect(homestead).toHaveValue('');
   await expect(form.getByLabel('Birth year or date')).toBeVisible();
   await expect(form.getByLabel(/later generations listed/)).toHaveValue('');
+  await expect(estateQuestions).toHaveCount(0);
   await expectPhoneWidth(page);
   await expectAccessibleFromTop(page, testInfo);
 
   await state.selectOption('NY');
   await expect(homestead).toHaveCount(0);
   await expect(form.getByLabel(/later generations listed/)).toBeVisible();
+  await expect(estateQuestions).toHaveCount(0);
+  for (const code of ['NC', 'SC', 'TX', 'VA']) {
+    await state.selectOption(code);
+    await expect(estateQuestions).toHaveCount(1);
+    await expect(form.getByLabel(/usual land shares/)).toHaveValue('');
+  }
+  await state.selectOption('AL');
+  await expect(estateQuestions).toHaveCount(3);
 });
 
 test('a family file keeps each tract and its answers when reopened', async ({ page }, testInfo) => {
