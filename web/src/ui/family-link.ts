@@ -5,8 +5,10 @@ import { descentSteps, maxDescentSteps } from './own-family-status';
 // A family link holds a typed family, or a court family's edits, in the part of the address after
 // #, which the browser never sends to a server. The page builds one only when Copy link is pressed:
 // typing and editing never change the address bar.
+// An edited court family names the SHA-256 of the export its edits were made on, as the build
+// receipt gives it, so its edits replay only on that same record.
 export type FamilyLinkData = { kind: 'own'; values: FamilyFileValues }
-  | { kind: 'edited'; familyId: string; edits: EditChange[][] };
+  | { kind: 'edited'; familyId: string; exportSha256: string; edits: EditChange[][] };
 export type FamilyLink = { token: string; asof: string };
 
 const prefix = 'v1.';
@@ -14,6 +16,8 @@ const maxLinkLength = 16_000;
 const maxFamilyBytes = 128_000;
 export const badFamilyLink = 'This family link could not be opened.';
 export const longFamilyLink = 'This family link is too long.';
+export const otherRecordLink = 'This family link was made on another version of this court record, so its edits '
+  + 'are not replayed.';
 // A family link holds a family someone else may have written, and the form lays it out and walks its
 // lines on the page's main thread before the engine sees it. These bounds keep that quick.
 const linkLimits = { heirs: 200, marriages: 200, children: 400, editBatches: 200 } as const;
@@ -114,11 +118,11 @@ export async function decodeFamilyLink(token: string): Promise<FamilyLinkData> {
         if (problem) throw new FamilyLinkError(problem);
         return { kind: 'own', values };
       }
-      const { familyId, edits } = payload;
-      if (payload.kind === 'edited' && name(familyId) && Array.isArray(edits) && edits.length
-        && edits.length <= linkLimits.editBatches
+      const { familyId, exportSha256, edits } = payload;
+      if (payload.kind === 'edited' && name(familyId) && typeof exportSha256 === 'string' && /^[0-9a-f]{64}$/.test(exportSha256)
+        && Array.isArray(edits) && edits.length && edits.length <= linkLimits.editBatches
         && edits.every((batch): batch is EditChange[] => Array.isArray(batch) && !!batch.length && batch.every(isEdit))) {
-        return { kind: 'edited', familyId, edits };
+        return { kind: 'edited', familyId, exportSha256, edits };
       }
     }
   } catch (error) {

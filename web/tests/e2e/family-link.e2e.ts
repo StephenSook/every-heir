@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { addChild, landRows } from './edit-fixture';
 import { fillOwnFamily } from './own-family-fixture';
@@ -153,6 +154,17 @@ test('an edited court family goes into a link only when asked, and the link repl
   // Reed's edits under another court family's name are refused, not replayed on the wrong family.
   await page.goto(second.replace('#/?', '#/?family=frady-v-irvin&'));
   await expect(page.getByRole('alert')).toHaveText('This family link could not be opened.');
+
+  // The link names the court record its edits were made on. Edits made on any other record are refused.
+  const url = new URL(second);
+  const params = new URLSearchParams(url.hash.split('?')[1]);
+  const payload = JSON.parse(gunzipSync(Buffer.from(params.get('share')!.slice('v1.'.length), 'base64url')).toString('utf8'));
+  expect(payload.exportSha256).toMatch(/^[0-9a-f]{64}$/);
+  params.set('share', `v1.${gzipSync(JSON.stringify({ ...payload, exportSha256: '0'.repeat(64) })).toString('base64url')}`);
+  url.hash = `#/?${params}`;
+  await page.goto(url.href);
+  await expect(page.getByRole('alert')).toHaveText('This family link was made on another version of this court record, '
+    + 'so its edits are not replayed.');
 });
 
 test('a link opened in a tab never comes back through Back or Forward', async ({ page }) => {

@@ -11,7 +11,7 @@ import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
 import { isDate } from './ui/family-file';
-import { badFamilyLink, decodeFamilyLink, FamilyLinkError, type FamilyLink, type FamilyLinkData } from './ui/family-link';
+import { badFamilyLink, decodeFamilyLink, FamilyLinkError, otherRecordLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
 import { readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
@@ -198,6 +198,8 @@ async function start(load: FamilyLoad) {
       return;
     }
     const { family, source, wasm, sha256: exportSha256 } = assets;
+    // Edits replay only on the court record they were made on, which this build verified by its hash.
+    if (shared?.kind === 'edited' && shared.exportSha256 !== exportSha256) throw new FamilyLinkError(otherRecordLink);
     offlineSetup ??= startOffline((apply) => { applyUpdate.value = apply; });
     // A runaway Ask query ends this worker, and the client starts another from the same file.
     const makeWorker = () => new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' });
@@ -290,10 +292,10 @@ async function start(load: FamilyLoad) {
     } catch {
       // Verification does not depend on storage.
     }
-  } catch {
+  } catch (error) {
     if (load !== active) return;
     if (link) {
-      refuseFamilyLink(load, badFamilyLink);
+      refuseFamilyLink(load, error instanceof FamilyLinkError ? error.message : badFamilyLink);
       return;
     }
     removeLoader();

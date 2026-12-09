@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { firstHolder, openedIds, openFamilyValues, serializeFamilyFile, type FamilyFileValues } from './family-file';
@@ -18,8 +20,12 @@ test('round-trips a typed family and keeps the date outside the compressed facts
     .toBe(`#/?family=jones-v-alexander&share=${token}&shareDate=2010-05-01`);
 });
 
+// The SHA-256 of the Reed export, as the build receipt names it for the page to check.
+const reedSha256 = createHash('sha256').update(readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url)))
+  .digest('hex');
+
 test('keeps court edits in their original batches', async () => {
-  const family: FamilyLinkData = { kind: 'edited', familyId: 'reed-v-norman', edits: [
+  const family: FamilyLinkData = { kind: 'edited', familyId: 'reed-v-norman', exportSha256: reedSha256, edits: [
     [{ kind: 'add_person', id: 'test-child', name: 'Child' },
       { kind: 'add_child', child: 'test-child', parent: 'rachel-norman-reed', eligible: 'yes' }],
     [{ kind: 'move_dates', id: 'test-child', alive_on: '1922-01-01' }],
@@ -35,7 +41,10 @@ test.each([
   'v2.a',
   'v1.invalid',
   compressed('{"kind":"own","file":"{}"}'),
-  compressed('{"kind":"edited","familyId":"reed-v-norman","edits":[[{"kind":"move_dates","id":"jj-reed","died":false}]]}'),
+  compressed(`{"kind":"edited","familyId":"reed-v-norman","exportSha256":"${reedSha256}","edits":[[{"kind":"move_dates","id":"jj-reed","died":false}]]}`),
+  // An edited link must name the court record its edits were made on.
+  compressed('{"kind":"edited","familyId":"reed-v-norman","edits":[[{"kind":"forget_election","id":"jj-reed"}]]}'),
+  compressed('{"kind":"edited","familyId":"reed-v-norman","exportSha256":"abc","edits":[[{"kind":"forget_election","id":"jj-reed"}]]}'),
 ])('refuses an unsupported or malformed family link (%s)', async (token) => {
   await expect(decodeFamilyLink(token)).rejects.toThrow('This family link could not be opened.');
 });

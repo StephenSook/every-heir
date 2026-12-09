@@ -123,8 +123,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const edited = edits.length > 0;
   const ownValues = privateFamily?.values;
   const shareData = useMemo<FamilyLinkData | undefined>(() => ownValues ? { kind: 'own', values: ownValues }
-    : family.family_id && edits.length ? { kind: 'edited', familyId: family.family_id, edits } : undefined,
-  [ownValues, family.family_id, edits]);
+    : family.family_id && exportSha256 && edits.length
+      ? { kind: 'edited', familyId: family.family_id, exportSha256, edits } : undefined,
+  [ownValues, family.family_id, exportSha256, edits]);
   const [busy, setBusy] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
   const [undo, setUndo] = useState<{ asof: string }>();
