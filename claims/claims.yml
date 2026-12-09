@@ -404,7 +404,7 @@
   status: WIRED
 - id: law-page
   surface: "README.md"
-  says: "Each rule era and the statute text behind it is in [docs/law.md](docs/law.md)."
+  says: "Georgia's rule eras and the statute text behind them are in [docs/law.md](docs/law.md)"
   technology: "generated law page"
   proof: "OUTPUT = \"docs/law.md\""
   in: ["src/everyheir/law.py"]

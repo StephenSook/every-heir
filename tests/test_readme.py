@@ -181,7 +181,7 @@ def test_the_primitives_table_is_the_claims_block() -> None:
 
 
 PERSON = (
-    "Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece,"
+    "Your family inherited land and nobody left a will. Now every heir owns a piece,"
     " and nobody can say who owns how much."
 )
 PITCH = (

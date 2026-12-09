@@ -1,6 +1,6 @@
 # Every Heir
 
-Your family inherited land in Georgia and nobody left a will. Now every heir owns a piece, and nobody can say who owns how much.
+Your family inherited land and nobody left a will. Now every heir owns a piece, and nobody can say who owns how much.
 
 Live demo (no install): https://every-heir.vercel.app
 
@@ -10,7 +10,7 @@ Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the stat
 
 Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. Each share shows the Georgia rule in force on the day of that death and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
 
-The web page and the command line cover land in eight states, listed in [Land in more than one state](#land-in-more-than-one-state), and the phone apps cover Georgia. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
+The web page and the command line cover land in eight states, listed in [Land in more than one state](#land-in-more-than-one-state), and the phone apps cover Georgia. A worksheet to bring to a lawyer, not legal advice. Georgia's rule eras and the statute text behind them are in [docs/law.md](docs/law.md), and the other seven states' quoted statutes are in [docs/states/STATUTES.md](docs/states/STATUTES.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
 ![The land page for Reed v. Norman on December 31, 1920. The headline reads 8 owners, smallest share 1/40, above a bar split into each owner's share.](docs/img/readme-land.webp)
 
@@ -75,7 +75,7 @@ A property test checks the engine against a second method: [src/everyheir/split_
 | Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate) says what Relate does and what Python does. [Where Relate runs](#where-relate-runs) shows the four clients and the Relate build each one runs, and the [Relate primitives](#relate-primitives) table names each primitive and the file that uses it. |
 | Functionality and completeness (25) | The [live demo](https://every-heir.vercel.app) loads every recorded death into a live graph. Steps 1 and 2 above check the shares against [the court cases](#the-court-cases) from a fresh clone. |
 | Usefulness (20) | [Use case](#use-case): who it's for, and what they get. Who owns a piece today, how small it is, and the path and facts behind it, ready to print for a lawyer. |
-| Documentation and reproducibility (15) | Steps 1 and 2 above, [Setup and run](#setup-and-run) and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has each rule era and its statute text, and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
+| Documentation and reproducibility (15) | Steps 1 and 2 above, [Setup and run](#setup-and-run) and [Rebuild the data](#rebuild-the-data). [docs/law.md](docs/law.md) has Georgia's rule eras and statute text, [docs/states/STATUTES.md](docs/states/STATUTES.md) the other seven states', and [docs/CHANGES-AFTER-SEAL.md](docs/CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
 | Creativity (10) | [J. C. Reed's two paths](#j-c-reeds-two-paths). Each share follows the rule in force on the day of each death, and one owner can hold land through two lines of descent. |
 
 ## Use case
