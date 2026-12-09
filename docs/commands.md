@@ -1502,7 +1502,7 @@ Stdout
 16 yes agent skill: docs/try-it.md
 17 yes Bolt or HTTP: docs/try-it.md
 18 yes pull and push: docs/try-it.md
-19 yes WASM in a page: web/src/engine/edit-facts.ts
+19 yes WASM in a page: web/src/engine/both-ways.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -
@@ -3056,6 +3056,28 @@ Observed exit `0`.
 
 ```bash
 uv run --frozen python -I -B web/scripts/generate-rule-checks.py --check
+```
+
+Stdout was empty.
+
+## `web/scripts/generate-state-checks.py`
+
+Read the Python release checks and write the state rules for the browser.
+
+```bash
+uv run --frozen python -I -B web/scripts/generate-state-checks.py [--check]
+```
+
+Writes `web/src/engine/state-checks.json`, `state-inputs.json`, `state-release.json` and `state-worked-example.json`. With `--check`, it compares the files.
+
+- Exit `0` means the file was written or matched.
+- Exit `1` means the file is stale.
+- Exit `2` means the arguments are invalid.
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B web/scripts/generate-state-checks.py --check
 ```
 
 Stdout was empty.

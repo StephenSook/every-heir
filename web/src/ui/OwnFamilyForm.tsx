@@ -5,6 +5,7 @@ import { childEligibility, eligibilityRefusal } from '../engine/child-eligibilit
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
 import { parseGedcom } from '../gedcom/parse';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
@@ -12,7 +13,7 @@ import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
-  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedIds, openFamilyValues, parseFamilyFile,
+  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, isDate, openedIds, openFamilyValues, parseFamilyFile,
   saveFamilyValues, serializeFamilyFile, shareMessage, shareParts, type ChildLink, type FamilyFileValues,
 } from './family-file';
 import {
@@ -28,6 +29,10 @@ import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
+import {
+  birthSpan, CompleteChildren, firstLand, stateLandAfterDeathEdit, StateLandFields,
+  type ExtraLand, type StateEvidence, type StateFields,
+} from './state-family-fields';
 import './own-family.css';
 
 const formTitle = 'Start your own family';
@@ -55,12 +60,13 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, show, cancel, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, show, showStates, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   initialValues?: FamilyFileValues;
   restoreAsOf?: string;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
+  showStates: (result: StateWorksheet, family: StateFamily, values: FamilyFileValues) => void;
   cancel: () => void;
   onDraftInput?: () => void;
 }) {
@@ -76,6 +82,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [children, setChildren] = useState<ChildLink[]>([]);
+  const [stateLand, setStateLand] = useState<StateFields<string>>({ primary: firstLand, extra: [], people: [] });
   const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
@@ -120,6 +127,23 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const people = [{ id: holderId, name: holder.trim() }, ...heirs];
   const personName = (id: string) => id === holderId ? holder.trim() || 'First holder'
     : heirs.find((heir) => heir.id === id)?.name.trim() ?? '';
+  const hasOtherState = [stateLand.primary, ...stateLand.extra].some(({ state }) => state !== 'GA');
+  const stateWorksheet = hasOtherState || stateLand.extra.length > 0;
+  const deceased = [
+    { id: holderId, name: personName(holderId) },
+    ...heirs.filter(({ evidence }) => evidence === 'died').map(({ id }, index) => ({ id, name: personName(id) || `Heir ${index + 1}` })),
+  ];
+  const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
+  const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
+    setStateLand((land) => ({ ...land, people: [
+      ...land.people.filter((row) => row.person !== person), { ...evidenceFor(person), ...change, person },
+    ] }));
+  const changeExtra = (index: number, change: Partial<ExtraLand<string>>) =>
+    setStateLand((land) => ({ ...land, extra: land.extra.map((row, i) => i === index ? { ...row, ...change } : row) }));
+  const extraNameMissing = (row: ExtraLand<string>) => !row.name.trim();
+  const extraShareInvalid = (row: ExtraLand<string>) => !shareParts(row.share) || BigInt(shareParts(row.share)![2]) <= 0n;
+  const extraHolderMissing = (row: ExtraLand<string>) => !personName(row.holder);
+  const birthInvalid = (value?: string) => !!value && !birthSpan(value).every(isDate);
   const repeated = repeatedMarriage(marriages);
   const duplicateMarriageError = repeated
     ? `${personName(repeated.partner)} and ${personName(repeated.spouse)} are in more than one marriage row. Enter each marriage once.` : '';
@@ -133,7 +157,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     decedent: holderId, death: dates, heirs, marriages: holderMarriages(marriages, holderId), children,
     eraNeedsElection: electionEras?.some(({ start, end }) => start <= dates[0] && (!end || dates[1] < end)) ?? false,
   }) : undefined;
-  const electionNeeded = status?.electionNeeded ?? false;
+  const electionNeeded = (stateLand.primary.state === 'GA' || stateLand.extra.some(({ state }) => state === 'GA'))
+    && (status?.electionNeeded ?? false);
   const qualifyingWidowIds = (status?.spouses ?? [])
     .filter(({ sex, status }) => sex === 'F' && status === 'survives')
     .map(({ id }) => id).sort();
@@ -150,6 +175,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     heirNames: heirs.some(({ name }) => !name.trim()) ? 'Enter a name or role for each heir.' : '',
     death: dates ? '' : deathDateMessage,
     share: shareOk ? '' : shareMessage,
+    extraLand: stateLand.extra.some((row) => extraNameMissing(row) || extraShareInvalid(row) || extraHolderMissing(row))
+      ? 'Enter a name, a first holder and a share for each tract.' : '',
+    birth: hasOtherState && stateLand.people.some(({ born }) => birthInvalid(born))
+      ? 'Enter a birth year or a date in YYYY-MM-DD.' : '',
     evidence: heirs.some(({ evidence, day }) => !evidence || !/^\d{4}-\d{2}-\d{2}$/.test(day))
       ? 'Choose the survival evidence and its date for each heir.' : '',
     marriages: [
@@ -181,7 +210,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     switch (code) {
       case 'inheritance_unconfirmed':
       case 'child_not_eligible': {
-        const candidates = named(about);
+        const candidates = people.filter(({ name }) => !!about && name.trim() === about);
         const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code
           && (!candidates.length || candidates.some(({ id }) => id === child)));
         return link ? `eligibility-${link.id}` : undefined;
@@ -263,6 +292,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setChildren(children.map((link) => link.id === id ? { ...link, eligible: '', ...change } : link));
     // A card naming the child a link used to point at would now be wrong.
     if (change.child !== undefined || change.parent !== undefined) setRefusal(undefined);
+    if (change.child !== undefined || change.parent !== undefined) clearCompleteLists();
+  }
+
+  function clearCompleteLists() {
+    setStateLand((land) => ({ ...land, people: land.people.map(({ person, born }) => ({ person, born })) }));
   }
 
   function clearConsent(person: string) {
@@ -279,7 +313,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     const saved = statusKnown
       ? { answer: electionAnswer, widows: qualifyingWidowIds }
       : { answer: keepChosen ? electionChoice.answer : '', widows: chosenWidows };
-    return saveFamilyValues({ holder, tract, share, death, heirs, marriages, children, election: saved });
+    return saveFamilyValues({ holder, tract, share, death, heirs, marriages, children, election: saved,
+      ...(stateWorksheet ? { stateLand: { ...stateLand, people: hasOtherState ? stateLand.people : [] } } : {}) });
   }
 
   function saveFamilyFile() {
@@ -336,6 +371,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setHeirs(opened.heirs);
     setMarriages(opened.marriages);
     setChildren(opened.children);
+    setStateLand(opened.stateLand ?? { primary: firstLand, extra: [], people: [] });
     setElectionChoice({ answer, widows: widows.length ? JSON.stringify(widows) : '' });
     checkOpenedAnswer.current = widows.length > 0;
     focusedExample.current = 0;
@@ -394,6 +430,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setTract(example.tract);
     setShare(example.share);
     setDeath(example.death);
+    setStateLand({ primary: firstLand, extra: [], people: [] });
     setHeirs(example.heirs);
     setMarriages(example.marriages.map(({ spouse, sex }, index) => ({ id: `marriage-${index}`, partner: holderId, spouse, sex: sex ?? '' })));
     // These court records identify the linked children as heirs.
@@ -418,7 +455,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       const code = child && parent ? eligibilityRefusal(eligible) : undefined;
       if (!code) return [];
       const { reason, fix } = refusalCopy(code) ?? { reason: '', fix: '' };
-      const who = heirs.find(({ id }) => id === child)?.name.trim();
+      const who = personName(child);
       return [{ code, reason, fix, ...(who ? { about: who } : {}) }];
     });
     if (unconfirmed.length) {
@@ -441,7 +478,6 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     setPending('shares');
     try {
       const values = currentFamilyValues();
-      if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
       // The engine sees each heir by its row, so a family settles the same way however it was entered.
       const engineId = rowOrderIds(heirs, holderId);
       const steps: OwnStep[] = [
@@ -455,6 +491,49 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         ...marriageCalls(marriages.map((row) => ({ ...row, partner: engineId(row.partner), spouse: engineId(row.spouse) }))),
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child: engineId(child), parent: engineId(parent) } })),
       ];
+      if (stateWorksheet) {
+        // The state engine sees the same row ids as the steps, so the form's own answers, keyed by
+        // the form's ids, are read through them.
+        const formId = new Map(heirs.map(({ id }) => [engineId(id), id]));
+        const homestead = (land: StateFields<string>['primary']) => Object.fromEntries(land.homestead
+          .filter(({ person }) => deceased.some(({ id }) => id === person)).map(({ person, answer }) => [engineId(person), answer]));
+        const family: StateFamily = {
+          people: steps.flatMap((step) => {
+            if (step.call !== 'add_person') return [];
+            const entered = hasOtherState ? evidenceFor(formId.get(step.args.id) ?? step.args.id) : undefined;
+            return [{ ...step.args, descendants_complete: entered?.complete,
+              ...(entered?.born ? { born: birthSpan(entered.born) } : {}) }];
+          }),
+          children: steps.flatMap((step) => step.call === 'add_child' ? [step.args] : []),
+          marriages: steps.flatMap((step) => step.call === 'add_marriage' ? [step.args] : []),
+          holdings: [
+            { person: holderId, tract: tractId, tract_name: tractName, num: BigInt(shareFraction[1]), den: BigInt(shareFraction[2]),
+              state: stateLand.primary.state, homestead: homestead(stateLand.primary) },
+            ...stateLand.extra.map((land, index) => {
+              const [, num, den] = shareParts(land.share)!;
+              return { person: engineId(land.holder), tract: `tract-${index + 2}`, tract_name: land.name.trim(), num: BigInt(num), den: BigInt(den),
+                state: land.state, homestead: homestead(land) };
+            }),
+          ],
+        };
+        const asof = [dates[1], ...heirs.filter(({ evidence }) => evidence === 'died').map(({ day, dayTo }) => dayTo ?? day)].sort().at(-1)!;
+        let result = await send({ kind: 'state_worksheet', family, asof });
+        // Georgia land alone opens on its last settled death, as one Georgia tract does, with a
+        // later death that is not worked out named beside its owners.
+        if (!hasOtherState && result.kind === 'state_worksheet') {
+          const opening = openingAsOf(result.worksheet.settled.map((person) => ({ person })), { id: holderId, died: dates },
+            heirs.map((heir) => ({ ...heir, id: engineId(heir.id) })));
+          if (opening < asof) result = await send({ kind: 'state_worksheet', family, asof: opening });
+        }
+        if (result.kind === 'state_read_refused') {
+          setError(refusalCopy(result.codes[0])?.reason ?? result.messages[0] ?? 'Check the family facts and try again.');
+          return;
+        }
+        if (result.kind !== 'state_worksheet') throw new Error('View failed.');
+        showStates(result.worksheet, family, values);
+        return;
+      }
+      if ((await send({ kind: 'own_begin' })).kind !== 'own_started') throw new Error('Start failed.');
       const stepRefusal = await runOwnSteps(send, steps);
       if (stepRefusal) { setRefusal(stepRefusal); return; }
       // Every death that holds a share is settled in date order: the first holder's, then each
@@ -513,13 +592,19 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   return <article class="own-family" data-busy={busy || undefined}>
     {menu}
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
-    <WillNotice />
+    {hasOtherState ? <p role="note">Stop if someone who died signed a will. Ask a lawyer. Not legal advice.</p> : <WillNotice />}
     <PrivacyNotice />
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
+    {/* A pick in a select fires input, then change, and each select keeps its value in its change
+        handler. A redraw between the two puts the select back to its old value, so the form marks a
+        draft for a select on its change: the first pick on a form opened from a link once fell back
+        to Georgia. */}
     <form ref={formRef} autoComplete="off" noValidate
-      onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => {
+      onInput={(event) => { if (!(event.target instanceof HTMLSelectElement)) { setFileError(''); onDraftInput?.(); } }}
+      onChange={(event) => { if (event.target instanceof HTMLSelectElement) { setFileError(''); onDraftInput?.(); } }}
+      onSubmit={(event) => {
         event.preventDefault();
         void workOutShares();
       }}>
@@ -553,31 +638,78 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share} {...privateText}
             {...marked(true, 'share')} onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            {...privateText} {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
+            {...privateText} {...marked(true, 'death')} onInput={(event) => {
+              const next = event.currentTarget.value;
+              setDeath(next);
+              setStateLand((land) => stateLandAfterDeathEdit(land, holderId, dates, deathSpan(next)));
+              setRefusal(undefined);
+            }} /></label>
+          <StateLandFields value={stateLand.primary} people={deceased}
+            change={(primary) => setStateLand((land) => ({ ...land, primary }))} />
+          {hasOtherState && <>
+            <label>Birth year or date <input value={evidenceFor(holderId)?.born ?? ''} maxLength={10} {...privateText}
+              {...marked(birthInvalid(evidenceFor(holderId)?.born), 'birth')}
+              onInput={(event) => changeEvidence(holderId, { born: event.currentTarget.value.trim() || undefined })} /></label>
+            <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
+              change={(complete) => changeEvidence(holderId, { complete })} />
+          </>}
         </div>
         {problemNote('names')}
         {problemNote('death')}
         {problemNote('share')}
       </fieldset>
+      {stateLand.extra.map((row, index) => <fieldset class="own-tract" disabled={busy} key={index}>
+        <legend>Tract {index + 2}</legend>
+        <div class="own-fields">
+          <label>Tract name <input required maxLength={familyFieldLimits.name} value={row.name} {...privateText}
+            {...marked(extraNameMissing(row), 'extraLand')} onInput={(event) => changeExtra(index, { name: event.currentTarget.value })} /></label>
+          <label>First holder <select required value={row.holder} {...marked(extraHolderMissing(row), 'extraLand')}
+            onChange={(event) => changeExtra(index, { holder: event.currentTarget.value })}>
+            <option value="">Choose a person</option>
+            {people.map(({ id }) => <option value={id} key={id}>{personName(id) || 'Unnamed heir'}</option>)}
+          </select></label>
+          <label>First holder share <input required value={row.share} maxLength={familyFieldLimits.share}
+            {...marked(extraShareInvalid(row), 'extraLand')} onInput={(event) => changeExtra(index, { share: event.currentTarget.value })} /></label>
+          <StateLandFields value={row} people={deceased} change={(change) => changeExtra(index, change)} />
+        </div>
+        <button type="button" onClick={() => setStateLand((land) => ({ ...land, extra: land.extra.filter((_, i) => i !== index) }))}>Remove tract</button>
+      </fieldset>)}
+      {problemNote('extraLand')}
+      <div class="own-actions"><button type="button" disabled={busy} onClick={() =>
+        setStateLand((land) => ({ ...land, extra: [...land.extra, { ...firstLand, name: '', share: '1/1', holder: holderId }] }))}>
+        Add a tract
+      </button></div>
       <fieldset disabled={busy}>
         <legend>Heirs</legend>
         {heirs.map((heir, index) => {
-          const update = (change: Partial<Heir>) => setHeirs(heirs.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          const update = (change: Partial<Heir>) =>
+            setHeirs((entries) => entries.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          const updateEvidence = (evidence: Heir['evidence'], day: string) => {
+            const before = heir.evidence === 'died' ? [heir.day, heir.dayTo ?? heir.day] as const : undefined;
+            const after = evidence === 'died' ? [day, day] as const : undefined;
+            update({ evidence, day, dayTo: undefined });
+            setStateLand((land) => stateLandAfterDeathEdit(land, heir.id, before, after));
+            setRefusal(undefined);
+          };
           return <fieldset class="own-row" key={heir.id}>
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
                 {...marked(!heir.name.trim(), 'heirNames')} onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
               <label>Survival evidence <select required value={heir.evidence} {...marked(!heir.evidence, 'evidence')}
-                onChange={(event) => {
-                  update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
-                  setRefusal(undefined);
-                }}>
+                onChange={(event) => updateEvidence(event.currentTarget.value as Heir['evidence'], heir.day)}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 {...marked(!/^\d{4}-\d{2}-\d{2}$/.test(heir.day), 'evidence')} min="0001-01-01" max="9999-12-31"
-                onInput={(event) => { update({ day: event.currentTarget.value, dayTo: undefined }); setRefusal(undefined); }} /></label>
+                onInput={(event) => updateEvidence(heir.evidence, event.currentTarget.value)} /></label>
+              {hasOtherState && <>
+                <label>Birth year or date <input value={evidenceFor(heir.id)?.born ?? ''} maxLength={10}
+                  {...marked(birthInvalid(evidenceFor(heir.id)?.born), 'birth')}
+                  onInput={(event) => changeEvidence(heir.id, { born: event.currentTarget.value.trim() || undefined })} /></label>
+                <CompleteChildren name={heir.name.trim() || `Heir ${index + 1}`} value={evidenceFor(heir.id)?.complete}
+                  change={(complete) => changeEvidence(heir.id, { complete })} />
+              </>}
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>
               Died between {dateText(heir.day)} and {dateText(heir.dayTo)}, as the record gives it. Changing the date makes it exact.
@@ -587,11 +719,17 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
               setRefusal(undefined);
               setMarriages(marriages.filter(({ partner, spouse }) => spouse !== heir.id && partner !== heir.id));
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
+              if (children.some(({ child, parent }) => child === heir.id || parent === heir.id)) clearCompleteLists();
+              setStateLand((land) => ({ ...land, people: land.people.filter(({ person }) => person !== heir.id),
+                primary: { ...land.primary, homestead: land.primary.homestead.filter(({ person }) => person !== heir.id) },
+                extra: land.extra.map((row) => ({ ...row, holder: row.holder === heir.id ? '' : row.holder,
+                  homestead: row.homestead.filter(({ person }) => person !== heir.id) })) }));
             }}>Remove heir</button>
           </fieldset>;
         })}
         {problemNote('heirNames')}
         {problemNote('evidence')}
+        {problemNote('birth')}
         {heirs.length >= familyLimits.heirs && <p class="own-hint" id="own-heirs-full">{familySizeRefusal}</p>}
         <button type="button" disabled={heirs.length >= familyLimits.heirs}
           aria-describedby={heirs.length >= familyLimits.heirs ? 'own-heirs-full' : undefined}
@@ -646,7 +784,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
           <div class="own-fields">
             <label>Child <select required value={link.child} {...marked(!link.child, 'children')}
               onChange={(event) => changeLink(link.id, { child: event.currentTarget.value })}>
-              <option value="">Choose a person</option>{options(false)}
+              <option value="">Choose a person</option>{options(true)}
             </select></label>
             <label>Parent <select required value={link.parent} {...marked(!link.parent, 'children')}
               onChange={(event) => changeLink(link.id, { parent: event.currentTarget.value })}>
@@ -660,7 +798,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             onChange={(event) => changeLink(link.id, { eligible: event.currentTarget.value as ChildLink['eligible'] })}>
               <option value="">Choose yes or no</option><option value="yes">Yes</option><option value="no">No</option>
             </select></label>}
-          <button type="button" onClick={() => setChildren(children.filter(({ id }) => id !== link.id))}>Remove child link</button>
+          <button type="button" onClick={() => {
+            setChildren(children.filter(({ id }) => id !== link.id));
+            if (link.child && link.parent) clearCompleteLists();
+          }}>Remove child link</button>
         </fieldset>)}
         {problemNote('children')}
         {children.length >= familyLimits.childLinks && <p class="own-hint" id="own-children-full">{familySizeRefusal}</p>}

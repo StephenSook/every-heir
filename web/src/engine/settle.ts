@@ -27,8 +27,8 @@ type Era = {
 };
 type Context = { name: string; died_from: string; died_to: string; election: string | null; eras: Era[] };
 type Kin = { id: string; name: string; status: string; sex: string | null };
-type Spouse = Kin & { born_from: string | null; born_to: string | null };
-type Descendant = Kin & { parent: string; depth: bigint; birth_unrecorded: boolean };
+export type Spouse = Kin & { born_from: string | null; born_to: string | null };
+export type Descendant = Kin & { parent: string; depth: bigint; birth_unrecorded: boolean };
 type SurvivorshipRule = { id: string; verified: boolean; person_checked: boolean; cite: string; quote: Quote };
 type PersonDates = { born_to: string | null; died_from: string | null; alive_on: string | null };
 type ChildLink = [child: string, parent: string];
@@ -95,7 +95,7 @@ function refuseUnder(db: RelateDb, x: string, era: string, list: Named[], spouse
   refuseAll(x, list, readRefusalLaws(db, era, list.map(({ code }) => code), spouseCovered), survivingSexes);
 }
 
-function checkedShare(x: string, name: string, heir: string, { num, den }: Share, quote_id: string): Death['shares'][number] {
+export function checkedShare(x: string, name: string, heir: string, { num, den }: Share, quote_id: string): Death['shares'][number] {
   if (num <= 0n || num > den) {
     refuse(x, 'share_out_of_bounds', `a share in ${name}'s estate is not above 0 and at most 1, so the era's rule`
       + ' values cannot be right');
@@ -104,6 +104,50 @@ function checkedShare(x: string, name: string, heir: string, { num, den }: Share
     refuse(x, 'share_arithmetic_out_of_range', `a share in ${name}'s estate is too small to write exactly in 64-bit integers`);
   }
   return { heir, num: String(num), den: String(den), quote_id };
+}
+
+export function checkFamily(name: string, spouses: Spouse[], descendants: Descendant[], afterBornEra: boolean) {
+  // A spouse born after the death, then one whose survival is unclear, in the engine's order.
+  // Each reason names the person it is about, so the page can say who to look at, and carries
+  // check_family's message word for word.
+  const reasons: Named[] = spouses.flatMap(({ status, name: who, born_from, born_to }) => {
+    if (status === 'born_after') {
+      const when = born_from === born_to ? `on ${born_from}` : `between ${born_from} and ${born_to}`;
+      return [{ code: 'spouse_born_after', about: who, message: `${who} was born ${when}, after ${name} died` }];
+    }
+    return status === 'unclear' ? [{ code: 'survivorship_unclear', about: who, message: unclearMessage(who, name) }] : [];
+  });
+  const survivingSpouses = spouses.filter(({ status }) => status === 'survives');
+  if (survivingSpouses.length > 1) {
+    const who = survivingSpouses.map(({ name: spouseName }) => spouseName).join(', ');
+    reasons.push({ code: 'two_spouses', about: who, message: `more than one spouse survived ${name}: ${who}` });
+  }
+  const counts = new Map<string, number>();
+  for (const { id } of descendants) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const id of [...counts.keys()].sort(compareCodePoints)) {
+    const count = counts.get(id)!;
+    if (count <= 1) continue;
+    const who = descendants.find((kin) => kin.id === id)!.name;
+    reasons.push({ code: 'two_lines_of_descent', about: who, message: `${who} descends from ${name} by ${count} lines` });
+  }
+  for (const { status, depth, name: who } of descendants) {
+    // check_family uses posthumous_child both before and after the era adds the birth test, with
+    // the test's terms in the message once the era has it.
+    if (status === 'born_after' && depth === 1n) {
+      reasons.push({ code: 'posthumous_child', about: who, message: afterBornEra
+        ? `${who} was born after ${name} died, and the record does not show the birth before the ten-month`
+          + ` anniversary of the death and a day ${who} was alive at least seven days after the birth, the`
+          + " engine's test for 120 hours of life"
+        : `${who} was born after ${name} died; not modeled` });
+    } else if (status === 'born_after') {
+      reasons.push({ code: 'born_after', about: who, message: `${who} was born after ${name} died` });
+    }
+    if (status === 'birth_unclear') {
+      reasons.push({ code: 'birth_unclear', about: who, message: `${who}'s birth date range overlaps ${name}'s death` });
+    }
+    if (status === 'unclear') reasons.push({ code: 'survivorship_unclear', about: who, message: unclearMessage(who, name) });
+  }
+  return { reasons, survivingSpouses };
 }
 
 // Port of Graph._settle_using. A what-if can pick the era by id.
@@ -160,46 +204,7 @@ export function settle(db: RelateDb, x: string, assumedEra?: string): Death {
   const afterBornEra = era.quotes.some(({ id }) => id === AFTER_BORN);
   const afterBorn = afterBornEra ? countAfterBorn(db, x, context, era, descendants) : [];
 
-  // A spouse born after the death, then one whose survival is unclear, in the engine's order.
-  // Each reason names the person it is about, so the page can say who to look at, and carries
-  // check_family's message word for word.
-  const reasons: Named[] = spouses.flatMap(({ status, name: who, born_from, born_to }) => {
-    if (status === 'born_after') {
-      const when = born_from === born_to ? `on ${born_from}` : `between ${born_from} and ${born_to}`;
-      return [{ code: 'spouse_born_after', about: who, message: `${who} was born ${when}, after ${name} died` }];
-    }
-    return status === 'unclear' ? [{ code: 'survivorship_unclear', about: who, message: unclearMessage(who, name) }] : [];
-  });
-  const survivingSpouses = spouses.filter(({ status }) => status === 'survives');
-  if (survivingSpouses.length > 1) {
-    const who = survivingSpouses.map(({ name: spouseName }) => spouseName).join(', ');
-    reasons.push({ code: 'two_spouses', about: who, message: `more than one spouse survived ${name}: ${who}` });
-  }
-  const counts = new Map<string, number>();
-  for (const { id } of descendants) counts.set(id, (counts.get(id) ?? 0) + 1);
-  for (const id of [...counts.keys()].sort(compareCodePoints)) {
-    const count = counts.get(id)!;
-    if (count <= 1) continue;
-    const who = descendants.find((kin) => kin.id === id)!.name;
-    reasons.push({ code: 'two_lines_of_descent', about: who, message: `${who} descends from ${name} by ${count} lines` });
-  }
-  for (const { status, depth, name: who } of descendants) {
-    // check_family uses posthumous_child both before and after the era adds the birth test, with
-    // the test's terms in the message once the era has it.
-    if (status === 'born_after' && depth === 1n) {
-      reasons.push({ code: 'posthumous_child', about: who, message: afterBornEra
-        ? `${who} was born after ${name} died, and the record does not show the birth before the ten-month`
-          + ` anniversary of the death and a day ${who} was alive at least seven days after the birth, the`
-          + " engine's test for 120 hours of life"
-        : `${who} was born after ${name} died; not modeled` });
-    } else if (status === 'born_after') {
-      reasons.push({ code: 'born_after', about: who, message: `${who} was born after ${name} died` });
-    }
-    if (status === 'birth_unclear') {
-      reasons.push({ code: 'birth_unclear', about: who, message: `${who}'s birth date range overlaps ${name}'s death` });
-    }
-    if (status === 'unclear') reasons.push({ code: 'survivorship_unclear', about: who, message: unclearMessage(who, name) });
-  }
+  const { reasons, survivingSpouses } = checkFamily(name, spouses, descendants, afterBornEra);
   if (reasons.length) refuseUnder(db, x, era.id, reasons);
 
   const children = new Map<string, Descendant[]>();

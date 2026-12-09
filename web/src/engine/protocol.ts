@@ -6,6 +6,7 @@ import type { Loop } from './loop';
 import type { LeftOut } from './left-out';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
 import type { BothWaysAnswer, BothWaysQuestion } from './both-ways';
+import type { StateFamily, StateWorksheet } from './state-worksheet';
 
 export const originalHoldingsDate = '0001-01-01';
 
@@ -37,6 +38,7 @@ export type WorkerRequest =
   | { kind: 'own_begin' | 'own_discard' | 'own_clear' }
   | { kind: 'own_call'; step: OwnStep; eligible?: 'yes' | 'no' }
   | { kind: 'own_view'; asof: string; commit?: true }
+  | { kind: 'state_worksheet'; family: StateFamily; asof: string }
   | { kind: 'hood'; asof: string; privateFamily: boolean }
   // The relatives who took no share at each of these settled deaths (cypher/left_out.cypher).
   | { kind: 'left_out'; persons: string[]; privateFamily: boolean }
@@ -125,6 +127,8 @@ export type WorkerResponse =
   | { kind: 'own_step'; outcome: OwnOutcome; refusal?: Refusal }
   | { kind: 'own_view'; facts: FamilyExport['facts']; deaths: FamilyExport['deaths']; refusal_quotes: NonNullable<FamilyExport['refusal_quotes']>;
     snapshot: Snapshot; sha256: string }
+  | { kind: 'state_worksheet'; worksheet: StateWorksheet }
+  | { kind: 'state_read_refused'; codes: string[]; messages: readonly string[] }
   | HoodRead
   | Snapshot
   | Refusal

@@ -56,6 +56,11 @@ function outlived(person: Dated, other: Dated): boolean {
   return !!other.died_to && [person.died_from, person.alive_on].some((day) => !!day && day > other.died_to!);
 }
 
+// engine.py deaths_ordered: the dates show which of two people died first.
+export function deathsOrdered(a: Dated, b: Dated): boolean {
+  return outlived(a, b) || outlived(b, a);
+}
+
 export function applyChange(db: RelateDb, facts: Facts, change: EditChange) {
   switch (change.kind) {
     case 'add_person': {

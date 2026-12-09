@@ -300,7 +300,8 @@ writes it, and refuses any field this table doesn't name.
 | `death` | The first holder's death: one date, or two dates joined with ` to `. |
 | `heirs` | One row per heir: `name`, `evidence` (`alive` or `died`), `day` and, for `died` only, an optional `died_to`. |
 | `marriages` | `spouse`, the heir's row number counting from 1, `sex`, `F` or `M`, and an optional `partner`: the row number of the heir the spouse married. |
-| `children` | `child`, a row number, `parent`, a row number or `"first-holder"`, and `eligible`: `""`, `"yes"` or `"no"`. |
+| `children` | `child` and `parent` each hold an heir row number or `"first-holder"`. `eligible` holds `""`, `"yes"` or `"no"`. |
+| `stateLand` | Optional facts for state land. In `people`, `person: 0` refers to the first holder. `born` holds a birth year or date when entered. |
 | `electionAnswer` | The widow's election: `""`, `child_part`, `dower` or `none`. |
 | `electionFor` | With an answer, the row numbers of the widows it was given for. |
 

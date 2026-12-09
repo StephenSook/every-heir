@@ -1,5 +1,7 @@
 import type { Heir } from './court-example';
 import { openedMarriages, savedMarriages, type MarriageRow } from './marriages';
+import { worksheetStates } from '../engine/state-names';
+import { birthSpan, mapStatePeople, type LandChoice, type StateFields } from './state-family-fields';
 
 const fileFormat = 'every-heir-family';
 const fileVersion = 1;
@@ -20,11 +22,12 @@ export type FamilyFileValues = {
   // partner is who the spouse married, when it isn't the first holder. A file without it is a
   // marriage to the first holder, as every file before 2026-12-04 is.
   marriages: { spouse: number; sex: '' | 'F' | 'M'; partner?: number }[];
-  children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
+  children: { child: number | typeof firstHolder; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
   electionAnswer: '' | 'child_part' | 'dower' | 'none';
   // The heir row numbers of the widows the answer was given for. A file without it, as every file
   // before 2026-12-04 is, opens with no answer, so nobody's answer passes to another widow.
   electionFor?: number[];
+  stateLand?: StateFields<number>;
 };
 
 export type ChildLink = { id: string; child: string; parent: string; eligible: FamilyFileValues['children'][number]['eligible'] };
@@ -33,38 +36,43 @@ type FamilyFormValues = Pick<FamilyFileValues, 'holder' | 'tract' | 'share' | 'd
   marriages: MarriageRow[];
   children: ChildLink[];
   election: { answer: FamilyFileValues['electionAnswer']; widows: string[] };
+  stateLand?: StateFields<string>;
 };
 
-export function saveFamilyValues({ heirs, marriages, children, election, ...fields }: FamilyFormValues): FamilyFileValues {
+export function saveFamilyValues({ heirs, marriages, children, election, stateLand, ...fields }: FamilyFormValues): FamilyFileValues {
   const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
   const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
+  const childLinkPerson = (id: string) => id === firstHolder ? firstHolder : heirNumber(id);
   return {
     ...fields,
     heirs: heirs.map(savedHeir),
     marriages: savedMarriages(marriages, firstHolder, heirNumber),
     children: children.map(({ child, parent, eligible }) => ({
-      child: heirNumber(child), parent: parent === firstHolder ? firstHolder : heirNumber(parent), eligible,
+      child: childLinkPerson(child), parent: childLinkPerson(parent), eligible,
     })),
     electionAnswer: election.answer,
     ...(election.answer ? { electionFor: election.widows.map(heirNumber) } : {}),
+    ...(stateLand ? { stateLand: mapStatePeople(stateLand, (id) => id === firstHolder ? 0 : heirNumbers.get(id)) } : {}),
   };
 }
 
 export function openFamilyValues(
-  { heirs, marriages, children, electionAnswer, electionFor, ...fields }: FamilyFileValues,
+  { heirs, marriages, children, electionAnswer, electionFor, stateLand, ...fields }: FamilyFileValues,
   newId: () => string,
 ): FamilyFormValues {
   const openedHeirs = heirs.map((heir) => openedHeir(heir, newId()));
   const heirId = (number: number) => openedHeirs[number - 1].id;
+  const childLinkPerson = (person: number | typeof firstHolder) => person === firstHolder ? firstHolder : heirId(person);
   return {
     ...fields,
     heirs: openedHeirs,
     marriages: openedMarriages(marriages, firstHolder, heirId, newId),
     children: children.map(({ child, parent, eligible }) => ({
-      id: newId(), child: heirId(child), parent: parent === firstHolder ? firstHolder : heirId(parent), eligible,
+      id: newId(), child: childLinkPerson(child), parent: childLinkPerson(parent), eligible,
     })),
     // A file that names no widows opens with no answer.
     election: { answer: electionFor ? electionAnswer : '', widows: electionFor?.map(heirId).sort() ?? [] },
+    ...(stateLand ? { stateLand: mapStatePeople(stateLand, (id) => id === 0 ? firstHolder : heirId(id)) } : {}),
   };
 }
 
@@ -138,6 +146,45 @@ function readHeirNumber(value: unknown, count: number, message: string) {
   return value;
 }
 
+function readStateLand(value: unknown, heirCount: number): StateFields<number> {
+  const label = 'State land';
+  const fields = readRow(value, label);
+  const person = (id: unknown) => id === 0 ? 0 : readHeirNumber(id, heirCount, 'Choose a person listed in this family.');
+  function onePerPerson<T extends { person: number }>(rows: T[]) {
+    if (new Set(rows.map((row) => row.person)).size !== rows.length) throw new Error('Give one answer per person.');
+    return rows;
+  }
+  function land(row: Record<string, unknown>): LandChoice<number> {
+    const state = readChoice(row.state, worksheetStates, 'This state is not available for the worksheet.');
+    const homestead = onePerPerson(readList(row.homestead, 'Homestead answers').map((value) => {
+      const answer = readRow(value, 'Homestead answer');
+      if (typeof answer.answer !== 'boolean') throw new Error('Use yes or no for a recorded homestead answer.');
+      return checkedFields(answer, { person: person(answer.person), answer: answer.answer }, 'Homestead answer');
+    }));
+    if (state !== 'FL' && homestead.length) throw new Error('Homestead answers apply to Florida land.');
+    return { state, homestead };
+  }
+  const primary = readRow(fields.primary, 'First tract');
+  const extra = readList(fields.extra, 'Other tracts').map((value) => {
+    const row = readRow(value, 'Other tract');
+    const name = readText(row.name, 'Tract name', familyFieldLimits.name);
+    const share = readText(row.share, 'First holder share', familyFieldLimits.share);
+    if (!shareParts(share)) throw new Error(shareMessage);
+    return checkedFields(row, { ...land(row), name, share, holder: person(row.holder) }, 'Other tract');
+  });
+  const people = onePerPerson(readList(fields.people, 'Birth dates and lists of children').map((value) => {
+    const row = readRow(value, 'Birth date and list of children');
+    const { born, complete } = row;
+    if (born !== undefined && (typeof born !== 'string' || !birthSpan(born).every(isDate))) {
+      throw new Error('Enter a birth year or a date in YYYY-MM-DD.');
+    }
+    if (complete !== undefined && typeof complete !== 'boolean') throw new Error('Use yes or no for a complete list.');
+    return checkedFields(row, { person: person(row.person), ...(born === undefined ? {} : { born }),
+      ...(complete === undefined ? {} : { complete }) }, 'Birth date and list of children');
+  }));
+  return checkedFields(fields, { primary: checkedFields(primary, land(primary), 'First tract'), extra, people }, label);
+}
+
 function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
   const holder = readText(values.holder, 'First holder', familyFieldLimits.name);
   const tract = readText(values.tract, 'Tract name', familyFieldLimits.name);
@@ -176,7 +223,8 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
   const children = readList(values.children, 'Child links').map((value, index) => {
     const label = `Child link ${index + 1}`;
     const row = readRow(value, label);
-    const child = readHeirNumber(row.child, heirs.length, `${label} needs a child from the heir list.`);
+    const child: number | typeof firstHolder = row.child === firstHolder ? firstHolder
+      : readHeirNumber(row.child, heirs.length, `${label} needs a child from the heir list.`);
     const parent: number | typeof firstHolder = row.parent === firstHolder ? firstHolder
       : readHeirNumber(row.parent, heirs.length, `${label} needs a parent from the family.`);
     const eligible = readChoice(row.eligible, ['', 'yes', 'no'], `${label} has an invalid eligibility answer.`);
@@ -184,7 +232,8 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
   });
   const electionAnswer = readChoice(values.electionAnswer, ['', 'child_part', 'dower', 'none'],
     "The widow's election answer is invalid.");
-  const fields = { holder, tract, share, death, heirs, marriages, children, electionAnswer };
+  const fields = { holder, tract, share, death, heirs, marriages, children, electionAnswer,
+    ...(values.stateLand === undefined ? {} : { stateLand: readStateLand(values.stateLand, heirs.length) }) };
   if (values.electionFor === undefined) return checkedFields(values, fields, 'This family file');
   const electionFor = readList(values.electionFor, 'The election widows').map((value) =>
     readHeirNumber(value, heirs.length, 'The election names a widow outside the heir list.'));

@@ -41,6 +41,21 @@ function sum(a: Share, b: Share) {
   return reducedShare(a.num * b.den + b.num * a.den, a.den * b.den);
 }
 
+export type EnteredHolding = Extract<EntryStep, { call: 'add_holding' }>['args'];
+
+export function enterHolding(db: RelateDb, facts: FamilyExport['facts'], holding: EnteredHolding) {
+  const { person, tract, tract_name, num, den } = holding;
+  if (typeof num !== 'bigint' || typeof den !== 'bigint' || num <= 0n || num > den || den >= 1n << 63n) refuse('bad_value');
+  if (!facts.people.some(({ id }) => id === person)) refuse('unknown_person');
+  const holders = query<{ person: string; num: string; den: string }>(db, 'tract_holders', { tract });
+  if (holders.some((row) => row.person === person)) refuse('duplicate_holding');
+  const total = holders.map(parseShare).reduce(sum, { num, den });
+  if (total.num > total.den) refuse('tract_over_one');
+  query(db, 'add_holding', holding);
+  if (!facts.tracts.some(({ id }) => id === tract)) facts.tracts.push({ id: tract, name: tract_name });
+  facts.held.push({ person, tract, num: String(num), den: String(den) });
+}
+
 function storeState(db: RelateDb) {
   const nodes = query<Param>(db, 'store_nodes').map(bind).sort();
   const links = query<Param>(db, 'store_relationships').map(bind).sort();
@@ -84,16 +99,7 @@ export class OwnFamily {
       applyChange(db, facts, { kind: step.call, ...step.args, ...(step.call === 'add_child' ? { eligible: 'yes' } : {}) } as EditChange);
       return;
     }
-    const { person, tract, tract_name, num, den } = step.args;
-    if (typeof num !== 'bigint' || typeof den !== 'bigint' || num <= 0n || num > den || den >= 1n << 63n) refuse('bad_value');
-    if (!facts.people.some(({ id }) => id === person)) refuse('unknown_person');
-    const holders = query<{ person: string; num: string; den: string }>(db, 'tract_holders', { tract });
-    if (holders.some((row) => row.person === person)) refuse('duplicate_holding');
-    const total = holders.map(parseShare).reduce(sum, { num, den });
-    if (total.num > total.den) refuse('tract_over_one');
-    query(db, 'add_holding', step.args);
-    if (!facts.tracts.some(({ id }) => id === tract)) facts.tracts.push({ id: tract, name: tract_name });
-    facts.held.push({ person, tract, num: String(num), den: String(den) });
+    enterHolding(db, facts, step.args);
   }
 
   call(step: OwnStep, eligible?: 'yes' | 'no'): OwnOutcome {
