@@ -148,7 +148,7 @@ export function EstateQuestions({ name, states, value, change }: {
     {states.has('AL') && <>
       <YesNo question={`Are all of ${name}'s parents who could inherit listed?`} value={value?.parents}
         change={(answer) => change('parents', answer)} />
-      <YesNo question={`Does ${name}'s estate record show that each surviving heir lived at least five days after the death? Skip weekends and legal holidays.`}
+      <YesNo question={`Does ${name}'s estate record show that each surviving heir lived at least five days after the death, counted as Ala. Code § 43-8-1(4) says?`}
         value={value?.survival} change={(answer) => change('survival', answer)} />
     </>}
   </>;
