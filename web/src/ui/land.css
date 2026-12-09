@@ -12,6 +12,25 @@
   margin: 0;
 }
 
+.family-link-panel {
+  margin-block: var(--s-3);
+}
+
+.family-link-panel p {
+  margin-block: var(--s-1);
+}
+
+/* When the clipboard refuses, the link shows in a field to copy by hand. It never widens the page. */
+.family-link-manual {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.family-link-manual input {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
 .case-picker {
   --case-target: 24px;
   --case-arrow-space: 12px;
@@ -650,6 +669,7 @@ main p.land-waiting { max-width: 46rem; margin-block: var(--s-3) 0; overflow-wra
   line-clamp: 3;
   overflow: hidden;
 }
+.path-line-query-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .path-line-query dl,
 .path-line-query pre { font: 500 var(--fs-micro) / 1.4 var(--mono); }
 .path-line-query dd { margin: 0 0 var(--s-2); }

@@ -68,6 +68,14 @@ export function openFamilyValues(
   };
 }
 
+// Ids for a family opened from a file or a link, from the order of its rows. The same file or link
+// gives the same ids every time it opens, so deaths that tie on date and name settle in the same
+// order (deaths.cypher), and the shares come out the same.
+export function openedIds() {
+  let next = 0;
+  return () => `opened-${String(++next).padStart(4, '0')}`;
+}
+
 // An heir row as the file stores it, and back. A death range from the record is kept as died_to.
 export function savedHeir({ name, evidence, day, dayTo }: Heir): FamilyFileValues['heirs'][number] {
   return { name, evidence, day, ...(dayTo ? { died_to: dayTo } : {}) };

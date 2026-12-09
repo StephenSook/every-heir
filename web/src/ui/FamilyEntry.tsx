@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import type { EditChange } from '../engine/edit-facts';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
@@ -10,19 +11,25 @@ import { familyRoute, goTo, useRoute } from './router';
 
 type OwnView = Extract<WorkerResponse, { kind: 'own_view' }>;
 
-export function FamilyEntry({ family, exportSha256, initial, send, onRead, onError }: {
+export type RestoredEdit = Pick<Extract<WorkerResponse, { kind: 'edited' | 'undone' }>, 'facts' | 'deaths'> & { edits: EditChange[][] };
+
+export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit, sharedOwn, onRead, onError }: {
   family: FamilyExport;
   // The SHA-256 of the court family's export file, as the build receipt names it and the page checked.
   exportSha256: string;
   initial: Snapshot;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  // A family opened from a copied link: a court family's edits, or a typed family and its date.
+  restoredEdit?: RestoredEdit;
+  sharedOwn?: { values: FamilyFileValues; asof: string };
   onRead: (value: Snapshot) => void; onError: () => void;
 }) {
   const { path, params, view } = useRoute(false);
   const routeFamilyId = family.family_id === reedFamilyId ? undefined : family.family_id;
   const landHref = familyRoute('/', routeFamilyId);
   const startFromLink = path === '/' && params.get('start') === 'own';
-  const [entering, setEntering] = useState<{ from: 'manual' | 'link'; initialValues?: FamilyFileValues }>();
+  const [entering, setEntering] = useState<{ from: 'manual' | 'link' | 'shared'; initialValues?: FamilyFileValues; asof?: string } | undefined>(
+    () => sharedOwn ? { from: 'shared', initialValues: sharedOwn.values, asof: sharedOwn.asof } : undefined);
   const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
   const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
@@ -110,10 +117,11 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
 
   return <>
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
-      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
+      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256}
+      restoredEdit={restoredEdit} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
-        initialValues={entering.initialValues} send={send} cancel={court}
+        initialValues={entering.initialValues} restoreAsOf={entering.asof} send={send} cancel={court}
         onDraftInput={entering.from === 'link' ? () => setEntering({ from: 'manual' }) : undefined} show={(result, values) => {
         setOwn((previous) => ({ result, values, revision: (previous?.revision ?? 0) + 1 }));
         setEntering(undefined);
@@ -123,7 +131,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
       facts: own.result.facts, deaths: own.result.deaths, refusal_quotes: own.result.refusal_quotes }} initial={own.result.snapshot} hidden={!ownVisible}
       send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn} routeFamilyId={routeFamilyId}
-      privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court,
+      privateFamily={{ sha256: own.result.sha256, values: own.values, openCourt: entering ? undefined : court,
         changeFamily: entering ? undefined : () => openEntry(own.values) }} />}
   </>;
 }

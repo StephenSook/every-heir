@@ -172,9 +172,11 @@ test('fills the 1899 court death from the export', async ({ page }) => {
   await expect(owners).toHaveAttribute('data-holdings-asof', asof);
   const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
   await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  // A typed family's people go to the engine by their rows (rowOrderIds), not the record's ids, so
+  // each owner is found by the name the record gives.
   for (const { owner, num, den } of shares) {
-    const row = owners.locator(`[data-owner="${owner}"]`);
-    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    const row = owners.locator('[data-owner]').filter({ has: page.locator('.land-owner-name').getByText(person(owner).name, { exact: true }) });
+    await expect(row).toHaveCount(1);
     await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
   }
 });
@@ -198,7 +200,7 @@ test("settles the widow's ranged death and opens on its last day, as the phones 
 
   const owners = page.getByRole('list', { name: /^Owners of the tract on / });
   await expect(owners).toHaveAttribute('data-holdings-asof', rachel.died_to!);
-  await expect(owners.locator(`[data-owner="${jc.id}"] .land-owner-name`)).toHaveText(jc.name);
+  await expect(owners.locator('[data-owner] .land-owner-name').getByText(jc.name, { exact: true })).toHaveCount(1);
   await expect(page.getByText(unclearAnswer)).toHaveCount(0);
 });
 
@@ -251,9 +253,11 @@ test('loads and works out the Roach court example without requests', async ({ co
   await expect(owners).toHaveAttribute('data-holdings-asof', asof);
   const shares = expected[asof].filter(({ tract }) => tract === holding.tract);
   await expect(owners.getByRole('listitem')).toHaveCount(shares.length);
+  // A typed family's people go to the engine by their rows (rowOrderIds), not the record's ids, so
+  // each owner is found by the name the record gives.
   for (const { owner, num, den } of shares) {
-    const row = owners.locator(`[data-owner="${owner}"]`);
-    await expect(row.locator('.land-owner-name')).toHaveText(person(owner).name);
+    const row = owners.locator('[data-owner]').filter({ has: page.locator('.land-owner-name').getByText(person(owner).name, { exact: true }) });
+    await expect(row).toHaveCount(1);
     await expect(row.locator('strong')).toHaveText(`${num}/${den}`);
   }
   expect(requests.slice(beforeExample)).toEqual([]);

@@ -1,6 +1,7 @@
 import rawEvidence from '../evidence/court.json?raw';
 import { parseExactJson } from '../engine/rational';
 import { reedFamilyId } from '../engine/verify';
+import { citeCaseName, titleCaseName } from './court-chip-text';
 import { familyRoute } from './router';
 
 // The nine court families: each case in the court check, joined to its family export. The Court
@@ -64,18 +65,17 @@ const exportTitles = import.meta.glob<string>([
   '!../../../data/export/schema.json',
   '!../../../data/export/rules-only.json',
 ], { import: 'title', eager: true });
-// An export title is the case name and a parenthesis ("Reed v. Norman (Ga. 1924)"); a citation
-// is the case name and a reporter ("Reed v. Norman, 157 Ga. 183 (1924)").
+// Each export by its case name, which its title and its opinion's citation share (court-chip-text.ts).
 const exportByCase = new Map(Object.entries(exportTitles).map(([path, title]) => [
-  title.replace(/ \([^()]*\)$/, ''),
+  titleCaseName(title),
   { title, set: exportSets[path], familyId: path.slice(path.lastIndexOf('/') + 1, -'.json'.length) },
 ]));
 export const courtFamilies = courtEvidence.cases.map((courtCase) => {
-  const family = exportByCase.get(courtCase.cite.replace(/, \d.*$/, ''));
+  const family = exportByCase.get(citeCaseName(courtCase.cite));
   if (!family || (family.set !== 'development' && family.set !== 'held-out')) {
     throw new Error(`Missing or invalid family export set for ${courtCase.cite}.`);
   }
-  return { ...courtCase, title: family.title, familyId: family.familyId, setLabel: setLabels[family.set],
+  return { ...courtCase, title: family.title, familyId: family.familyId, set: family.set, setLabel: setLabels[family.set],
     href: familyRoute('/', family.familyId === reedFamilyId ? undefined : family.familyId) };
 });
 

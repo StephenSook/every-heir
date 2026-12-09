@@ -46,7 +46,8 @@ export function prerenderLand(familyText: string, evidenceText: string) {
   const title = escapeHtml(family.title);
   const caseLabel = `<div class="case-picker"><button type="button" class="case-label case-picker-trigger" aria-expanded="false" disabled>${title}</button></div>`;
   const context = landContext(family.facts);
-  const chip = `<a class="court-chip" href="#/check">${escapeHtml(courtChipText(evidenceText))}</a>`;
+  // Reed's own court result, then the sealed counts, as the app's chip says them.
+  const chip = `<a class="court-chip" href="#/check">${escapeHtml(courtChipText(evidenceText, family))}</a>`;
   const strip = segments.map(({ kind, pattern, owners }) =>
     `<span data-segment="${kind}" data-pattern="${pattern}" data-segment-owners="${escapeHtml(JSON.stringify(owners))}"></span>`).join('');
   const html = [
