@@ -67,13 +67,15 @@ test('the first holder can inherit from the holder of another tract after reopen
   const parent = form.getByRole('group', { name: 'Heir 1', exact: true });
   await parent.getByLabel('Name or role').fill('Owner');
   await parent.getByLabel('Survival evidence').selectOption('died');
-  await parent.getByLabel('Evidence date').fill('2024-06-01');
+  const parentDeath = parent.getByLabel('Evidence date');
+  await parentDeath.fill('2024-06-01');
   await form.getByRole('button', { name: 'Add a tract' }).click();
   const second = form.getByRole('group', { name: 'Tract 2' });
   await second.getByLabel('Tract name').fill('FL parcel');
   await second.getByRole('combobox', { name: 'First holder', exact: true }).selectOption({ label: 'Owner' });
   await second.getByRole('combobox', { name: 'State', exact: true }).selectOption('FL');
-  await second.getByLabel("Was this tract Owner's homestead at death?").selectOption('no');
+  const homestead = second.getByLabel("Was this tract Owner's homestead at death?");
+  await homestead.selectOption('no');
   const birth = first.getByLabel('Birth year or date');
   await birth.fill('1980');
   await form.getByRole('button', { name: 'Add a child link' }).click();
@@ -96,10 +98,29 @@ test('the first holder can inherit from the holder of another tract after reopen
   await expect(birth).toHaveValue('1980');
   await expect(child.locator('option:checked')).toHaveText('Child');
   await expect(link.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText('Owner');
+  await expect(homestead).toHaveValue('no');
+
+  await parentDeath.fill('2024-06-02');
+  await expect(homestead).toHaveValue('');
+  const [editedDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    form.getByRole('button', { name: 'Save family file' }).click(),
+  ]);
+  const editedContents = await readFile(await editedDownload.path());
+  await homestead.selectOption('yes');
+  await form.getByLabel('Open family file').setInputFiles({ name: 'edited-family.json', mimeType: 'application/json', buffer: editedContents });
+  await expect(parentDeath).toHaveValue('2024-06-02');
+  await expect(homestead).toHaveValue('');
+  await expect(parent.getByLabel(/later generations listed/)).toHaveValue('yes');
 
   await form.getByRole('button', { name: 'Work out shares' }).click();
   const land = page.locator('.state-land');
+  const florida = land.getByRole('region', { name: 'FL parcel' });
+  await expect(florida.getByText('fl_homestead_unknown', { exact: true })).toBeVisible();
+  await land.getByRole('button', { name: 'Change this family' }).click();
+  await homestead.selectOption('no');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
   await land.getByLabel('Date to check').fill('2024-07-01');
   await land.getByRole('button', { name: 'Check date' }).click();
-  await expect(land.getByRole('region', { name: 'FL parcel' }).getByRole('heading', { name: 'Child 1/1' })).toBeVisible();
+  await expect(florida.getByRole('heading', { name: 'Child 1/1' })).toBeVisible();
 });

@@ -26,7 +26,10 @@ import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
-import { birthSpan, CompleteChildren, firstLand, StateLandFields, type ExtraLand, type StateEvidence, type StateFields } from './state-family-fields';
+import {
+  birthSpan, CompleteChildren, firstLand, stateLandAfterDeathEdit, StateLandFields,
+  type ExtraLand, type StateEvidence, type StateFields,
+} from './state-family-fields';
 import './own-family.css';
 
 const formTitle = 'Start your own family';
@@ -583,7 +586,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
           <label>First holder share <input name="share" value={share} required maxLength={familyFieldLimits.share}
             {...marked(true, 'share')} onInput={(event) => setShare(event.currentTarget.value)} /></label>
           <label>Date of death or range <input name="death" value={death} required maxLength={familyFieldLimits.death} placeholder="YYYY-MM-DD or two dates"
-            {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
+            {...marked(true, 'death')} onInput={(event) => {
+              const next = event.currentTarget.value;
+              setDeath(next);
+              setStateLand((land) => stateLandAfterDeathEdit(land, holderId, dates, deathSpan(next)));
+              setRefusal(undefined);
+            }} /></label>
           <StateLandFields value={stateLand.primary} people={deceased}
             change={(primary) => setStateLand((land) => ({ ...land, primary }))} />
           {hasOtherState && <>
@@ -622,22 +630,27 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
       <fieldset disabled={busy}>
         <legend>Heirs</legend>
         {heirs.map((heir, index) => {
-          const update = (change: Partial<Heir>) => setHeirs(heirs.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          const update = (change: Partial<Heir>) =>
+            setHeirs((entries) => entries.map((entry) => entry.id === heir.id ? { ...entry, ...change } : entry));
+          const updateEvidence = (evidence: Heir['evidence'], day: string) => {
+            const before = heir.evidence === 'died' ? [heir.day, heir.dayTo ?? heir.day] as const : undefined;
+            const after = evidence === 'died' ? [day, day] as const : undefined;
+            update({ evidence, day, dayTo: undefined });
+            setStateLand((land) => stateLandAfterDeathEdit(land, heir.id, before, after));
+            setRefusal(undefined);
+          };
           return <fieldset class="own-row" key={heir.id}>
             <legend>Heir {index + 1}</legend>
             <div class="own-fields">
               <label>Name or role <input required maxLength={familyFieldLimits.name} value={heir.name} {...privateText}
                 {...marked(!heir.name.trim(), 'heirNames')} onInput={(event) => { update({ name: event.currentTarget.value }); clearConsent(heir.id); setRefusal(undefined); }} /></label>
               <label>Survival evidence <select required value={heir.evidence} {...marked(!heir.evidence, 'evidence')}
-                onChange={(event) => {
-                  update({ evidence: event.currentTarget.value as Heir['evidence'], dayTo: undefined });
-                  setRefusal(undefined);
-                }}>
+                onChange={(event) => updateEvidence(event.currentTarget.value as Heir['evidence'], heir.day)}>
                 <option value="">Choose evidence</option><option value="alive">Known alive on</option><option value="died">Died on</option>
               </select></label>
               <label>Evidence date <input name={`evidence-date-${heir.id}`} type="date" required value={heir.day}
                 {...marked(!/^\d{4}-\d{2}-\d{2}$/.test(heir.day), 'evidence')} min="0001-01-01" max="9999-12-31"
-                onInput={(event) => { update({ day: event.currentTarget.value, dayTo: undefined }); setRefusal(undefined); }} /></label>
+                onInput={(event) => updateEvidence(heir.evidence, event.currentTarget.value)} /></label>
               {hasOtherState && <>
                 <label>Birth year or date <input value={evidenceFor(heir.id)?.born ?? ''} maxLength={10}
                   {...marked(birthInvalid(evidenceFor(heir.id)?.born), 'birth')}

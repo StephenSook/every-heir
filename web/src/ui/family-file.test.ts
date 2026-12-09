@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { openFamilyValues, parseFamilyFile, saveFamilyValues, serializeFamilyFile, type FamilyFileValues } from './family-file';
+import { stateLandAfterDeathEdit } from './state-family-fields';
 
 const family: FamilyFileValues = {
   holder: ' First holder ',
@@ -134,6 +135,42 @@ test('saves and reopens the first holder as a child with a birth date', () => {
   expect(reopened.children).toEqual([{ id: 'reopened-link', child: 'first-holder', parent: 'reopened-parent', eligible: 'yes' }]);
   expect(reopened.stateLand?.people[0]).toEqual({ person: 'first-holder', born: '1870-06-01' });
   expect(saveFamilyValues(reopened)).toEqual(saved);
+});
+
+test.each([
+  { edit: 'changes the date', day: '2024-06-02' },
+  { edit: 'changes only the range end', day: '2024-06-01', dayTo: '2024-06-03' },
+  { edit: 'makes the range exact', day: '2024-06-01' },
+  { edit: 'replaces a death with a day known alive' },
+])('drops an answer from the saved tracts when an heir $edit', ({ day, dayTo }) => {
+  const holderAnswer = { person: 0, answer: false };
+  const heirAnswer = { person: 1, answer: false };
+  const original: FamilyFileValues = {
+    ...family, death: '2024-10-01', marriages: [], children: [], electionAnswer: '',
+    heirs: [{ name: 'Owner', evidence: 'died', day: '2024-06-01', died_to: '2024-06-02' }],
+    stateLand: {
+      primary: { state: 'FL', homestead: [holderAnswer, heirAnswer] },
+      extra: [{ state: 'FL', name: 'Other tract', share: '1/1', holder: 1, homestead: [heirAnswer] }],
+      people: [{ person: 1, born: '1950', complete: true }],
+    },
+  };
+  const draft = openFamilyValues(original, () => 'owner');
+  const [heir] = draft.heirs;
+  const before = [heir.day, heir.dayTo ?? heir.day] as const;
+  const after = day ? [day, dayTo ?? day] as const : undefined;
+  expect(stateLandAfterDeathEdit(draft.stateLand!, heir.id, before, [...before])).toBe(draft.stateLand);
+  const edited: typeof heir = { ...heir, evidence: day ? 'died' : 'alive', day: day ?? '2025-01-01', dayTo };
+  const saved = parseFamilyFile(serializeFamilyFile(saveFamilyValues({
+    ...draft, heirs: [edited], stateLand: stateLandAfterDeathEdit(draft.stateLand!, heir.id, before, after),
+  })));
+  expect(saved.stateLand).toEqual({
+    primary: { state: 'FL', homestead: [holderAnswer] },
+    extra: [{ state: 'FL', name: 'Other tract', share: '1/1', holder: 1, homestead: [] }],
+    people: original.stateLand!.people,
+  });
+  const reopened = openFamilyValues(saved, () => 'reopened-owner');
+  expect(reopened.stateLand?.primary.homestead).toEqual([{ person: 'first-holder', answer: false }]);
+  expect(reopened.stateLand?.extra[0].homestead).toEqual([]);
 });
 
 test('refuses bad JSON in one line', () => {
