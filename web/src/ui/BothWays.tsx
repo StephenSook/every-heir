@@ -1,0 +1,80 @@
+import { useId } from 'preact/hooks';
+import type { BothWays as Ways, BothWaysBranch } from '../engine/protocol';
+import { leftOutLine } from '../engine/left-out';
+import { opinionPage } from './court-families';
+import { CodeList } from './RefusalCodes';
+import { deathOf } from './refusal-text';
+import { groupedReasons } from './stop-reasons';
+import { messageSentence, ownWords } from './to-settle-text';
+
+// "J. W. Davis's estate"; "The estate of a daughter of ..." for a role the record names a person by,
+// as deathOf words a death.
+function estateOf(name: string) {
+  return /^[a-z]/.test(name) || /\)$/.test(name) ? `The estate of ${name}` : `${name}'s estate`;
+}
+
+/** Each answer's heading: the widow's choice, or who died first. */
+export function branchHeading(ways: Pick<Ways, 'about'>, answer: BothWaysBranch['answer'], person: string,
+  name: (id: string) => string) {
+  switch (answer) {
+    case 'child_part': return `If ${name(ways.about)} took a child's part`;
+    case 'dower': return `If ${name(ways.about)} took dower`;
+    case 'outlived': return `If ${name(person)} died first`;
+    case 'died_first': return `If ${name(ways.about)} died first`;
+  }
+}
+
+function Branch({ ways, branch, person, name }: { ways: Ways; branch: BothWaysBranch; person: string; name: (id: string) => string }) {
+  const heading = branchHeading(ways, branch.answer, person, name);
+  if ('refused' in branch) {
+    // The answer itself can't be entered or replayed: its own refusal, in the engine's words.
+    return <div class="both-ways-branch" data-both-ways-answer={branch.answer}>
+      <h3>{heading}</h3>
+      <p>The engine stops on this answer.</p>
+      {branch.refused.reasons.map(({ reason }, index) => <p key={index}>{reason}</p>)}
+      <CodeList codes={branch.refused.detail.codes} />
+    </div>;
+  }
+  const death = branch.deaths.find((entry) => entry.person === person);
+  // Who took nothing at the death, in the CLI's words. A survival answer's relative is the heading's
+  // own subject, so their line would only say it again.
+  const leftOut = branch.leftOut.filter((row) => ways.question !== 'survivorship' || row.person !== ways.about);
+  // Any later death this answer leaves stopped.
+  const later = branch.deaths.filter((entry) => entry.person !== person && !entry.settled && entry.codes.length > 0);
+  const said = death ? ownWords(death)?.messages : undefined;
+  return <div class="both-ways-branch" data-both-ways-answer={branch.answer}>
+    <h3>{heading}</h3>
+    {death?.settled ? <>
+      <p>{estateOf(name(person))} goes to:</p>
+      <ul class="both-ways-shares" role="list">{death.shares.map(({ heir, num, den, quote_id }) => {
+        const statute = branch.statutes[quote_id];
+        return <li key={heir} data-both-ways-heir={heir}>
+          <span>{name(heir)}</span> <strong>{num}/{den}</strong>
+          {statute && <> <a class="both-ways-law" href={opinionPage(statute.url)} target="_blank" rel="noreferrer">{statute.cite}</a></>}
+        </li>;
+      })}</ul>
+      {leftOut.map((row) => <p key={row.person} data-both-ways-left-out={row.person}>{messageSentence(leftOutLine(row))}</p>)}
+    </> : <>
+      {/* The answer doesn't settle it: the death's own reasons on this answer, as its stop card words them. */}
+      <p>{deathOf(name(person), true)} still stops.</p>
+      {[...said ?? []].flatMap(([code, messages]) =>
+        groupedReasons(code, messages).map((reason, index) => <p key={`${code} ${index}`}>{reason}</p>))}
+      {death && <CodeList codes={death.codes} />}
+    </>}
+    {later.map((entry) => <p key={entry.person}>{deathOf(name(entry.person), true)} is not worked out on this answer.</p>)}
+  </div>;
+}
+
+// Under a stop card whose death stops on one question with two answers: each answer, side by side,
+// worked out by the page's own edit on a copy (both-ways.ts). The record is unchanged.
+export function BothWays({ ways, person, names }: { ways: Ways; person: string; names: ReadonlyMap<string, string> }) {
+  const id = useId();
+  const name = (who: string) => names.get(who) ?? who;
+  return <section class="both-ways" aria-labelledby={id} data-both-ways={person}>
+    <h2 id={id}>Both answers</h2>
+    <p class="both-ways-note">These are what-ifs, not the record. Each one adds that answer and works the family out again.</p>
+    <div class="both-ways-branches">
+      {ways.branches.map((branch) => <Branch key={branch.answer} ways={ways} branch={branch} person={person} name={name} />)}
+    </div>
+  </section>;
+}

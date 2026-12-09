@@ -37,6 +37,7 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, pageTitle, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
+import type { BothWays } from '../engine/protocol';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
@@ -279,6 +280,26 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     return { passed: death.shares.length, sum, lines: [`(${name(person)})-[:SETTLED_UNDER]->(${death.era})`,
       ...death.shares.map(({ heir, num, den }) => `(${name(person)})-[:PASSED_TO ${num}/${den}]->(${name(heir)})`)] };
   };
+  // A court family's stopped death that stops for one reason may have one question with two answers
+  // (the widow's election, or whether one relative outlived the person who died). The worker works
+  // out each answer by the page's own edit on a copy (both-ways.ts) and says which deaths have none.
+  const bothWaysAsked = privateFamily ? '' : deaths.filter(({ settled, codes }) => !settled && codes.length === 1
+    && (codes[0] === 'election_unknown' || codes[0] === 'survivorship_unclear')).map(({ person }) => person).join(' ');
+  const [bothWaysRead, setBothWaysRead] = useState<{ facts: Facts; deaths: Deaths; ways: Record<string, BothWays | null> }>();
+  useEffect(() => {
+    if (!bothWaysAsked || hidden) return;
+    let live = true;
+    const asked = { facts, deaths };
+    const asof = compareDate(facts, null);
+    void Promise.all(bothWaysAsked.split(' ').map((person) => send({ kind: 'both_ways', person, asof }).then(
+      (reply) => [person, reply.kind === 'both_ways' && reply.person === person ? reply.ways : null] as const,
+      () => [person, null] as const))).then((entries) => {
+      if (live) setBothWaysRead({ ...asked, ways: Object.fromEntries(entries) });
+    });
+    return () => { live = false; };
+  }, [bothWaysAsked, hidden, facts, deaths, send]);
+  // Answers read for another family state, or before an edit, are not shown.
+  const bothWaysShown = bothWaysRead?.facts === facts && bothWaysRead.deaths === deaths ? bothWaysRead.ways : undefined;
   // A left-out read for another step, or from before an edit, is not shown.
   const leftOutFresh = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey;
   const stepDeaths = stepKey ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
@@ -760,7 +781,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         messages={own?.messages ?? recordedMessages(recorded, person, codes)}
         fixes={own?.fixes ?? recordedFixes(recorded, person, codes)}
         // A typed-in family enters an election in its own form; a court family's card offers it here.
-        recordElection={privateFamily ? undefined : { busy, record: (election) => { void recordElection(person, election); } }} />;
+        recordElection={privateFamily ? undefined : { busy, record: (election) => { void recordElection(person, election); } }}
+        bothWays={bothWaysShown?.[person] ?? undefined} names={names} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
