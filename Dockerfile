@@ -8,9 +8,14 @@ COPY cypher/ /app/cypher/
 COPY data/export/ /app/data/export/
 COPY data/MANIFEST.sha256 data/every-heir.rl /app/data/
 COPY docs/refusals.json docs/engine.md /app/docs/
-COPY rules/georgia.json /app/rules/
+COPY docs/states/sources/ /app/docs/states/sources/
+COPY rules/ /app/rules/
+COPY src/everyheir/quotes.py src/everyheir/rules.py /app/src/everyheir/
+COPY src/everyheir/states/rules.py /app/src/everyheir/states/
+COPY src/everyheir/states/cypher/ /app/src/everyheir/states/cypher/
 COPY sources/manifest.json /app/sources/
 COPY sources/pages.json /app/sources/
+COPY vectors/states.json /app/vectors/
 COPY vercel.json /app/
 COPY README.md /app/
 COPY web/index.html web/tsconfig.json web/vite.config.ts ./
