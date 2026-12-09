@@ -91,7 +91,10 @@ def test_the_criteria_are_the_rules_five_in_order() -> None:
 
 def test_the_guide_names_the_page_states_and_says_not_legal_advice() -> None:
     first = text().split("\n## ", 1)[0]
-    assert "The page covers land in Georgia, Florida and New York." in first
+    assert (
+        "The page covers land in Georgia, Florida, New York, North Carolina, South Carolina, Texas,"
+        " Virginia and Alabama." in first
+    )
     assert "not legal advice" in first
 
 
