@@ -636,6 +636,7 @@ main p.land-stopped-band {
   line-clamp: 3;
   overflow: hidden;
 }
+.path-line-query-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .path-line-query dl,
 .path-line-query pre { font: 500 var(--fs-micro) / 1.4 var(--mono); }
 .path-line-query dd { margin: 0 0 var(--s-2); }
