@@ -24,6 +24,7 @@ export default defineConfig(({ command }) => ({
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../cypher/', import.meta.url)),
         fileURLToPath(new URL('../src/everyheir/states/cypher/', import.meta.url)),
+        fileURLToPath(new URL('../vectors/states.json', import.meta.url)),
         fileURLToPath(new URL('../docs/refusals.json', import.meta.url)),
         fileURLToPath(new URL('../data/MANIFEST.sha256', import.meta.url)),
         fileURLToPath(new URL('../data/export/', import.meta.url)),

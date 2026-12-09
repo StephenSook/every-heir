@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
+import { worksheetStates } from '../engine/state-rules';
 import { reedFamilyId } from '../engine/verify';
 import type { FamilyFileValues } from './family-file';
 import { restoreFocusLater } from './focus';
@@ -24,9 +25,11 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const routeFamilyId = family.family_id === reedFamilyId ? undefined : family.family_id;
   const landHref = familyRoute('/', routeFamilyId);
   const startFromLink = path === '/' && params.get('start') === 'own';
+  const exampleVisible = path === '/' && params.get('example') === 'ga-fl-shared-child' && worksheetStates.includes('FL');
   const [entering, setEntering] = useState<{ from: 'manual' | 'link'; initialValues?: FamilyFileValues }>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
   const [stateOwn, setStateOwn] = useState<{ result: StateWorksheet; family: StateFamily; values: FamilyFileValues }>();
+  const [example, setExample] = useState<{ result: StateWorksheet; family: StateFamily } | 'failed'>();
   const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
   const stateVisible = !!stateOwn && (view === '/' || view === '/worksheet');
@@ -38,6 +41,23 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     setStateOwn(undefined);
     void send({ kind: 'own_clear' }).catch(onError);
   }, [send, onError]);
+
+  useEffect(() => {
+    if (!exampleVisible) return;
+    let active = true;
+    setEntering(undefined);
+    clearOwn();
+    void import('./worked-state-example').then(async ({ workedStateExample }) => {
+      const { family, asof } = workedStateExample();
+      if (!active) return;
+      const reply = await send({ kind: 'state_worksheet', family, asof });
+      if (active) setExample(reply.kind === 'state_worksheet' ? { result: reply.worksheet, family } : 'failed');
+    }).catch(() => { if (active) setExample('failed'); });
+    return () => {
+      active = false;
+      setExample(undefined);
+    };
+  }, [exampleVisible, send, clearOwn]);
 
   useLayoutEffect(() => {
     if (startFromLink) {
@@ -115,7 +135,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
 
   return <>
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
-      hidden={formVisible || ownVisible || stateVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
+      hidden={formVisible || ownVisible || stateVisible || exampleVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
         initialValues={entering.initialValues} send={send} cancel={court}
@@ -137,5 +157,9 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
         changeFamily: entering ? undefined : () => openEntry(own.values) }} />}
     {stateOwn && <StateLand initial={stateOwn.result} family={stateOwn.family} send={send} hidden={!stateVisible} view={view}
       openCourt={court} changeFamily={() => openEntry(stateOwn.values)} />}
+    {exampleVisible && (example && example !== 'failed'
+      ? <StateLand initial={example.result} family={example.family} send={send} hidden={false} view={view} openCourt={court} worked />
+      : example === 'failed' ? <p role="alert">The worked example could not open. <a href="#/judge">Back to For judges</a></p>
+        : <p role="status">Opening the worked example.</p>)}
   </>;
 }

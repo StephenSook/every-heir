@@ -48,17 +48,17 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
   </section>;
 }
 
-export function StateLand({ initial, family, send, openCourt, changeFamily, hidden, view }: {
+export function StateLand({ initial, family, send, openCourt, changeFamily, hidden, view, worked = false }: {
   initial: StateWorksheet; family: StateFamily;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
-  openCourt: () => void; changeFamily?: () => void; hidden: boolean; view: string;
+  openCourt: () => void; changeFamily?: () => void; hidden: boolean; view: string; worked?: boolean;
 }) {
   const [worksheet, setWorksheet] = useState(initial);
   const [asof, setAsOf] = useState(initial.asof);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const title = 'Your land shares';
+  const title = worked ? 'Georgia and Florida worked example' : 'Your land shares';
   const names = new Map(worksheet.people.map(({ id, name }) => [id, name]));
 
   useLayoutEffect(() => {
@@ -85,6 +85,7 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
 
   return <article class="state-land worksheet own-family" hidden={hidden}>
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    {worked && <p>This worked example uses a family made for the calculation. It has no court case.</p>}
     <p>Land follows the law of its state. Not legal advice.</p>
     <form class="record-action" onSubmit={(event) => { event.preventDefault(); if (asof && !busy) void readDate(); }}>
       <div class="own-actions state-date">

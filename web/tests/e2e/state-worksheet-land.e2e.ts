@@ -1,6 +1,36 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessibleFromTop } from './privacy';
+import { expectAccessibleFromTop, expectReady } from './privacy';
 import { expectPhoneWidth, fillStateForm } from './state-form-fixture';
+
+test('the judge opens a worked example and the state rules give different shares', async ({ page }, testInfo) => {
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') failures.push(message.text()); });
+  await page.goto('./#/judge');
+  await expectReady(page);
+  await page.getByRole('link', { name: 'Open the Georgia and Florida worked example' }).click();
+  await expect(page.getByRole('heading', { name: 'Georgia and Florida worked example' })).toBeFocused();
+  const land = page.locator('.state-land');
+  const ga = land.getByRole('region', { name: 'GA parcel' });
+  const fl = land.getByRole('region', { name: 'FL parcel' });
+  await expect(land.getByText('Land follows the law of its state. Not legal advice.')).toBeVisible();
+  await expect(ga.getByRole('heading', { name: 'Child 1/2' })).toBeVisible();
+  await expect(ga.getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
+  await expect(ga.getByRole('link', { name: 'Court check' })).toBeVisible();
+  await expect(fl.getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
+  await expect(fl.getByText('Statute-checked. No court cases yet.')).toBeVisible();
+  await expect(fl.getByRole('link', { name: 'Fla. Stat. § 732.102(2)' }))
+    .toHaveAttribute('href', /^https:\/\/www\.leg\.state\.fl\.us\//);
+  await expect(fl.locator('blockquote')).toContainText('the entire intestate estate.');
+  await expectPhoneWidth(page);
+  await expectAccessibleFromTop(page, testInfo);
+  expect(failures).toEqual([]);
+
+  await land.getByLabel('Date to check').fill('2024-05-31');
+  await land.getByRole('button', { name: 'Check date' }).click();
+  await expect(fl.getByRole('heading', { name: 'Owner 1/1' })).toBeVisible();
+  await expect(fl.getByText('Original holding.')).toBeVisible();
+});
 
 test('Florida homestead stops Florida but Georgia still gives shares', async ({ page }, testInfo) => {
   const { second, form } = await fillStateForm(page, 'FL');
