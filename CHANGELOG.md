@@ -7010,3 +7010,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the Python worksheet uses the North Carolina land fractions and pools unused descendant shares by generation. It checks the 120-hour survival rule and stops when an election or adjustment may change the land share, or when the next heir class needs parent facts. The rule starts December 1, 2025, when the current elective-life-estate text took effect. Its person check is pending.
 - Why: North Carolina separates land from personal property and counts surviving child lines to choose the spouse's land fraction.
 - Checked: seven hand-worked examples cover one and two child lines, pooled shares, unresolved rights, the parent class, short survival and a death before the era. Ruff, format, mypy, Georgia rule coverage and the focused tests passed (109 tests).
+
+### North Carolina's rule is checked
+
+- What: `rules/north-carolina.json` (era `nc-2025`, 11 quotes) holds a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles North Carolina land.
+- Why: the release path uses a rule era only after a person check, and every quote matched the live official page word for word.
+- Checked: all 11 quotes were matched against ncleg.gov on December 8, 2026 (G.S. 29-16 from its official PDF), and the state tests pass (36).

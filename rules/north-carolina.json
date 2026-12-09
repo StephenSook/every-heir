@@ -172,7 +172,29 @@
           "says": "at least 120 hours"
         }
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-08",
+          "method": "Each quote matched word for word against the live official page on 2026-12-08 (ncleg.gov: G.S. 29-14, 29-15, 29-16, 29-30, 28A-24-2 and Session Law 2025-54). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-multiple-lines",
+            "spouse-alone",
+            "children-first-degree",
+            "descendants-multiple-lines",
+            "next-heir-class",
+            "representation",
+            "elective-life",
+            "equitable-distribution",
+            "survival",
+            "effective-date"
+          ],
+          "quotes_sha256": "92edd54a2415a8fb753735f764f8223d6121476588282af78245a8a196fcb4e9",
+          "rule_sha256": "69ed5f057b665e8b270eecb32f696e455bb92a7ae3b7169ff425de35ae98d310"
+        }
+      ]
     }
   ],
   "survivorship": []
