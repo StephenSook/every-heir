@@ -107,3 +107,24 @@ test('a fact refused in one state leaves the shares in another', () => {
   });
   expect(tracts.find(({ id }) => id === 'fl-tract')).toMatchObject({ entry: true });
 });
+
+test('a simultaneous death is checked as Python checks it', () => {
+  // Python refuses an undated partner (bad_value) and dates that already order the deaths
+  // (deaths_ordered), and accepts dates that cannot order them.
+  const vector = examples.find(({ id }) => id === 'ny-spouse-only')!;
+  function withSpouse(change: (spouse: StateFamily['people'][number]) => void) {
+    const family = vectorFamily(vector.family);
+    family.simultaneous_deaths = [{ people: ['owner', 'spouse'] }];
+    change(family.people.find(({ id }) => id === 'spouse')!);
+    family.deaths = ['owner', 'spouse'];
+    return summary(readStateWorksheet(family, vector.as_of).tracts);
+  }
+  expect(withSpouse(() => {})).toEqual({ 'ny-tract': { refusals: ['bad_value'] } });
+  expect(withSpouse((spouse) => { delete spouse.alive_on; spouse.died = ['2024-07-01', '2024-07-01']; }))
+    .toEqual({ 'ny-tract': { refusals: ['deaths_ordered'] } });
+  expect(withSpouse((spouse) => { delete spouse.alive_on; spouse.died = ['2024-05-01', '2024-07-01']; }))
+    .toEqual({ 'ny-tract': { refusals: ['state_survivorship_unconfirmed'] } });
+  const self = vectorFamily(vector.family);
+  self.simultaneous_deaths = [{ people: ['owner', 'owner'] }];
+  expect(summary(readStateWorksheet(self, vector.as_of).tracts)).toEqual({ 'ny-tract': { refusals: ['bad_value'] } });
+});

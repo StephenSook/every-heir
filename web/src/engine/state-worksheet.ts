@@ -1,5 +1,5 @@
 import type { RelateDb } from '@relate/relate-wasm';
-import { applyChange, date, type EditChange } from './edit-facts';
+import { applyChange, date, deathsOrdered, type EditChange } from './edit-facts';
 import type { FamilyExport } from './export-types';
 import { query, ReplayRefusal, type Death } from './graph';
 import { holdingsParameters } from './holdings-parameters';
@@ -48,7 +48,19 @@ function openPartition(family: StateFamily, state: State, holdings: StateHolding
     }
     for (const link of family.children) applyChange(db, facts, { ...link, kind: 'add_child', eligible: 'yes' });
     for (const link of family.marriages) applyChange(db, facts, { ...link, kind: 'add_marriage' });
+    // engine.py add_simultaneous_death: two people, both entered, both with a death date, and
+    // dates that do not already show who died first.
     for (const { people: [a, b] } of family.simultaneous_deaths ?? []) {
+      if (a === b) throw refusal(a, 'bad_value', 'a death cannot be simultaneous with itself');
+      const dates = query<{ died_from: string | null; died_to: string | null; alive_on: string | null }>(
+        db, 'death_dates', { ids: [a, b] });
+      if (dates.length !== 2) throw refusal(a, 'unknown_person', `${a} or ${b} has not been entered`);
+      if (dates.some(({ died_from }) => died_from === null)) {
+        throw refusal(a, 'bad_value', `${a} and ${b} both need a recorded date of death`);
+      }
+      if (deathsOrdered(dates[0], dates[1])) {
+        throw refusal(a, 'deaths_ordered', `the dates show which of ${a} and ${b} died first`);
+      }
       query(db, 'add_simultaneous_death', { a, b });
     }
     const homesteads = new Map<string, Map<string, boolean>>();
