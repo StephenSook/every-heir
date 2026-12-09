@@ -192,7 +192,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
     switch (code) {
       case 'inheritance_unconfirmed':
       case 'child_not_eligible': {
-        const candidates = named(about);
+        const candidates = people.filter(({ name }) => !!about && name.trim() === about);
         const link = children.find(({ child, parent, eligible }) => child && parent && eligibilityRefusal(eligible) === code
           && (!candidates.length || candidates.some(({ id }) => id === child)));
         return link ? `eligibility-${link.id}` : undefined;
@@ -424,7 +424,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
       const code = child && parent ? eligibilityRefusal(eligible) : undefined;
       if (!code) return [];
       const { reason, fix } = refusalCopy(code) ?? { reason: '', fix: '' };
-      const who = heirs.find(({ id }) => id === child)?.name.trim();
+      const who = personName(child);
       return [{ code, reason, fix, ...(who ? { about: who } : {}) }];
     });
     if (unconfirmed.length) {
@@ -586,8 +586,13 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
             {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
           <StateLandFields value={stateLand.primary} people={deceased}
             change={(primary) => setStateLand((land) => ({ ...land, primary }))} />
-          {hasOtherState && <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
-            change={(complete) => changeEvidence(holderId, { complete })} />}
+          {hasOtherState && <>
+            <label>Birth year or date <input value={evidenceFor(holderId)?.born ?? ''} maxLength={10}
+              {...marked(birthInvalid(evidenceFor(holderId)?.born), 'birth')}
+              onInput={(event) => changeEvidence(holderId, { born: event.currentTarget.value.trim() || undefined })} /></label>
+            <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
+              change={(complete) => changeEvidence(holderId, { complete })} />
+          </>}
         </div>
         {problemNote('names')}
         {problemNote('death')}
@@ -709,7 +714,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
           <div class="own-fields">
             <label>Child <select required value={link.child} {...marked(!link.child, 'children')}
               onChange={(event) => changeLink(link.id, { child: event.currentTarget.value })}>
-              <option value="">Choose a person</option>{options(false)}
+              <option value="">Choose a person</option>{options(true)}
             </select></label>
             <label>Parent <select required value={link.parent} {...marked(!link.parent, 'children')}
               onChange={(event) => changeLink(link.id, { parent: event.currentTarget.value })}>

@@ -114,6 +114,28 @@ test('saving and reopening the form keeps every family field', () => {
   expect(saveFamilyValues(reopened)).toEqual(saved);
 });
 
+test('saves and reopens the first holder as a child with a birth date', () => {
+  const draft = openFamilyValues({ ...family, children: [] }, () => 'unused');
+  const parent = { id: 'parent', name: 'Parent', evidence: 'died', day: '1899-09-06' } as const;
+  const saved = saveFamilyValues({ ...draft, heirs: [parent], marriages: [],
+    children: [{ id: 'link', child: 'first-holder', parent: parent.id, eligible: 'yes' }],
+    stateLand: {
+      primary: { state: 'GA', homestead: [] },
+      extra: [{ state: 'FL', name: 'Other tract', share: '1/1', holder: parent.id,
+        homestead: [{ person: parent.id, answer: false }] }],
+      people: [{ person: 'first-holder', born: '1870-06-01' }, { person: parent.id, complete: true }],
+    },
+  });
+  expect(saved.children).toEqual([{ child: 'first-holder', parent: 1, eligible: 'yes' }]);
+  expect(saved.stateLand?.people[0]).toEqual({ person: 0, born: '1870-06-01' });
+
+  const ids = ['reopened-parent', 'reopened-link'];
+  const reopened = openFamilyValues(parseFamilyFile(serializeFamilyFile(saved)), () => ids.shift()!);
+  expect(reopened.children).toEqual([{ id: 'reopened-link', child: 'first-holder', parent: 'reopened-parent', eligible: 'yes' }]);
+  expect(reopened.stateLand?.people[0]).toEqual({ person: 'first-holder', born: '1870-06-01' });
+  expect(saveFamilyValues(reopened)).toEqual(saved);
+});
+
 test('refuses bad JSON in one line', () => {
   expect(() => parseFamilyFile('{')).toThrow(new Error('This file is not valid JSON.'));
 });

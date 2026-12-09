@@ -22,7 +22,7 @@ export type FamilyFileValues = {
   // partner is who the spouse married, when it isn't the first holder. A file without it is a
   // marriage to the first holder, as every file before 2026-12-04 is.
   marriages: { spouse: number; sex: '' | 'F' | 'M'; partner?: number }[];
-  children: { child: number; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
+  children: { child: number | typeof firstHolder; parent: number | typeof firstHolder; eligible: '' | 'yes' | 'no' }[];
   electionAnswer: '' | 'child_part' | 'dower' | 'none';
   // The heir row numbers of the widows the answer was given for. A file without it, as every file
   // before 2026-12-04 is, opens with no answer, so nobody's answer passes to another widow.
@@ -42,12 +42,13 @@ type FamilyFormValues = Pick<FamilyFileValues, 'holder' | 'tract' | 'share' | 'd
 export function saveFamilyValues({ heirs, marriages, children, election, stateLand, ...fields }: FamilyFormValues): FamilyFileValues {
   const heirNumbers = new Map(heirs.map(({ id }, index) => [id, index + 1]));
   const heirNumber = (id: string) => heirNumbers.get(id) ?? 0;
+  const childLinkPerson = (id: string) => id === firstHolder ? firstHolder : heirNumber(id);
   return {
     ...fields,
     heirs: heirs.map(savedHeir),
     marriages: savedMarriages(marriages, firstHolder, heirNumber),
     children: children.map(({ child, parent, eligible }) => ({
-      child: heirNumber(child), parent: parent === firstHolder ? firstHolder : heirNumber(parent), eligible,
+      child: childLinkPerson(child), parent: childLinkPerson(parent), eligible,
     })),
     electionAnswer: election.answer,
     ...(election.answer ? { electionFor: election.widows.map(heirNumber) } : {}),
@@ -61,12 +62,13 @@ export function openFamilyValues(
 ): FamilyFormValues {
   const openedHeirs = heirs.map((heir) => openedHeir(heir, newId()));
   const heirId = (number: number) => openedHeirs[number - 1].id;
+  const childLinkPerson = (person: number | typeof firstHolder) => person === firstHolder ? firstHolder : heirId(person);
   return {
     ...fields,
     heirs: openedHeirs,
     marriages: openedMarriages(marriages, firstHolder, heirId, newId),
     children: children.map(({ child, parent, eligible }) => ({
-      id: newId(), child: heirId(child), parent: parent === firstHolder ? firstHolder : heirId(parent), eligible,
+      id: newId(), child: childLinkPerson(child), parent: childLinkPerson(parent), eligible,
     })),
     // A file that names no widows opens with no answer.
     election: { answer: electionFor ? electionAnswer : '', widows: electionFor?.map(heirId).sort() ?? [] },
@@ -213,7 +215,8 @@ function readFamilyValues(values: Record<string, unknown>): FamilyFileValues {
   const children = readList(values.children, 'Child links').map((value, index) => {
     const label = `Child link ${index + 1}`;
     const row = readRow(value, label);
-    const child = readHeirNumber(row.child, heirs.length, `${label} needs a child from the heir list.`);
+    const child: number | typeof firstHolder = row.child === firstHolder ? firstHolder
+      : readHeirNumber(row.child, heirs.length, `${label} needs a child from the heir list.`);
     const parent: number | typeof firstHolder = row.parent === firstHolder ? firstHolder
       : readHeirNumber(row.parent, heirs.length, `${label} needs a parent from the family.`);
     const eligible = readChoice(row.eligible, ['', 'yes', 'no'], `${label} has an invalid eligibility answer.`);
