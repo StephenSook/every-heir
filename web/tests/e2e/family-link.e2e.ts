@@ -194,6 +194,83 @@ test('a link opened in a tab never comes back through Back or Forward', async ({
   }
 });
 
+// An edited Reed family's link, opened again from a clean tab.
+async function editedLink(page: Page, child: string) {
+  await page.goto('./');
+  await expectReady(page);
+  await addChild(page, child);
+  await expect(landRows(page).getByText(child, { exact: true })).toBeVisible();
+  const link = await copyFamily(page);
+  await page.reload();
+  await expectReady(page);
+  return link;
+}
+
+test("history across an import's edge takes the imported family away, with nothing cleared first", async ({ page }) => {
+  const link = await editedLink(page, 'Linked child');
+  const base = link.split('#')[0];
+  // Court check, then the link, then a page inside the import.
+  await page.goto(`${base}#/check`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Court check');
+  await page.goto(link);
+  await expect(landRows(page).getByText('Linked child', { exact: true })).toBeVisible();
+  await page.goto(`${base}#/worksheet`);
+  await expect(page.getByRole('heading', { name: 'Worksheet', exact: true })).toBeVisible();
+  // Back inside the import keeps it.
+  await page.goBack();
+  await expect(landRows(page).getByText('Linked child', { exact: true })).toBeVisible();
+  // Back across its edge takes it away, and Forward does not bring it back.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Court check');
+  await page.goForward();
+  await expectReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('8 owners');
+  await expect(page.getByText('Linked child', { exact: true })).toHaveCount(0);
+  expect(page.url()).not.toContain('share');
+});
+
+test('a page back from the back-forward cache comes back without an imported family', async ({ page }) => {
+  const link = await editedLink(page, 'Cached child');
+  await page.goto(link);
+  await expect(landRows(page).getByText('Cached child', { exact: true })).toBeVisible();
+  // A browser restores such a page as it was left, so the page listens for the restore itself.
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expectReady(page);
+  await expect(page.getByText('Cached child', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('8 owners');
+});
+
+test("an edited link opens straight on its own date, and drops a date the family's land can't show", async ({ page }) => {
+  const link = await editedLink(page, 'Dated child');
+  const withDate = (date: string) => {
+    const url = new URL(link);
+    const params = new URLSearchParams(url.hash.split('?')[1]);
+    params.set('shareDate', date);
+    url.hash = `#/?${params}`;
+    return url.href;
+  };
+  // Every date the land shows from here on, so a first look at another date's shares would show.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seenDates: seen });
+    new MutationObserver(() => {
+      const shown = document.querySelector('#land .land-case time')?.getAttribute('datetime');
+      if (shown && seen.at(-1) !== shown) seen.push(shown);
+    }).observe(document.getElementById('land')!, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+  // 1910 falls between J. J. Reed's death and Rachel Norman Reed's, inside the family's years.
+  await page.goto(withDate('1910-12-31'));
+  await expect(page.locator('#land .land-case time')).toHaveAttribute('datetime', '1910-12-31');
+  await expect(page.getByRole('button', { name: 'Copy link', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seenDates: string[] }).seenDates)).toEqual(['1910-12-31']);
+  expect(new URL(page.url()).hash).toBe('#/?asof=1910-12-31');
+  // A date long before any record is dropped: the land opens on its latest date, and the address keeps none.
+  await page.goto(withDate('1700-01-01'));
+  await expect(landRows(page).getByText('Dated child', { exact: true })).toBeVisible();
+  await expect(page.locator('#land .land-case time')).not.toHaveAttribute('datetime', '1700-01-01');
+  expect(new URL(page.url()).hash).toBe('#/');
+});
+
 test('a bad, unknown-version or long link shows a refusal and a way back', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));

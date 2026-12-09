@@ -13,6 +13,7 @@ import { FamilyEntry } from './ui/FamilyEntry';
 import { isDate } from './ui/family-file';
 import { badFamilyLink, decodeFamilyLink, FamilyLinkError, otherRecordLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
+import { linkedDateFits } from './ui/land-dates';
 import { readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
 
@@ -110,6 +111,19 @@ window.addEventListener('offline', setConnection);
 type FamilyLoad = { id: string; link?: FamilyLink; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
 
+// Which import each history entry belongs to. An entry this tab makes, or first meets, is stamped
+// with the family link imported here at that moment ('' for none). Back or Forward to an entry with
+// another stamp crosses the import's edge, so the imported family goes and the court family opens as
+// the record has it. The ids are new for every import, so an entry from before a reload never matches.
+let currentImport = '';
+function entryImport(): string | undefined {
+  const stamp = (history.state as { everyHeirImport?: unknown } | null)?.everyHeirImport;
+  return typeof stamp === 'string' ? stamp : undefined;
+}
+function stampEntry(importId: string, hash = location.hash) {
+  history.replaceState({ ...(history.state ?? {}), everyHeirImport: importId }, '', hash);
+}
+
 // The land's address for a court family, with a date for the land to open on (Land checks it
 // against the family's own dates, as it does any linked date).
 function landAddress(id: string, asof?: string) {
@@ -136,8 +150,9 @@ function refuseFamilyLink(load: FamilyLoad, message: string, after?: EngineStatu
     {/* The address is already the land's, so following the link would change nothing: load it here. */}
     <p><a class="text-target" href={land} onClick={(event) => {
       event.preventDefault();
-      if (location.hash !== land) history.replaceState(history.state, '', land);
-      syncFamily();
+      stampEntry('', land);
+      handledStep = currentStep();
+      openFamily(load.id);
     }}>Back to land</a></p>
   </article>, landRoot);
   refocus();
@@ -252,12 +267,16 @@ async function start(load: FamilyLoad) {
         if (result.kind !== 'edited') throw new Error(badFamilyLink);
         restoredEdit = result;
       }
-      const snapshot = await engine.send({ kind: 'holdings', asof: latest.asof });
+      // The link's one date, checked against the edited family's own dates as the land checks a
+      // linked date, and read before the land shows, so no other date's shares show first. A date the
+      // land can't show is dropped, and it opens on the latest recorded date. A second date in the
+      // link went with the rest of the link.
+      const dated = !!restoredEdit && linkedDateFits(restoredEdit.facts, restoredEdit.deaths, link.asof);
+      const snapshot = await engine.send({ kind: 'holdings', asof: dated ? link.asof : latest.asof });
       if (snapshot.kind !== 'holdings') throw new Error(badFamilyLink);
       latest = snapshot;
-      // The link's one date goes to the land as a linked date, which it opens only inside this
-      // family's own dates. A second date in the link was dropped with the rest of it.
-      if (load === active && location.hash === landAddress(load.id)) {
+      // The date stays in the address as the land's own date, so the land marks the replay's start.
+      if (dated && load === active && location.hash === landAddress(load.id)) {
         history.replaceState(history.state, '', landAddress(load.id, link.asof));
       }
     }
@@ -304,7 +323,7 @@ async function start(load: FamilyLoad) {
   }
 }
 
-function syncFamily() {
+function routeFamily() {
   const { params, view } = readRoute(location.hash);
   const token = params.get('share');
   const link = token === null ? undefined : { token, asof: params.get('shareDate') ?? '' };
@@ -312,12 +331,44 @@ function syncFamily() {
   const id = link || view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
     ? params.get('family') ?? reedFamilyId
     : active?.engine ? active.id : reedFamilyId;
+  return { id, link };
+}
+
+// One step of history, by its address and its entry's stamp. A fragment step fires popstate and then,
+// a task later, hashchange. By then an import may already be refused, so the second event must not
+// count as another step.
+let handledStep = '';
+const currentStep = () => JSON.stringify([location.href, entryImport() ?? null]);
+
+function syncFamily() {
+  if (currentStep() === handledStep) return;
+  try {
+    followStep();
+  } finally {
+    handledStep = currentStep();
+  }
+}
+
+function followStep() {
+  const { id, link } = routeFamily();
   // An opened link is an import, not a place. The address goes back to the land at once, so the
-  // family stays in this tab's memory only: a reload, Back or Forward never opens it again, and
-  // every time a link is opened it is a fresh import of that link alone.
-  if (link) history.replaceState(history.state, '', landAddress(id));
+  // family stays in this tab's memory only, and every time a link is opened it is a fresh import of
+  // that link alone.
+  if (link) {
+    const importId = `${Date.now()}-${Math.random()}`;
+    stampEntry(importId, landAddress(id));
+    return openFamily(id, link, importId);
+  }
+  const stamp = entryImport();
+  // An entry this navigation just made belongs to what the tab shows now.
+  if (stamp === undefined) stampEntry(currentImport);
+  // Back or Forward across the import's edge: the imported family goes.
+  else if (currentImport && stamp !== currentImport) return openFamily(id);
   // Moving between pages keeps the family in the tab.
-  else if (id === active?.id) return;
+  if (id !== active?.id) openFamily(id);
+}
+
+function openFamily(id: string, link?: FamilyLink, importId = '') {
   if (active) {
     showIntro = false;
     removeLoader();
@@ -332,9 +383,21 @@ function syncFamily() {
     landRoot.replaceChildren();
   }
   status.value = { state: 'checking' };
+  currentImport = importId;
   active = { id, link, downloads: new AbortController() };
   void start(active);
 }
 
+// A fragment change fires hashchange, and Back or Forward between entries with the same address
+// fires popstate only, so both are watched. Each handles a step once: the second sees it done.
 window.addEventListener('hashchange', syncFamily);
+window.addEventListener('popstate', syncFamily);
+// A page the browser kept in its back-forward cache comes back as it was left. An imported family
+// goes then too, as it does when history crosses the import's edge.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted || !currentImport) return;
+  stampEntry('');
+  handledStep = currentStep();
+  openFamily(routeFamily().id);
+});
 syncFamily();
