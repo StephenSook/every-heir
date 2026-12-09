@@ -364,12 +364,12 @@ test('a question with a value the graph cannot give waits for it', async ({ page
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });
   const status = ask.getByRole('region', { name: 'Results', exact: true }).getByRole('status');
   await expect(status).toHaveText(/rows? shown\.$/);
-  // Roach has no default person for $x, so the question loads, does not run, and asks for it.
+  // Roach has no default person for $x, so the question loads, does not run, and asks for it by name.
   await ask.getByRole('button', { name: /^Which descendants could take a share of a death/ }).click();
-  const person = ask.getByRole('textbox', { name: '$x', exact: true });
+  const person = ask.getByRole('combobox', { name: '$x', exact: true });
   await expect(person).toBeFocused();
   await expect(status).toHaveText('');
-  await person.fill('roach-decedent');
+  await person.selectOption({ label: 'a son of Joseph S. Roach, Sr. (the 1998 decedent)' });
   await ask.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(status).not.toHaveText('');
 });

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
-import { askPresets, linkDate, personLink, presetNotes, queryParameters, splitQuery } from './AskGraph';
+import { askPresets, linkDate, personChoices, personLink, personParameters, presetNotes, queryParameters, splitQuery } from './AskGraph';
 import { mergeQueryPaths, readQueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
 import { PathDiagram } from './ShareDiamond';
@@ -79,6 +79,15 @@ test('the ten presets use the README table questions and their Cypher file names
     const row = section.split('\n').find((line) => line.endsWith(`](../cypher/${file}) |`));
     expect(row?.split(' | ')[0]).toBe(`| ${question}`);
   }
+});
+
+test("every preset's person parameter gets a picker, and the picker names each person once", () => {
+  // The presets that take a person read the person whose death they ask about, as $x.
+  const people = askPresets.flatMap(({ file }) => queryParameters(readFileSync(new URL(`../../../cypher/${file}`, import.meta.url), 'utf8'))
+    .filter((name) => personParameters.has(name)).map(() => file));
+  expect(people).toEqual(['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher']);
+  expect(personChoices([{ id: 'jj-reed', name: 'J. J. Reed' }, { id: 'a', name: 'Child' }, { id: 'b', name: 'Child' }]))
+    .toEqual([{ id: 'jj-reed', label: 'J. J. Reed' }, { id: 'a', label: 'Child (a)' }, { id: 'b', label: 'Child (b)' }]);
 });
 
 test('fields come from the query parameters and skip comments and quoted text', () => {

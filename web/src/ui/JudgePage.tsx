@@ -4,6 +4,7 @@ import type { FamilyExport } from '../engine/export-types';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { AskGraph, type LinkYears } from './AskGraph';
+import { unsettledDeathWords } from './death-status';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const repo = 'https://github.com/StephenSook/every-heir';
@@ -22,7 +23,9 @@ type AskContext = {
   asof: string;
   // A death's date range covers asof, so the land shows no shares on it.
   unclear: boolean;
-  facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
+  facts: Pick<FamilyExport['facts'], 'tracts' | 'people' | 'held'>;
+  // The deaths the graph holds, settled or not, so a death's settled false can say why.
+  deaths: FamilyExport['deaths'];
   years: LinkYears;
 };
 
@@ -78,7 +81,8 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
         <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
+    {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people}
+      settledWords={unsettledDeathWords(ask.facts, ask.deaths)}
       family={ask.family === reedFamilyId ? undefined : ask.family} familyTitle={ask.title} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,

@@ -672,7 +672,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     revealAsk={params.get('section') === 'ask'} live={hood}
     ask={privateFamily ? undefined : { send, family: family.family_id ?? family.title,
       // As the land's headline names it: an edited family's graph isn't the record's.
-      title: edited ? `${family.title} · Edited family` : family.title, asof: snapshot.asof, facts,
+      title: edited ? `${family.title} · Edited family` : family.title, asof: snapshot.asof, facts, deaths,
       // The land refuses this date, so Ask doesn't run a question that skips the date-range check.
       unclear: snapshot.unclear.length > 0,
       // The years a link can open the land on: the slider's range. A family with no recorded death has none.

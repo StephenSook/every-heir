@@ -30,6 +30,30 @@
   background: var(--soft);
 }
 
+/* The question in the box: a dark fill and a lime bar at its start, so it shows by shape as well as
+   color, and stays dark under the pointer. */
+.ask-presets button[aria-pressed="true"],
+.ask-presets button[aria-pressed="true"]:hover {
+  border-color: var(--ink);
+  background: var(--panel);
+  color: var(--paper);
+  box-shadow: inset 6px 0 0 var(--lime);
+  padding-inline-start: calc(var(--s-3) + 6px);
+}
+
+/* A person's name in place of an id: the picker matches the text fields beside it. */
+.ask-graph select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: var(--s-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.5 var(--mono);
+}
+
 .ask-graph form,
 .ask-graph label {
   display: grid;
@@ -65,12 +89,12 @@
   justify-self: start;
 }
 
-.ask-graph button:is(:disabled, [aria-disabled="true"]) {
+.ask-graph :is(button, select):is(:disabled, [aria-disabled="true"]) {
   opacity: 0.65;
   cursor: default;
 }
 
-.ask-graph :is(button, textarea, input, .ask-table, .ask-merged-path):focus-visible {
+.ask-graph :is(button, textarea, input, select, .ask-table, .ask-merged-path):focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
@@ -128,6 +152,14 @@
 
 .ask-table :is(th, td) {
   white-space: nowrap;
+}
+
+/* Why a death isn't settled, in words: a short paragraph in its cell, not one line across the page. */
+.ask-table .ask-cell-prose {
+  display: block;
+  min-inline-size: 14rem;
+  max-inline-size: 24rem;
+  white-space: normal;
 }
 
 /* The preset file's comment lines, closed by default above the query. */
