@@ -29,7 +29,8 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
     {tract.state === 'GA' ? <p><a href="#/check">Court check</a></p> : <p>Statute-checked. No court cases yet.</p>}
     {'codes' in tract ? <>
       <h3>Shares stopped</h3>
-      {tract.about && <p>At {tract.about}'s death.</p>}
+      {tract.entry ? <p>{tract.about ? `A fact about ${tract.about}` : 'A fact for this state'} could not be entered.</p>
+        : tract.about && <p>At {tract.about}'s death.</p>}
       <ul class="state-owners">{tract.codes.map((code, index) => <li key={`${code}-${index}`}>
         <p>{stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
         <code>{code}</code>

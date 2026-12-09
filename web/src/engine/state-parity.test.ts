@@ -86,3 +86,24 @@ test('an unclear death date withholds its state partition', () => {
     { state: 'GA', owners: [{ owner: 'spouse', num: 1n, den: 1n }] },
   ]);
 });
+
+// Each tract as the Python state report gives it: its owners, or the code that stopped it.
+function summary(tracts: ReturnType<typeof readStateWorksheet>['tracts']) {
+  return Object.fromEntries(tracts.map((tract) => [tract.id, 'codes' in tract
+    ? { refusals: tract.codes }
+    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])) }]));
+}
+
+test('a fact refused in one state leaves the shares in another', () => {
+  // Python's state report refuses the Florida partition (bad_value) and still gives both
+  // Georgia shares.
+  const vector = examples.find(({ id }) => id === 'ga-fl-shared-child')!;
+  const family = vectorFamily(vector.family);
+  family.holdings.find(({ tract }) => tract === 'fl-tract')!.num = 2n;
+  const { tracts } = readStateWorksheet(family, vector.as_of);
+  expect(summary(tracts)).toEqual({
+    'ga-tract': { owners: { spouse: '1/2', child: '1/2' } },
+    'fl-tract': { refusals: ['bad_value'] },
+  });
+  expect(tracts.find(({ id }) => id === 'fl-tract')).toMatchObject({ entry: true });
+});

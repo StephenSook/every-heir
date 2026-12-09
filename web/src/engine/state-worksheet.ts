@@ -23,9 +23,10 @@ export type StateFamily = {
   holdings: StateHolding[];
   deaths?: string[];
 };
+// entry: a fact for this state could not be entered, so none of its deaths were worked out.
 export type StateTract = { id: string; name: string; state: State } & (
   | { owners: Holding[]; paths: HoldingPaths[] }
-  | { codes: string[]; about?: string }
+  | { codes: string[]; about?: string; entry?: true }
 );
 export type StateWorksheet = { asof: string; tracts: StateTract[]; people: { id: string; name: string }[] };
 
@@ -155,7 +156,20 @@ export function readStateWorksheet(family: StateFamily, asof: string): StateWork
     group.push(holding);
     states.set(state, group);
   }
-  const tracts = [...states].flatMap(([state, holdings]) => readPartition(family, state, holdings, asof));
+  // As in Python's state report, a fact one state's graph refuses stops only that state's tracts.
+  const names = new Map(family.people.map(({ id, name }) => [id, name]));
+  const tracts = [...states].flatMap(([state, holdings]) => {
+    try {
+      return readPartition(family, state, holdings, asof);
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      const about = error.death ? names.get(error.death) : undefined;
+      return [...new Set(holdings.map(({ tract }) => tract))].map((id) => ({
+        id, name: holdings.find(({ tract }) => tract === id)!.tract_name, state,
+        codes: error.codes, entry: true as const, ...(about ? { about } : {}),
+      }));
+    }
+  });
   const byId = new Map(tracts.map((tract) => [tract.id, tract]));
   return { asof, tracts: [...tractStates.keys()].map((id) => byId.get(id)!),
     people: family.people.map(({ id, name }) => ({ id, name })) };

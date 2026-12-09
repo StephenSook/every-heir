@@ -96,3 +96,15 @@ test('a family worked out earlier stays hidden while the worked example opens', 
   await expect(page.getByRole('region', { name: 'NY parcel' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.dataset.staleLand)).toBeUndefined();
 });
+
+test('a Florida share the engine refuses leaves the Georgia shares', async ({ page }) => {
+  const { second, form } = await fillStateForm(page, 'FL');
+  await second.getByLabel(/homestead at death/).selectOption('no');
+  await second.getByLabel('First holder share').fill('2/1');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  const fl = page.getByRole('region', { name: 'FL parcel' });
+  await expect(fl.getByRole('heading', { name: 'Shares stopped' })).toBeVisible();
+  await expect(fl.getByText('A fact for this state could not be entered.', { exact: true })).toBeVisible();
+  await expect(fl.getByText('bad_value', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
+});
