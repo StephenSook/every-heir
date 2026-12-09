@@ -71,6 +71,12 @@ test('a death behind an earlier stopped one waits on it', () => {
   expect(words.get('a')).toBe(stoppedWords);
   expect(words.get('s')).toBe('Waits on a death before it that the record stops.');
   expect(words.get('c2')).toBe(nothing);
+  // A death the replay never reached that may have come first, possible from October 1982 while the
+  // stopped death spans all of 1982: the replay's order is not the order of the deaths.
+  const overlapping = vector.facts.people.map((person) => person.id === 's'
+    ? { ...person, died_from: '1982-10-01', died_to: '1983-03-01' } : person);
+  expect(unsettledDeathWords(overlapping, vector.deaths, new Map()).get('s'))
+    .toBe("Not reached: the replay stopped at a death the record can't settle and never got to this one.");
 });
 
 // The real holdings query on the replayed court families, and one edit that makes two death ranges

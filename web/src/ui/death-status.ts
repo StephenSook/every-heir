@@ -41,7 +41,9 @@ export async function heldAtDeath(people: People, deaths: Deaths, ids: readonly 
  * settled death has no entry, and neither has a death whose holding heldAtDeath couldn't read. The
  * graph's settled flag is false for four kinds of death:
  * - the record stops it: the land's stop card says why;
- * - it waits behind a death before it that the record stops;
+ * - the replay stopped at a death the record stops and never reached it. "A death before it" only
+ *   when a stopped death's last possible day comes before this death's first: the replay's order
+ *   puts overlapping deaths one after the other, so reaching this one later doesn't date it later;
  * - the person held a share when they died, and the record lists no settlement of their death (the
  *   land's "estate not worked out");
  * - the person held no share when they died, so there was nothing to pass on. Where a stopped death
@@ -63,7 +65,9 @@ export function unsettledDeathWords(people: People, deaths: Deaths, held: Readon
     if (death && stopped(death)) {
       words.set(id, "Stopped: the record can't settle this death. The land says why.");
     } else if (death?.codes[0] === behind) {
-      words.set(id, 'Waits on a death before it that the record stops.');
+      words.set(id, stops.some(({ to }) => to < died_from)
+        ? 'Waits on a death before it that the record stops.'
+        : "Not reached: the replay stopped at a death the record can't settle and never got to this one.");
     } else if (held.get(id) === true) {
       words.set(id, 'Held a share when they died. The estate is not worked out.');
     } else if (held.get(id) === false) {
