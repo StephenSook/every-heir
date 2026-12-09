@@ -19,6 +19,7 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
     ['#/worksheet', '[data-worksheet]'],
     ['#/check', '[data-court-block]'],
     ['#/?start=own', '.own-family'],
+    ['#/?example=ga-fl-shared-child', '.state-land .state-tract'],
   ]);
   // Step 3's link to the repository is the one link off the site; it opens in a new tab.
   const repo = 'https://github.com/StephenSook/every-heir';
