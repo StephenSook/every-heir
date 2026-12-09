@@ -26,8 +26,9 @@ test('the judge opens a worked example and the state rules give different shares
     .toHaveAttribute('href', /^https:\/\/www\.leg\.state\.fl\.us\//);
   await expect(fl.locator('blockquote')).toContainText('the entire intestate estate.');
   await expectPhoneWidth(page);
-  await expectAccessibleFromTop(page, testInfo);
+  // Before the axe run: axe's injected stylesheet is a CSP error in WebKit's console.
   expect(failures).toEqual([]);
+  await expectAccessibleFromTop(page, testInfo);
 
   await land.getByLabel('Date to check').fill('2024-05-31');
   await land.getByRole('button', { name: 'Check date' }).click();
