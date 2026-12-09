@@ -82,7 +82,9 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     # The signed APK is a GitHub release, linked from the phone apps paragraph.
     release = "https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0"
     assert re.search(
-        r"\bAndroid app\b.*\bThe signed Android APK is a \[GitHub release\]\(" + re.escape(release) + r"\)",
+        r"\bAndroid app\b.*\bThe signed Android APK is a \[GitHub release\]\("
+        + re.escape(release)
+        + r"\)",
         phone_apps,
     ), "The phone apps paragraph must say where the Android APK stands."
     assert "not published" not in phone_apps
@@ -94,7 +96,9 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     ) in phone_apps
     # The feature table moved from the README to docs/mobile.md's Phone apps section.
     mobile = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8")
-    header = f"| Feature | Web page | iPhone (App Store {version}) | Android ([APK 1.5.0]({release})) |"
+    header = (
+        f"| Feature | Web page | iPhone (App Store {version}) | Android ([APK 1.5.0]({release})) |"
+    )
     assert header in mobile.split("\n## Phone apps\n", 1)[1].split("\n## ", 1)[0]
     assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
 
