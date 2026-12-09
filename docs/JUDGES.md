@@ -1,6 +1,6 @@
 # For judges: three minutes
 
-Georgia only. A worksheet to bring to a lawyer, not legal advice.
+The page covers land in Georgia, Florida and New York. A worksheet to bring to a lawyer, not legal advice.
 
 You don't need a key or an account. The page runs the engine in your browser, and the repo runs it on your machine.
 
@@ -11,6 +11,7 @@ Demo video (1:58): https://youtu.be/h_fBL2ACivw
 1. Open [the land on December 31, 1919](https://every-heir.vercel.app/#/?asof=1919-12-31) and press **Next death**. Each death splits the land under the Georgia rule in force that day.
 2. Open [J. C. Reed's two paths](https://every-heir.vercel.app/#/owner/jc-reed?asof=1920-12-31). He holds 5/8 of the land: half of J. J. Reed's estate, and a quarter of Rachel Norman Reed's half.
 3. Open [the worksheet](https://every-heir.vercel.app/#/worksheet). It prints each owner's share, the path behind it and the facts still missing. It ends with questions for your lawyer.
+4. Open [the Georgia and Florida worked example](https://every-heir.vercel.app/#/?example=ga-fl-shared-child). One death splits two tracts two ways, each under its own state's law, with the statute line beside each share.
 
 ## 2. Check the result (about a minute)
 

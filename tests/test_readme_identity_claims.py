@@ -152,6 +152,12 @@ BACKED: dict[str, Callable[[], bool]] = {
         "tests/test_readme_troubleshooting.py", "test_read_only_write_and_writable_copy"
     ),
     "Each line runs on it or on the same family:": prose("introduces a list of commands"),
+    # A state's graph is a Graph that keeps its holdings(), which runs cypher/holdings.cypher.
+    "(cypher/holdings.cypher) reads each one.": lambda: (
+        "class StateGraph(Graph):" in text("src/everyheir/states/engine.py")
+        and "def holdings(" not in text("src/everyheir/states/engine.py")
+        and 'self.query(query("holdings")' in text("src/everyheir/engine.py")
+    ),
     "you get the same eight rows as the CODE line.": lambda: (
         has_test("tests/test_mcp_door.py", "test_the_readme_config_serves_the_store_read_only")
         and 'assert body["rows"] == cli_rows()' in text("tests/test_mcp_door.py")

@@ -117,9 +117,10 @@ def test_the_readme_sums_up_the_privacy_page_and_links_it() -> None:
     readme = flat("README.md")
     section = readme.split("### What leaves this device, and to whom", 1)[1].split(" ### ", 1)[0]
     assert section.strip() == (
-        "A family you type into the page stays in the browser tab, and the phone apps make no"
-        " network call. Anything an agent enters or reads over MCP goes to that agent's model"
-        " provider, and a keyed model test run sends public court facts to Anthropic."
+        "A family you type into the page stays in the browser tab until you press Copy link, which"
+        " puts it after the `#` of a link that the browser doesn't send to the server. The phone"
+        " apps make no network call. Anything an agent enters or reads over MCP goes to that"
+        " agent's model provider, and a keyed model test run sends public court facts to Anthropic."
         " [docs/privacy.md](docs/privacy.md) lists what leaves each surface, to whom, and the check"
         " behind it. The page writes two things in your browser: a sessionStorage flag,"
         " `every-heir-tab-verified`, once its check of the court family passes, and an offline"
