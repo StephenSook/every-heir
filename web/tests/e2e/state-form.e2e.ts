@@ -12,9 +12,13 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await expect(state.locator('option')).toHaveText(['Georgia', 'Florida', 'New York']);
   await expect(form.getByLabel(/homestead at death|later generations listed/)).toHaveCount(0);
 
-  await state.focus();
+  // The state comes next in the tab order after the death date, with a visible focus ring. A letter
+  // picks the matching state on every platform. ArrowDown would not: on macOS it opens the menu.
+  await form.getByLabel('Date of death or range').focus();
+  await page.keyboard.press('Tab');
   await expect(state).toBeFocused();
-  await state.press('ArrowDown');
+  expect(await state.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
+  await page.keyboard.press('f');
   await expect(state).toHaveValue('FL');
   const homestead = form.getByLabel(/homestead at death/);
   await expect(homestead.locator('option')).toHaveText(['Not sure', 'Yes', 'No']);

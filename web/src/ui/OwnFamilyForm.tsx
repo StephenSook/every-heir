@@ -539,8 +539,14 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
     {exampleYear && <p>{`Filled from the ${exampleYear} court record. ${
       electionNeeded ? "Answer the widow's election, then work out shares." : 'Work out shares.'
     }`}</p>}
+    {/* A pick in a select fires input, then change, and each select keeps its value in its change
+        handler. A redraw between the two puts the select back to its old value, so the form marks a
+        draft for a select on its change: the first pick on a form opened from a link once fell back
+        to Georgia. */}
     <form ref={formRef} autoComplete="off" noValidate
-      onInput={() => { setFileError(''); onDraftInput?.(); }} onSubmit={(event) => { void submit(event); }}>
+      onInput={(event) => { if (!(event.target instanceof HTMLSelectElement)) { setFileError(''); onDraftInput?.(); } }}
+      onChange={(event) => { if (event.target instanceof HTMLSelectElement) { setFileError(''); onDraftInput?.(); } }}
+      onSubmit={(event) => { void submit(event); }}>
       <div class="own-actions">
         {courtFacts && <button type="button" disabled={busy} onClick={() => loadCourtExample(courtExample(courtFacts))}>
           Try the 1899 court death
