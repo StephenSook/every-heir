@@ -54,16 +54,16 @@ test('every court family leads its chip with its own case, then the sealed count
   }
 });
 
-test("a case's result reads its figures in the check's words, counting a share that repeats", () => {
+test("a case's result counts its figures in the check's words", () => {
   const chip = (name: string, set?: string) => caseResultText(court.cases.find(({ cite }) => cite.startsWith(name))!, set);
-  // Reed, the development case: nine decided figures, all matched. Two heirs had 1/8 and five 1/40.
-  expect(chip('Reed v. Norman', 'development')).toBe('Development check: 2 shares of 1/8, 5 shares of 1/40, 5/8, 3/8 matched');
+  // Reed, the development case: nine decided figures, all matched.
+  expect(chip('Reed v. Norman', 'development')).toBe('Development check: 9 matched');
   // Jones: one figure matched and one refused, with the engine's two reasons.
-  expect(chip('Jones v. Alexander')).toBe('This case: 1/3 matched, 1/15 refused (spouse not covered, election unknown)');
-  expect(chip('Bell v. Carter')).toBe('This case: 2 shares of 1/6 refused (survivorship unclear)');
+  expect(chip('Jones v. Alexander')).toBe('This case: 1 matched, 1 refused (spouse not covered, election unknown)');
+  expect(chip('Bell v. Carter')).toBe('This case: 2 refused (survivorship unclear)');
   // Roach's 1/6 is marked uncertain in date (a 1993 deed, compared at 1998), so it is stated, not matched.
   expect(court.cases.find(({ cite }) => cite.startsWith('Roach v. Roach'))!.figures.some(({ ambiguous }) => ambiguous)).toBe(true);
-  expect(chip('Roach v. Roach')).toBe('This case: 1/6 stated in the opinion');
+  expect(chip('Roach v. Roach')).toBe('This case: 1 stated in the opinion');
   // Gigger's figures are facts the opinion states, and Brittain's are claims it never decided.
   expect(chip('Gigger v. White')).toBe('This case: no court figure to check');
   expect(chip('Brittain Bros. Co. v. Davis')).toBe('This case: no court figure to check');
@@ -71,5 +71,5 @@ test("a case's result reads its figures in the check's words, counting a share t
   expect(caseResultText({ figures: [
     { label: "the court's own figure", court: '1/3', verdict: 'matched', codes: [], ambiguous: false },
     { label: "the court's own figure", court: '1/4', verdict: 'mismatched', codes: [], ambiguous: false },
-  ] })).toBe('This case: 1/4 wrong, 1/3 matched');
+  ] })).toBe('This case: 1 wrong, 1 matched');
 });

@@ -17,11 +17,10 @@ export const decidedLabels: ReadonlySet<string> = new Set(["the court's own figu
 export const titleCaseName = (title: string) => title.replace(/ \([^()]*\)$/, '');
 export const citeCaseName = (cite: string) => cite.replace(/, \d.*$/, '');
 
-// Each figure once, in the record's order, with how many figures give it when more than one does.
+// How many figures give a verdict. The chip counts them in a few words; the check page lists the
+// fractions. A count also never reads as a share on a date whose shares are not known.
 function shareList(values: string[]) {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].map(([value, count]) => count > 1 ? `${count} shares of ${value}` : value).join(', ');
+  return values.length ? String(values.length) : '';
 }
 
 // One court family's own result, from the figures the check page lists for it, in the chip's
