@@ -1,10 +1,13 @@
+import { createPortal } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { stateNames, type State } from '../engine/state-names';
 import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
+import { CommandMenu } from './CommandMenu';
+import { courtFamilies, verdictWord } from './court-families';
 import { refusalCopy } from './refusal-text';
-import { pageTitle } from './router';
+import { goTo, pageTitle } from './router';
 import './state-land.css';
 
 const usualSharesQuestion = 'Check the estate record for rights that could change the shares. Answer the question about the usual land shares on the family form.';
@@ -112,7 +115,20 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
     }
   }
 
-  return <article class="state-land worksheet own-family" hidden={hidden}>
+  // The header links hide on a phone, so this land offers the Menu as every other view does. The
+  // worked example lists the court families; a typed family lists only itself, as its own land does.
+  const menu = !hidden && createPortal(<CommandMenu
+    families={worked
+      ? courtFamilies.map(({ title: label, href, verdict }) => ({ label, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) }))
+      : [{ label: title, current: true, run: () => heading.current?.focus() }]}
+    actions={[
+      { label: 'Back to court family', arrow: true, run: openCourt },
+      ...(changeFamily ? [{ label: 'Change this family', arrow: true, run: changeFamily }] : []),
+      { label: 'Court check', arrow: true, run: () => goTo('#/check') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
+    ]} />, document.querySelector('#command-menu')!);
+
+  return <>{menu}<article class="state-land worksheet own-family" hidden={hidden}>
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
     {worked && <><p>This worked example uses a family made for the calculation. It has no court case.</p>
       <p>{worked}</p></>}
@@ -133,5 +149,5 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
       {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
       <button type="button" onClick={openCourt}>Back to court family</button>
     </div>
-  </article>;
+  </article></>;
 }
