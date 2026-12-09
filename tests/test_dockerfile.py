@@ -103,6 +103,13 @@ def test_every_file_the_page_imports_from_outside_web_is_copied() -> None:
     assert not missing
 
 
+def test_docker_copies_the_inputs_to_the_state_release_checks() -> None:
+    checks = json.loads((WEB / "src/engine/state-checks.json").read_text(encoding="utf-8"))
+    assert {"rules/florida.json", "rules/new-york.json"} <= checks["inputs"].keys()
+    assert all(copied(path) for path in checks["inputs"])
+    assert copied("vectors/states.json")
+
+
 def test_every_script_the_build_runs_is_copied() -> None:
     build = json.loads((WEB / "package.json").read_text(encoding="utf-8"))["scripts"]["build"]
     scripts = [f"web/{s}" for s in re.findall(r"\bnode (\S+)", build)]

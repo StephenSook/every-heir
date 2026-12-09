@@ -877,6 +877,14 @@ COMMANDS = (
         example="--check",
     ),
     python_script(
+        "web/scripts/generate-state-checks.py",
+        "[--check]",
+        "Read the Python release checks and write the state rules for the browser.",
+        "Writes `web/src/engine/state-checks.json`. With `--check`, it compares the file.",
+        ((0, "The file was written or matched."), (1, "The file is stale."), BAD_ARGS),
+        example="--check",
+    ),
+    python_script(
         "web/scripts/left-out-lines.py",
         "[--check]",
         "Print the CLI's took-nothing lines for each settled court death, for the web's test.",

@@ -5,6 +5,7 @@ import { buildJson, buildSha } from './plugins/build-json.ts';
 import { prerender } from './plugins/prerender.ts';
 import { readmeFacts } from './plugins/readme-facts.ts';
 import { sourcePages } from './plugins/source-pages.ts';
+import { checkStateRules } from './plugins/state-rules.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 // Load the catalogue here so invalid groups stop the build.
 import './src/ui/refusal-catalog.ts';
@@ -12,6 +13,7 @@ import './src/ui/refusal-catalog.ts';
 const [allPaths, hashedAssets, serviceWorker] = vercel.headers;
 
 const sha = buildSha();
+checkStateRules();
 
 export default defineConfig(({ command }) => ({
   base: './',
@@ -21,6 +23,7 @@ export default defineConfig(({ command }) => ({
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../cypher/', import.meta.url)),
+        fileURLToPath(new URL('../src/everyheir/states/cypher/', import.meta.url)),
         fileURLToPath(new URL('../docs/refusals.json', import.meta.url)),
         fileURLToPath(new URL('../data/MANIFEST.sha256', import.meta.url)),
         fileURLToPath(new URL('../data/export/', import.meta.url)),

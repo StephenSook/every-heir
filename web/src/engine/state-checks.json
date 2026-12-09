@@ -1,0 +1,220 @@
+{
+  "inputs": {
+    "docs/states/sources/fl/732.102.txt": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8",
+    "docs/states/sources/fl/732.103.txt": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8",
+    "docs/states/sources/fl/732.104.txt": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b",
+    "docs/states/sources/fl/732.401.txt": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f",
+    "docs/states/sources/fl/ch-2012-109-s2.txt": "ebeeafc2fb20a0d7f81537b473d0c6e941213bdda7f2990ee00fdfbc539412a3",
+    "docs/states/sources/manifest.json": "83a15a84b62ca8806825e9a7de96e0c39a0569937117313c5d45df5a9e111b6b",
+    "docs/states/sources/ny/ept-1-2.16.txt": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7",
+    "docs/states/sources/ny/ept-4-1.1.txt": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d",
+    "docs/states/sources/ny/surrogate-date.txt": "0899acd2fac4e9aaa52e8f8d9a6f6a392eb1fa44423bf723e6db349d5179adfb",
+    "rules/coverage.json": "06f2fa7060e684fcd3804207e345707b0b3491c0b0e4fa3360dd211e4294c471",
+    "rules/current.json": "8d0f27f54aa465d26eb9724566b29f98239af3e91fda9496080546dcc9d6a7c4",
+    "rules/florida.json": "628680b198db2898db2f5f90412395d69ccb67b62ba79e27d0c882e7c006f852",
+    "rules/frozen.json": "791e0b8b3b317a613d4cfc875daac0c935e306005d56b33064a5ff12955b6a07",
+    "rules/georgia.json": "71a5502524f1b10e157c6bf154673cba1ba580e21695c95a77198505054181f9",
+    "rules/new-york.json": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc",
+    "src/everyheir/quotes.py": "ed786e7c4bf9eae592676c0eb30ea310c1d2874d62999eb0bffbc6f2f94518f2",
+    "src/everyheir/rules.py": "ab6c369d9abba0bea81b859aa6c1d993b0ddcebe29c895d49f906e256fbc6cbe",
+    "src/everyheir/states/rules.py": "1fb5b072f57d26d9267f8b551ec67feaf96678efe0ead9e752aac68afeca2701"
+  },
+  "states": {
+    "FL": [
+      {
+        "id": "fl-2011",
+        "title": "Florida intestate shares for spouse and descendants",
+        "start": "2011-10-01",
+        "end_before": null,
+        "verified": true,
+        "person_checked": true,
+        "problems": [],
+        "person_problems": [],
+        "gap_code": null,
+        "gap_reason": "",
+        "spouse_mode": "fl_spouse",
+        "descendants": "per_stirpes",
+        "quotes": [
+          {
+            "id": "spouse-alone",
+            "key": "fl-2011/spouse-alone",
+            "file": "docs/states/sources/fl/732.102.txt",
+            "cite": "Fla. Stat. § 732.102(1)",
+            "text": "(1) If there is no surviving descendant of the decedent, the entire intestate estate.",
+            "reading_text": "(1) If there is no surviving descendant of the decedent, the entire intestate estate.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+            "sha256": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8"
+          },
+          {
+            "id": "spouse-and-descendants",
+            "key": "fl-2011/spouse-and-descendants",
+            "file": "docs/states/sources/fl/732.102.txt",
+            "cite": "Fla. Stat. § 732.102(2)",
+            "text": "(2) If the decedent is survived by one or more descendants, all of whom are also descendants of the surviving spouse, and the surviving spouse has no other descendant, the entire intestate estate.",
+            "reading_text": "(2) If the decedent is survived by one or more descendants, all of whom are also descendants of the surviving spouse, and the surviving spouse has no other descendant, the entire intestate estate.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+            "sha256": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8"
+          },
+          {
+            "id": "spouse-nonshared-decedent",
+            "key": "fl-2011/spouse-nonshared-decedent",
+            "file": "docs/states/sources/fl/732.102.txt",
+            "cite": "Fla. Stat. § 732.102(3)",
+            "text": "(3) If there are one or more surviving descendants of the decedent who are not lineal descendants of the surviving spouse, one-half of the intestate estate.",
+            "reading_text": "(3) If there are one or more surviving descendants of the decedent who are not lineal descendants of the surviving spouse, one-half of the intestate estate.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+            "sha256": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8"
+          },
+          {
+            "id": "spouse-nonshared-spouse",
+            "key": "fl-2011/spouse-nonshared-spouse",
+            "file": "docs/states/sources/fl/732.102.txt",
+            "cite": "Fla. Stat. § 732.102(4)",
+            "text": "(4) If there are one or more surviving descendants of the decedent, all of whom are also descendants of the surviving spouse, and the surviving spouse has one or more descendants who are not descendants of the decedent, one-half of the intestate estate.",
+            "reading_text": "(4) If there are one or more surviving descendants of the decedent, all of whom are also descendants of the surviving spouse, and the surviving spouse has one or more descendants who are not descendants of the decedent, one-half of the intestate estate.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+            "sha256": "70042db440cc813e8bd04773f240e567b818cb8b3b456982cc0985909c833cd8"
+          },
+          {
+            "id": "children-first-degree",
+            "key": "fl-2011/children-first-degree",
+            "file": "docs/states/sources/fl/732.103.txt",
+            "cite": "Fla. Stat. § 732.103(1)",
+            "text": "The part of the intestate estate not passing to the surviving spouse under s. 732.102, or the entire intestate estate if there is no surviving spouse, descends as follows: (1) To the descendants of the decedent.",
+            "reading_text": "The part of the intestate estate not passing to the surviving spouse under s. 732.102, or the entire intestate estate if there is no surviving spouse, descends as follows: (1) To the descendants of the decedent.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
+            "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8"
+          },
+          {
+            "id": "representation",
+            "key": "fl-2011/representation",
+            "file": "docs/states/sources/fl/732.104.txt",
+            "cite": "Fla. Stat. § 732.104",
+            "text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
+            "reading_text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.104.html&StatuteYear=2026",
+            "sha256": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b"
+          },
+          {
+            "id": "next-heir-class",
+            "key": "fl-2011/next-heir-class",
+            "file": "docs/states/sources/fl/732.103.txt",
+            "cite": "Fla. Stat. § 732.103(2)",
+            "text": "(2) If there is no descendant, to the decedent’s father and mother equally, or to the survivor of them.",
+            "reading_text": "(2) If there is no descendant, to the decedent’s father and mother equally, or to the survivor of them.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
+            "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8"
+          },
+          {
+            "id": "homestead-life",
+            "key": "fl-2011/homestead-life",
+            "file": "docs/states/sources/fl/732.401.txt",
+            "cite": "Fla. Stat. § 732.401(1)",
+            "text": "(1) If not devised as authorized by law and the constitution, the homestead shall descend in the same manner as other intestate property; but if the decedent is survived by a spouse and one or more descendants, the surviving spouse shall take a life estate in the homestead, with a vested remainder to the descendants in being at the time of the decedent’s death per stirpes.",
+            "reading_text": "(1) If not devised as authorized by law and the constitution, the homestead shall descend in the same manner as other intestate property; but if the decedent is survived by a spouse and one or more descendants, the surviving spouse shall take a life estate in the homestead, with a vested remainder to the descendants in being at the time of the decedent’s death per stirpes.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
+            "sha256": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f"
+          },
+          {
+            "id": "homestead-election",
+            "key": "fl-2011/homestead-election",
+            "file": "docs/states/sources/fl/732.401.txt",
+            "cite": "Fla. Stat. § 732.401(2)",
+            "text": "(2) In lieu of a life estate under subsection (1), the surviving spouse may elect to take an undivided one-half interest in the homestead as a tenant in common, with the remaining undivided one-half interest vesting in the decedent’s descendants in being at the time of the decedent’s death, per stirpes.",
+            "reading_text": "(2) In lieu of a life estate under subsection (1), the surviving spouse may elect to take an undivided one-half interest in the homestead as a tenant in common, with the remaining undivided one-half interest vesting in the decedent’s descendants in being at the time of the decedent’s death, per stirpes.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
+            "sha256": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f"
+          },
+          {
+            "id": "effective-date",
+            "key": "fl-2011/effective-date",
+            "file": "docs/states/sources/fl/ch-2012-109-s2.txt",
+            "cite": "Laws of Florida, ch. 2012-109, § 2",
+            "text": "the amendments to section 732.102, Florida Statutes, made by section 2 of that act apply only to the estates of decedents dying on or after October 1, 2011.",
+            "reading_text": "the amendments to section 732.102, Florida Statutes, made by section 2 of that act apply only to the estates of decedents dying on or after October 1, 2011.",
+            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2012",
+            "sha256": "ebeeafc2fb20a0d7f81537b473d0c6e941213bdda7f2990ee00fdfbc539412a3"
+          }
+        ]
+      }
+    ],
+    "NY": [
+      {
+        "id": "ny-1992",
+        "title": "New York intestate shares for spouse and descendants",
+        "start": "1992-09-01",
+        "end_before": null,
+        "verified": true,
+        "person_checked": true,
+        "problems": [],
+        "person_problems": [],
+        "gap_code": null,
+        "gap_reason": "",
+        "spouse_mode": "ny_spouse",
+        "descendants": "by_representation",
+        "quotes": [
+          {
+            "id": "spouse-and-descendants",
+            "key": "ny-1992/spouse-and-descendants",
+            "file": "docs/states/sources/ny/ept-4-1.1.txt",
+            "cite": "N.Y. EPTL § 4-1.1(a)(1)",
+            "text": "(1) A spouse and issue, fifty thousand dollars and one-half of the residue to the spouse, and the balance thereof to the issue by representation.",
+            "reading_text": "(1) A spouse and issue, fifty thousand dollars and one-half of the residue to the spouse, and the balance thereof to the issue by representation.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+            "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
+          },
+          {
+            "id": "spouse-alone",
+            "key": "ny-1992/spouse-alone",
+            "file": "docs/states/sources/ny/ept-4-1.1.txt",
+            "cite": "N.Y. EPTL § 4-1.1(a)(2)",
+            "text": "(2) A spouse and no issue, the whole to the spouse.",
+            "reading_text": "(2) A spouse and no issue, the whole to the spouse.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+            "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
+          },
+          {
+            "id": "children-first-degree",
+            "key": "ny-1992/children-first-degree",
+            "file": "docs/states/sources/ny/ept-4-1.1.txt",
+            "cite": "N.Y. EPTL § 4-1.1(a)(3)",
+            "text": "(3) Issue and no spouse, the whole to the issue, by representation.",
+            "reading_text": "(3) Issue and no spouse, the whole to the issue, by representation.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+            "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
+          },
+          {
+            "id": "next-heir-class",
+            "key": "ny-1992/next-heir-class",
+            "file": "docs/states/sources/ny/ept-4-1.1.txt",
+            "cite": "N.Y. EPTL § 4-1.1(a)(4)",
+            "text": "(4) One or both parents, and no spouse and no issue, the whole to the surviving parent or parents.",
+            "reading_text": "(4) One or both parents, and no spouse and no issue, the whole to the surviving parent or parents.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
+            "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
+          },
+          {
+            "id": "representation",
+            "key": "ny-1992/representation",
+            "file": "docs/states/sources/ny/ept-1-2.16.txt",
+            "cite": "N.Y. EPTL § 1-2.16",
+            "text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
+            "reading_text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
+            "url": "https://www.nysenate.gov/legislation/laws/EPT/1-2.16",
+            "sha256": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7"
+          },
+          {
+            "id": "effective-date",
+            "key": "ny-1992/effective-date",
+            "file": "docs/states/sources/ny/surrogate-date.txt",
+            "cite": "Tompkins County Surrogate's Court, Intestate Distribution",
+            "text": "(Effective September 1, 1992)",
+            "reading_text": "(Effective September 1, 1992)",
+            "url": "https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution",
+            "sha256": "0899acd2fac4e9aaa52e8f8d9a6f6a392eb1fa44423bf723e6db349d5179adfb"
+          }
+        ]
+      }
+    ]
+  }
+}
