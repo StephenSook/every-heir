@@ -164,13 +164,18 @@ function readStateLand(value: unknown, heirCount: number): StateFields<number> {
   });
   const people = onePerPerson(readList(fields.people, 'Birth dates and lists of children').map((value) => {
     const row = readRow(value, 'Birth date and list of children');
-    const { born, complete } = row;
+    const { born } = row;
     if (born !== undefined && (typeof born !== 'string' || !birthSpan(born).every(isDate))) {
       throw new Error('Enter a birth year or a date in YYYY-MM-DD.');
     }
-    if (complete !== undefined && typeof complete !== 'boolean') throw new Error('Use yes or no for a complete list.');
+    // Each yes or no answer a person can carry: a complete list, then the estate record answers.
+    const answers = (['complete', 'rights', 'parents', 'survival'] as const).flatMap((key) => {
+      if (row[key] === undefined) return [];
+      if (typeof row[key] !== 'boolean') throw new Error('Use yes or no for each answer.');
+      return [[key, row[key]]];
+    });
     return checkedFields(row, { person: person(row.person), ...(born === undefined ? {} : { born }),
-      ...(complete === undefined ? {} : { complete }) }, 'Birth date and list of children');
+      ...Object.fromEntries(answers) }, 'Birth date and list of children');
   }));
   return checkedFields(fields, { primary: checkedFields(primary, land(primary), 'First tract'), extra, people }, label);
 }

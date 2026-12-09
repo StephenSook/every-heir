@@ -5,7 +5,12 @@ export type LandChoice<Person extends string | number> = {
   homestead: { person: Person; answer: boolean }[];
 };
 export type ExtraLand<Person extends string | number> = LandChoice<Person> & { name: string; share: string; holder: Person };
-export type StateEvidence<Person extends string | number> = { person: Person; born?: string; complete?: boolean };
+// complete: all descendants are listed. rights: the estate record shows nothing changes the usual
+// shares (special_rights_resolved). parents and survival: the two Alabama facts.
+export type StateEvidence<Person extends string | number> = {
+  person: Person; born?: string; complete?: boolean; rights?: boolean; parents?: boolean; survival?: boolean;
+};
+export type EstateAnswer = 'complete' | 'rights' | 'parents' | 'survival';
 export type StateFields<Person extends string | number> = {
   primary: LandChoice<Person>;
   extra: ExtraLand<Person>[];
@@ -60,15 +65,43 @@ export function StateLandFields({ value, people, change }: {
   </>;
 }
 
-export function CompleteChildren({ name, value, change }: {
-  name: string; value?: boolean; change: (value: boolean | undefined) => void;
+function YesNo({ question, value, change }: {
+  question: string; value?: boolean; change: (value: boolean | undefined) => void;
 }) {
-  return <label>Are all of {name}'s children, grandchildren and later generations listed?
+  return <label>{question}
     <select value={value === undefined ? '' : value ? 'yes' : 'no'} onChange={(event) => {
       const answer = event.currentTarget.value;
       change(answer ? answer === 'yes' : undefined);
     }}><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
   </label>;
+}
+
+export function CompleteChildren({ name, value, change }: {
+  name: string; value?: boolean; change: (value: boolean | undefined) => void;
+}) {
+  return <YesNo question={`Are all of ${name}'s children, grandchildren and later generations listed?`} value={value} change={change} />;
+}
+
+// The Python engine reads special_rights_resolved for every death it settles on this land (North
+// Carolina only with a surviving spouse), and the two Alabama facts on Alabama land.
+const usualShareStates: ReadonlySet<State> = new Set(['NC', 'SC', 'TX', 'VA', 'AL']);
+
+export function EstateQuestions({ name, lands, value, change }: {
+  name: string; lands: LandChoice<string>[]; value?: StateEvidence<string>;
+  change: (answer: EstateAnswer, value: boolean | undefined) => void;
+}) {
+  const alabama = lands.some(({ state }) => state === 'AL');
+  return <>
+    {lands.some(({ state }) => usualShareStates.has(state)) && <YesNo value={value?.rights}
+      question={`Does ${name}'s estate record show nothing changes the usual shares, such as a spouse's election or a life estate?`}
+      change={(answer) => change('rights', answer)} />}
+    {alabama && <>
+      <YesNo question={`Are all of ${name}'s parents who could inherit listed?`} value={value?.parents}
+        change={(answer) => change('parents', answer)} />
+      <YesNo question={`Does ${name}'s estate record show each heir lived at least five days after ${name} died?`}
+        value={value?.survival} change={(answer) => change('survival', answer)} />
+    </>}
+  </>;
 }
 
 export function birthSpan(value: string): [string, string] {
