@@ -11,7 +11,7 @@ import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
 import { isDate } from './ui/family-file';
-import { badFamilyLink, decodeFamilyLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
+import { badFamilyLink, decodeFamilyLink, FamilyLinkError, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
 import { readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
@@ -179,9 +179,9 @@ async function start(load: FamilyLoad) {
   if (link) {
     try {
       shared = await decodeFamilyLink(link.token);
-      if (!isDate(link.asof) || shared.kind === 'edited' && shared.familyId !== load.id) throw new Error(badFamilyLink);
+      if (!isDate(link.asof) || shared.kind === 'edited' && shared.familyId !== load.id) throw new FamilyLinkError(badFamilyLink);
     } catch (error) {
-      refuseFamilyLink(load, error instanceof Error ? error.message : badFamilyLink);
+      refuseFamilyLink(load, error instanceof FamilyLinkError ? error.message : badFamilyLink);
       return;
     }
     if (load !== active) return;

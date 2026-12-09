@@ -12,7 +12,7 @@ import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
-  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openFamilyValues, parseFamilyFile,
+  deathDateMessage, deathSpan, familyFieldLimits, firstHolder as holderId, openedIds, openFamilyValues, parseFamilyFile,
   saveFamilyValues, serializeFamilyFile, shareMessage, shareParts, type ChildLink, type FamilyFileValues,
 } from './family-file';
 import {
@@ -149,7 +149,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       ...(marriages.some(({ partner, spouse }) => spouse && partner === spouse) ? ['A marriage needs two different people.'] : []),
       ...(conflictingSex && !duplicateMarriageError ? [`Choose the same sex for ${personName(conflictingSex)} in each marriage.`] : []),
     ].join(' '),
-    children: children.some(({ child, parent }) => !child || !parent) ? 'Choose the child and the parent for each child link.' : '',
+    children: [
+      ...(children.some(({ child, parent }) => !child || !parent) ? ['Choose the child and the parent for each child link.'] : []),
+      ...(status?.descentOverBound ? ['These child links make more lines of descent than the form can follow. '
+        + 'Remove any link entered twice.'] : []),
+    ].join(' '),
   };
   type Problem = keyof typeof problems;
   const hasProblems = Object.values(problems).some(Boolean);
@@ -306,7 +310,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   function loadFamilyFile(values: FamilyFileValues) {
-    const opened = openFamilyValues(values, () => crypto.randomUUID());
+    const opened = openFamilyValues(values, openedIds());
     const { answer, widows } = opened.election;
     setHolder(opened.holder);
     setTract(opened.tract);

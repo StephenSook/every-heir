@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ActionBlock } from './ActionBlock';
-import { encodeFamilyLink, familyLinkHash, longFamilyLink, type FamilyLinkData } from './family-link';
+import { encodeFamilyLink, familyLinkHash, FamilyLinkError, type FamilyLinkData } from './family-link';
 import { privateText } from './PrivacyNotice';
 
 const anyone = 'Anyone with the link can open this family.';
@@ -28,8 +28,7 @@ export function CopyFamilyLink({ data, asof, familyId }: { data: FamilyLinkData;
       href = url.href;
     } catch (error) {
       if (asked === ticket.current) {
-        setResult({ status: error instanceof Error && error.message === longFamilyLink
-          ? longFamilyLink : 'This family could not be put in a link.' });
+        setResult({ status: error instanceof FamilyLinkError ? error.message : 'This family could not be put in a link.' });
       }
       return;
     }
