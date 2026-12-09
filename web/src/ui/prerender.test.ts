@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { gcd } from '../engine/rational';
 import { prerenderLand } from '../../plugins/prerender';
+import { courtChipFor } from './court-chip';
 
 const reed = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
 const evidence = readFileSync(new URL('../evidence/court.json', import.meta.url), 'utf8');
@@ -34,7 +35,10 @@ test('the prerendered page draws the app\'s first screen: case line, chip, answe
   expect(html).toContain('<button type="button" class="case-label case-picker-trigger" aria-expanded="false" disabled>Reed v. Norman (Ga. 1924)</button>');
   expect(html).toContain('As of <time datetime="1920-12-31">December 31, 1920</time>');
   expect(html).toContain('<p class="land-context">J. J. Reed died in 1898 or 1899 with no will.</p></div>');
-  expect(html.match(/<a class="court-chip" href="#\/check">Court check: \d+ wrong, \d+ matched, \d+ refused with a reason<\/a>/g)).toHaveLength(2);
+  // The same chip the app draws for Reed: its own case first, then the sealed counts.
+  const chip = courtChipFor('Reed v. Norman (Ga. 1924)');
+  expect(chip).toMatch(/^This case: .+ · Court check: \d+ wrong, \d+ matched, \d+ refused with a reason$/);
+  expect(html.split(`<a class="court-chip" href="#/check">${chip}</a>`)).toHaveLength(3);
   expect(html).toContain('<span>8 owners. Smallest share 1/40.</span></h1>');
   expect(html.match(/class="[^"]*prerender-reserve"/g)).toHaveLength(2);
   expect(html.match(/<span data-segment="owner"/g)).toHaveLength(8);

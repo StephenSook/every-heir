@@ -16,7 +16,7 @@ import type { RestoredEdit } from './FamilyEntry';
 import type { FamilyFileValues } from './family-file';
 import type { FamilyLinkData } from './family-link';
 import { courtFamilies, courtFiguresAtDate, verdictWord } from './court-families';
-import { courtChip } from './court-chip';
+import { courtChip, courtChipFor } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
 import { DateSlider, type DateTick } from './DateSlider';
@@ -749,8 +749,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
       families={privateFamily ? undefined : menuFamilies}
       context={privateFamily ? undefined : landContext(facts)}
       rows={rows} unclear={unclear} stopped={stoppedFamily} editStopped={notices.length > 0 && !replayMode}
-      // The sealed court check's counts, one tap from the first screen. A private family has none.
-      chip={privateFamily ? undefined : <a class="court-chip" href="#/check">{courtChip}</a>} />
+      // This case's own court result, then the sealed check's counts, one tap from the first screen.
+      // An edit leaves the record, so an edited family keeps the counts only. A private family has none.
+      chip={privateFamily ? undefined
+        : <a class="court-chip" href="#/check">{courtCase && !edited ? courtChipFor(family.title) : courtChip}</a>} />
     {privateFamily && <WillNotice />}
     {/* A replay leaves out the death of someone who holds nothing, with no reason to show: no card. */}
     {deaths.filter(({ settled, codes }) => !settled && codes.length > 0).map((death) => {
