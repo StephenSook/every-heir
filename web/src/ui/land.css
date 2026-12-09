@@ -584,8 +584,26 @@ main p.land-stopped-band {
   margin: var(--s-3) 0 var(--s-2);
   font: 500 var(--fs-micro) / 1.3 var(--mono);
 }
-.family-list ul { display: grid; gap: var(--s-2); border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s-3); }
+.family-list ul { display: grid; gap: var(--s-3); border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s-3); }
 .family-list > div + div { margin-inline-start: var(--s-3); }
+/* The list has no lines between the cards, so each child's card names its parents just above it: the
+   line in the first row over the card, and the card with its + and What if? in the row under it. */
+.family-list li:has(> .family-child-of) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  gap: var(--s-1) var(--s-2);
+}
+.family-list li:has(> .family-child-of) > button { grid-row: 2; }
+.family-list .family-child-of {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
 
 .path-view {
   position: static;

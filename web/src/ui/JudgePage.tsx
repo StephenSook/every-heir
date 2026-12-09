@@ -1,9 +1,11 @@
-import { Fragment, type ComponentProps } from 'preact';
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
+import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { AskGraph, type LinkYears } from './AskGraph';
+import { explainUnsettled, ownersByAsk } from './death-status';
 import { UnderTheHood, type HoodSource } from './UnderTheHood';
 
 const repo = 'https://github.com/StephenSook/every-heir';
@@ -13,7 +15,9 @@ const mcp = 'DO_NOT_TRACK=1 relate serve --mcp stdio --read-only --database data
 const reedDecedent = 'jj-reed';
 
 type AskContext = {
-  send: ComponentProps<typeof AskGraph>['send'];
+  // The land's own worker, in its one line: Ask's questions, and the owner reads behind a death's
+  // settled false, which go as Ask queries too.
+  send: (request: WorkerRequest) => Promise<WorkerResponse>;
   // The family and date the graph holds. A change clears the box's last result, so no rows read
   // from another family or date stay on the page.
   family: string;
@@ -23,6 +27,8 @@ type AskContext = {
   // A death's date range covers asof, so the land shows no shares on it.
   unclear: boolean;
   facts: Pick<FamilyExport['facts'], 'tracts' | 'people'>;
+  // The deaths the graph holds, settled or not, so a death's settled false can say why.
+  deaths: FamilyExport['deaths'];
   years: LinkYears;
 };
 
@@ -78,7 +84,10 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
         <p>Press Try the 1899 court death, or enter a family.</p>
       </li>
     </ol>
-    {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people.map(({ id }) => id)}
+    {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people}
+      // Read as Ask queries, with Ask's time limit and restart, never as a plain land read.
+      explainDeaths={(ids, signal) => explainUnsettled(ask.facts.people, ask.deaths, ids,
+        ownersByAsk(ask.send, ask.facts.tracts.map(({ id }) => id), signal), signal)}
       family={ask.family === reedFamilyId ? undefined : ask.family} familyTitle={ask.title} years={ask.years} unclearDate={ask.unclear} defaults={{
       tract: ask.facts.tracts.length === 1 ? ask.facts.tracts[0].id : undefined,
       as_of: ask.asof,

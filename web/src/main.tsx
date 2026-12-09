@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import 'virtual:prerender-land.css';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
+import { queueRequests } from './engine/queue';
 import { liveRelateVersion } from './engine/live-version';
 import { originalHoldingsDate, type Snapshot, type WorkerResponse } from './engine/protocol';
 import { expectedHoldings, holdingsMatch, recordedDeathsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
@@ -285,14 +286,8 @@ async function start(load: FamilyLoad) {
     await Promise.all([offlineSetup, document.fonts.load('600 16px Phudu')]);
     if (load !== active) return;
     const client = engine;
-    let pending: Promise<unknown> = Promise.resolve();
-    const send: typeof client.send = (request) => {
-      // Stop goes straight to the client, because the query it stops is still at the head of the queue.
-      if (request.kind === 'ask_stop') return client.send(request);
-      const reply = pending.then(() => client.send(request));
-      pending = reply.catch(() => undefined);
-      return reply;
-    };
+    // One request at a time. Stop names its Ask run, which it drops if still waiting and stops if running.
+    const send = queueRequests((request) => client.send(request));
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
