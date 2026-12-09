@@ -4,7 +4,7 @@ Your family inherited land in Georgia and nobody left a will. Now every heir own
 
 Live demo (no install): https://every-heir.vercel.app
 
-Demo video (1:58): https://youtu.be/h_fBL2ACivw
+Demo video (1:59): https://youtu.be/9SQATZLBsHo
 
 Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the statute line behind it.
 
