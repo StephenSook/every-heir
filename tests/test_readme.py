@@ -139,7 +139,7 @@ def test_heading_order_matches_template() -> None:
 def test_readme_says_not_legal_advice() -> None:
     first_screen = text().split("\n## ", 1)[0]
     assert "not legal advice" in first_screen
-    assert "Georgia only." in first_screen
+    assert "The web page covers land in Georgia, Florida and New York" in first_screen
 
 
 def test_every_claim_is_in_application_code() -> None:
@@ -211,7 +211,8 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     assert parts[4] == ACTION
     first = parts[5]
     assert " ".join(first.split()).startswith(PITCH)
-    assert parts[6].startswith("Georgia only. A worksheet to bring to a lawyer, not legal advice.")
+    assert parts[6].startswith("The web page covers land in Georgia, Florida and New York")
+    assert "A worksheet to bring to a lawyer, not legal advice." in parts[6]
     ui = REPO_ROOT / "web" / "src" / "ui"
     land = (ui / "Land.tsx").read_text(encoding="utf-8")
     # add each relative: the edit sheet's first tab and the own-family form both add people
