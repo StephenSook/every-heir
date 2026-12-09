@@ -17,7 +17,7 @@ const { examples } = JSON.parse(readFileSync(new URL('../../../vectors/states.js
   }[];
 };
 const usualShares = /usual land shares/;
-const parentList = /parents who could inherit/;
+const parentList = /parents who could inherit entered, each with a child link/;
 const fiveDays = /at least five days/;
 
 function vector(id: string) {
@@ -130,12 +130,18 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
     buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) });
   const row = form.getByRole('group', { name: 'Heir 1', exact: true });
   const rights = row.getByLabel(usualShares);
-  const parents = row.getByLabel(parentList);
+  const parents = row.getByRole('combobox', {
+    name: `Are all of ${owner.name}'s parents who could inherit entered, each with a child link to ${owner.name}?`, exact: true,
+  });
   const survival = row.getByLabel(fiveDays);
+  const parentNote = row.getByText('A parent counts only with a child link.');
   for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
   await expect(form.getByLabel(usualShares)).toHaveCount(1);
   await expect(form.getByLabel(parentList)).toHaveCount(1);
   await expect(form.getByLabel(fiveDays)).toHaveCount(1);
+  await rights.focus();
+  await page.keyboard.press('Tab');
+  await expect(parents).toBeFocused();
   await expectPhoneWidth(page);
 
   const land = page.locator('.state-land');
@@ -153,6 +159,7 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
   await expect(tract.getByText(/answer the question about the parents/i)).toBeVisible();
   await change.click();
   await parents.selectOption('yes');
+  await expect(parentNote).toHaveCount(0);
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -161,8 +168,17 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
   const contents = await readFile(await download.path());
   await row.getByLabel('Evidence date').fill('2025-06-06');
   for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
+  await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
+  await expect(parentNote).toHaveCount(0);
+  await parents.selectOption('yes');
+  await expect(parentNote).toBeVisible();
+  await expect(parentNote).toHaveText(`No link to ${owner.name} for ${secondParent.name}. A parent counts only with a child link.`);
+  await expectPhoneWidth(page);
+  await parents.selectOption('no');
+  await expect(parentNote).toHaveCount(0);
   await file.setInputFiles({ name: 'answered-family.json', mimeType: 'application/json', buffer: contents });
   for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('yes');
+  await expect(parentNote).toHaveCount(0);
   await workOut.click();
   await expect(tract.locator('.state-owners h3')).toHaveCount(example.owners.length);
   for (const name of example.owners) await expect(tract.getByRole('heading', { name, exact: true })).toBeVisible();

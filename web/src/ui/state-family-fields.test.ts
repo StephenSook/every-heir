@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { estateStatesByPerson, firstLand, stateLandAfterDeathEdit } from './state-family-fields';
+import { alabamaParentNote, estateStatesByPerson, firstLand, stateLandAfterDeathEdit } from './state-family-fields';
 
 test('shows estate questions for each tract holder and possible heirs in that state', () => {
   const states = estateStatesByPerson(
@@ -17,6 +17,26 @@ test('shows estate questions for each tract holder and possible heirs in that st
     ['owner', new Set(['NC'])], ['child', new Set(['NC', 'AL'])],
     ['grandchild', new Set(['NC', 'AL'])], ['spouse', new Set(['NC', 'AL'])],
   ]));
+});
+
+test('Alabama names an unlinked heir only after the parent answer is Yes', () => {
+  const family = {
+    heirs: [
+      { id: 'owner', name: 'Original holder' }, { id: 'spouse', name: 'Spouse' },
+      { id: 'parent-a', name: 'First parent' }, { id: 'parent-b', name: 'Second parent' },
+      { id: 'draft', name: ' ' },
+    ],
+    children: [{ child: 'owner', parent: 'parent-a' }, { child: 'parent-a', parent: 'parent-b' }],
+    marriages: [{ partner: 'spouse', spouse: 'owner' }],
+  };
+  const answer = { person: 'owner', parents: true };
+  expect(alabamaParentNote('Original holder', answer, family)).toBe(
+    'No link to Original holder for Second parent. A parent counts only with a child link.',
+  );
+  expect(alabamaParentNote('Original holder', { person: 'owner' }, family)).toBeUndefined();
+  expect(alabamaParentNote('Original holder', { ...answer, parents: false }, family)).toBeUndefined();
+  family.children.push({ child: 'owner', parent: 'parent-b' });
+  expect(alabamaParentNote('Original holder', answer, family)).toBeUndefined();
 });
 
 test('a changed death clears that person\'s estate answers and leaves no empty key behind', () => {

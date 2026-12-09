@@ -1,3 +1,4 @@
+import { useId } from 'preact/hooks';
 import { stateNames, worksheetStates, type State } from '../engine/state-names';
 
 export type LandChoice<Person extends string | number> = {
@@ -88,11 +89,11 @@ export function StateLandFields({ value, people, change }: {
   </>;
 }
 
-function YesNo({ question, value, change }: {
-  question: string; value?: boolean; change: (value: boolean | undefined) => void;
+function YesNo({ question, value, descriptionId, change }: {
+  question: string; value?: boolean; descriptionId?: string; change: (value: boolean | undefined) => void;
 }) {
   return <label>{question}
-    <select value={value === undefined ? '' : value ? 'yes' : 'no'} onChange={(event) => {
+    <select aria-describedby={descriptionId} value={value === undefined ? '' : value ? 'yes' : 'no'} onChange={(event) => {
       const answer = event.currentTarget.value;
       change(answer ? answer === 'yes' : undefined);
     }}><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
@@ -137,17 +138,45 @@ export function estateStatesByPerson(
   return candidates;
 }
 
-export function EstateQuestions({ name, states, value, change }: {
-  name: string; states?: ReadonlySet<State>; value?: StateEvidence<string>;
+type FamilyLinks = {
+  heirs: readonly { id: string; name: string }[];
+  children: readonly { child: string; parent: string }[];
+  marriages: readonly { partner: string; spouse: string }[];
+};
+
+export function alabamaParentNote(name: string, value: StateEvidence<string> | undefined, family: FamilyLinks) {
+  if (value?.parents !== true) return undefined;
+  const person = value.person;
+  const linked = new Set([person]);
+  for (const { child, parent } of family.children) {
+    if (child === person) linked.add(parent);
+    if (parent === person) linked.add(child);
+  }
+  for (const { partner, spouse } of family.marriages) {
+    if (partner === person) linked.add(spouse);
+    if (spouse === person) linked.add(partner);
+  }
+  const names = family.heirs.filter(({ id }) => !linked.has(id)).map(({ name }) => name.trim()).filter(Boolean);
+  if (names.length) return `No link to ${name} for ${names.join(', ')}. A parent counts only with a child link.`;
+}
+
+export function EstateQuestions({ name, states, value, family, change }: {
+  name: string; states?: ReadonlySet<State>; value?: StateEvidence<string>; family: FamilyLinks;
   change: (answer: EstateAnswer, value: boolean | undefined) => void;
 }) {
+  const noteId = useId();
   if (!states?.size) return null;
+  const parentNote = states.has('AL') ? alabamaParentNote(name, value, family) : undefined;
   return <>
     <YesNo question={`Does ${name}'s estate record show that nothing changes the usual land shares?`}
       value={value?.rights} change={(answer) => change('rights', answer)} />
     {states.has('AL') && <>
-      <YesNo question={`Are all of ${name}'s parents who could inherit listed?`} value={value?.parents}
-        change={(answer) => change('parents', answer)} />
+      <div class="own-parent-question">
+        <YesNo question={`Are all of ${name}'s parents who could inherit entered, each with a child link to ${name}?`}
+          value={value?.parents} descriptionId={parentNote ? noteId : undefined}
+          change={(answer) => change('parents', answer)} />
+        {parentNote && <p class="own-hint" id={noteId}>{parentNote}</p>}
+      </div>
       <YesNo question={`Does ${name}'s estate record show that each surviving heir lived at least five days after the death, counted as Ala. Code § 43-8-1(4) says?`}
         value={value?.survival} change={(answer) => change('survival', answer)} />
     </>}

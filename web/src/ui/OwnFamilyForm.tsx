@@ -137,6 +137,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const estateStates = estateStatesByPerson(
     [{ holder: holderId, state: stateLand.primary.state }, ...stateLand.extra], children, marriages,
   );
+  const familyLinks = { heirs, children, marriages };
   const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
   const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
     setStateLand((land) => ({ ...land, people: [
@@ -659,7 +660,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
               change={(complete) => changeEvidence(holderId, { complete })} />
             <EstateQuestions name={personName(holderId)} states={estateStates.get(holderId)} value={evidenceFor(holderId)}
-              change={(answer, value) => changeEvidence(holderId, { [answer]: value })} />
+              family={familyLinks} change={(answer, value) => changeEvidence(holderId, { [answer]: value })} />
           </>}
         </div>
         {problemNote('names')}
@@ -719,7 +720,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
                 <CompleteChildren name={name} value={evidenceFor(heir.id)?.complete}
                   change={(complete) => changeEvidence(heir.id, { complete })} />
                 {heir.evidence === 'died' && <EstateQuestions name={name} states={estateStates.get(heir.id)}
-                  value={evidenceFor(heir.id)} change={(answer, value) => changeEvidence(heir.id, { [answer]: value })} />}
+                  value={evidenceFor(heir.id)} family={familyLinks}
+                  change={(answer, value) => changeEvidence(heir.id, { [answer]: value })} />}
               </>}
             </div>
             {heir.evidence === 'died' && heir.dayTo && <p class="own-range" data-death-range>

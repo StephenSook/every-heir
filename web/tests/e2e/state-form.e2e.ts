@@ -12,7 +12,7 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await expect(state.locator('option')).toHaveText([
     'Georgia', 'Florida', 'New York', 'North Carolina', 'South Carolina', 'Texas', 'Virginia', 'Alabama',
   ]);
-  const estateQuestions = form.getByLabel(/usual land shares|parents who could inherit|at least five days/);
+  const estateQuestions = form.getByLabel(/usual land shares|parents who could inherit entered, each with a child link|at least five days/);
   await expect(form.getByLabel(/homestead at death|later generations listed|Birth year or date/)).toHaveCount(0);
   await expect(estateQuestions).toHaveCount(0);
 
