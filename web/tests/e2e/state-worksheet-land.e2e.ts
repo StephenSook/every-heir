@@ -40,6 +40,7 @@ test('Florida homestead stops Florida but Georgia still gives shares', async ({ 
   const fl = page.getByRole('region', { name: 'FL parcel' });
   await expect(fl.getByRole('heading', { name: 'Shares stopped' })).toBeVisible();
   await expect(fl.getByText('fl_homestead', { exact: true })).toBeVisible();
+  await expect(fl.getByText("At Owner's death.", { exact: true })).toBeVisible();
   await expect(ga.getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
   await expectAccessibleFromTop(page, testInfo);
   await expectPhoneWidth(page);
@@ -63,6 +64,7 @@ test('New York shows its law and stops when the child list is unconfirmed', asyn
   await first.getByLabel(/later generations listed/).selectOption('no');
   await form.getByRole('button', { name: 'Work out shares' }).click();
   await expect(ny.getByText('state_descendants_incomplete', { exact: true })).toBeVisible();
+  await expect(ny.getByText("At Owner's death.", { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
 });
 
