@@ -60,6 +60,13 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
             </div>) : <p>Original holding.</p>}
         </li>;
       })}</ul>}
+      {tract.methodQuotes && <>
+        <h3>How the shares divide</h3>
+        {tract.methodQuotes.map(({ key, cite, url, text }) => <div class="state-source" key={key}>
+          <a href={url} target="_blank" rel="noreferrer">{cite}</a>
+          <blockquote cite={url}>{text}</blockquote>
+        </div>)}
+      </>}
       {tract.later && <>
         <h3>A later death is not worked out</h3>
         {tract.later.about && <p>At {tract.later.about}'s death.</p>}

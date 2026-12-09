@@ -4,7 +4,7 @@ import { query, queryStatement, ReplayRefusal, type Death } from './graph';
 import type { Param } from './parameters';
 import { reducedShare, type Share } from './rational';
 import { checkedShare, checkFamily, fixesFor, refusal, type Descendant, type Spouse } from './settle';
-import { erasFor, type OtherState } from './state-rules';
+import { erasFor, type OtherState, type StateEra } from './state-rules';
 
 const statements = import.meta.glob<string>('../../../src/everyheir/states/cypher/*.cypher', {
   query: '?raw', import: 'default', eager: true,
@@ -32,6 +32,8 @@ type FloridaDescendant = Dates & {
 type OutsideDescendant = Dates & { spouse_complete: boolean | null };
 type Parent = { name: string; died_to: string | null; died_from: string | null; alive_on: string | null };
 type Planned = { heir: string; share: Share; quote: string };
+export type MethodQuote = Pick<StateEra['quotes'][number], 'id' | 'key' | 'cite' | 'text' | 'url'>;
+export type StateDeath = Death & { methodQuotes?: MethodQuote[] };
 
 const one: Share = { num: 1n, den: 1n };
 const half: Share = { num: 1n, den: 2n };
@@ -360,7 +362,7 @@ function plan(db: RelateDb, state: OtherState, x: string, ctx: Facts, spouse: Sp
   }
 }
 
-export function settleState(db: RelateDb, state: OtherState, x: string): Death {
+export function settleState(db: RelateDb, state: OtherState, x: string): StateDeath {
   const [context] = query<Context>(db, 'death_context', { x });
   if (!context) throw refusal(x, 'unknown_person', 'this person has not been entered');
   if (!context.died_from) throw refusal(x, 'no_death_date', `${context.name} has no death date`);
@@ -400,5 +402,16 @@ export function settleState(db: RelateDb, state: OtherState, x: string): Death {
   if (shares.some(({ quote_id }) => !era.quotes.some(({ id }) => id === quote_id))) {
     throw refusal(x, 'unverified_era', 'the rule lacks a required quote');
   }
-  return { person: x, era: era.id, settled: true, person_checked: true, codes: [], shares };
+  // Match the method lines in StateGraph._settle's assumptions, including their order.
+  const methodQuotes: MethodQuote[] = [];
+  if (shares.some(({ quote_id }) =>
+    quote_id === DESCENDANTS || quote_id === 'descendants-multiple-lines' || quote_id === 'descendants-with-spouse')) {
+    for (const methodId of state === 'TX' ? ['per-capita', 'representation'] : ['representation']) {
+      const quote = era.quotes.find(({ id }) => id === methodId);
+      if (!quote) throw refusal(x, 'unverified_era', 'the rule lacks a required quote');
+      const { id, key, cite, text, url } = quote;
+      methodQuotes.push({ id, key, cite, text, url });
+    }
+  }
+  return { person: x, era: era.id, settled: true, person_checked: true, codes: [], shares, methodQuotes };
 }

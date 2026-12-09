@@ -36,7 +36,7 @@ async function openForm(page: Page) {
   return page.locator('.own-family form');
 }
 
-test('North Carolina names the missing estate answer and then matches the Python vector', async ({ page }) => {
+test('North Carolina names the missing estate answer and then matches the Python vector', async ({ page, browserName }) => {
   const form = await openForm(page);
   const example = vector('nc-spouse-one-line');
   const owner = example.people.get('owner')!;
@@ -92,6 +92,15 @@ test('North Carolina names the missing estate answer and then matches the Python
   await expect(land.locator('.state-as-of')).toHaveText('Shares on December 1, 2026');
   await expect(shares).toHaveCount(example.owners.length);
   for (const name of example.owners) await expect(tract.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(tract.getByRole('heading', { name: 'How the shares divide' })).toBeVisible();
+  const method = tract.getByRole('link', { name: 'N.C. G.S. § 29-16(a)(1)-(5)', exact: true });
+  await expect(method).toHaveAttribute('href',
+    'https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf');
+  await expect(tract.getByText(/To determine the share of each surviving child/)).toBeVisible();
+  await tract.locator('.state-owners a').last().focus();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(method).toBeFocused();
+  await expectPhoneWidth(page);
 
   await land.getByRole('button', { name: 'Change this family' }).click();
   await expect(rights).toHaveValue('yes');

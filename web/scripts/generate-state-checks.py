@@ -16,8 +16,8 @@ def main() -> None:
     sys.path.insert(0, str(ROOT / "src"))
     from everyheir.states.rules import load_rules
 
-    # The statute lines a state share can cite (StateGraph._plan). The page shows only these, so
-    # the browser receives only these. A share that cites another line is refused as unverified.
+    # The statute lines a state share can cite and the method lines StateGraph._settle adds.
+    # The browser receives only these. A missing required quote is refused as unverified.
     # The first three are engine.py's SPOUSE_ALONE, SPOUSE_WITH_DESCENDANTS and DESCENDANTS. This
     # script runs without Relate installed, so it cannot import the engine.
     share_quotes = {
@@ -29,6 +29,8 @@ def main() -> None:
         "spouse-multiple-lines",
         "descendants-multiple-lines",
         "descendants-with-spouse",
+        "per-capita",
+        "representation",
     }
     book = load_rules(ROOT)
     files = [

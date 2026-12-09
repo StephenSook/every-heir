@@ -43,6 +43,28 @@ test.each(examples)('matches Python state vector $id', ({ family, as_of, expecte
     'refusal' in result ? { refusals: [result.refusal] } : result])));
 });
 
+// The method lines Python adds to the settlement assumptions, in the order it prints them.
+test.each([
+  { id: 'tx-branch-representation', methods: ['per-capita', 'representation'] },
+  { id: 'sc-branch-representation', methods: ['representation'] },
+])('matches Python method quotes for $id', ({ id, methods }) => {
+  const vector = examples.find((example) => example.id === id)!;
+  const family = vectorFamily(vector.family);
+  expect(readStateWorksheet(family, vector.as_of).tracts[0]).toMatchObject({
+    methodQuotes: methods.map((id) => ({ id })),
+  });
+  const before = readStateWorksheet(family, '2025-12-31').tracts[0];
+  expect(before).toMatchObject({ owners: [{ owner: 'owner', num: 1n, den: 1n }] });
+  expect(before).not.toHaveProperty('methodQuotes');
+});
+
+test('a Florida spouse who takes the whole share has no method quotes', () => {
+  const vector = examples.find(({ id }) => id === 'ga-fl-shared-child')!;
+  const fl = readStateWorksheet(vectorFamily(vector.family), vector.as_of).tracts.find(({ state }) => state === 'FL');
+  expect(fl).toMatchObject({ owners: [{ owner: 'spouse', num: 1n, den: 1n }] });
+  expect(fl).not.toHaveProperty('methodQuotes');
+});
+
 test('the state rule receipt matches Python and both release checks are required', () => {
   const script = fileURLToPath(new URL('../../scripts/generate-state-checks.py', import.meta.url));
   expect(() => execFileSync('python3', ['-I', script, '--check'])).not.toThrow();
