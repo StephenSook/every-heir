@@ -2,11 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import init from '@relate/relate-wasm';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { parseExactJson } from './rational';
 import release from './state-release.json' with { type: 'json' };
-import { stateNames } from './state-names';
-import { erasFor, releasedEra, worksheetStates, type OtherState } from './state-rules';
+import { stateNames, type OtherState } from './state-names';
+import * as stateRules from './state-rules';
 import { vectorFamily } from './state-vector';
 import { readStateWorksheet, type StateFamily } from './state-worksheet';
 
@@ -70,11 +70,27 @@ test('the state rule receipt matches Python and both release checks are required
   expect(() => execFileSync('python3', ['-I', script, '--check'])).not.toThrow();
   // The picker's list from Python agrees with the release gate on the rule data the worker reads.
   const states = Object.keys(stateNames).filter((state): state is OtherState => state !== 'GA');
+  const { erasFor, releasedEra, worksheetStates } = stateRules;
   expect(states.filter((state) => erasFor(state).some(releasedEra)).sort()).toEqual(release.released);
   expect(worksheetStates).toEqual(['GA', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA', 'AL']);
   expect(releasedEra({ verified: true, person_checked: false, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: false, person_checked: true, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: true, person_checked: true, gap_code: 'gap' })).toBe(false);
+});
+
+test.each([
+  { flag: 'verified', code: 'unverified_era' },
+  { flag: 'person_checked', code: 'not_person_checked' },
+] as const)('the worksheet refuses the New York era when $flag is false', ({ flag, code }) => {
+  const vector = examples.find(({ id }) => id === 'ny-spouse-only')!;
+  const eras = stateRules.erasFor('NY').map((era) => ({ ...era, [flag]: false }));
+  const stub = vi.spyOn(stateRules, 'erasFor').mockReturnValue(eras);
+  try {
+    const { tracts } = readStateWorksheet(vectorFamily(vector.family), vector.as_of);
+    expect(summary(tracts)).toEqual({ 'ny-tract': { refusals: [code] } });
+  } finally {
+    stub.mockRestore();
+  }
 });
 
 function lateTransfer(): StateFamily {
