@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { stateNames } from '../engine/state-rules';
 import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
@@ -21,10 +21,11 @@ const stateReasons: Record<string, string> = {
 };
 
 function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<string, string> }) {
-  const title = useId();
-  return <section class="state-tract" aria-labelledby={title}>
+  // aria-label, not aria-labelledby: as with Ask the graph, the axe check crashed Playwright's
+  // Firefox on the labelled version (a test-tool crash, not one users meet).
+  return <section class="state-tract" aria-label={tract.name}>
     <p class="state-name">{stateNames[tract.state]}</p>
-    <h2 id={title}>{tract.name}</h2>
+    <h2>{tract.name}</h2>
     {tract.state === 'GA' ? <p><a href="#/check">Court check</a></p> : <p>Statute-checked. No court cases yet.</p>}
     {'codes' in tract ? <>
       <h3>Shares stopped</h3>
