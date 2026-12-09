@@ -3068,10 +3068,10 @@ Read the Python release checks and write the state rules for the browser.
 uv run --frozen python -I -B web/scripts/generate-state-checks.py [--check]
 ```
 
-Writes `web/src/engine/state-checks.json`. With `--check`, it compares the file.
+Writes `web/src/engine/state-checks.json` and `web/src/engine/state-release.json`. With `--check`, it compares the files.
 
-- Exit `0` means the file was written or matched.
-- Exit `1` means the file is stale.
+- Exit `0` means the files were written or matched.
+- Exit `1` means a file is stale.
 - Exit `2` means the arguments are invalid.
 
 Observed exit `0`.

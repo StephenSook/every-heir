@@ -8,12 +8,20 @@ import { ownerPathsReader, type HoldingPaths } from './paths';
 import { readHoldings, settleAfterEdit, writeDeath } from './replay';
 import { openRulesStore } from './rules-store';
 import { refusal, settle } from './settle';
-import { erasFor, stateRuleParameters, type State } from './state-rules';
+import { erasFor, stateRuleParameters } from './state-eras';
+import type { State } from './state-rules';
 import { checkFloridaTransfers, settleState, stateQuery } from './state-settle';
 import { isWasmTrap } from './trap';
 import type { Holding } from './verify';
 
-export type StatePerson = Omit<Extract<EditChange, { kind: 'add_person' }>, 'kind'> & { descendants_complete?: boolean };
+// The state facts each person can carry, as the Python family file names them.
+export type StatePerson = Omit<Extract<EditChange, { kind: 'add_person' }>, 'kind'> & {
+  descendants_complete?: boolean;
+  special_rights_resolved?: boolean;
+  // Read only on Alabama land, as build_partition passes them only there.
+  alabama_parents_complete?: boolean;
+  alabama_survival_confirmed?: boolean;
+};
 export type StateHolding = EnteredHolding & { state?: State; homestead?: Record<string, boolean> };
 export type StateFamily = {
   people: StatePerson[];
@@ -39,10 +47,18 @@ function openPartition(family: StateFamily, state: State, holdings: StateHolding
       }
     }
     const facts: FamilyExport['facts'] = { people: [], child_of: [], married: [], died_with: [], tracts: [], held: [] };
-    for (const { descendants_complete, ...person } of family.people) {
+    for (const { descendants_complete, special_rights_resolved, alabama_parents_complete, alabama_survival_confirmed,
+      ...person } of family.people) {
       applyChange(db, facts, { ...person, kind: 'add_person' });
       if (descendants_complete !== undefined) {
         stateQuery(db, 'set_descendants_complete', { person: person.id, complete: descendants_complete });
+      }
+      if (special_rights_resolved !== undefined) {
+        stateQuery(db, 'set_special_rights_resolved', { person: person.id, resolved: special_rights_resolved });
+      }
+      if (state === 'AL' && (alabama_parents_complete !== undefined || alabama_survival_confirmed !== undefined)) {
+        stateQuery(db, 'set_alabama_person_evidence', { person: person.id,
+          parents_complete: alabama_parents_complete ?? null, survival_confirmed: alabama_survival_confirmed ?? null });
       }
     }
     for (const link of family.children) applyChange(db, facts, { ...link, kind: 'add_child', eligible: 'yes' });

@@ -5,6 +5,7 @@ import manifest from '../../../data/MANIFEST.sha256?raw';
 import type { StoreDates } from './export-types';
 import { query, queryStatement } from './graph';
 import { parseExport } from './verify';
+import type { State } from './state-rules';
 
 const exported = parseExport(source);
 const pin = /^([a-f0-9]{64}) {2}data\/export\/rules-only\.json$/m.exec(manifest)?.[1];
@@ -19,7 +20,7 @@ const nodes = seed.nodes.map(({ dates, ...row }) => ({ ...row, dates: dateEntrie
 const relationships = seed.relationships.map(({ dates, ...row }) => ({ ...row, dates: dateEntries(dates) }));
 const constraintNames = seed.constraints.map(({ name }) => name).sort();
 
-export function openRulesStore(state?: 'GA' | 'FL' | 'NY') {
+export function openRulesStore(state?: State) {
   const db = new RelateDb(false, 'ontology');
   try {
     query(db, 'ontology_set', { ontology: seed.ontology });
@@ -32,6 +33,11 @@ export function openRulesStore(state?: 'GA' | 'FL' | 'NY') {
         state: { type: 'STRING' }, homestead_yes: { type: 'LIST<STRING>' }, homestead_no: { type: 'LIST<STRING>' },
       });
       schema.nodes.Person.properties.descendants_complete = { type: 'BOOLEAN' };
+      schema.nodes.Person.properties.special_rights_resolved = { type: 'BOOLEAN' };
+      if (state === 'AL') {
+        schema.nodes.Person.properties.alabama_parents_complete = { type: 'BOOLEAN' };
+        schema.nodes.Person.properties.alabama_survival_confirmed = { type: 'BOOLEAN' };
+      }
       schema.nodes.Rule.properties.jurisdiction = { type: 'STRING' };
       schema.relationships.PASSED_TO.properties.jurisdiction = { type: 'STRING' };
       query(db, 'ontology_set', { ontology: JSON.stringify(schema) });

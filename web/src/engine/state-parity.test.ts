@@ -4,25 +4,41 @@ import { fileURLToPath } from 'node:url';
 import init from '@relate/relate-wasm';
 import { beforeAll, expect, test } from 'vitest';
 import { parseExactJson } from './rational';
-import { releasedEra, worksheetStates } from './state-rules';
+import { erasFor, releasedEra } from './state-eras';
+import release from './state-release.json';
+import { stateNames, worksheetStates, type OtherState } from './state-rules';
 import { vectorFamily } from './state-vector';
 import { readStateWorksheet, type StateFamily } from './state-worksheet';
 
 const source = readFileSync(new URL('../../../vectors/states.json', import.meta.url), 'utf8');
 const { examples } = parseExactJson(source) as { examples: {
   id: string; as_of: string; family: Parameters<typeof vectorFamily>[0];
-  expected: Record<string, { owners: Record<string, string> } | { refusal: string }>;
+  expected: Record<string, { owners: Record<string, string>; quote_ids?: Record<string, string> } | { refusal: string }>;
 }[] };
 
 beforeAll(async () => {
   await init({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
 });
 
+test('the parity check covers every state the engine settles', () => {
+  const states = new Set(examples.flatMap(({ family }) => family.holdings.map(({ state }) => state ?? 'GA')));
+  expect([...states].sort()).toEqual(Object.keys(stateNames).sort());
+});
+
 test.each(examples)('matches Python state vector $id', ({ family, as_of, expected }) => {
   const { tracts } = readStateWorksheet(vectorFamily(family), as_of);
+  // The statute line behind each share of the last listed death, where the vector names it.
+  const lastDeath = family.deaths?.at(-1);
+  const quoteIds = (tract: (typeof tracts)[number]) => {
+    if ('codes' in tract) return {};
+    const steps = tract.paths.flatMap(({ lines }) => lines.flatMap(({ steps }) => steps))
+      .filter(({ from }) => from === lastDeath);
+    return Object.fromEntries(steps.map(({ to, statute }) => [to, statute.key.slice(statute.key.indexOf('/') + 1)]));
+  };
   const actual = Object.fromEntries(tracts.map((tract) => [tract.id, 'codes' in tract
     ? { refusals: tract.codes }
-    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])) }]));
+    : { owners: Object.fromEntries(tract.owners.map(({ owner, num, den }) => [owner, `${num}/${den}`])),
+      ...('quote_ids' in expected[tract.id] ? { quote_ids: quoteIds(tract) } : {}) }]));
   expect(actual).toEqual(Object.fromEntries(Object.entries(expected).map(([id, result]) => [id,
     'refusal' in result ? { refusals: [result.refusal] } : result])));
 });
@@ -30,6 +46,9 @@ test.each(examples)('matches Python state vector $id', ({ family, as_of, expecte
 test('the state rule receipt matches Python and both release checks are required', () => {
   const script = fileURLToPath(new URL('../../scripts/generate-state-checks.py', import.meta.url));
   expect(() => execFileSync('python3', ['-I', script, '--check'])).not.toThrow();
+  // The picker's list from Python agrees with the release gate on the rule data the worker reads.
+  const states = Object.keys(stateNames).filter((state): state is OtherState => state !== 'GA');
+  expect(states.filter((state) => erasFor(state).some(releasedEra)).sort()).toEqual(release.released);
   expect(worksheetStates).toEqual(['GA', 'FL', 'NY']);
   expect(releasedEra({ verified: true, person_checked: false, gap_code: null })).toBe(false);
   expect(releasedEra({ verified: false, person_checked: true, gap_code: null })).toBe(false);

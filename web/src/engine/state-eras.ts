@@ -1,0 +1,25 @@
+import release from './state-checks.json' with { type: 'json' };
+import type { OtherState } from './state-rules';
+
+// The rule data each state's settlement reads. Only the worker imports this file, so the page's
+// own bundle leaves out the statute text.
+type ExportedEra = (typeof release.states)[OtherState][number];
+export type StateEra = Omit<ExportedEra, 'end_before' | 'gap_code'> & {
+  end_before: string | null;
+  gap_code: string | null;
+};
+
+export function erasFor(state: OtherState): readonly StateEra[] {
+  return release.states[state];
+}
+
+export function releasedEra(era: Pick<StateEra, 'verified' | 'person_checked' | 'gap_code'>) {
+  return era.verified && era.person_checked && era.gap_code === null;
+}
+
+export function stateRuleParameters(era: StateEra) {
+  return {
+    ...era,
+    floor_num: 0n, floor_den: 1n, requires_election: false, applies_to: 'either', unsettled_line_counts: [],
+  };
+}
