@@ -9,6 +9,7 @@ const family = parseExport(readFileSync(new URL('../../../data/export/reed-v-nor
 const asof = Object.keys(family.expected).sort().at(-1)!;
 const owners = family.expected[asof];
 const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
+const worksheetLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. A worksheet to bring to a lawyer. Not legal advice.';
 
 test('worksheet_shows_the_export_quote_and_its_scanned_text', async ({ page }) => {
   const death = family.deaths[0];
@@ -59,7 +60,7 @@ test('print_css_has_every_owner_and_statute_line', async ({ page, browserName },
     const statutes = await page.locator('[data-worksheet-owner] [data-quote-key]').allTextContents();
     expect(statutes.length).toBeGreaterThan(0);
     for (const line of new Set(statutes)) expect(extracted).toContain(normalize(line));
-    expect(extracted).toContain(normalize('Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice.'));
+    expect(extracted).toContain(normalize(worksheetLine));
     const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' });
     expect(info).toMatch(/612 x 792 pts \(letter\)/);
     // One page per owner, each with its address and age blanks, plus the front matter (heading and
@@ -128,8 +129,7 @@ test('loading_strip_never_prints', async ({ page }) => {
 test('says_not_legal_advice', async ({ page }) => {
   await page.goto('./#/worksheet');
   await expectReady(page);
-  // The worksheet's own line says where the rules apply and what it is for (agreed with the phones).
-  await expect(page.getByRole('main').getByText('Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText(worksheetLine, { exact: true })).toBeVisible();
 });
 
 test('worksheet_names_each_familys_verified_export_digest', async ({ page }) => {

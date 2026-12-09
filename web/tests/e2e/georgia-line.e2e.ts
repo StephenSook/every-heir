@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
-const shareLine = 'Georgia, Florida and New York only. Not legal advice.';
-const worksheetLine = 'Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice.';
+const shareLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. Not legal advice.';
+const worksheetLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. A worksheet to bring to a lawyer. Not legal advice.';
 
 test('every share view names its states and says not legal advice', async ({ page }, testInfo) => {
   await page.goto('./');

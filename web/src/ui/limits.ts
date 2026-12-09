@@ -1,4 +1,3 @@
-// One line beside every share the page shows. The page settles land in Georgia, Florida and New
-// York; the phones settle Georgia only and keep their own 'Georgia only.' line.
-export const shareLimit = 'Georgia, Florida and New York only. Not legal advice.';
-export const worksheetLimit = 'Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice.';
+// Scope notices for web shares and worksheets.
+export const shareLimit = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. Not legal advice.';
+export const worksheetLimit = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. A worksheet to bring to a lawyer. Not legal advice.';
