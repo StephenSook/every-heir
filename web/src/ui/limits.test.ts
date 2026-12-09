@@ -4,9 +4,9 @@ import { shareLimit, worksheetLimit } from './limits';
 
 const scope = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only.';
 
-test('the share and worksheet notices list all eight states', () => {
-  expect(shareLimit).toBe(`${scope} Not legal advice.`);
-  expect(worksheetLimit).toBe(`${scope} A worksheet to bring to a lawyer. Not legal advice.`);
+test('a Georgia share and its worksheet say Georgia law only', () => {
+  expect(shareLimit).toBe('Georgia law only. Not legal advice.');
+  expect(worksheetLimit).toBe('Georgia law only. A worksheet to bring to a lawyer. Not legal advice.');
 });
 
 test('the static footer lists all eight states', () => {

@@ -9,7 +9,7 @@ const family = parseExport(readFileSync(new URL('../../../data/export/reed-v-nor
 const asof = Object.keys(family.expected).sort().at(-1)!;
 const owners = family.expected[asof];
 const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
-const worksheetLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. A worksheet to bring to a lawyer. Not legal advice.';
+const worksheetLine = 'Georgia law only. A worksheet to bring to a lawyer. Not legal advice.';
 
 test('worksheet_shows_the_export_quote_and_its_scanned_text', async ({ page }) => {
   const death = family.deaths[0];

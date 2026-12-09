@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
-const shareLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. Not legal advice.';
-const worksheetLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. A worksheet to bring to a lawyer. Not legal advice.';
+// The footer names every state the page settles. A Georgia share and its worksheet name Georgia law.
+const footerLine = 'Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama only. Not legal advice.';
+const shareLine = 'Georgia law only. Not legal advice.';
+const worksheetLine = 'Georgia law only. A worksheet to bring to a lawyer. Not legal advice.';
 
 test('every share view names its states and says not legal advice', async ({ page }, testInfo) => {
   await page.goto('./');
@@ -11,8 +13,8 @@ test('every share view names its states and says not legal advice', async ({ pag
   const footer = page.getByRole('contentinfo');
   // The Land screen says it once, in the footer, not again in the page above it.
   await expect(main.locator('[data-share-limit]')).toHaveCount(0);
-  await expect(footer).toHaveText(shareLine);
-  await expect(page.getByText(shareLine, { exact: true })).toHaveCount(1);
+  await expect(footer).toHaveText(footerLine);
+  await expect(page.getByText(footerLine, { exact: true })).toHaveCount(1);
 
   // The path view shows fractions, so it carries the line too.
   await page.locator('[data-owner="jc-reed"] button').click();
@@ -35,7 +37,7 @@ test('every share view names its states and says not legal advice', async ({ pag
   await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
   await expect(main.locator('.land-owners')).toBeVisible();
   await expect(main.locator('[data-share-limit]')).toHaveCount(0);
-  await expect(page.getByText(shareLine, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(footerLine, { exact: true })).toHaveCount(1);
 });
 
 test('the footer names the states on every page, with and without scripts', async ({ page, browser, baseURL, viewport }) => {
@@ -44,7 +46,7 @@ test('the footer names the states on every page, with and without scripts', asyn
   const footer = page.getByRole('contentinfo');
   for (const route of ['#/', '#/check', '#/judge']) {
     await page.evaluate((hash) => { location.hash = hash; }, route);
-    await expect(footer, route).toHaveText(shareLine);
+    await expect(footer, route).toHaveText(footerLine);
   }
   // The worksheet hides the footer and carries its own longer line.
   await page.evaluate(() => { location.hash = '#/worksheet'; });
@@ -59,7 +61,7 @@ test('the footer names the states on every page, with and without scripts', asyn
   try {
     const plain = await context.newPage();
     await plain.goto('./');
-    await expect(plain.getByRole('contentinfo')).toHaveText(shareLine);
+    await expect(plain.getByRole('contentinfo')).toHaveText(footerLine);
   } finally {
     await context.close();
   }
