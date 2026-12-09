@@ -78,6 +78,7 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
         <h2>Check the result</h2>
         <p><a href="#/check">Open the court check</a> or run it from <a href={repo} target="_blank" rel="noopener noreferrer">the repo</a>.</p>
         <Command command={quickStart} />
+        <p><a href="#/?family=brittain-bros-v-davis">Open a case the record can't settle</a>. It stops, names the missing fact and shows both answers.</p>
       </li>
       <li>
         <h2>Try your own family</h2>

@@ -68,7 +68,9 @@ test('a family at every limit opens quickly, and the form adds no row past them'
   });
   const started = Date.now();
   await form.getByLabel('Open family file').setInputFiles({ name: 'limits.json', mimeType: 'application/json', buffer: familyAtLimits() });
-  await expect(form.getByRole('group', { name: 'Child link 200', exact: true })).toBeVisible();
+  // Only a wait: on a shared 4-vCPU runner WebKit has taken longer than the default 5 s to draw all
+  // 200 links. How long the page may block is the long-task check below, which stays at 1 s.
+  await expect(form.getByRole('group', { name: 'Child link 200', exact: true })).toBeVisible({ timeout: 20_000 });
   testInfo.annotations.push({ type: 'open at the limits, file read included (ms)', description: String(Date.now() - started) });
   await page.waitForTimeout(300);
   const tasks = await page.evaluate(() => (window as unknown as { longTasks: number[] }).longTasks);

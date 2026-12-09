@@ -18,6 +18,7 @@ test('every_deep_link_resolves', async ({ page }, testInfo) => {
     ['#/owner/jc-reed?asof=1920-12-31', '[data-share-path]'],
     ['#/worksheet', '[data-worksheet]'],
     ['#/check', '[data-court-block]'],
+    ['#/?family=brittain-bros-v-davis', '[data-both-ways]'],
     ['#/?start=own', '.own-family'],
     ['#/?example=ga-fl-shared-child', '.state-land .state-tract'],
   ]);
