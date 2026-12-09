@@ -18,6 +18,14 @@
 .state-tract h3 strong { font-family: var(--mono); white-space: nowrap; }
 .state-tract p { margin-block: var(--s-2); }
 .state-name { color: var(--quiet); font-weight: 600; }
+/* The court check and statute links take the site's link color, at least 24px tall (WCAG 2.5.8). */
+.state-tract a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--green);
+  text-underline-offset: 0.2em;
+}
 .state-owners { list-style: none; padding: 0; margin: 0; }
 .state-owners > li { border-block-start: 1px solid var(--rule); padding-block: var(--s-2); }
 .state-source { margin-block: var(--s-2); }

@@ -25,7 +25,7 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
   return <section class="state-tract" aria-labelledby={title}>
     <p class="state-name">{stateNames[tract.state]}</p>
     <h2 id={title}>{tract.name}</h2>
-    {tract.state === 'GA' ? <a href="#/check">Court check</a> : <p>Statute-checked. No court cases yet.</p>}
+    {tract.state === 'GA' ? <p><a href="#/check">Court check</a></p> : <p>Statute-checked. No court cases yet.</p>}
     {'codes' in tract ? <>
       <h3>Shares stopped</h3>
       {tract.about && <p>At {tract.about}'s death.</p>}
