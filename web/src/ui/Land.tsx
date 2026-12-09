@@ -44,6 +44,7 @@ import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 import { ownWords, recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
+import { landWaiting } from './land-waiting';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -217,6 +218,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // match (a death an edit settles again carries its own, ownWords below); the line above doesn't
   // stay, since the edit can change the shares it counts.
   const recorded = privateFamily ? undefined : family.to_settle;
+  // The land the record leaves stuck and what it waits on, from the same to_settle, as one line under
+  // the bar. Like the card's line it states the record, so never for an edited family.
+  const waiting = privateFamily || edited ? undefined : landWaiting(family.to_settle, facts);
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
@@ -853,6 +857,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         askHref={privateFamily ? undefined
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
+      {waiting && <p class="land-waiting" data-settles-most>{waiting.land}</p>}
       {captionYears.length > 0 && <div class="replay-caption">
         {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
         {captionYears.flatMap((year) => (['shares', 'none', 'longest'] as const).map((form) =>

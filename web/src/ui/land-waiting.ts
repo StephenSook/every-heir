@@ -1,0 +1,45 @@
+import type { FamilyExport } from '../engine/export-types';
+import { deathOf } from './refusal-text';
+import { reasonsQuestion } from './stop-reasons';
+
+type ToSettle = NonNullable<FamilyExport['to_settle']>;
+type Part = ToSettle['holds'][number];
+type Facts = Pick<FamilyExport['facts'], 'people' | 'tracts'>;
+
+// A name ends the sentence with its own period where it has one ("James Payton, Sr.").
+const sentence = (text: string) => text.endsWith('.') ? text : `${text}.`;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// The parts of the land a stopped estate holds, in the engine's fractions: "the whole of the land" in a
+// family with one tract, each tract by name where there are more.
+function landParts(list: readonly Part[], facts: Facts) {
+  const tracts = new Map(facts.tracts.map(({ id, name }) => [id, name]));
+  const of = (id: string) => facts.tracts.length === 1 ? 'the land' : tracts.get(id) ?? id;
+  return list.map(({ tract, num, den }) => `${num === '1' && den === '1' ? 'the whole' : `${num}/${den}`} of ${of(tract)}`)
+    .join(' and ');
+}
+
+/** What the record's stuck land waits on, from the engine's to_settle and nothing else: the refused
+ * death first, since the replay stops there and every other stopped estate waits on it, then each
+ * estate waiting on it, in the engine's order. Each names the parts of the land it holds, in the
+ * engine's own fractions, and the refused death the question its reasons ask, where they ask one
+ * (stop-reasons.ts reasonsQuestion), or how many reasons stop it. It never says a fact settles the
+ * land: to_settle claims no count of facts, and adding one can show another is missing (Bell's first
+ * dated child still refuses). land is the land's one line, worksheet the worksheet's list. */
+export function landWaiting(found: ToSettle | undefined, facts: Facts): { land: string; worksheet: string[] } | undefined {
+  if (!found) return undefined;
+  const names = new Map(facts.people.map(({ id, name }) => [id, name]));
+  const name = (id: string) => names.get(id) ?? id;
+  const parts = landParts(found.holds, facts);
+  const count = found.codes.length === 1 ? '1 reason' : `${found.codes.length} reasons`;
+  const waitsOn = (question: string | undefined) => question
+    ? `${parts} waits on ${sentence(question)}`
+    : `${parts} waits on ${sentence(deathOf(name(found.death)))} It is stopped for ${count}.`;
+  const short = reasonsQuestion(found.codes, found.messages);
+  const named = reasonsQuestion(found.codes, found.messages, true);
+  return {
+    land: `In the record, ${waitsOn(short)}`,
+    worksheet: [capital(waitsOn(named)), ...found.waiting.map(({ person, holds }) =>
+      `${capital(landParts(holds, facts))}: the estate of ${name(person)}, waiting on ${sentence(deathOf(name(found.death)))}`)],
+  };
+}

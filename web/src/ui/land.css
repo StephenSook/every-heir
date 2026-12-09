@@ -151,6 +151,8 @@ main p.land-stopped-band {
   border: 2px dashed var(--ink);
   overflow-wrap: anywhere;
 }
+/* What the record's stuck land waits on, one line under the bar. */
+main p.land-waiting { max-width: 46rem; margin-block: var(--s-3) 0; overflow-wrap: anywhere; }
 .land-empty-narrow { display: none; }
 @media (max-width: 899px) {
   .land-empty-wide { display: none; }
