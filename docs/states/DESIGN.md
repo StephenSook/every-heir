@@ -1,0 +1,57 @@
+# One family, land in different states
+
+1. Each tract has one state. Read a missing state as Georgia.
+2. Give each state a graph with the family's people and links, and only that state's tracts.
+3. Replay a death in each state where the person held or inherited land. Use the rule in force over the whole death date range.
+4. Write each share with its jurisdiction, fraction, rule and statute quote.
+5. Run the same holdings query on the tract's graph. A refusal in one state leaves the other states free to answer.
+
+The state where the land sits supplies its inheritance law. This worksheet covers outright shares in land left without a will. It is not legal advice. [Fla. Stat. § 731.1055](https://www.flsenate.gov/Laws/Statutes/2026/731.1055) · [N.Y. EPTL § 3-5.1(b)(1)](https://www.nysenate.gov/legislation/laws/EPT/3-5.1)
+
+## Why separate graphs
+
+The published court checks identify their engine by hashing the Georgia Python files, ontology and top-level Cypher. The Georgia exports include that digest. The original code still builds those graphs. The state-aware loader and engine live in [src/everyheir/states](../../src/everyheir/states/).
+
+Within one state a single death can settle several tracts. A later death enters the replay only after an original holding or an actual transfer gives that person a share in that state. The graph holds no transfer from another state that the holdings query could traverse. This also isolates date checks, path explanations and sums. Each path starts with the tract's original share and multiplies the fractions along its transfers. [Holdings query](../../cypher/holdings.cypher)
+
+The state graphs use Relate 1.5.0 in memory. The engine extends the base ontology before applying its graph type and constraints. Reachability checks use `EXISTS { MATCH ANY SHORTEST ... }`. The graph commits a death only after its shares sum to one. Existing Georgia stores represent Georgia through the default.
+
+## Enter a state fact
+
+A court family file keeps the existing people, links, holdings and death order. The usual opinion-quote checks apply. Use the court's location evidence in the holding's `quote`. The [state-aware family loader](../../src/everyheir/states/families.py) checks the fields below.
+
+| Field | Meaning |
+| --- | --- |
+| `holdings[].state` | Use `GA`, `FL` or `NY`. All initial holders of the same tract must give the same state. |
+| `holdings[].homestead` | For Florida, map a person's id to whether this tract was **that person's homestead at their death**. Missing means unknown. An answer about the first holder says nothing about a later heir. |
+| `holdings[].homestead_evidence` | For each homestead answer in a court file, give a list of verbatim quotes from that opinion. |
+| `people[].descendants_complete` | True means the record lists all of this person's lineal descendants, including descendants through a deceased child. An absent or false answer stops settlement in Florida and New York. In a court file, cite the opinion under `evidence.descendants_complete`. |
+
+Florida's spouse rule asks about both spouses' descendants. A marriage link alone cannot establish that a child is shared. The engine checks the child links and the recorded completeness of the descendant lists before choosing a spouse-with-descendants clause. A known or possible homestead blocks that death's Florida settlement, including other Florida tracts the person held. Each Florida transfer would otherwise apply the same fraction to all of them.
+
+New York pools the unused shares at each generation. Florida follows each child's branch separately. The examples below include one family where those methods produce different grandchildren's shares.
+
+## Run a worksheet
+
+From the repository root, use an existing family id, a sourced court family file, or a named worked example. The file name of a sourced court family must match its id.
+
+```sh
+uv run everyheir holdings --family reed-v-norman --asof 1920-12-31
+uv run everyheir holdings --worked-example ga-fl-shared-child --asof 2024-12-31 --development
+uv run everyheir holdings --worked-example ny-spouse-and-issue --asof 2024-12-31 --development
+```
+
+Use `--family-file PATH` in place of `--family ID` to read a sourced family outside the court set. Each state report names its tracts, each death's rule, and the statute line and URL behind each share. A mixed-state report can contain owners in one state and a refusal in another. Exit 4 (family or arithmetic error) takes precedence over 1 (unsettled death), then 3 (unclear date), then 0 (owners). A date before the earliest family record is still exit 5.
+
+The [worked examples](../../vectors/states.json) are hand calculations for testing. All statute quotes, source links and retrieval dates are in [Statutes used for the state examples](STATUTES.md). The [refusal catalog](../refusals.md) lists the reason and next step for each stop.
+
+## Release and phase 2
+
+The Florida and New York eras have machine-checked quotes and empty person-check lists. Release refuses both. Development prints the pending check beside each settlement. A recorded check must cover all quotes and bind to the current rule digest. The released Georgia court data and its judge-facing evidence still describe Georgia.
+
+Before porting the worksheet to the web and phones:
+
+- Where will a person enter the state's code and cite the record for each tract?
+- How should the form collect homestead status for each later holder and record what is known about each spouse's descendants?
+- How should one view show a known share beside a refusal on another tract? Splitting ordinary Florida land from homestead in the same estate needs tract-level transfer scope.
+- Which state rules and person-check records will ship inside an offline store? How will clients identify and refresh that version?
