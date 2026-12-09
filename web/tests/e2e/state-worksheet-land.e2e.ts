@@ -19,7 +19,9 @@ test('the judge opens a worked example and the state rules give different shares
     .toBeVisible();
   await expect(ga.getByRole('heading', { name: 'Child 1/2' })).toBeVisible();
   await expect(ga.getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
-  await expect(ga.getByRole('link', { name: 'Court check' })).toBeVisible();
+  const courtChecks = ga.getByRole('link', { name: 'Georgia engine court checks', exact: true });
+  await expect(courtChecks).toBeVisible();
+  await expect(courtChecks).toHaveAttribute('href', '#/check');
   await expect(fl.getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
   await expect(fl.getByText('Statute-checked. No court cases yet.')).toBeVisible();
   await expect(fl.getByRole('link', { name: 'Fla. Stat. § 732.102(2)' }))
@@ -34,6 +36,20 @@ test('the judge opens a worked example and the state rules give different shares
   await land.getByRole('button', { name: 'Check date' }).click();
   await expect(fl.getByRole('heading', { name: 'Owner 1/1' })).toBeVisible();
   await expect(fl.getByText('Original holding.')).toBeVisible();
+});
+
+test('a long exact share fits in its owner heading at 320 px', async ({ page }) => {
+  const { first, form } = await fillStateForm(page, 'NY');
+  const fraction = '9223372036854775806/9223372036854775807';
+  await first.getByLabel('First holder share').fill(fraction);
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+
+  await page.setViewportSize({ width: 320, height: page.viewportSize()!.height });
+  const ga = page.getByRole('region', { name: 'GA parcel' });
+  const owner = ga.getByRole('heading', { name: `Spouse ${fraction}`, exact: true });
+  await expect(owner).toBeVisible();
+  expect(await owner.evaluate((heading) => heading.scrollWidth <= heading.clientWidth)).toBe(true);
+  await expectPhoneWidth(page);
 });
 
 test('Florida homestead stops Florida but Georgia still gives shares', async ({ page }, testInfo) => {

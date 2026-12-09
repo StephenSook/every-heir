@@ -33,7 +33,7 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
   return <section class="state-tract" aria-label={tract.name}>
     <p class="state-name">{stateNames[tract.state]}</p>
     <h2>{tract.name}</h2>
-    {tract.state === 'GA' ? <p><a href="#/check">Court check</a></p> : <p>Statute-checked. No court cases yet.</p>}
+    {tract.state === 'GA' ? <p><a href="#/check">Georgia engine court checks</a></p> : <p>Statute-checked. No court cases yet.</p>}
     {'codes' in tract ? <>
       <h3>Shares stopped</h3>
       {tract.entry ? <p>{tract.about ? `A fact about ${tract.about}` : 'A fact for this state'} could not be entered.</p>
