@@ -102,8 +102,8 @@ test('saves and opens the 1899 family with the same fields and shares', async ({
   await expect(form.getByText(fileNote, { exact: true })).toBeVisible();
   for (const control of [save, open]) {
     const bounds = await control.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
-    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round((bounds?.width ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
+    expect(Math.round((bounds?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
   }
   const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
   expect(download.suggestedFilename()).toBe('every-heir-family.json');

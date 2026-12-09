@@ -61,7 +61,8 @@ test('a person parameter is picked by name, and the query gets the id', async ({
   expect(names.some((name) => /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(name))).toBe(false);
   await expect(results.getByRole('row').filter({ hasText: 'Rachel Norman Reed' })).toHaveCount(1);
   const box = (await person.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  // Rounded to a hundredth: Firefox can measure a 44 px min-height as 43.99997.
+  expect(Math.round(box.height * 100) / 100).toBeGreaterThanOrEqual(44);
 
   await person.selectOption({ label: 'Rachel Norman Reed' });
   await ask.getByRole('button', { name: 'Run', exact: true }).click();

@@ -170,7 +170,7 @@ test('private entry and worksheet make no requests or storage changes', async ({
     // from the keyboard.
     const summary = why.locator('summary');
     const arrow = () => summary.evaluate((element) => getComputedStyle(element, '::before').content);
-    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round((await summary.boundingBox())!.height * 100) / 100).toBeGreaterThanOrEqual(44);
     expect(await arrow()).toBe('"\u25B6"');
     await summary.focus();
     await page.keyboard.press('Enter');
