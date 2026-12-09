@@ -9,6 +9,8 @@
 .edit-sheet button,
 .refusal-toast button,
 .replay-change button,
+.family-link-panel button,
+.family-link-manual input,
 .edit-form :is(input, select) {
   min-height: var(--tap);
   border: 1px solid var(--rule);
@@ -22,7 +24,8 @@
 .edit-actions button,
 .edit-sheet button,
 .refusal-toast button,
-.replay-change button {
+.replay-change button,
+.family-link-panel button {
   cursor: pointer;
 }
 

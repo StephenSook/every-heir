@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ownFamilyStatus } from './own-family-status';
+import { descentSteps, maxDescentSteps, ownFamilyStatus } from './own-family-status';
 
 const death = ['1950-01-01', '1950-12-31'] as const;
 const wife = { id: 'wife', evidence: 'alive', day: '1960-01-01' } as const;
@@ -141,4 +141,19 @@ test('visits generation 30 and stops before generation 31', () => {
   expect(result.descendants).toHaveLength(30);
   expect(result.descendants.at(-1)).toMatchObject({ id: 'generation-30', depth: 30 });
   expect(result.electionNeeded).toBe(false);
+});
+
+// A test fixture: each heir a child of the two before it, so the lines double each generation.
+test('stops before walking child links that meet again past the bound, and says so', () => {
+  const heirs = Array.from({ length: 40 }, (_, index) => ({ id: `h${index}`, evidence: 'died' as const, day: '1949-01-01' }));
+  const children = [{ parent: 'holder', child: 'h0' }, { parent: 'holder', child: 'h1' },
+    ...heirs.slice(2).flatMap(({ id }, index) => [{ parent: `h${index + 1}`, child: id }, { parent: `h${index}`, child: id }])];
+  const started = performance.now();
+  expect(descentSteps('holder', children)).toBe(maxDescentSteps + 1);
+  const result = ownFamilyStatus({ ...family, heirs: [wife, ...heirs], children });
+  expect(performance.now() - started).toBeLessThan(1000);
+  expect(result).toMatchObject({ descentOverBound: true, electionNeeded: false, descendants: [] });
+  // An ordinary family stays well inside it.
+  expect(ownFamilyStatus({ ...family, heirs: [wife, child, grandchild], children: [childLink, grandchildLink] }).descentOverBound)
+    .toBe(false);
 });
