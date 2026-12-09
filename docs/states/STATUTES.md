@@ -291,3 +291,129 @@ The family file must confirm that the ordinary outright fractions apply to the l
 > 2025 Act No. 26 (H.3472), SECTION 4, eff May 8, 2025.
 
 [Official source](https://www.scstatehouse.gov/code/t62c002) · Retrieved 2026-12-08.
+
+## Texas
+
+House Bill 2782, §§ 5 and 49, amended Estates Code § 201.003(c) effective September 1, 2019. The Chapter 201 history note records the same date. The statute viewer serves the extracts below. [Estates Code Chapter 201](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003) · [Enrolled H.B. 2782](https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM)
+
+The worksheet divides the recorded interest when no spouse survives and the estate record confirms ordinary outright shares. It starts with the nearest degree with a surviving descendant. Each deceased relative at the split leaves their portion in their own branch. A surviving spouse requires a property classification the family file does not record. Separate land can carry a life estate and remainder. An unresolved homestead right, allowance, advancement or other adjustment also stops settlement.
+
+**Tex. Est. Code § 201.001(a)**
+
+> (a) If a person who dies intestate does not leave a spouse, the estate to which the person had title descends and passes in parcenary to the person's kindred in the order provided by this section.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.001(b)**
+
+> (b) The person's estate descends and passes to the person's children and the children's descendants.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.001(c)**
+
+> (c) If no child or child's descendant survives the person, the person's estate descends and passes in equal portions to the person's father and mother.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.002(a)**
+
+> (a) If a person who dies intestate leaves a surviving spouse, the estate, other than a community estate, to which the person had title descends and passes as provided by this section.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.002(b)(3)**
+
+> (3) the surviving spouse is entitled to a life estate in one-third of the person's land, with the remainder descending to the person's child or children and the descendants of a child or children.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.002(c)(2)-(d)**
+
+> (2) the surviving spouse is entitled to one-half of the person's land without a remainder to any person; and (3) one-half of the person's land passes and is inherited according to the rules of descent and distribution. (d) If the person described by Subsection (c) does not leave a surviving parent or one or more surviving siblings, or their descendants, the surviving spouse is entitled to the entire estate.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.003(b)**
+
+> (b) The community estate of the deceased spouse passes to the surviving spouse if: (1) no child or other descendant of the deceased spouse survives the deceased spouse; or (2) all of the surviving children and descendants of the deceased spouse are also children or descendants of the surviving spouse.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.003(c)**
+
+> (c) If the deceased spouse is survived by a child or other descendant who is not also a child or other descendant of the surviving spouse, the deceased spouse's undivided one-half interest in the community estate passes to the deceased spouse's children or other descendants. The descendants inherit only the portion of that estate to which they would be entitled under Section 201.101. In every case, the community estate passes charged with the debts against the community estate.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003) · Retrieved 2026-12-08.
+
+**Tex. Fam. Code § 3.001**
+
+> A spouse's separate property consists of: (1) the property owned or claimed by the spouse before marriage; (2) the property acquired by the spouse during marriage by gift, devise, or descent; and (3) the recovery for personal injuries sustained by the spouse during marriage, except any recovery for loss of earning capacity during marriage.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001) · Retrieved 2026-12-08.
+
+**Tex. Fam. Code § 3.002**
+
+> Community property consists of the property, other than separate property, acquired by either spouse during marriage.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.101(a)**
+
+> (a) The children, descendants, brothers, sisters, uncles, aunts, or other relatives of an intestate who stand in the first or same degree of relationship alone and come into the distribution of the intestate's estate take per capita, which means by persons.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.101(b)**
+
+> (b) If some of the persons described by Subsection (a) are dead and some are living, each descendant of those persons who have died is entitled to a distribution of the intestate's estate. Each descendant inherits only that portion of the property to which the parent through whom the descendant inherits would be entitled if that parent were alive.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 121.052**
+
+> A person who does not survive a decedent by 120 hours is considered to have predeceased the decedent for purposes of the homestead allowance, exempt property, and intestate succession, and the decedent's heirs are determined accordingly, except as otherwise provided by this chapter.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.052) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 121.053**
+
+> A person who, if the person survived a decedent by 120 hours, would be the decedent's heir is considered not to have survived the decedent for the required period if: (1) the time of death of the decedent or of the person, or the times of death of both, cannot be determined; and (2) the person's survival for the required period after the decedent's death cannot be established.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.053) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.056**
+
+> No right of inheritance accrues to any person unless the person is born before, or is in gestation at, the time of the intestate's death and survives for at least 120 hours. A person is: (1) considered to be in gestation at the time of the intestate's death if insemination or implantation occurs at or before the time of the intestate's death; and (2) presumed to be in gestation at the time of the intestate's death if the person is born before the 301st day after the date of the intestate's death.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.056) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 102.005**
+
+> The homestead may not be partitioned among the decedent's heirs: (1) during the lifetime of the surviving spouse for as long as the surviving spouse elects to use or occupy the property as a homestead; or (2) during the period the guardian of the decedent's minor children is permitted to use and occupy the homestead under a court order.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.102.htm%23102.005) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 353.053(b)**
+
+> (b) The allowance in lieu of a homestead may not exceed $45,000, and the allowance in lieu of other exempt property may not exceed $30,000, excluding the family allowance for the support of the surviving spouse, minor children, and adult incapacitated children provided by Subchapter C.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.053) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 353.055(a)(2)**
+
+> (2) in any of the decedent's property or a part of the property chosen by those individuals at the appraisement; or
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.055) · Retrieved 2026-12-08.
+
+**Tex. Est. Code § 201.151(a)-(b)**
+
+> (a) If a decedent dies intestate as to all or part of the decedent's estate, property that the decedent gave during the decedent's lifetime to a person who, on the date of the decedent's death, is the decedent's heir, or property received by the decedent's heir under a nontestamentary transfer under Subchapter B, Chapter 111, or Chapter 112 or 113, is an advancement against the heir's intestate share of the estate only if: (1) the decedent declared in a contemporaneous writing, or the heir acknowledged in writing, that the gift or nontestamentary transfer is an advancement; or (2) the decedent's contemporaneous writing or the heir's written acknowledgment otherwise indicates that the gift or nontestamentary transfer is to be considered in computing the division and distribution of the decedent's intestate estate. (b) For purposes of Subsection (a), property that is advanced is valued as of the earlier of: (1) the time that the heir came into possession or enjoyment of the property; or (2) the time of the decedent's death.
+
+[Official source](https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.151) · Retrieved 2026-12-08.
+
+**Tex. H.B. 2782, 86th Leg., R.S., § 49**
+
+> SECTION 49. This Act takes effect September 1, 2019.
+
+[Official source](https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM) · Retrieved 2026-12-08.

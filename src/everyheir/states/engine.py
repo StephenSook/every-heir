@@ -68,6 +68,23 @@ def by_representation(decedent: str, descendants: list[Kin]) -> list[PlannedShar
     return plan
 
 
+def by_branch_representation(
+    parent: str, children: dict[str, list[Kin]], amount: Fraction
+) -> list[PlannedShare]:
+    """Split at the nearest surviving degree and keep dead heirs' shares in their branches."""
+    nearest = live_lines(parent, children)
+    while nearest and not any(k.status == "survives" for k in nearest):
+        nearest = [k for line in nearest for k in live_lines(line.id, children)]
+    plan: list[PlannedShare] = []
+    for kin in nearest:
+        part = amount / len(nearest)
+        if kin.status == "survives":
+            plan.append(PlannedShare(kin.id, part, DESCENDANTS))
+        else:
+            plan.extend(by_branch_representation(kin.id, children, part))
+    return plan
+
+
 class StateGraph(Graph):
     """One family, with every tract and every settlement in the same jurisdiction."""
 
@@ -234,7 +251,7 @@ class StateGraph(Graph):
             (dates,) = self.query(query("person_dates"), id=person.id)
             if person.parent and not dates["born_to"]:
                 return Reason("birth_unclear", f"{person.name}'s birth date is unrecorded")
-            if self.jurisdiction in {"NY", "NC", "SC"}:
+            if self.jurisdiction in {"NY", "NC", "SC", "TX"}:
                 last_alive = max(d for d in (dates["alive_on"], dates["died_from"]) if d)
                 # Dates lack times and a local day can lose an hour. Seven calendar dates
                 # apart establishes at least 120 hours. Refuse a closer call without
@@ -290,6 +307,8 @@ class StateGraph(Graph):
             return self._nc_plan(context, spouse, descendants)
         if self.jurisdiction == "SC":
             return self._sc_plan(context, spouse, descendants)
+        if self.jurisdiction == "TX":
+            return self._tx_plan(context, spouse, descendants)
         if not any(k.status == "survives" for k in descendants):
             if spouse is None:
                 return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")
@@ -354,26 +373,41 @@ class StateGraph(Graph):
                 f" {context['name']}'s South Carolina land",
             )
         children = child_branches(descendants)
-
-        def give(parent: str, amount: Fraction) -> list[PlannedShare]:
-            nearest = live_lines(parent, children)
-            while nearest and not any(k.status == "survives" for k in nearest):
-                nearest = [k for line in nearest for k in live_lines(line.id, children)]
-            plan: list[PlannedShare] = []
-            for kin in nearest:
-                part = amount / len(nearest)
-                if kin.status == "survives":
-                    plan.append(PlannedShare(kin.id, part, DESCENDANTS))
-                else:
-                    plan.extend(give(kin.id, part))
-            return plan
-
         if spouse is None:
-            return give(context["id"], Fraction(1))
-        plan = give(context["id"], Fraction(1, 2))
+            return by_branch_representation(context["id"], children, Fraction(1))
+        plan = by_branch_representation(context["id"], children, Fraction(1, 2))
         if not plan:
             return [PlannedShare(spouse.id, Fraction(1), SPOUSE_ALONE)]
         return [PlannedShare(spouse.id, Fraction(1, 2), SPOUSE_WITH_DESCENDANTS), *plan]
+
+    @staticmethod
+    def _tx_plan(
+        context: dict[str, Any], spouse: Kin | None, descendants: list[Kin]
+    ) -> list[PlannedShare] | Reason:
+        has_descendants = any(k.status == "survives" for k in descendants)
+        if not spouse and not has_descendants:
+            return Reason("state_heir_class_unmodeled", "Tex. Est. Code § 201.001(c)-(h)")
+        if context["special_rights_resolved"] is not True or context["election"] in {
+            "child_part",
+            "dower",
+        }:
+            return Reason(
+                "tx_ordinary_shares_unconfirmed",
+                f"the estate record does not establish ordinary outright shares for"
+                f" {context['name']}'s Texas land",
+            )
+        if spouse and has_descendants:
+            return Reason(
+                "tx_life_estate_possible",
+                "Tex. Est. Code § 201.002(b)(3) may give the spouse a life estate in separate land."
+                " Community land follows § 201.003.",
+            )
+        if spouse:
+            return Reason(
+                "tx_property_class_required",
+                "Tex. Est. Code §§ 201.002(c)-(d) and 201.003(b)(1) can give different shares",
+            )
+        return by_branch_representation(context["id"], child_branches(descendants), Fraction(1))
 
     def _settle(self, x: str) -> Settlement | Refusal:
         if self.jurisdiction == "GA":
@@ -457,6 +491,9 @@ class StateGraph(Graph):
             return Refusal(x, (Reason("unverified_era", f"{era.id} lacks a required quote"),))
         assumptions = ["The surviving family and marriages are taken as entered."]
         if any(p.quote_id in {DESCENDANTS, "descendants-multiple-lines"} for p in planned):
+            if self.jurisdiction == "TX":
+                method = quotes["per-capita"]
+                assumptions.append(f'{method.cite}: "{method.text}" ({method.url})')
             method = quotes["representation"]
             assumptions.append(f'{method.cite}: "{method.text}" ({method.url})')
         result = self._finish(x, ctx["name"], era, planned, names, assumptions, era.person_checked)

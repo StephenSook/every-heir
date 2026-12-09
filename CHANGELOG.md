@@ -7022,3 +7022,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: the Python worksheet adds one South Carolina era from May 8, 2025. It applies the spouse's statutory fraction and divides descendants' shares from the nearest degree with a surviving heir. Each deceased heir's share stays in that heir's branch. The era awaits a person check.
 - Why: South Carolina's current exempt property provision can reach other estate assets. The worksheet requires evidence that the ordinary outright fractions apply, checks 120-hour survival, and stops at heir classes it does not cover.
 - Checked: 15 hand-worked examples cover fractions, representation, missing estate or family facts, short survival and the era boundary. The CLI release gate refuses the unchecked era. Ruff, format, mypy, rule coverage, 125 focused tests and the data comparison passed.
+
+### Settle Texas's outright intestate land shares
+
+- What: `rules/texas.json` adds one era from September 1, 2019. The Python worksheet divides the recorded interest among confirmed descendants when no spouse survives. It starts at the nearest degree with a surviving descendant and keeps each deceased heir's share in that heir's branch. The person check is pending.
+- Why: Separate and community land can pass differently when a spouse survives. A life estate, homestead right, allowance, advancement or other right can affect the land. The worksheet stops when the recorded facts do not establish ordinary outright shares or 120-hour survival.
+- Checked: 20 quotes match 13 SHA-256 pinned official extracts. The 16 hand-worked examples cover shares and refusals. The CLI release gate blocks the unchecked era. Ruff, format, mypy, rule coverage, 142 focused tests and the data comparison passed.

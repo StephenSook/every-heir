@@ -2374,6 +2374,1029 @@
           "refusal": "state_era_unavailable"
         }
       }
+    },
+    {
+      "id": "tx-equal-children",
+      "basis": "Tex. Est. Code §§ 201.001(a)-(b) and 201.101(a): two children survive without a spouse, so each takes one-half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2019-09-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "second",
+            "name": "Second child",
+            "born": "1972",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "second",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "child": "1/2",
+            "second": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "second": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-equal-degree-grandchildren",
+      "basis": "Tex. Est. Code §§ 201.001(a)-(b) and 201.101(a): both children died first. Three grandchildren survive at the same degree, so each takes one-third.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Second grandchild",
+            "born": "1991",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "Third grandchild",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "a-one": "1/3",
+            "b-one": "1/3",
+            "b-two": "1/3"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-branch-representation",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101(a)-(b): the surviving child takes one-third and each deceased child has a one-third branch. One grandchild takes its branch share. Two in the other branch divide one-third into two one-sixths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Second grandchild",
+            "born": "1991",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "Third grandchild",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "child": "1/3",
+            "a-one": "1/3",
+            "b-one": "1/6",
+            "b-two": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-nearest-degree-with-representation",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101(a)-(b): both children died first. At the grandchild degree, the surviving grandchild and the deceased grandchild with living children each count for one-half. Two great-grandchildren split the deceased grandchild's half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Deceased grandchild",
+            "born": "1991",
+            "died": "2020-01-01"
+          },
+          {
+            "id": "great-one",
+            "name": "First great-grandchild",
+            "born": "2015",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-two",
+            "name": "Second great-grandchild",
+            "born": "2017",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "great-one",
+            "parent": "b-one"
+          },
+          {
+            "child": "great-two",
+            "parent": "b-one"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "b-one",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "a-one": "1/2",
+            "great-one": "1/4",
+            "great-two": "1/4"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "great-one": "children-first-degree",
+            "great-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-property-unknown",
+      "basis": "Tex. Est. Code §§ 201.002(c)-(d) and 201.003(b)(1): a childless spouse can take the community interest, but separate land can pass in part to other relatives. The record cannot establish an outright fraction.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1920",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_property_class_required"
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-possible-life-estate",
+      "basis": "Tex. Est. Code §§ 201.002(b)(3) and 201.003(b)-(c): separate land would carry a life estate when a child survives. Community land follows a different clause. The record cannot establish outright shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_life_estate_possible"
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-allowance-value-unknown",
+      "basis": "Tex. Est. Code §§ 353.053(b) and 353.055(a)(2): an allowance in lieu of exempt property may be paid from appraised estate property. The record does not establish whether a spouse's allowance affects this land.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-minor-homestead-rights-unresolved",
+      "basis": "Tex. Est. Code § 102.005(2): a guardian may occupy a homestead under a court order. The record does not establish whether ordinary outright shares apply.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Minor child",
+            "born": "2015",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-advancement-unresolved",
+      "basis": "Tex. Est. Code § 201.151(a)-(b): a documented advancement may affect an intestate share and requires its value. This file cannot determine the adjustment.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-election-unresolved",
+      "basis": "Tex. Est. Code § 102.005(1): a surviving spouse's election to occupy a homestead may prevent partition. The file lists an election without facts that establish ordinary outright shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "spouse_election": "dower"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-parents-outside-scope",
+      "basis": "Tex. Est. Code § 201.001(c)-(h): without a surviving spouse or descendant, the next share depends on parents or other relatives. This worksheet has no rule for them.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1920",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "tx-short-survival",
+      "basis": "Tex. Est. Code §§ 121.052-121.053 and 201.056: the child was last known alive the next day. The record cannot establish 120 hours of survival.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-01-02"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-simultaneous-deaths",
+      "basis": "Tex. Est. Code §§ 121.052-121.053: the recorded dates cannot order the deaths or establish 120 hours of survival.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "died": "2026-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "child",
+          "owner"
+        ],
+        "simultaneous_deaths": [
+          {
+            "people": [
+              "owner",
+              "child"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-afterborn-descendant",
+      "basis": "Tex. Est. Code § 201.056: the record shows a child born after the death. The worksheet does not settle claims through this gestation rule.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2026-05-01",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "tx-descendants-incomplete",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101: every qualifying child line can change the shares. The record does not confirm that all lines were entered.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "tx-before-era",
+      "basis": "Tex. H.B. 2782, §§ 5 and 49: the current community-estate text began September 1, 2019. This death came one day before the only Texas era.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2019-08-31",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
     }
   ]
 }

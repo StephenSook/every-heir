@@ -18,6 +18,7 @@ STATE_CODES = {
     "New York": "NY",
     "North Carolina": "NC",
     "South Carolina": "SC",
+    "Texas": "TX",
 }
 EVIDENCE_ROOT = Path("docs/states")
 
@@ -76,6 +77,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         "FL": ("fl_spouse", "per_stirpes"),
         "NC": ("nc_spouse", "by_representation"),
         "SC": ("sc_spouse", "by_branch_representation"),
+        "TX": ("tx_spouse_requires_property_class", "by_branch_representation"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -109,6 +111,23 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
     if jurisdiction == "SC":
         required.update(
             ("survival", "afterborn", "disclaimer", "elective-share", "exempt-property", "land")
+        )
+    if jurisdiction == "TX":
+        required.update(
+            (
+                "no-spouse",
+                "separate-estate",
+                "community-to-spouse",
+                "community-to-descendants",
+                "community-property",
+                "per-capita",
+                "survival",
+                "afterborn",
+                "homestead",
+                "allowance-value",
+                "allowance-in-property",
+                "advancement",
+            )
         )
     quotes = raw["quotes"]
     manifest = json.loads((evidence_root / "sources/manifest.json").read_bytes())

@@ -47,4 +47,21 @@ WORDING: dict[str, tuple[str, str]] = {
         "The record does not establish survival under this state's rules for these deaths.",
         "Check the dates and times of death and the state's survival requirement.",
     ),
+    "tx_life_estate_possible": (
+        "A surviving spouse and descendants can take a life estate and remainder in separate land."
+        " Community land follows a different rule.",
+        "Check the land's classification and any life estate and remainder in the estate record.",
+    ),
+    "tx_ordinary_shares_unconfirmed": (
+        "The record does not establish ordinary outright shares for this Texas land."
+        " A homestead right, allowance based on property value, advancement, election or other"
+        " estate right can change what passes.",
+        "Check the title, appraisement and estate records for rights or adjustments that affect"
+        " the land.",
+    ),
+    "tx_property_class_required": (
+        "A surviving spouse's Texas land share depends on whether the land is community or"
+        " separate property and may depend on surviving relatives.",
+        "Check the title and estate records for the land's classification and surviving relatives.",
+    ),
 }

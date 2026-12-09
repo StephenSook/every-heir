@@ -360,6 +360,201 @@
           "span": "annotation"
         }
       ]
+    },
+    {
+      "id": "tx-201.001",
+      "title": "Tex. Est. Code § 201.001",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.001.txt",
+          "sha256": "e801452b90e3e00e274cdf8053c37d52cbee6d7d88d06f31e93809ffa7d7329d",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.002",
+      "title": "Tex. Est. Code § 201.002",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.002.txt",
+          "sha256": "6e14f1cb5515b2642a736d11e7a77248d4a0abce3747b11aea5164010b53e2d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.003",
+      "title": "Tex. Est. Code § 201.003",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.003.txt",
+          "sha256": "c0646936ca5c20fb71eb2c1265153cb2888a82710aa9fbf8e370e157d27e7b0a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.056",
+      "title": "Tex. Est. Code § 201.056",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.056",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.056.txt",
+          "sha256": "aa71fbddd98cc73f39a0952149f62cc17fcc2a2d94956083b39e9b7fdaa9d701",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.101",
+      "title": "Tex. Est. Code § 201.101",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.101.txt",
+          "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.151",
+      "title": "Tex. Est. Code § 201.151",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.151",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.151.txt",
+          "sha256": "6e21c19213f4b869f3d7bb18fa49a467aecbfdc9319e53799548df35b5f1288c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-121.052",
+      "title": "Tex. Est. Code § 121.052",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.052",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/121.052.txt",
+          "sha256": "87bd0f90af6a4a4160d7ac46259f135b487d737818568bdea6f991d971f2ca21",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-121.053",
+      "title": "Tex. Est. Code § 121.053",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.053",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/121.053.txt",
+          "sha256": "383a2f6d92b5c8fd7576feebe660a55c7ab0a24a34d8562dbe24252331d9306f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-102.005",
+      "title": "Tex. Est. Code § 102.005",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.102.htm%23102.005",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/102.005.txt",
+          "sha256": "ecfacc076c5556c261058a7e1d6852cd7759cd22105f2170c4adf1367c4e07d3",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-353.053",
+      "title": "Tex. Est. Code § 353.053",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.053",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/353.053.txt",
+          "sha256": "50cc974fe95619920d53613caffb3bf74b9e7c29fa1e3af93391fe0d21149618",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-353.055",
+      "title": "Tex. Est. Code § 353.055",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.055",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/353.055.txt",
+          "sha256": "e89d0fb5d9ee574202498c0c2e606ccd6cc6acb440ca4b907e8620c8cadf79cc",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-fa-3",
+      "title": "Tex. Fam. Code §§ 3.001-3.003",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/fa-3.txt",
+          "sha256": "bedec8b0379557a542bd13a7b1a760e7f0232b42c9f0527eb02475c5faacd73a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-hb2782",
+      "title": "Tex. H.B. 2782, 86th Leg., R.S., §§ 5 and 49",
+      "url": "https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/hb2782.txt",
+          "sha256": "e71069fc4b5871c3e9a76d572d0a04357b866e3788780071911212e77f5c099e",
+          "span": "statute"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Refusals
 
-The Georgia worksheet has 54 refusal codes. The Python worksheet has 10 additional codes for land outside Georgia.
+The Georgia worksheet has 54 refusal codes. The Python worksheet has 13 additional codes for land outside Georgia.
 
 `scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and `src/everyheir/states/refusals.py`. Not legal advice.
 
@@ -102,6 +102,9 @@ A death is checked in steps. A missing death date, a problem with its rule era, 
 - **`state_heir_class_unmodeled`** The record calls for a class of heirs outside the rules this worksheet covers. Review this state's statute for that class of heirs.
 - **`state_special_rights_unresolved`** The record does not establish that the tract passes under the ordinary outright shares. A statutory election, allowance or other special right may change what passes. Check the estate record for any election, life estate, allowance or other right that affects this tract.
 - **`state_survivorship_unconfirmed`** The record does not establish survival under this state's rules for these deaths. Check the dates and times of death and the state's survival requirement.
+- **`tx_life_estate_possible`** A surviving spouse and descendants can take a life estate and remainder in separate land. Community land follows a different rule. Check the land's classification and any life estate and remainder in the estate record.
+- **`tx_ordinary_shares_unconfirmed`** The record does not establish ordinary outright shares for this Texas land. A homestead right, allowance based on property value, advancement, election or other estate right can change what passes. Check the title, appraisement and estate records for rights or adjustments that affect the land.
+- **`tx_property_class_required`** A surviving spouse's Texas land share depends on whether the land is community or separate property and may depend on surviving relatives. Check the title and estate records for the land's classification and surviving relatives.
 
 ## Exit codes of everyheir holdings
 
