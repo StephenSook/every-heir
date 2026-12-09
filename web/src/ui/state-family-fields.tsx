@@ -19,6 +19,15 @@ export type StateFields<Person extends string | number> = {
 
 export const firstLand: LandChoice<string> = { state: 'GA', homestead: [] };
 
+// A person's row without the named answers. The keys go, rather than staying with no value: a
+// family file names only the answers it holds, and its reader refuses any other key.
+export function withoutAnswers<Person extends string | number>(
+  row: StateEvidence<Person>, answers: readonly (keyof StateEvidence<Person>)[],
+): StateEvidence<Person> {
+  return Object.fromEntries(Object.entries(row).filter(([key]) =>
+    !(answers as readonly string[]).includes(key))) as StateEvidence<Person>;
+}
+
 export function stateLandAfterDeathEdit(
   fields: StateFields<string>, id: string,
   before: readonly [string, string] | undefined, after: readonly [string, string] | undefined,
@@ -29,9 +38,7 @@ export function stateLandAfterDeathEdit(
     ...fields,
     primary: { ...fields.primary, homestead: fields.primary.homestead.filter(keepAnswer) },
     extra: fields.extra.map((row) => ({ ...row, homestead: row.homestead.filter(keepAnswer) })),
-    people: fields.people.map((row) => row.person === id
-      ? { person: id, born: row.born, complete: row.complete }
-      : row),
+    people: fields.people.map((row) => row.person === id ? withoutAnswers(row, ['rights', 'parents', 'survival']) : row),
   };
 }
 

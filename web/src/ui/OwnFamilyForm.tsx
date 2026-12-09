@@ -31,6 +31,7 @@ import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
   birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
+  withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -299,7 +300,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   function clearCompleteLists() {
-    setStateLand((land) => ({ ...land, people: land.people.map(({ person, born }) => ({ person, born })) }));
+    setStateLand((land) => ({ ...land, people: land.people.map((row) => withoutAnswers(row, ['complete', 'parents'])) }));
   }
 
   function clearConsent(person: string) {
