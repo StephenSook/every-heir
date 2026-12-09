@@ -143,3 +143,24 @@ test('two Georgia tracts open on the last settled death, as one does', async ({ 
     await expect(tract.getByText('no_heirs_in_scope', { exact: true })).toBeVisible();
   }
 });
+
+test('a typed draft stays hidden while the worked example opens', async ({ page }) => {
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  await page.locator('.own-family form').getByLabel('First holder', { exact: true }).fill('Draft holder');
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await expect(page.getByRole('heading', { name: 'For judges', level: 1 })).toBeVisible();
+  // Records whether the draft form ever shows, even for one frame, once the link is pressed.
+  await page.evaluate(() => {
+    const seen = document.documentElement.dataset;
+    new MutationObserver(() => {
+      const shown = [...document.querySelectorAll<HTMLElement>('article.own-family:not(.state-land)')]
+        .some((form) => !form.closest('[hidden]'));
+      if (shown) seen.draftForm = 'shown';
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+  await page.getByRole('link', { name: 'Open the Georgia and Florida worked example' }).click();
+  await expect(page.getByRole('heading', { name: 'Georgia and Florida worked example' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Start your own family' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.dataset.draftForm)).toBeUndefined();
+});
