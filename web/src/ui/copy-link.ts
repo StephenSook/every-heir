@@ -25,7 +25,9 @@ export function linkCopier(write: (text: string) => Promise<void>) {
         try {
           await write(text);
         } catch {
-          return { kind: 'refused', text };
+          // A refusal that comes back after a newer press, an edit or a new date is about an old
+          // link, so it offers nothing to copy by hand.
+          return asked === ticket ? { kind: 'refused', text } : { kind: 'stale' };
         }
         return asked === ticket ? { kind: 'written', text } : { kind: 'stale' };
       });

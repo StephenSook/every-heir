@@ -63,3 +63,23 @@ test('a refused clipboard hands back the text, and a build error reaches the new
   failing.settle('');
   expect(await stale).toEqual({ kind: 'stale' });
 });
+
+test('a refusal from an older write that comes back late offers nothing to copy by hand', async () => {
+  const firstWrite = later<void>();
+  let calls = 0;
+  const copier = linkCopier(async () => {
+    calls++;
+    if (calls === 1) {
+      await firstWrite.promise;
+      throw new Error('Clipboard refused.');
+    }
+  });
+  const first = copier.copy(async () => 'older link');
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(calls).toBe(1);
+  const second = copier.copy(async () => 'newer link');
+  firstWrite.settle();
+  expect(await first).toEqual({ kind: 'stale' });
+  expect(await second).toEqual({ kind: 'written', text: 'newer link' });
+});

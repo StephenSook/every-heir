@@ -14,6 +14,8 @@ const copier = linkCopier(async (text) => navigator.clipboard.writeText(text));
 export function CopyFamilyLink({ data, asof, familyId }: { data: FamilyLinkData; asof: string; familyId?: string }) {
   const id = useId();
   const [result, setResult] = useState<{ status: string; manual?: string }>();
+  // While a press is building its link or the browser is writing it, Copy link waits.
+  const [copying, setCopying] = useState(false);
   // An edit or another date drops a copy still on its way, and the line about an earlier copy goes
   // with it: that link holds the old family. So does closing the panel.
   useEffect(() => {
@@ -23,6 +25,8 @@ export function CopyFamilyLink({ data, asof, familyId }: { data: FamilyLinkData;
   useEffect(() => () => copier.cancel(), []);
 
   async function copy() {
+    if (copying) return;
+    setCopying(true);
     try {
       const outcome = await copier.copy(async () => {
         const url = new URL(location.href);
@@ -36,11 +40,14 @@ export function CopyFamilyLink({ data, asof, familyId }: { data: FamilyLinkData;
       }
     } catch (error) {
       setResult({ status: error instanceof FamilyLinkError ? error.message : 'This family could not be put in a link.' });
+    } finally {
+      setCopying(false);
     }
   }
 
   return <div class="family-link-panel">
-    <ActionBlock aria-describedby={id} onClick={() => { void copy(); }}>Copy link</ActionBlock>
+    {/* aria-disabled, not disabled, so the button keeps focus while it waits. */}
+    <ActionBlock aria-describedby={id} aria-disabled={copying} onClick={() => { void copy(); }}>Copy link</ActionBlock>
     <p id={id} role="status">{result?.status ?? `Copy link puts this family into a link. ${anyone}`}</p>
     {result?.manual && <label class="family-link-manual">Family link
       <input type="text" readOnly value={result.manual} {...privateText}
