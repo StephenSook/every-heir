@@ -10,7 +10,9 @@ from everyheir import rules as georgia
 from everyheir.states import rules
 
 
-@pytest.mark.parametrize(("state", "filename"), [("FL", "florida"), ("NY", "new-york")])
+@pytest.mark.parametrize(
+    ("state", "filename"), [("FL", "florida"), ("NY", "new-york"), ("NC", "north-carolina")]
+)
 def test_state_source_and_release_gate(state: str, filename: str) -> None:
     book = rules.load_rules()
     body = (georgia.REPO_ROOT / f"rules/{filename}.json").read_bytes()
@@ -39,3 +41,17 @@ def test_state_source_and_release_gate(state: str, filename: str) -> None:
     mistimed = rules._state_era(raw, state, georgia.REPO_ROOT)
     assert not mistimed.verified
     assert any(msg.startswith("from:") for msg in mistimed.problems)
+
+
+def test_virginia_source_and_release_gate() -> None:
+    test_state_source_and_release_gate("VA", "virginia")
+    (era,) = rules.load_rules().eras_for("VA")
+    assert era.start == date(2020, 7, 1)
+    assert era.person_checked
+
+
+def test_alabama_source_and_release_gate() -> None:
+    test_state_source_and_release_gate("AL", "alabama")
+    (era,) = rules.load_rules().eras_for("AL")
+    assert era.start == date(1983, 1, 1)
+    assert era.person_checked

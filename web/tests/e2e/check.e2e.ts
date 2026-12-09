@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { addChild } from './edit-fixture';
 import { expectAccessible, expectReady } from './privacy';
 
 test('totals_equal_evidence_json', async ({ page }, testInfo) => {
@@ -344,16 +345,22 @@ test('lists every refusal with its reason and fix', async ({ page }) => {
   await expect(row.getByRole('cell')).toHaveText([sample.reason, sample.fix]);
 });
 
-test("the land's court chip gives the sealed check's counts and opens the court check", async ({ page }) => {
+const sealedCounts = () => {
   const evidence = JSON.parse(readFileSync(new URL('../../src/evidence/court.json', import.meta.url), 'utf8')) as {
     sealed: { decided_total: number; decided_matched: number; decided_mismatched: number; decided_refused: number };
   };
   const { decided_total: total, decided_matched: matched, decided_mismatched: wrong, decided_refused: refused } = evidence.sealed;
+  return { total, matched, wrong, refused, chip: `Sealed court check: ${wrong} wrong, ${matched} matched, ${refused} refused with a reason` };
+};
+
+test("the land's court chip gives the case's own result and the sealed check's counts, and opens the court check", async ({ page }) => {
+  const { total, matched, wrong, refused, chip: counts } = sealedCounts();
   await page.goto('./');
   await expectReady(page);
-  const chip = page.getByRole('link', {
-    name: `Court check: ${wrong} wrong, ${matched} matched, ${refused} refused with a reason`, exact: true,
-  });
+  // Reed's own result first, as the development check it was: all nine figures the court decided
+  // matched. The check page lists the fractions.
+  const chip = page.getByRole('link', { name: `Development check: 9 matched · ${counts}`,
+    exact: true });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('href', '#/check');
   await chip.click();
@@ -361,6 +368,28 @@ test("the land's court chip gives the sealed check's counts and opens the court 
   // The check page gives the full line the chip shortens, refused figures included.
   await expect(page.getByRole('main').getByText(`${matched} of ${total} court figures matched.`)).toBeVisible();
   await expect(page.getByRole('main').getByText(`${wrong} wrong. ${refused} refused with a reason.`)).toBeVisible();
+});
+
+test("each court family's chip names its own case, and an edited family keeps the counts only", async ({ page }) => {
+  const { chip: counts } = sealedCounts();
+  // The check page's own row for Jones: one figure matched, one refused for these two reasons.
+  await page.goto('./#/?family=jones-v-alexander');
+  await expectReady(page);
+  await expect(page.getByRole('link', { name: `This case: 1 matched, 1 refused (spouse not covered, election unknown) · ${counts}`,
+    exact: true })).toBeVisible();
+  // Gigger's figures are facts the opinion states, not a figure the court decided.
+  await page.goto('./#/?family=gigger-v-white');
+  await expectReady(page);
+  await expect(page.getByRole('link', { name: `This case: no court figure to check · ${counts}`, exact: true })).toBeVisible();
+  // Roach's 1/6 is marked uncertain in date, so the chip says the opinion states it, as the land's row does.
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await expect(page.getByRole('link', { name: `This case: 1 stated in the opinion · ${counts}`, exact: true })).toBeVisible();
+  // An edit leaves the court record, so the chip no longer speaks for this case.
+  await page.goto('./#/');
+  await expectReady(page);
+  await addChild(page, 'Added child');
+  await expect(page.getByRole('link', { name: counts, exact: true })).toBeVisible();
 });
 
 test('the check page serves the store with its SHA-256 and the holdings query', async ({ page }, testInfo) => {

@@ -85,7 +85,7 @@ async function capture(context, origin, out, viewport) {
   await expect(path(page).locator('[data-line-product]')).toHaveCount(2);
   if (viewport.width >= 900) await page.evaluate(() => globalThis.scrollTo(0, 0));
   await still('03-land-1920-selected');
-  await path(page).getByRole('button', { name: 'Show query' }).first().click();
+  await path(page).getByRole('button', { name: 'Show the write' }).first().click();
   await expect(path(page).getByText('write_shares.cypher', { exact: true }).first()).toBeVisible();
   await still('04-path-rules');
   await page.getByRole('button', { name: 'Close path' }).click();

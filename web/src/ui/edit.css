@@ -9,6 +9,8 @@
 .edit-sheet button,
 .refusal-toast button,
 .replay-change button,
+.family-link-panel button,
+.family-link-manual input,
 .edit-form :is(input, select) {
   min-height: var(--tap);
   border: 1px solid var(--rule);
@@ -22,7 +24,8 @@
 .edit-actions button,
 .edit-sheet button,
 .refusal-toast button,
-.replay-change button {
+.replay-change button,
+.family-link-panel button {
   cursor: pointer;
 }
 
@@ -145,6 +148,8 @@ button[aria-disabled="true"] {
 /* A death the engine could not work out, on the land from the start. */
 .land-stop { max-width: 46rem; }
 .land-stop-reason + .land-stop-reason { margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate); }
+/* Each reason's code, in plain sight under it: small, as a reference, not as the reason. */
+.land-stop-reason [data-code-list] { font: 500 var(--fs-micro) / 1.4 var(--mono); color: var(--quiet-on-panel); }
 /* A court family's several reasons for one code, each naming whom it is about. */
 .land-stop-messages { margin: var(--s-1) 0 0; padding-inline-start: var(--s-4); overflow-wrap: anywhere; }
 .land-stop-messages li + li { margin-block-start: var(--s-1); }

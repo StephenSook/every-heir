@@ -3,14 +3,18 @@ import { signal } from '@preact/signals';
 import 'virtual:prerender-land.css';
 import { render } from 'preact';
 import { connectWorker } from './engine/client';
+import { queueRequests } from './engine/queue';
 import { liveRelateVersion } from './engine/live-version';
-import { originalHoldingsDate, type Snapshot } from './engine/protocol';
+import { originalHoldingsDate, type Snapshot, type WorkerResponse } from './engine/protocol';
 import { expectedHoldings, holdingsMatch, recordedDeathsMatch, reedFamilyId, verifiedAssets, type EngineDownload } from './engine/verify';
 import { startOffline } from './sw';
 import { EngineCell, type EngineStatus } from './ui/EngineCell';
 import { answerText } from './ui/answer';
 import { FamilyEntry } from './ui/FamilyEntry';
+import { isDate } from './ui/family-file';
+import { badFamilyLink, decodeFamilyLink, FamilyLinkError, otherRecordLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
+import { linkedDateFits } from './ui/land-dates';
 import { readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
 
@@ -28,12 +32,13 @@ const builtReedHeadline = landRoot.querySelector('h1')?.textContent;
 // The prerendered page is Reed's plain land on its latest date. Until the app takes over it shows
 // only on that route: as soon as this script runs, and on every route change, it is taken down for
 // any other page, family, date, owner or start, and put back on return, so it never stands in for
-// a page it is not, even when the engine never starts. Only family, asof and start change the land.
+// a page it is not, even when the engine never starts. Only family, asof, start and a family link
+// (share) change the land.
 const prerenderedAsof = landRoot.querySelector('time')?.getAttribute('datetime');
 const prerendered = [...landRoot.childNodes].map((node) => node.cloneNode(true));
 function prerenderFits(hash: string) {
   const { path, params } = readRoute(hash);
-  return (path === '/' || path === '') && !params.has('start')
+  return (path === '/' || path === '') && !params.has('start') && !params.has('share')
     && (params.get('family') ?? reedFamilyId) === reedFamilyId
     && (params.get('asof') ?? prerenderedAsof) === prerenderedAsof;
 }
@@ -101,8 +106,58 @@ function setConnection() {
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-type FamilyLoad = { id: string; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
+// link: the copied family link this load imports. The page never writes a family into the address
+// bar, and it takes an opened link out of it at once (syncFamily), so the family lives in this tab's
+// memory only.
+type FamilyLoad = { id: string; link?: FamilyLink; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
+
+// Which import each history entry belongs to. An entry this tab makes, or first meets, is stamped
+// with the family link imported here at that moment ('' for none). Back or Forward to an entry with
+// another stamp crosses the import's edge, so the imported family goes and the court family opens as
+// the record has it. The ids are new for every import, so an entry from before a reload never matches.
+let currentImport = '';
+function entryImport(): string | undefined {
+  const stamp = (history.state as { everyHeirImport?: unknown } | null)?.everyHeirImport;
+  return typeof stamp === 'string' ? stamp : undefined;
+}
+function stampEntry(importId: string, hash = location.hash) {
+  history.replaceState({ ...(history.state ?? {}), everyHeirImport: importId }, '', hash);
+}
+
+// The land's address for a court family, with a date for the land to open on (Land checks it
+// against the family's own dates, as it does any linked date).
+function landAddress(id: string, asof?: string) {
+  const params = new URLSearchParams();
+  if (id !== reedFamilyId) params.set('family', id);
+  if (asof) params.set('asof', asof);
+  return `#/${params.size ? `?${params}` : ''}`;
+}
+
+// A link that does not decode, names another family, or whose edits no longer replay shows a plain
+// refusal and a way back to the land, never a half-built family. So does a link the engine never
+// started for.
+function refuseFamilyLink(load: FamilyLoad, message: string, after?: EngineStatus) {
+  if (load !== active) return;
+  load.engine?.close();
+  active = undefined;
+  status.value = after;
+  removeLoader();
+  const refocus = takeOverLand();
+  const land = landAddress(load.id);
+  render(<article class="record-page">
+    <h1 tabIndex={-1}>Family link</h1>
+    <p role="alert">{message}</p>
+    {/* The address is already the land's, so following the link would change nothing: load it here. */}
+    <p><a class="text-target" href={land} onClick={(event) => {
+      event.preventDefault();
+      stampEntry('', land);
+      handledStep = currentStep();
+      openFamily(load.id);
+    }}>Back to land</a></p>
+  </article>, landRoot);
+  refocus();
+}
 
 // The engine download, shown from its first byte. The first visit shows it in the intro loader. A
 // repeat visit or reduced motion has no intro, so the download shows only if it is still running
@@ -135,6 +190,18 @@ function engineDownload(load: FamilyLoad) {
 }
 
 async function start(load: FamilyLoad) {
+  const link = load.link;
+  let shared: FamilyLinkData | undefined;
+  if (link) {
+    try {
+      shared = await decodeFamilyLink(link.token);
+      if (!isDate(link.asof) || shared.kind === 'edited' && shared.familyId !== load.id) throw new FamilyLinkError(badFamilyLink);
+    } catch (error) {
+      refuseFamilyLink(load, error instanceof FamilyLinkError ? error.message : badFamilyLink);
+      return;
+    }
+    if (load !== active) return;
+  }
   const download = engineDownload(load);
   try {
     const sha = document.querySelector<HTMLMetaElement>('meta[name="every-heir-build"]')?.content ?? '';
@@ -147,6 +214,8 @@ async function start(load: FamilyLoad) {
       return;
     }
     const { family, source, wasm, sha256: exportSha256 } = assets;
+    // Edits replay only on the court record they were made on, which this build verified by its hash.
+    if (shared?.kind === 'edited' && shared.exportSha256 !== exportSha256) throw new FamilyLinkError(otherRecordLink);
     offlineSetup ??= startOffline((apply) => { applyUpdate.value = apply; });
     // A runaway Ask query ends this worker, and the client starts another from the same file.
     const makeWorker = () => new Worker(new URL('./engine/relate.worker.ts', import.meta.url), { type: 'module' });
@@ -154,6 +223,8 @@ async function start(load: FamilyLoad) {
     load.engine = engine;
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
+      if (link) return refuseFamilyLink(load, 'The engine did not start, so this family link could not be opened.',
+        { state: 'did-not-start' });
       status.value = { state: 'did-not-start' };
       removeLoader();
       engine.close();
@@ -189,24 +260,41 @@ async function start(load: FamilyLoad) {
       }
       latest = original;
     }
+    let restoredEdit: Extract<WorkerResponse, { kind: 'edited' | 'undone' }> | undefined;
+    if (shared?.kind === 'edited' && link) {
+      // Replay each successful edit in its original batch. One batch can settle a death for the next.
+      for (const changes of shared.edits) {
+        const result = await engine.send({ kind: 'edit', changes });
+        if (result.kind !== 'edited') throw new Error(badFamilyLink);
+        restoredEdit = result;
+      }
+      // The link's one date, checked against the edited family's own dates as the land checks a
+      // linked date, and read before the land shows, so no other date's shares show first. A date the
+      // land can't show is dropped, and it opens on the latest recorded date. A second date in the
+      // link went with the rest of the link.
+      const dated = !!restoredEdit && linkedDateFits(restoredEdit.facts, restoredEdit.deaths, link.asof);
+      const snapshot = await engine.send({ kind: 'holdings', asof: dated ? link.asof : latest.asof });
+      if (snapshot.kind !== 'holdings') throw new Error(badFamilyLink);
+      latest = snapshot;
+      // The date stays in the address as the land's own date, so the land marks the replay's start.
+      if (dated && load === active && location.hash === landAddress(load.id)) {
+        history.replaceState(history.state, '', landAddress(load.id, link.asof));
+      }
+    }
     updateLoader({ shares: latest.rows.length });
     // Load the disclosure font before announcing a quiet, verified tab.
     await Promise.all([offlineSetup, document.fonts.load('600 16px Phudu')]);
     if (load !== active) return;
     const client = engine;
-    let pending: Promise<unknown> = Promise.resolve();
-    const send: typeof client.send = (request) => {
-      // Stop goes straight to the client, because the query it stops is still at the head of the queue.
-      if (request.kind === 'ask_stop') return client.send(request);
-      const reply = pending.then(() => client.send(request));
-      pending = reply.catch(() => undefined);
-      return reply;
-    };
+    // One request at a time. Stop names its Ask run, which it drops if still waiting and stops if running.
+    const send = queueRequests((request) => client.send(request));
     const showVerified = ({ queryMs }: { queryMs: number }) => {
       if (load === active) status.value = { state: 'verified', version: ready.version, queryMs, offline: !navigator.onLine };
     };
     const refocus = takeOverLand();
+    const restored = shared?.kind === 'edited' && restoredEdit ? { ...restoredEdit, edits: shared.edits } : undefined;
     render(<FamilyEntry family={{ ...family, deaths: replay.deaths }} exportSha256={exportSha256} initial={latest} send={send}
+      restoredEdit={restored} sharedOwn={shared?.kind === 'own' && link ? { values: shared.values, asof: link.asof } : undefined}
       onRead={showVerified} onError={() => {
         if (load === active) status.value = { state: 'did-not-verify' };
       }} />, landRoot);
@@ -218,21 +306,64 @@ async function start(load: FamilyLoad) {
     } catch {
       // Verification does not depend on storage.
     }
-  } catch {
+  } catch (error) {
     if (load !== active) return;
+    if (link) {
+      refuseFamilyLink(load, error instanceof FamilyLinkError ? error.message : badFamilyLink);
+      return;
+    }
     removeLoader();
     load.engine?.close();
     status.value = { state: 'did-not-verify' };
   }
 }
 
-function syncFamily() {
+function routeFamily() {
   const { params, view } = readRoute(location.hash);
+  const token = params.get('share');
+  const link = token === null ? undefined : { token, asof: params.get('shareDate') ?? '' };
   // A judge link names its family only when it opens Ask the graph from another court family's path.
-  const id = view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
+  const id = link || view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
     ? params.get('family') ?? reedFamilyId
     : active?.engine ? active.id : reedFamilyId;
-  if (id === active?.id) return;
+  return { id, link };
+}
+
+// One step of history, by its address and its entry's stamp. A fragment step fires popstate and then,
+// a task later, hashchange. By then an import may already be refused, so the second event must not
+// count as another step.
+let handledStep = '';
+const currentStep = () => JSON.stringify([location.href, entryImport() ?? null]);
+
+function syncFamily() {
+  if (currentStep() === handledStep) return;
+  try {
+    followStep();
+  } finally {
+    handledStep = currentStep();
+  }
+}
+
+function followStep() {
+  const { id, link } = routeFamily();
+  // An opened link is an import, not a place. The address goes back to the land at once, so the
+  // family stays in this tab's memory only, and every time a link is opened it is a fresh import of
+  // that link alone.
+  if (link) {
+    const importId = `${Date.now()}-${Math.random()}`;
+    stampEntry(importId, landAddress(id));
+    return openFamily(id, link, importId);
+  }
+  const stamp = entryImport();
+  // An entry this navigation just made belongs to what the tab shows now.
+  if (stamp === undefined) stampEntry(currentImport);
+  // Back or Forward across the import's edge: the imported family goes.
+  else if (currentImport && stamp !== currentImport) return openFamily(id);
+  // Moving between pages keeps the family in the tab.
+  if (id !== active?.id) openFamily(id);
+}
+
+function openFamily(id: string, link?: FamilyLink, importId = '') {
   if (active) {
     showIntro = false;
     removeLoader();
@@ -240,15 +371,28 @@ function syncFamily() {
     active.engine?.close();
     window.scrollTo(0, 0);
   }
-  if (active || id !== reedFamilyId) {
+  // A refused link left its own page in the land, with no load behind it: clear that too.
+  if (active || id !== reedFamilyId || !landRoot.hasAttribute('data-prerendered')) {
     render(null, landRoot);
     landRoot.removeAttribute('data-prerendered');
     landRoot.replaceChildren();
   }
   status.value = { state: 'checking' };
-  active = { id, downloads: new AbortController() };
+  currentImport = importId;
+  active = { id, link, downloads: new AbortController() };
   void start(active);
 }
 
+// A fragment change fires hashchange, and Back or Forward between entries with the same address
+// fires popstate only, so both are watched. Each handles a step once: the second sees it done.
 window.addEventListener('hashchange', syncFamily);
+window.addEventListener('popstate', syncFamily);
+// A page the browser kept in its back-forward cache comes back as it was left. An imported family
+// goes then too, as it does when history crosses the import's edge.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted || !currentImport) return;
+  stampEntry('');
+  handledStep = currentStep();
+  openFamily(routeFamily().id);
+});
 syncFamily();

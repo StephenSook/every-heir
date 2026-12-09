@@ -1,4 +1,4 @@
-"""Export the Python release verdicts and the rule data used by the state worksheet."""
+"""Export the Python release verdicts, the state worksheet's rules and its worked example."""
 
 import argparse
 import hashlib
@@ -23,13 +23,18 @@ def main() -> None:
         ROOT / "src/everyheir/rules.py",
         ROOT / "src/everyheir/quotes.py",
         ROOT / "src/everyheir/states/rules.py",
+        ROOT / "vectors/states.json",
     ]
-    data = {
+    # The hash of every input, as a record of what the files below were made from. The app never
+    # reads it, so it sits in its own file.
+    receipt = {
         "inputs": {
             path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(files)
             if path.is_file()
         },
+    }
+    data = {
         "states": {
             state: [
                 {
@@ -64,15 +69,39 @@ def main() -> None:
             for state in sorted(book.state_eras)
         },
     }
-    output = ROOT / "web/src/engine/state-checks.json"
-    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    if args.check:
-        if output.read_text(encoding="utf-8") != text:
-            raise SystemExit(
-                "Regenerate the web state checks with web/scripts/generate-state-checks.py."
+    # The page reads only which states it may offer, so it doesn't carry every quote. A state is
+    # released when one of its eras passed both checks and has no gap (state-rules.ts releasedEra).
+    released = {
+        "released": [
+            state
+            for state, eras in data["states"].items()
+            if any(
+                era["verified"] and era["person_checked"] and era["gap_code"] is None
+                for era in eras
             )
-    else:
-        output.write_text(text, encoding="utf-8")
+        ]
+    }
+    # The page's worked example is one Python vector, so the page doesn't carry every state's.
+    vectors = json.loads((ROOT / "vectors/states.json").read_text(encoding="utf-8"))
+    worked = next(e for e in vectors["examples"] if e["id"] == "ga-fl-shared-child")
+    example = {key: worked[key] for key in ("id", "as_of", "basis", "family")}
+    engine = ROOT / "web/src/engine"
+    outputs = {
+        engine / "state-checks.json": data,
+        engine / "state-inputs.json": receipt,
+        engine / "state-release.json": released,
+        engine / "state-worked-example.json": example,
+    }
+    for output, payload in outputs.items():
+        text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+        if args.check:
+            if not output.is_file() or output.read_text(encoding="utf-8") != text:
+                raise SystemExit(
+                    f"{output.relative_to(ROOT).as_posix()} is stale. Regenerate the web state"
+                    " checks with web/scripts/generate-state-checks.py."
+                )
+        else:
+            output.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-import { stateNames, worksheetStates, type State } from '../engine/state-rules';
+import { stateNames, worksheetStates, type State } from '../engine/state-names';
 
 export type LandChoice<Person extends string | number> = {
   state: State;

@@ -262,17 +262,36 @@ test('desktop path brings the arithmetic into view under the land bar', async ({
   await expect(line.locator('[data-line-product]')).toHaveText('1/8');
   const allSteps = panel.locator('[data-path-step]');
   await expect(allSteps).toHaveCount(3);
+  // Each line shows the write that stored its shares and the read that multiplied them.
   for (const pathLine of await lines.all()) {
-    await expect(pathLine.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(1);
+    for (const name of ['Show the write', 'Show the read']) {
+      await expect(pathLine.getByRole('button', { name, exact: true })).toHaveCount(1);
+    }
   }
-  await expect(allSteps.getByRole('button', { name: 'Show query', exact: true })).toHaveCount(0);
+  await expect(allSteps.getByRole('button', { name: /^Show the (write|read)$/ })).toHaveCount(0);
 
-  await line.getByRole('button', { name: 'Show query', exact: true }).click();
-  const query = line.locator('pre code');
-  await expect(query).toBeVisible();
-  expect(await query.textContent()).toBe(readFileSync(new URL('../../../cypher/write_shares.cypher', import.meta.url), 'utf8').trim());
+  const showWrite = line.getByRole('button', { name: 'Show the write', exact: true });
+  await expect(showWrite).toHaveAttribute('aria-expanded', 'false');
+  await showWrite.click();
+  const write = line.locator('[data-write-shares]');
+  await expect(write).toBeVisible();
+  expect(await write.textContent()).toBe(readFileSync(new URL('../../../cypher/write_shares.cypher', import.meta.url), 'utf8').trim());
   await expect(line.getByText('Source hash', { exact: true })).toHaveCount(2);
-  await line.getByRole('button', { name: 'Hide query', exact: true }).click();
+  await line.getByRole('button', { name: 'Hide the write', exact: true }).click();
+  await expect(write).toBeHidden();
+
+  // The read is holdings.cypher, the exact text the worker runs for the date on screen.
+  const read = line.locator('[data-holdings-read]');
+  await expect(read).toBeHidden();
+  const showRead = line.getByRole('button', { name: 'Show the read', exact: true });
+  await expect(showRead).toHaveAttribute('aria-expanded', 'false');
+  await showRead.click();
+  await expect(read).toBeVisible();
+  expect(await read.textContent()).toBe(readFileSync(new URL('../../../cypher/holdings.cypher', import.meta.url), 'utf8'));
+  await expect(line.getByText('holdings.cypher', { exact: true })).toBeVisible();
+  await expect(line.getByRole('button', { name: 'Hide the read', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await line.getByRole('button', { name: 'Hide the read', exact: true }).click();
+  await expect(read).toBeHidden();
 
   for (const step of await allSteps.all()) {
     const reading = step.locator('[data-quote-key]');
@@ -513,10 +532,10 @@ test('every_step_shows_a_statute_line', async ({ page }, testInfo) => {
       const first = steps.first();
       const key = (await first.locator('[data-quote-key]').getAttribute('data-quote-key'))!;
       const line = panel.locator('.path-line').first();
-      await line.getByRole('button', { name: 'Show query' }).click();
+      await line.getByRole('button', { name: 'Show the write' }).click();
       await expect(line).toContainText(sourceNodes[key].sha256.slice(0, 12));
       await expect(line).toContainText('write_shares.cypher');
-      // Show query scrolls the page part-way, which can leave a control under the sticky header.
+      // Show the write scrolls the page part-way, which can leave a control under the sticky header.
       await expectAccessibleFromTop(page, testInfo);
     }
     await panel.getByRole('button', { name: 'Close path' }).click();

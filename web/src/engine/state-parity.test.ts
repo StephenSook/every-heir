@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import init from '@relate/relate-wasm';
 import { beforeAll, expect, test } from 'vitest';
 import { parseExactJson } from './rational';
-import { releasedEra, worksheetStates } from './state-rules';
+import release from './state-release.json' with { type: 'json' };
+import { stateNames } from './state-names';
+import { erasFor, releasedEra, worksheetStates, type OtherState } from './state-rules';
 import { vectorFamily } from './state-vector';
 import { readStateWorksheet, type StateFamily } from './state-worksheet';
 
@@ -14,11 +16,16 @@ const { examples } = parseExactJson(source) as { examples: {
   expected: Record<string, { owners: Record<string, string> } | { refusal: string }>;
 }[] };
 
+// Python's vectors cover every state it settles. This page settles the states it names, and the
+// others join as their web engine lands, so a vector is checked here once all its land is named.
+const covered = examples.filter(({ family }) =>
+  (family.holdings as { state?: string }[]).every(({ state }) => (state ?? 'GA') in stateNames));
+
 beforeAll(async () => {
   await init({ module_or_path: readFileSync(new URL(import.meta.resolve('@relate/relate-wasm/relate_bg.wasm'))) });
 });
 
-test.each(examples)('matches Python state vector $id', ({ family, as_of, expected }) => {
+test.each(covered)('matches Python state vector $id', ({ family, as_of, expected }) => {
   const { tracts } = readStateWorksheet(vectorFamily(family), as_of);
   const actual = Object.fromEntries(tracts.map((tract) => [tract.id, 'codes' in tract
     ? { refusals: tract.codes }
@@ -151,4 +158,18 @@ test('each tract reads its owners, then its dates, in tract order', () => {
   expect(summary(readStateWorksheet(family, '2024-06-15').tracts)).toEqual({
     a: { refusals: ['share_arithmetic_out_of_range'] }, z: { refusals: ['share_arithmetic_out_of_range'] },
   });
+});
+
+test('the page checks every Florida and New York vector, and offers each state the rules release', () => {
+  const states = (id: string) => (examples.find((example) => example.id === id)!.family.holdings as { state?: string }[])
+    .map(({ state }) => state ?? 'GA');
+  const named = examples.filter(({ id }) => states(id).some((state) => state === 'FL' || state === 'NY'));
+  expect(named.length).toBeGreaterThan(10);
+  expect(covered.map(({ id }) => id)).toEqual(expect.arrayContaining(named
+    .filter(({ id }) => states(id).every((state) => state in stateNames)).map(({ id }) => id)));
+  // The small list the page reads says the same as the full rules the worker reads.
+  for (const state of Object.keys(stateNames).filter((code) => code !== 'GA') as OtherState[]) {
+    expect(release.released.includes(state)).toBe(erasFor(state).some(releasedEra));
+  }
+  expect(worksheetStates).toEqual(['GA', 'FL', 'NY']);
 });

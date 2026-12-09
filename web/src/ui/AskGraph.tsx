@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
@@ -24,6 +25,22 @@ export const presetNotes: Readonly<Record<string, string>> = {
 // date the land refuses, they load but don't run themselves: the shares they would show are ones
 // the land won't show.
 export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher', 'questions/owner_route.cypher']);
+
+// The presets whose $x is a person, the one whose death the question reads ((x:Person {id: $x})).
+// While one of them is in the box as loaded, $x is a picker of the family's people by name, so no
+// one has to know an id like jj-reed. A query typed or edited by hand gets a text field.
+export const personPresets: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  ['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher'].map((file) => [file, new Set(['x'])]));
+
+// The preset whose settled column the page explains in words: why each death is not settled.
+export const deathsPreset = 'deaths.cypher';
+
+// A picker's people by name, with the id after any name two people share, so each choice is one person.
+export function personChoices(people: readonly { id: string; name: string }[]) {
+  const counts = new Map<string, number>();
+  for (const { name } of people) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return people.map(({ id, name }) => ({ id, label: counts.get(name)! > 1 ? `${name} (${id})` : name }));
+}
 
 export function queryParameters(statement: string): string[] {
   // Skip comments, strings and quoted identifiers before looking for a parameter.
@@ -87,8 +104,51 @@ const drawnPaths = 3;
 // Keep the merged drawing small enough to follow without scrolling past dozens of named boxes.
 const maxMergedNodes = 24;
 
+// Each Ask run's id, counted across the page so no two runs share one.
+let askRuns = 0;
+
+// Whether a box that scrolls sideways is wider inside than it shows, kept up to date as the box or
+// what's in it changes size. `key` changes with what's in it.
+function useOverflow<T extends HTMLElement>(key: unknown) {
+  const ref = useRef<T>(null);
+  const [over, setOver] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      setOver(false);
+      return;
+    }
+    const check = () => setOver(element.scrollWidth > element.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [key]);
+  return [ref, over] as const;
+}
+
+// A box's own line saying it scrolls, shown only while it is wider inside than it shows.
+function ScrollHint({ id, over, what }: { id: string; over: boolean; what: string }) {
+  return over ? <p class="ask-scroll-hint" id={id}>Scroll sideways to see {what}.</p> : null;
+}
+
+// A path's text in pieces, each box and each link whole: "(J. J. Reed)", "-[:PASSED_TO 1/2]->", ...
+export function pathPieces(text: string): string[] {
+  return text.split(/(?<!<)(?=<?-\[:)|(?<=\]->?)(?=\()/);
+}
+
+// A path's text, with a place to break the line between each box and link, so a long route wraps in
+// its cell. A link stays on one line, and a long name may still break at its spaces. The text itself is
+// the same.
+function PathText({ text }: { text: string }) {
+  return <>{pathPieces(text).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}
+    {/^<?-\[/.test(piece) ? <span class="ask-path-link">{piece}</span> : piece}</Fragment>)}</>;
+}
+
 function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
   const measure = useDiagramMeasure();
+  const id = useId();
   const [showMerged, setShowMerged] = useState(false);
   const graph = useMemo(() => paths.size > 1 ? mergeQueryPaths(paths.values()) : undefined, [paths]);
   const tooLarge = !!graph && graph.nodes.length > maxMergedNodes;
@@ -98,6 +158,7 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
     return Array.from(paths.values()).slice(0, drawnPaths).map(({ nodes, edges, label }) =>
       ({ drawing: layoutPathDiagram(nodes, edges, measure), label }));
   }, [merged, paths, measure]);
+  const [box, over] = useOverflow<HTMLDivElement>(merged ? drawings : undefined);
   const diagrams = drawings.map(({ drawing, label }, index) => <PathDiagram key={index} drawing={drawing} label={label} />);
   return <div class="ask-paths">
     {graph && <div class="ask-paths-controls">
@@ -108,11 +169,18 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
         {tooLarge ? 'Too large for one graph' : merged ? 'Draw each path' : 'Draw as one graph'}
       </button>
     </div>}
-    {merged ? <div class="ask-merged-path" tabIndex={0} role="group" aria-label="Merged path drawing">{diagrams}</div> : diagrams}
+    {/* The graph takes the full width above the table. Where it is still wider than that, as on a
+        phone, a line says so and the box scrolls. */}
+    {merged ? <>
+      <ScrollHint id={`${id}-hint`} over={over} what="the whole graph" />
+      <div ref={box} class="ask-merged-path" tabIndex={0} role="group" aria-label="Merged path drawing"
+        aria-describedby={over ? `${id}-hint` : undefined}>{diagrams}</div>
+    </> : <div class="ask-path-drawings">{diagrams}</div>}
   </div>;
 }
 
-export function AskGraph({ defaults, send, scope = '', people = [], family, familyTitle, years, unclearDate = false, reveal = false }: {
+export function AskGraph({ defaults, send, scope = '', people = [], family, familyTitle, years, unclearDate = false, reveal = false,
+  explainDeaths }: {
   defaults: Readonly<Record<string, string | undefined>>;
   // Opened from a link to this box (a path's "Run it in Ask the graph"): it scrolls to the top of the
   // page's view and takes focus on its heading.
@@ -122,8 +190,13 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   // new family or date never shows rows from another graph, not even for one render, and a reply
   // still on its way for the old scope never shows. The question stays, so it can be run again.
   scope?: string;
-  // The family's person ids. A result cell holding exactly one links to that person's paths.
-  people?: readonly string[];
+  // The family's people. A result cell holding exactly one's id links to that person's paths, and a
+  // preset's person parameter picks one by name.
+  people?: readonly { id: string; name: string }[];
+  // Why each of these people's deaths is not settled, in words, by person id (death-status.ts). Asked
+  // only for the deaths question's own result, as loaded: its settled false then reads in these words.
+  // The signal aborts once that result is replaced or the box leaves the page, so no further reads go out.
+  explainDeaths?: (ids: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, string>>;
   // The court family the graph holds, for its links, or nothing for Reed, the one the page opens on.
   family?: string;
   // Its title, which an empty answer names: the graph holds this one family, so a question about
@@ -148,9 +221,24 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   const [askFor, setAskFor] = useState(0);
   const note = preset ? presetNotes[preset] : undefined;
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string }>();
+  // A result, the scope it was read in, and the preset whose query it ran as loaded, if it did: a
+  // query typed or edited by hand has none.
+  const [read, setRead] = useState<{ scope: string; reply: AskResponse; asof?: string; from?: string }>();
   const result = read?.scope === scope ? read.reply : undefined;
-  const persons = useMemo(() => new Set(people), [people]);
+  const persons = useMemo(() => new Set(people.map(({ id }) => id)), [people]);
+  const choices = useMemo(() => personChoices(people), [people]);
+  // The words for the deaths question's settled false, tied to the one result they were read for.
+  const [why, setWhy] = useState<{ read: typeof read; words: ReadonlyMap<string, string> }>();
+  const settledWords = why && why.read === read ? why.words : undefined;
+  useEffect(() => {
+    const current = read;
+    if (!current || current.from !== deathsPreset || current.reply.kind !== 'ask_result' || !explainDeaths) return;
+    const ids = current.reply.rows.flatMap((row) => row.settled === false && typeof row.id === 'string' ? [row.id] : []);
+    if (!ids.length) return;
+    const reading = new AbortController();
+    explainDeaths(ids, reading.signal).then((words) => { if (!reading.signal.aborted) setWhy({ read: current, words }); }, () => undefined);
+    return () => reading.abort();
+  }, [read]);
   const paths = useMemo(() => {
     const found = new Map<unknown, QueryPath>();
     if (result?.kind !== 'ask_result') return found;
@@ -163,6 +251,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     }
     return found;
   }, [result]);
+  const [tableBox, tableOver] = useOverflow<HTMLDivElement>(result);
   // Where the person links open the land, when that isn't the date the query read.
   const linked = result?.kind === 'ask_result'
     && result.rows.some((row) => result.columns.some((column) => typeof row[column] === 'string' && persons.has(row[column] as string)));
@@ -181,6 +270,8 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   }));
 
   const chosen = useRef('');
+  // The id of the run the Stop button stops.
+  const runId = useRef(0);
   // Set once anything is typed in the box: the opening question then leaves the box alone.
   const typed = useRef(false);
   // A preset loads its query and runs it at once with the graph's own values, when it has one for
@@ -204,7 +295,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
       if (unclear && skipsUnclearCheck.has(file)) return;
       const values = queryParameters(query).map((name) => [name, now[name] ?? ''] as const);
       if (values.some(([, value]) => !value)) { setAskFor((count) => count + 1); return; }
-      await run(query, Object.fromEntries(values), asked, show);
+      await run(query, Object.fromEntries(values), asked, show, file);
     } catch (error) {
       if (chosen.current !== file) return;
       setRead({ scope: latest.current.scope, reply: { kind: 'ask_error', code: 'query_error',
@@ -212,16 +303,21 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     }
   }
 
+  // from: the preset whose query this is, as loaded. The box's own preset is cleared the moment the
+  // query is typed over, so a hand-written query runs with none.
   async function run(query = statement, parameters = Object.fromEntries(fields.map(({ name, value }) => [name, value])),
-    asked = scope, show = false) {
+    asked = scope, show = false, from = preset) {
     if (running || !query.trim()) return;
     setRead(undefined);
     setRunning(true);
     // The date a person link opens: the one the query read, or the graph's own.
     const asof = parameters.as_of ?? defaults.as_of;
+    // This run's id, which Stop names, so Stop ends this run even while it waits behind another request.
+    const id = ++askRuns;
+    runId.current = id;
     try {
-      const reply = await send({ kind: 'ask', statement: query, parameters });
-      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof });
+      const reply = await send({ kind: 'ask', statement: query, parameters, id });
+      if (reply.kind === 'ask_result' || reply.kind === 'ask_error') setRead({ scope: asked, reply, asof, ...from ? { from } : {} });
       else throw new Error(reply.kind === 'fatal' ? reply.message : 'The query did not return a result.');
     } catch (error) {
       setRead({ scope: asked, reply: { kind: 'ask_error', code: 'query_error',
@@ -245,7 +341,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
 
   useLayoutEffect(() => {
     if (!askFor) return;
-    const inputs = formRef.current?.querySelectorAll<HTMLInputElement>('.ask-fields input') ?? [];
+    const inputs = formRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.ask-fields :is(input, select)') ?? [];
     [...inputs].find((input) => !input.value)?.focus();
   }, [askFor]);
 
@@ -281,8 +377,11 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     <h2 tabIndex={-1}>Ask the graph</h2>
     <ul class="ask-presets" role="list" aria-label="Preset questions">
       {askPresets.map(({ question, file }) => <li key={file}>
-        {/* aria-disabled, not disabled: a disabled button drops focus, and a click starts a run. */}
-        <button type="button" aria-disabled={busy} onClick={() => { if (!busy) void select(file); }}>{question}</button>
+        {/* aria-disabled, not disabled: a disabled button drops focus, and a click starts a run.
+            Pressed: this question's query is the one in the box, as loaded. One that failed to load,
+            or was typed over, isn't. */}
+        <button type="button" aria-pressed={preset === file} aria-disabled={busy}
+          onClick={() => { if (!busy) void select(file); }}>{question}</button>
       </li>)}
     </ul>
     <form ref={formRef} autoComplete="off" onSubmit={(event) => { event.preventDefault(); if (!loading) void run(); }}>
@@ -302,18 +401,38 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
         }} />
       {note && <p class="ask-note" id={`${id}-note`}>{note}</p>}
       {fields.length > 0 && <div class="ask-fields">
-        {fields.map(({ name, value }) => <label key={name}>
-          {`$${name}`}
-          <input value={value} required readOnly={busy} spellcheck={false} autoCapitalize="off" autoCorrect="off"
-            onInput={(event) => {
-              const next = event.currentTarget.value;
-              setOverrides((previous) => ({ ...previous, [name]: next }));
-              setRead(undefined);
-            }} />
-        </label>)}
+        {fields.map(({ name, value }) => {
+          const change = (next: string) => {
+            setOverrides((previous) => ({ ...previous, [name]: next }));
+            setRead(undefined);
+          };
+          // A preset's person by name, while the preset is in the box as loaded; the query still gets
+          // the id. Held still while a question loads or runs, so the result below is always the
+          // chosen person's.
+          if (personPresets.get(preset)?.has(name) && choices.length) {
+            const chosenLabel = choices.find((choice) => choice.id === value)?.label;
+            return <label key={name}>
+              {`$${name}`}
+              <select value={value} required disabled={busy} onChange={(event) => change(event.currentTarget.value)}>
+                <option value="">Choose a person</option>
+                {choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                {/* A value the family has no person for stays as it is, so the box never shows a different one. */}
+                {value && !persons.has(value) && <option value={value}>{value}</option>}
+              </select>
+              {/* A long name may not fit the closed picker on a phone (Bell's unnamed children differ
+                  only at the end), so it is written out in full under it. */}
+              {chosenLabel && chosenLabel.length > 24 && <span class="ask-picked" aria-hidden="true">{chosenLabel}</span>}
+            </label>;
+          }
+          return <label key={name}>
+            {`$${name}`}
+            <input value={value} required readOnly={busy} spellcheck={false} autoCapitalize="off" autoCorrect="off"
+              onInput={(event) => change(event.currentTarget.value)} />
+          </label>;
+        })}
       </div>}
       <button class="record-action" type="submit" disabled={!statement.trim()} aria-disabled={busy}>Run</button>
-      {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop' }); }}>Stop</button>}
+      {running && <button type="button" onClick={() => { void send({ kind: 'ask_stop', id: runId.current }); }}>Stop</button>}
     </form>
     <section ref={resultsRef} aria-label="Results">
       <h3>Results</h3>
@@ -326,15 +445,25 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
       {result?.kind === 'ask_result' && result.columns.length > 0 && <div class={paths.size ? 'ask-path-results' : undefined}>
         {paths.size > 0 && <ResultPaths paths={paths} />}
-        <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
+        <ScrollHint id={`${id}-table-hint`} over={tableOver} what="every column" />
+        <div ref={tableBox} class="ask-table" tabIndex={0} role="group" aria-label="Query result table"
+          aria-describedby={tableOver ? `${id}-table-hint` : undefined}>
           <table class="record-table" aria-label="Results">
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={index}>
               {result.columns.map((column, cell) => {
                 const value = Object.hasOwn(row, column) ? row[column] : null;
+                // A death's settled false, with why in plain words, where the row names the person.
+                const why = column === 'settled' && value === false && typeof row.id === 'string'
+                  ? settledWords?.get(row.id) : undefined;
+                if (why) return <td key={cell} data-settled-why><span class="ask-cell-prose">false. {why}</span></td>;
+                const path = paths.get(value);
+                // A route and its steps wrap in their cells, so the table fits the page's width.
+                if (path) return <td key={cell} class="ask-cell-wrap"><PathText text={path.text} /></td>;
+                if (column === 'steps' && typeof value === 'string') return <td key={cell} class="ask-cell-wrap">{value}</td>;
                 return <td key={cell}>{typeof value === 'string' && persons.has(value)
                   ? <a class="text-target" href={personLink(value, read?.asof, family, years)}>{value}</a>
-                  : paths.get(value)?.text ?? cellText(value)}</td>;
+                  : cellText(value)}</td>;
               })}
             </tr>)}</tbody>
           </table>

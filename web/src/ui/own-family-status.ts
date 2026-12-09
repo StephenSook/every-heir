@@ -4,6 +4,31 @@ type HeirEvidence = Pick<Heir, 'id' | 'evidence' | 'day' | 'dayTo'>;
 type Status = 'predeceased' | 'survives' | 'unclear';
 type Descendant = { id: string; parent: string; depth: number; status: Status };
 const maxDescentDepth = 30;
+// The most child-link steps a walk of every line of descent may take. Links that meet again, or a
+// link entered twice, multiply the lines, and the form walks them on the page's main thread as you
+// type. Past this the form refuses in words (descentOverBound) instead of walking them.
+export const maxDescentSteps = 2000;
+
+// The child-link steps a walk of every line of descent from root takes, stopping one past max. Each
+// line stops before it meets a person already on it.
+export function descentSteps(root: string, children: readonly { child: string; parent: string }[], max = maxDescentSteps) {
+  const byParent = new Map<string, string[]>();
+  for (const { child, parent } of children) byParent.set(parent, [...byParent.get(parent) ?? [], child]);
+  let steps = 0;
+  const path = new Set([root]);
+  function walk(parent: string) {
+    for (const id of byParent.get(parent) ?? []) {
+      if (steps > max) return;
+      if (path.has(id)) continue;
+      steps++;
+      path.add(id);
+      walk(id);
+      path.delete(id);
+    }
+  }
+  walk(root);
+  return Math.min(steps, max + 1);
+}
 
 export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsElection, heirs, marriages, children }: {
   decedent: string;
@@ -27,6 +52,8 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
   }
 
   const statuses = new Map(heirs.map((heir) => [heir.id, classify(heir)]));
+  // Every walk below follows only lines this count covers, so it stays within the bound.
+  const descentOverBound = descentSteps(decedent, children) > maxDescentSteps;
   const spouses = marriages.flatMap(({ spouse: id, sex }) => {
     const status = statuses.get(id);
     return status ? [{ id, sex, status }] : [];
@@ -52,7 +79,7 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
       }
     }
   }
-  visit(decedent, 1);
+  if (!descentOverBound) visit(decedent, 1);
 
   // The engine checks the depth of every child line before it looks at survival.
   function exceedsDescentBound(parent: string, depth: number): boolean {
@@ -73,6 +100,6 @@ export function ownFamilyStatus({ decedent, death: [diedFrom, diedTo], eraNeedsE
   // Every surviving descendant reached through predeceased people makes its line live.
   const liveLine = descendants.some(({ status }) => status === 'survives');
   const electionNeeded = eraNeedsElection && survivors.length === 1 && survivors[0].sex === 'F'
-    && !unclear && !multipleDescentLines && liveLine && !exceedsDescentBound(decedent, 0);
-  return { spouses, descendants, electionNeeded };
+    && !descentOverBound && !unclear && !multipleDescentLines && liveLine && !exceedsDescentBound(decedent, 0);
+  return { spouses, descendants, electionNeeded, descentOverBound };
 }

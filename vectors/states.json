@@ -889,6 +889,5431 @@
           }
         }
       }
+    },
+    {
+      "id": "nc-spouse-one-line",
+      "basis": "N.C. G.S. §§ 29-14(a)(1), 29-15(1): one child line leaves half for the spouse and half for the child.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "child": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-spouse-two-lines",
+      "basis": "N.C. G.S. §§ 29-14(a)(2), 29-15(2), 29-16(a): one child and one grandchild through a deceased child leave two child lines. Each owner takes one third.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1990",
+            "died": "2020"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "child": "1/3",
+            "a-one": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-multiple-lines",
+            "child": "descendants-multiple-lines",
+            "a-one": "descendants-multiple-lines"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-pooled-descendants",
+      "basis": "N.C. G.S. §§ 29-15(2), 29-16(a)(1)-(2): the child takes one third. Pool two thirds and divide by three, so each grandchild takes two ninths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1990",
+            "died": "2020"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1990",
+            "died": "2021"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "B One",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "B Two",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "owners": {
+            "child": "1/3",
+            "a-one": "2/9",
+            "b-one": "2/9",
+            "b-two": "2/9"
+          },
+          "quote_ids": {
+            "child": "descendants-multiple-lines",
+            "a-one": "descendants-multiple-lines",
+            "b-one": "descendants-multiple-lines",
+            "b-two": "descendants-multiple-lines"
+          }
+        }
+      }
+    },
+    {
+      "id": "nc-elective-rights-unresolved",
+      "basis": "N.C. G.S. §§ 29-30(a), 29-14(c): an election or equitable distribution can change the land share. The record does not resolve those rights.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "nc-parent-class",
+      "basis": "N.C. G.S. §§ 29-14(a)(3)-(4), 29-15(3): without surviving descendants, parents affect the spouse's land share.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1940",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "nc-short-survival",
+      "basis": "N.C. G.S. § 28A-24-2(a): a date one day after death does not establish survival for 120 hours.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2026-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-06-02"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "nc-before-era",
+      "basis": "N.C. Session Law 2025-54, § 6(j): the current elective-life-estate text begins December 1, 2025.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1970",
+            "died": "2025-11-30",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "nc-tract",
+            "tract_name": "NC parcel",
+            "state": "NC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "nc-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
+    },
+    {
+      "id": "sc-spouse-only",
+      "basis": "S.C. Code § 62-2-102(1): no descendants survive, so the spouse takes the whole parcel interest. Act 26 of 2025, §§ 4-5: this death is on the first day of the current era.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2025-05-08",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-spouse-and-children",
+      "basis": "S.C. Code §§ 62-2-102(2) and 62-2-103(1): the spouse takes one half and two children split the other half equally.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child-b",
+            "name": "Child B",
+            "born": "1972",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child-b",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/4",
+            "child-b": "1/4"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "child": "children-first-degree",
+            "child-b": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-equal-degree-grandchildren",
+      "basis": "S.C. Code § 62-2-103(1): three surviving grandchildren are all of the same degree. Each gets one third, even though one child left one descendant and the other left two.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1970",
+            "died": "2018-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1972",
+            "died": "2019-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1993",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "B One",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "B Two",
+            "born": "1997",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "owners": {
+            "a-one": "1/3",
+            "b-one": "1/3",
+            "b-two": "1/3"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-branch-representation",
+      "basis": "S.C. Code §§ 62-2-103(1) and 62-2-106: the child and two deceased branches each take one third. One grandchild takes its branch's third. Two grandchildren in the other branch each take one sixth.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1970",
+            "died": "2018-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1972",
+            "died": "2019-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1993",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "B One",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "B Two",
+            "born": "1997",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "owners": {
+            "child": "1/3",
+            "a-one": "1/3",
+            "b-one": "1/6",
+            "b-two": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-nearest-surviving-degree",
+      "basis": "S.C. Code §§ 62-2-103(1) and 62-2-106: both children died first. Start at the grandchildren's degree. The surviving grandchild takes half. The deceased grandchild's two children each take one fourth.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1970",
+            "died": "2018-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1972",
+            "died": "2019-01-01"
+          },
+          {
+            "id": "b-middle",
+            "name": "B Middle",
+            "born": "1990",
+            "died": "2020-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1993",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-great-one",
+            "name": "B Great One",
+            "born": "2010",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-great-two",
+            "name": "B Great Two",
+            "born": "2011",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-middle",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-great-one",
+            "parent": "b-middle"
+          },
+          {
+            "child": "b-great-two",
+            "parent": "b-middle"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "b-middle",
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "owners": {
+            "a-one": "1/2",
+            "b-great-one": "1/4",
+            "b-great-two": "1/4"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "b-great-one": "children-first-degree",
+            "b-great-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-exempt-property-value-unknown",
+      "basis": "S.C. Code § 62-2-401: a shortfall in exempt property can reach other estate assets. The record leaves the effect of the spouse's claim on this parcel unresolved. O.C.G.A. § 53-2-1(c)(1): the spouse and child split the Georgia parcel.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ga-tract",
+            "tract_name": "GA parcel",
+            "state": "GA",
+            "share": [
+              1,
+              1
+            ]
+          },
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "sc_ordinary_shares_unconfirmed"
+        },
+        "ga-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          }
+        }
+      }
+    },
+    {
+      "id": "sc-minor-child-rights-unresolved",
+      "basis": "S.C. Code § 62-2-401: with no spouse, a minor child may have an exempt property claim. The record leaves its effect on the parcel unresolved.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": false,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2014",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "sc_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "sc-life-estate-or-title-unresolved",
+      "basis": "S.C. Code § 62-3-101: only the decedent's real property can devolve to heirs. The family record cannot establish an outright interest that passes at death.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": false,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "sc_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "sc-election-unresolved",
+      "basis": "S.C. Code § 62-2-201(a)-(b): elective rights may depend on domicile and the estate. The record gives no resolution of rights affecting this tract.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": false,
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "sc_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "sc-descendants-incomplete",
+      "basis": "S.C. Code § 62-2-102(1)-(2): the spouse's share depends on whether any issue survived. The record leaves the descendant list incomplete.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "sc-parent-class",
+      "basis": "S.C. Code § 62-2-103(2): parents come next when no issue survive and no spouse takes. The parent class is outside the worksheet.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1920",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "sc-short-survival",
+      "basis": "S.C. Code § 62-2-104(1)(a): the spouse is shown alive two days after the owner died. That does not establish 120 hours.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "alive_on": "2026-01-03"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "sc-simultaneous-deaths",
+      "basis": "S.C. Code § 62-2-104(1)(a) and (2): the record cannot order the deaths or establish the required survival. The worksheet does not apply the exception for a taking by the state.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "died": "2026-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "child",
+          "owner"
+        ],
+        "simultaneous_deaths": [
+          {
+            "people": [
+              "owner",
+              "child"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "sc-afterborn-descendant",
+      "basis": "S.C. Code §§ 62-2-104(1)(b) and 62-2-108: the family includes a child born after the holder died. The record cannot confirm gestation at the death, so the worksheet stops.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2026-03-01",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "sc-before-era",
+      "basis": "S.C. 2025 Act No. 26, §§ 4-5, and S.C. Code § 62-2-401 history: the current exempt property text begins May 8, 2025. This death predates the era.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2025-05-07",
+            "special_rights_resolved": true,
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "sc-tract",
+            "tract_name": "SC parcel",
+            "state": "SC",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "sc-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
+    },
+    {
+      "id": "tx-equal-children",
+      "basis": "Tex. Est. Code §§ 201.001(a)-(b) and 201.101(a): two children survive without a spouse, so each takes one-half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2019-09-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "second",
+            "name": "Second child",
+            "born": "1972",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "second",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "child": "1/2",
+            "second": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "second": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-equal-degree-grandchildren",
+      "basis": "Tex. Est. Code §§ 201.001(a)-(b) and 201.101(a): both children died first. Three grandchildren survive at the same degree, so each takes one-third.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Second grandchild",
+            "born": "1991",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "Third grandchild",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "a-one": "1/3",
+            "b-one": "1/3",
+            "b-two": "1/3"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-branch-representation",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101(a)-(b): the surviving child takes one-third and each deceased child has a one-third branch. One grandchild takes its branch share. Two in the other branch divide one-third into two one-sixths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Second grandchild",
+            "born": "1991",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-two",
+            "name": "Third grandchild",
+            "born": "1992",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "child": "1/3",
+            "a-one": "1/3",
+            "b-one": "1/6",
+            "b-two": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "a-one": "children-first-degree",
+            "b-one": "children-first-degree",
+            "b-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-nearest-degree-with-representation",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101(a)-(b): both children died first. At the grandchild degree, the surviving grandchild and the deceased grandchild with living children each count for one-half. Two great-grandchildren split the deceased grandchild's half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "branch-a",
+            "name": "First deceased child",
+            "born": "1970",
+            "died": "2010-01-01"
+          },
+          {
+            "id": "branch-b",
+            "name": "Second deceased child",
+            "born": "1970",
+            "died": "2011-01-01"
+          },
+          {
+            "id": "a-one",
+            "name": "First grandchild",
+            "born": "1990",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "b-one",
+            "name": "Deceased grandchild",
+            "born": "1991",
+            "died": "2020-01-01"
+          },
+          {
+            "id": "great-one",
+            "name": "First great-grandchild",
+            "born": "2015",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-two",
+            "name": "Second great-grandchild",
+            "born": "2017",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "great-one",
+            "parent": "b-one"
+          },
+          {
+            "child": "great-two",
+            "parent": "b-one"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "b-one",
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "owners": {
+            "a-one": "1/2",
+            "great-one": "1/4",
+            "great-two": "1/4"
+          },
+          "quote_ids": {
+            "a-one": "children-first-degree",
+            "great-one": "children-first-degree",
+            "great-two": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-property-unknown",
+      "basis": "Tex. Est. Code §§ 201.002(c)-(d) and 201.003(b)(1): a childless spouse can take the community interest, but separate land can pass in part to other relatives. The record cannot establish an outright fraction.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1920",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_property_class_required"
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-possible-life-estate",
+      "basis": "Tex. Est. Code §§ 201.002(b)(3) and 201.003(b)-(c): separate land would carry a life estate when a child survives. Community land follows a different clause. The record cannot establish outright shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_life_estate_possible"
+        }
+      }
+    },
+    {
+      "id": "tx-spouse-allowance-value-unknown",
+      "basis": "Tex. Est. Code §§ 353.053(b) and 353.055(a)(2): an allowance in lieu of exempt property may be paid from appraised estate property. The record does not establish whether a spouse's allowance affects this land.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-minor-homestead-rights-unresolved",
+      "basis": "Tex. Est. Code § 102.005(2): a guardian may occupy a homestead under a court order. The record does not establish whether ordinary outright shares apply.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Minor child",
+            "born": "2015",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-advancement-unresolved",
+      "basis": "Tex. Est. Code § 201.151(a)-(b): a documented advancement may affect an intestate share and requires its value. This file cannot determine the adjustment.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-election-unresolved",
+      "basis": "Tex. Est. Code § 102.005(1): a surviving spouse's election to occupy a homestead may prevent partition. The file lists an election without facts that establish ordinary outright shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "spouse_election": "dower"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1942",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "tx_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-parents-outside-scope",
+      "basis": "Tex. Est. Code § 201.001(c)-(h): without a surviving spouse or descendant, the next share depends on parents or other relatives. This worksheet has no rule for them.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1920",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "tx-short-survival",
+      "basis": "Tex. Est. Code §§ 121.052-121.053 and 201.056: the child was last known alive the next day. The record cannot establish 120 hours of survival.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-01-02"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-simultaneous-deaths",
+      "basis": "Tex. Est. Code §§ 121.052-121.053: the recorded dates cannot order the deaths or establish 120 hours of survival.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "died": "2026-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "child",
+          "owner"
+        ],
+        "simultaneous_deaths": [
+          {
+            "people": [
+              "owner",
+              "child"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "tx-afterborn-descendant",
+      "basis": "Tex. Est. Code § 201.056: the record shows a child born after the death. The worksheet does not settle claims through this gestation rule.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2026-05-01",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "tx-descendants-incomplete",
+      "basis": "Tex. Est. Code §§ 201.001(b) and 201.101: every qualifying child line can change the shares. The record does not confirm that all lines were entered.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "tx-before-era",
+      "basis": "Tex. H.B. 2782, §§ 5 and 49: the current community-estate text began September 1, 2019. This death came one day before the only Texas era.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1940",
+            "died": "2019-08-31",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "tx-tract",
+            "tract_name": "Texas parcel",
+            "state": "TX",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "tx-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
+    },
+    {
+      "id": "va-spouse-only",
+      "basis": "Va. Code § 64.2-200(A)(1) gives the spouse the whole share when no descendant survives.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2020-07-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-shared-child",
+      "basis": "Va. Code § 64.2-200(A)(1) gives the spouse the whole share when the owner's child is shared. The spouse's other child does not change the result.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "spouse-child",
+            "name": "Child of the spouse only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "spouse-child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-unshared-child-predeceased",
+      "basis": "Va. Code § 64.2-200(A)(1) counts surviving descendants. The unshared child died first and left no descendant, so the surviving spouse takes all.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-mixed-children",
+      "basis": "Va. Code § 64.2-200(A)(1) gives one third to the spouse. Under § 64.2-202(A), the shared and nonshared children divide the remaining two thirds equally.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "shared": "1/3",
+            "other": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "shared": "descendants-with-spouse",
+            "other": "descendants-with-spouse"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-nonshared-grandchild",
+      "basis": "Va. Code § 64.2-200(A)(1) gives one third to the spouse when a nonshared grandchild survives. Under § 64.2-202(A), half of the descendants' two thirds goes to the shared child and the other half goes down the deceased child's line.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "shared",
+            "name": "Shared child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "shared",
+            "parent": "owner"
+          },
+          {
+            "child": "shared",
+            "parent": "spouse"
+          },
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "spouse": "1/3",
+            "shared": "1/3",
+            "grandchild": "1/3"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "shared": "descendants-with-spouse",
+            "grandchild": "descendants-with-spouse"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-equal-children",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) give the whole share to two surviving children, one half each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "child": "1/2",
+            "other": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "other": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-nearest-grandchildren",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) start at the grandchildren when both children died first. Three grandchildren at that degree take one third each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "dead-b",
+            "name": "Other child who died first",
+            "born": "1975",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Other grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2001",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "grandchild": "1/3",
+            "grand-b": "1/3",
+            "grand-c": "1/3"
+          },
+          "quote_ids": {
+            "grandchild": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-branch-representation",
+      "basis": "Va. Code §§ 64.2-200(A)(2) and 64.2-202(A) give one half to the surviving child and one half to the deceased child's line. Its two deceased grandchildren's lines each receive one quarter of the land. The second line splits its quarter in two.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grand-a",
+            "name": "Grandchild who died first",
+            "born": "1990",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Other grandchild who died first",
+            "born": "1991",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "great-a",
+            "name": "Great-grandchild in the first line",
+            "born": "2010",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-b",
+            "name": "Great-grandchild in the second line",
+            "born": "2010",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "great-c",
+            "name": "Other great-grandchild in the second line",
+            "born": "2011",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead"
+          },
+          {
+            "child": "great-a",
+            "parent": "grand-a"
+          },
+          {
+            "child": "great-b",
+            "parent": "grand-b"
+          },
+          {
+            "child": "great-c",
+            "parent": "grand-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "owners": {
+            "child": "1/2",
+            "great-a": "1/4",
+            "great-b": "1/8",
+            "great-c": "1/8"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "great-a": "children-first-degree",
+            "great-b": "children-first-degree",
+            "great-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "va-spouse-line-unconfirmed",
+      "basis": "Va. Code § 64.2-200(A)(1) needs to know whether the surviving child is also the spouse's descendant. The spouse's list is incomplete and the file has no link.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_descendants_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-elective-share-value-unresolved",
+      "basis": "Va. Code § 64.2-308.3(A) bases an elective share on the value of the marital-property portion of the augmented estate. The file cannot confirm that the election leaves the land's intestate shares intact.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-homestead-allowance-unresolved",
+      "basis": "Va. Code § 64.2-311(C) may give a minor child a homestead allowance without a surviving spouse. The file does not resolve that right.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "minor",
+            "name": "Minor child",
+            "born": "2018",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "minor",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-family-residence-unresolved",
+      "basis": "Va. Code § 64.2-308.16 permits a surviving spouse to occupy the principal family residence in this family configuration until the rights are resolved. The file does not establish outright rights in the home.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-community-title-unresolved",
+      "basis": "Va. Code § 64.2-317 can reserve half of applicable community property to the surviving spouse outside probate. This title record does not resolve that.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Surviving spouse",
+            "born": "1945",
+            "alive_on": "2026-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-life-estate-title-unresolved",
+      "basis": "Va. Code § 64.2-200(A) divides the decedent's intestate real estate. The file does not establish a passing ownership interest where title may be a life estate.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-advancement-unresolved",
+      "basis": "Va. Code § 64.2-206 can change a descendant's share when the decedent advanced property. The file does not resolve whether it affects this land.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Child of the owner only",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "va_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-parent-class",
+      "basis": "Va. Code § 64.2-200(A)(3) calls for the parents when no spouse or descendant survives. The worksheet does not settle that class.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "parent",
+            "name": "Surviving parent",
+            "born": "1925",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "va-afterborn-descendant",
+      "basis": "Va. Code § 64.2-204 may include an afterborn heir. The family file cannot establish the required facts.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Afterborn child",
+            "born": "2026-05-01",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "va-short-survival",
+      "basis": "Va. Code § 64.2-2201 requires proof of 120 hours. Without times, six calendar dates across the spring clock change do not establish that interval.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-03-07",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-03-13"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-simultaneous-deaths",
+      "basis": "Va. Code § 64.2-2201 requires proof of 120 hours. The record cannot order the deaths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1945",
+            "died": "2026-01-01"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ],
+        "simultaneous_deaths": [
+          {
+            "people": [
+              "owner",
+              "spouse"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "va-descendants-incomplete",
+      "basis": "Va. Code § 64.2-200(A)(2) gives the estate to the descendants. An unconfirmed list can leave out someone who changes the fractions.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "va-two-lines-of-descent",
+      "basis": "Va. Code § 64.2-203(B) requires one share based on the higher entitlement for an heir reached through two lines. The worksheet does not compare those shares.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2026-01-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "dead",
+            "name": "Child who died first",
+            "born": "1970",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "dead-b",
+            "name": "Other child who died first",
+            "born": "1975",
+            "died": "2025-01-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2000",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead"
+          },
+          {
+            "child": "grandchild",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "two_lines_of_descent"
+        }
+      }
+    },
+    {
+      "id": "va-before-era",
+      "basis": "Virginia's official HB 623 history dates chapter 900 to July 1, 2020. The death was one day earlier.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1940",
+            "died": "2020-06-30",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1970",
+            "alive_on": "2026-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "va-tract",
+            "tract_name": "Virginia parcel",
+            "state": "VA",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "va-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
+    },
+    {
+      "id": "al-equal-children",
+      "basis": "Ala. Code § 43-8-42(1). No spouse survives. Two children of equal degree each take one half.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/2",
+            "other": "1/2"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "other": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-equal-grandchildren",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-45. The closest survivors are three grandchildren. Each takes one third even though the two deceased children left different numbers of children.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "dead-b",
+            "name": "Second deceased child",
+            "born": "1982",
+            "died": "2020"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second grandchild",
+            "born": "2002",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2004",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "grand-a": "1/3",
+            "grand-b": "1/3",
+            "grand-c": "1/3"
+          },
+          "quote_ids": {
+            "grand-a": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-branch-representation",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-45. A living child and two deceased children with survivors make three shares. One grandchild takes one third. Two grandchildren split their own parent's third into sixths.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "dead-b",
+            "name": "Second deceased child",
+            "born": "1982",
+            "died": "2020"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second grandchild",
+            "born": "2002",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "grand-c",
+            "name": "Third grandchild",
+            "born": "2004",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-b",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-b"
+          },
+          {
+            "child": "grand-c",
+            "parent": "dead-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/3",
+            "grand-a": "1/3",
+            "grand-b": "1/6",
+            "grand-c": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "grand-a": "children-first-degree",
+            "grand-b": "children-first-degree",
+            "grand-c": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-nearest-degree-within-branch",
+      "basis": "Ala. Code § 43-8-45. The child takes one half. In the other line neither grandchild survives. The three great-grandchildren split that line's half into sixths in the same manner.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "grand-a",
+            "name": "First deceased grandchild",
+            "born": "2001",
+            "died": "2021"
+          },
+          {
+            "id": "grand-b",
+            "name": "Second deceased grandchild",
+            "born": "2002",
+            "died": "2022"
+          },
+          {
+            "id": "great-1",
+            "name": "Great-grandchild 1",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "great-2",
+            "name": "Great-grandchild 2",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "great-3",
+            "name": "Great-grandchild 3",
+            "born": "2018",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          },
+          {
+            "child": "grand-b",
+            "parent": "dead-a"
+          },
+          {
+            "child": "great-1",
+            "parent": "grand-a"
+          },
+          {
+            "child": "great-2",
+            "parent": "grand-b"
+          },
+          {
+            "child": "great-3",
+            "parent": "grand-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "child": "1/2",
+            "great-1": "1/6",
+            "great-2": "1/6",
+            "great-3": "1/6"
+          },
+          "quote_ids": {
+            "child": "children-first-degree",
+            "great-1": "children-first-degree",
+            "great-2": "children-first-degree",
+            "great-3": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-and-nonshared-issue",
+      "basis": "Ala. Code §§ 43-8-41(4), 43-8-42(1), 43-8-45. A grandchild in the deceased child's line is outside the spouse's confirmed line. The spouse takes one half. The living child and the grandchild take one quarter each.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "dead-a",
+            "name": "First deceased child",
+            "born": "1980",
+            "died": "2019"
+          },
+          {
+            "id": "grand-a",
+            "name": "First grandchild",
+            "born": "2001",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "dead-a",
+            "parent": "owner"
+          },
+          {
+            "child": "grand-a",
+            "parent": "dead-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/4",
+            "grand-a": "1/4"
+          },
+          "quote_ids": {
+            "spouse": "spouse-and-descendants",
+            "child": "children-first-degree",
+            "grand-a": "children-first-degree"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-no-issue-or-parent",
+      "basis": "Ala. Code § 43-8-41(1). The record confirms no surviving issue and accounts for every eligible parent. Both parents died first, so the spouse takes the whole interest.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2011"
+          },
+          {
+            "id": "parent-b",
+            "name": "Second parent",
+            "born": "1932",
+            "died": "2012"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          },
+          {
+            "child": "owner",
+            "parent": "parent-b"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "owners": {
+            "spouse": "1/1"
+          },
+          "quote_ids": {
+            "spouse": "spouse-alone"
+          }
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-value",
+      "basis": "Ala. Code § 43-8-41(2). A parent survives and no issue survive. The spouse takes the first $100,000.00 plus one half of the balance. The tract fraction needs a valuation and allocation.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2026"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-shared-issue-value",
+      "basis": "Ala. Code § 43-8-41(3). The decedent's only child is shared. The spouse's own other child has no effect. The spouse's first $50,000.00 plus half of the balance cannot be allocated to this tract.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "other",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-facts-missing",
+      "basis": "Ala. Code § 43-8-41(1)-(2). The family lists no parents and gives no assurance that it accounts for them all. The spouse's fraction depends on whether an eligible parent survived.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_parents_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-parent-survival-unclear",
+      "basis": "Ala. Code §§ 43-8-41(1)-(2), 43-8-43. A parent's death range overlaps the holder's death. A complete parent list alone leaves the survival decision open.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2025"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-spouse-issue-links-missing",
+      "basis": "Ala. Code § 43-8-41(3)-(4). A missing link in an incomplete spouse line cannot prove that the child is outside that line.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_descendants_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-homestead-or-life-estate-unresolved",
+      "basis": "Ala. Code §§ 43-8-41(1), 43-8-43, 43-8-112. The family establishes the spouse and the parent facts. The record leaves the homestead and any life interest unresolved.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": false,
+            "alabama_survival_confirmed": true,
+            "alabama_parents_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2011"
+          },
+          {
+            "id": "parent-b",
+            "name": "Second parent",
+            "born": "1932",
+            "died": "2012"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          },
+          {
+            "child": "owner",
+            "parent": "parent-b"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-elective-or-property-right-unresolved",
+      "basis": "Ala. Code § 43-8-70(a). The spouse's election can depend on the value of separate property. A recorded dower claim also prevents an outright intestate split.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true,
+            "spouse_election": "dower"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-multistate-cap-unresolved",
+      "basis": "Ala. Code § 43-8-41(4)-(5). A nonshared child would give the spouse one half before the cap. The record gives no confirmation that the cap leaves this land share intact.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1962",
+            "alive_on": "2025-12-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-advancement-unresolved",
+      "basis": "Ala. Code §§ 43-8-42(1), 43-8-49. The estate record leaves a possible written advancement unresolved. The worksheet cannot divide the land on the strength of the family links alone.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": false,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          },
+          {
+            "id": "other",
+            "name": "Other child",
+            "born": "1986",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "other",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "al_ordinary_shares_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-parent-class-outside-scope",
+      "basis": "Ala. Code § 43-8-42(2). No spouse or issue survives. The next heir class is the holder's parents, which the worksheet does not settle.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "parent-a",
+            "name": "First parent",
+            "born": "1930",
+            "died": "2026"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent-a"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "al-afterborn-issue",
+      "basis": "Ala. Code § 43-8-47. A child born after the death could have been conceived before it. The worksheet does not infer that fact from dates.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "2025-08-01",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "al-survival-not-confirmed",
+      "basis": "Ala. Code §§ 43-8-1(4), 43-8-43. A date recorded after the holder's death does not supply the required estate confirmation for the five-day rule.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-five-calendar-days-across-weekend",
+      "basis": "Ala. Code §§ 43-8-1(4), 43-8-43. The holder died on a Friday and the child died the next Wednesday. The dates span only three weekdays, so the confirmation cannot establish five qualifying days.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2026-06-05",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "died": "2026-06-10"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_survivorship_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "al-descendant-list-incomplete",
+      "basis": "Ala. Code § 43-8-42(1). The record does not establish a complete list of issue, so the worksheet cannot give the recorded child the whole share.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "2025-06-05",
+            "descendants_complete": false,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1984",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_descendants_incomplete"
+        }
+      }
+    },
+    {
+      "id": "al-before-era",
+      "basis": "Ala. Code § 43-8-8(a). The Probate Code takes effect on January 1, 1983. The holder died one day before that date.",
+      "as_of": "2026-12-01",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Original holder",
+            "born": "1960",
+            "died": "1982-12-31",
+            "descendants_complete": true,
+            "special_rights_resolved": true,
+            "alabama_survival_confirmed": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-12-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "al-tract",
+            "tract_name": "Alabama parcel",
+            "state": "AL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "al-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
     }
   ]
 }

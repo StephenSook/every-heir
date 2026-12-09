@@ -104,7 +104,7 @@ def test_every_file_the_page_imports_from_outside_web_is_copied() -> None:
 
 
 def test_docker_copies_the_inputs_to_the_state_release_checks() -> None:
-    checks = json.loads((WEB / "src/engine/state-checks.json").read_text(encoding="utf-8"))
+    checks = json.loads((WEB / "src/engine/state-inputs.json").read_text(encoding="utf-8"))
     assert {"rules/florida.json", "rules/new-york.json"} <= checks["inputs"].keys()
     assert all(copied(path) for path in checks["inputs"])
     assert copied("vectors/states.json")

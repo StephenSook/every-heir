@@ -1,6 +1,6 @@
 import type { Heir } from './court-example';
 import { openedMarriages, savedMarriages, type MarriageRow } from './marriages';
-import { worksheetStates } from '../engine/state-rules';
+import { worksheetStates } from '../engine/state-names';
 import { birthSpan, mapStatePeople, type LandChoice, type StateFields } from './state-family-fields';
 
 const fileFormat = 'every-heir-family';
@@ -74,6 +74,14 @@ export function openFamilyValues(
     election: { answer: electionFor ? electionAnswer : '', widows: electionFor?.map(heirId).sort() ?? [] },
     ...(stateLand ? { stateLand: mapStatePeople(stateLand, (id) => id === 0 ? firstHolder : heirId(id)) } : {}),
   };
+}
+
+// Ids for a family opened from a file or a link, from the order of its rows. The same file or link
+// gives the same ids every time it opens, so deaths that tie on date and name settle in the same
+// order (deaths.cypher), and the shares come out the same.
+export function openedIds() {
+  let next = 0;
+  return () => `opened-${String(++next).padStart(4, '0')}`;
 }
 
 // An heir row as the file stores it, and back. A death range from the record is kept as died_to.

@@ -12,6 +12,25 @@
   margin: 0;
 }
 
+.family-link-panel {
+  margin-block: var(--s-3);
+}
+
+.family-link-panel p {
+  margin-block: var(--s-1);
+}
+
+/* When the clipboard refuses, the link shows in a field to copy by hand. It never widens the page. */
+.family-link-manual {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.family-link-manual input {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
 .case-picker {
   --case-target: 24px;
   --case-arrow-space: 12px;
@@ -565,8 +584,26 @@ main p.land-stopped-band {
   margin: var(--s-3) 0 var(--s-2);
   font: 500 var(--fs-micro) / 1.3 var(--mono);
 }
-.family-list ul { display: grid; gap: var(--s-2); border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s-3); }
+.family-list ul { display: grid; gap: var(--s-3); border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s-3); }
 .family-list > div + div { margin-inline-start: var(--s-3); }
+/* The list has no lines between the cards, so each child's card names its parents just above it: the
+   line in the first row over the card, and the card with its + and What if? in the row under it. */
+.family-list li:has(> .family-child-of) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  gap: var(--s-1) var(--s-2);
+}
+.family-list li:has(> .family-child-of) > button { grid-row: 2; }
+.family-list .family-child-of {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+  font: 500 var(--fs-micro) / 1.3 var(--mono);
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
 
 .path-view {
   position: static;
@@ -617,6 +654,7 @@ main p.land-stopped-band {
   line-clamp: 3;
   overflow: hidden;
 }
+.path-line-query-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .path-line-query dl,
 .path-line-query pre { font: 500 var(--fs-micro) / 1.4 var(--mono); }
 .path-line-query dd { margin: 0 0 var(--s-2); }
@@ -632,6 +670,28 @@ main p.land-stopped-band {
 .share-diamond .diamond-held polyline { stroke-dasharray: 4 3; }
 .share-diamond polygon { fill: var(--ink); }
 .share-diamond .diamond-label-bg { stroke: none; }
+
+.path-playback-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.path-playback-controls button:first-child {
+  min-inline-size: calc(5ch + 2 * var(--s-3) + 2px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.path-playback-controls button[aria-disabled="true"] {
+  background: var(--soft);
+  color: var(--quiet);
+  cursor: default;
+}
+/* Keep room for the longest step so the drawing and the controls stay put. */
+.path-playback-frames { display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-2); }
+.path-playback-frame { grid-area: 1 / 1; }
+.path-playback-frame[data-inactive] { visibility: hidden; }
+.path-playback .diamond-passed polyline { transition: stroke-width var(--t-micro); }
+.path-playback .diamond-passed[data-highlighted] polyline { stroke: var(--green); stroke-width: 4; }
+.path-playback .diamond-passed[data-highlighted] polygon { fill: var(--green); }
+.path-playback .diamond-passed[data-highlighted] .diamond-label-bg { fill: var(--lime); }
+.path-playback-rule { border-inline-start: 3px solid transparent; }
+.path-playback-rule[data-highlighted] { border-inline-start-color: var(--green); }
 
 @media (min-width: 900px) {
   /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */

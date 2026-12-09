@@ -13,9 +13,17 @@ from everyheir.families import FamilyError, check_family, date_range
 from everyheir.quotes import check_quote, manifest_files
 from everyheir.rules import REPO_ROOT
 from everyheir.states.engine import StateGraph
-from everyheir.states.rules import RuleBook
+from everyheir.states.rules import STATE_CODES, RuleBook
+from everyheir.states.schema import ALABAMA_PERSON_FACTS
 
-STATES = {"GA": "Georgia", "FL": "Florida", "NY": "New York"}
+STATES = {code: name for name, code in STATE_CODES.items()}
+PERSON_FACTS = ("descendants_complete", "special_rights_resolved")
+
+
+def _person_facts(raw: dict[str, Any]) -> tuple[str, ...]:
+    if any(holding.get("state") == "AL" for holding in raw["holdings"]):
+        return (*PERSON_FACTS, *ALABAMA_PERSON_FACTS)
+    return PERSON_FACTS
 
 
 def by_state(raw: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -28,18 +36,18 @@ def by_state(raw: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
 def check_state_facts(raw: dict[str, Any]) -> None:
     """A tract has one situs. A homestead answer belongs to a tract and a decedent."""
     people = {person["id"] for person in raw["people"]}
+    person_facts = _person_facts(raw)
     for person in raw["people"]:
-        if "descendants_complete" in person and not isinstance(
-            person["descendants_complete"], bool
-        ):
-            raise FamilyError(f"{person['id']}: descendants_complete must be true or false")
+        for key in person_facts:
+            if key in person and not isinstance(person[key], bool):
+                raise FamilyError(f"{person['id']}: {key} must be true or false")
     states: dict[str, str] = {}
     recorded: dict[tuple[str, str], bool] = {}
     for holding in raw["holdings"]:
         tract = holding["tract"]
         state = holding.get("state", "GA")
         if not isinstance(state, str) or state not in STATES:
-            raise FamilyError(f"{tract}: state must be GA, FL or NY")
+            raise FamilyError(f"{tract}: state must be one of {', '.join(STATES)}")
         if states.setdefault(tract, state) != state:
             raise FamilyError(f"{tract}: original holders disagree about the state")
         if "homestead" not in holding:
@@ -82,15 +90,16 @@ def load_family(path: Path, root: Path = REPO_ROOT) -> dict[str, Any]:
                 )
             extra_quotes.extend((f"homestead for {key}", value) for key, value in evidence.items())
     if isinstance(raw.get("people"), list):
+        person_facts = _person_facts(raw)
         base["people"] = []
         for person in raw["people"]:
             shared = dict(person)
-            if "descendants_complete" in shared:
-                del shared["descendants_complete"]
+            if any(key in shared for key in person_facts):
                 evidence = dict(shared.get("evidence") or {})
-                extra_quotes.append(
-                    ("descendants_complete", evidence.pop("descendants_complete", []))
-                )
+                for key in person_facts:
+                    if key in shared:
+                        del shared[key]
+                        extra_quotes.append((key, evidence.pop(key, [])))
                 shared["evidence"] = evidence
             base["people"].append(shared)
     problems = check_family(base, root, path.name)
@@ -125,6 +134,13 @@ def build_partition(raw: dict[str, Any], state: str, book: RuleBook, development
                 sex=p.get("sex"),
                 spouse_election=p.get("spouse_election"),
                 descendants_complete=p.get("descendants_complete"),
+                special_rights_resolved=p.get("special_rights_resolved"),
+                alabama_parents_complete=(
+                    p.get("alabama_parents_complete") if state == "AL" else None
+                ),
+                alabama_survival_confirmed=(
+                    p.get("alabama_survival_confirmed") if state == "AL" else None
+                ),
             )
         for link in raw["children"]:
             graph.add_child(link["child"], link["parent"])
