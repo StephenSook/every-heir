@@ -3,8 +3,8 @@ import wasmUrl from '@relate/relate-wasm/relate_bg.wasm?url';
 import { isWasmTrap } from './trap';
 import type { FamilyExport } from './export-types';
 import {
-  originalHoldingsDate, type AskRequest, type AskResponse, type GraphSize, type Snapshot, type WorkerRequest,
-  type WorkerResponse,
+  originalHoldingsDate, type AskRequest, type AskResponse, type BothWays, type BothWaysBranch, type GraphSize, type Snapshot,
+  type WorkerRequest, type WorkerResponse,
 } from './protocol';
 import { unboundedPath, unboundedPathMessage } from './ask-guard';
 import { parseExactJson } from './rational';
@@ -14,6 +14,7 @@ import { query, ReplayRefusal } from './graph';
 import { readRefusalQuotes, whatIfStopped } from './refusal-law';
 import { readHood } from './hood';
 import { readLeftOut } from './left-out';
+import { bothWaysQuestion, type BothWaysQuestion } from './both-ways';
 import { OwnFamily } from './own-family';
 import { openRulesStore, rulesExportSha } from './rules-store';
 import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
@@ -120,6 +121,43 @@ function edited(kind: 'edited' | 'undone', graph: Replay, asof?: string): Worker
     kind, facts: graph.family.facts, deaths, unsettled: graph.unsettled,
     snapshot: snapshot(graph, asof ?? latest ?? originalHoldingsDate),
   };
+}
+
+// One answer to a stopped death's question: the page's own edit (Replay.editSettle) on a copy, read
+// and freed. The family's graph is left as it was. A refused edit is that answer's refusal, in the
+// engine's own words.
+function bothWaysBranch(graph: Replay, person: string, { answer, change }: BothWaysQuestion['answers'][number],
+  asof: string): BothWaysBranch {
+  let next: Replay;
+  try {
+    next = graph.editSettle([change]);
+  } catch (error) {
+    const refused = error instanceof ReplayRefusal ? reportFailure(error, true) : undefined;
+    if (refused?.kind !== 'refused') throw error;
+    return { answer, change, refused };
+  }
+  try {
+    const death = next.deaths.find((entry) => entry.person === person);
+    const { rows, unclear } = next.holdings(asof);
+    const statutes: Record<string, { cite: string; url: string }> = {};
+    for (const { quote_id } of death?.settled ? death.shares : []) {
+      const found = ruleQuote(death!.era!, quote_id);
+      if (!found) throw new Error(`The rule book has no quote ${death!.era}/${quote_id}.`);
+      statutes[quote_id] = { cite: found.statute.cite, url: found.statute.url };
+    }
+    return { answer, change, deaths: next.deaths, rows, unclear, statutes,
+      leftOut: death?.settled ? readLeftOut(next['db'], person) : [] };
+  } finally {
+    next.close();
+  }
+}
+
+function bothWays(graph: Replay, person: string, asof: string): BothWays | null {
+  const death = graph.deaths.find((entry) => entry.person === person);
+  const asked = death ? bothWaysQuestion(graph['db'], death) : undefined;
+  if (!asked) return null;
+  return { question: asked.question, about: asked.about,
+    branches: asked.answers.map((answer) => bothWaysBranch(graph, person, answer, asof)) };
 }
 
 type Plan = { operator: string; details: string; children: Plan[] };
@@ -312,6 +350,7 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   }
   if (!current) throw new Error('Replay a family before reading its holdings.');
   if (data.kind === 'ask') return askGraph(current['db'], data);
+  if (data.kind === 'both_ways') return { kind: 'both_ways', person: data.person, asof: data.asof, ways: bothWays(current, data.person, data.asof) };
   if (data.kind === 'edit') {
     const next = data.settle === false ? current.edit(data.changes) : current.editSettle(data.changes);
     let result: WorkerResponse;
