@@ -1,5 +1,5 @@
-"""The project write-up on Devpost loads its eight inline images from this repo's raw GitHub
-URLs, docs/devpost/I1.png to I8.png. Each path must exist on main, be a PNG and keep the bytes the
+"""The project write-up on Devpost loads its nine inline images from this repo's raw GitHub
+URLs, docs/devpost/I1.png to I9.png. Each path must exist on main, be a PNG and keep the bytes the
 write-up was made with, so a link in the write-up never breaks or shows another picture."""
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ IMAGES = {
     "docs/devpost/I6.png": "3a0660479cee8ea6678b7889e507e2b922693107602600ff7bc594565395416d",
     "docs/devpost/I7.png": "893b2b039a1eb9b1fc290792ee0bca5fc723a07cdc79dbe2c23243a58548700a",
     "docs/devpost/I8.png": "e31807cc4a2b39b8ee6a971d669697d7ed6904d532642ec400b92f80223acd9f",
+    "docs/devpost/I9.png": "a61abe5c36287cfd145b3281e559959332a21b39bf854fe8f798d2428f1d5fd8",
 }
 PNG = b"\x89PNG\r\n\x1a\n"
 
