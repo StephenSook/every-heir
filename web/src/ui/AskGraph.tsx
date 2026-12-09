@@ -223,8 +223,6 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   const result = read?.scope === scope ? read.reply : undefined;
   const persons = useMemo(() => new Set(people.map(({ id }) => id)), [people]);
   const choices = useMemo(() => personChoices(people), [people]);
-  // The question whose button shows pressed: the one chosen last, until the query is typed over.
-  const [picked, setPicked] = useState('');
   // The words for the deaths question's settled false, tied to the one result they were read for.
   const [why, setWhy] = useState<{ read: typeof read; words: ReadonlyMap<string, string> }>();
   const settledWords = why && why.read === read ? why.words : undefined;
@@ -274,7 +272,6 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   // every parameter. A click brings the result into view; the first preset runs when the box opens.
   async function select(file: string, show = true) {
     chosen.current = file;
-    setPicked(file);
     setPreset('');
     setRead(undefined);
     setLoading(true);
@@ -372,8 +369,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     <ul class="ask-presets" role="list" aria-label="Preset questions">
       {askPresets.map(({ question, file }) => <li key={file}>
         {/* aria-disabled, not disabled: a disabled button drops focus, and a click starts a run.
-            Pressed: this question's query is the one in the box. */}
-        <button type="button" aria-pressed={picked === file} aria-disabled={busy}
+            Pressed: this question's query is the one in the box, as loaded. One that failed to load,
+            or was typed over, isn't. */}
+        <button type="button" aria-pressed={preset === file} aria-disabled={busy}
           onClick={() => { if (!busy) void select(file); }}>{question}</button>
       </li>)}
     </ul>
@@ -388,7 +386,6 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
         spellcheck={false} autoCapitalize="off" autoCorrect="off" onInput={(event) => {
           typed.current = true;
           chosen.current = '';
-          setPicked('');
           setPreset('');
           setStatement(event.currentTarget.value);
           setRead(undefined);

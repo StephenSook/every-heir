@@ -165,6 +165,25 @@ test('the person picker is held while a question runs', async ({ page }) => {
   await expect(picker).toHaveValue('rachel-norman-reed');
 });
 
+// A question that failed to load is not the one in the box, so it doesn't show pressed.
+test('a question that fails to load does not show pressed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: { kind?: string; file?: string }, transfer?: Transferable[] | StructuredSerializeOptions) {
+        const sent = message?.kind === 'ask_preset' && message.file === 'deaths.cypher' ? { ...message, file: 'missing.cypher' } : message;
+        if (Array.isArray(transfer)) super.postMessage(sent, transfer);
+        else super.postMessage(sent, transfer);
+      }
+    };
+  });
+  const { ask, results, presets } = await openAsk(page);
+  await expect(presets.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await ask.getByRole('button', { name: /^Which deaths are on record/ }).click();
+  await expect(results.getByRole('alert')).toBeVisible();
+  await expect(ask.locator('.ask-presets [aria-pressed="true"]')).toHaveCount(0);
+});
+
 // On a phone a long name can't fit the closed picker: Bell's unnamed children differ only at the end,
 // so the chosen name is written out under it.
 test("a long chosen name is written out under the picker on a phone", async ({ page }) => {
