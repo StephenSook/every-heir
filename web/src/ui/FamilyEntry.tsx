@@ -31,8 +31,10 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const [stateOwn, setStateOwn] = useState<{ result: StateWorksheet; family: StateFamily; values: FamilyFileValues }>();
   const [example, setExample] = useState<{ result: StateWorksheet; family: StateFamily } | 'failed'>();
   const formVisible = !!entering && view === '/';
-  const ownVisible = !!own && (view === '/' || view === '/worksheet');
-  const stateVisible = !!stateOwn && (view === '/' || view === '/worksheet');
+  // The worked example shares the land's address. A family entered earlier stays hidden under it
+  // while it opens, until the example clears that family.
+  const ownVisible = !!own && !exampleVisible && (view === '/' || view === '/worksheet');
+  const stateVisible = !!stateOwn && !exampleVisible && (view === '/' || view === '/worksheet');
 
   // A family typed in earlier leaves the screen and the worker before another one starts, so
   // nobody sees the last family's owners behind the next one.

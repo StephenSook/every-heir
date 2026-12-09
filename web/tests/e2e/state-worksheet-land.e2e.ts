@@ -65,3 +65,26 @@ test('New York shows its law and stops when the child list is unconfirmed', asyn
   await expect(ny.getByText('state_descendants_incomplete', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
 });
+
+test('a family worked out earlier stays hidden while the worked example opens', async ({ page }) => {
+  const { form } = await fillStateForm(page, 'NY');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { name: 'Your land shares' })).toBeVisible();
+  // The phone header folds its links into the menu, so this goes the way the header link does.
+  await page.evaluate(() => { location.hash = '#/judge'; });
+  await expect(page.getByRole('heading', { name: 'For judges', level: 1 })).toBeVisible();
+  // Records whether the earlier family's land ever shows, even for one frame, once the link is pressed.
+  await page.evaluate(() => {
+    const seen = document.documentElement.dataset;
+    new MutationObserver(() => {
+      const shown = [...document.querySelectorAll<HTMLElement>('.state-land')]
+        .some((land) => !land.hidden && land.querySelector('h1')?.textContent === 'Your land shares');
+      if (shown) seen.staleLand = 'shown';
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  });
+  await page.getByRole('link', { name: 'Open the Georgia and Florida worked example' }).click();
+  await expect(page.getByRole('heading', { name: 'Georgia and Florida worked example' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'FL parcel' }).getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'NY parcel' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.dataset.staleLand)).toBeUndefined();
+});
