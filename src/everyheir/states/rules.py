@@ -12,7 +12,16 @@ from typing import Any
 from everyheir import rules as georgia
 from everyheir.quotes import manifest_files, normalise
 
-STATE_CODES = {"Georgia": "GA", "Florida": "FL", "New York": "NY"}
+STATE_CODES = {
+    "Georgia": "GA",
+    "Florida": "FL",
+    "New York": "NY",
+    "North Carolina": "NC",
+    "South Carolina": "SC",
+    "Texas": "TX",
+    "Virginia": "VA",
+    "Alabama": "AL",
+}
 EVIDENCE_ROOT = Path("docs/states")
 
 
@@ -68,6 +77,11 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
     mode, descent = {
         "NY": ("ny_spouse", "by_representation"),
         "FL": ("fl_spouse", "per_stirpes"),
+        "NC": ("nc_spouse", "by_representation"),
+        "SC": ("sc_spouse", "by_branch_representation"),
+        "TX": ("tx_spouse_requires_property_class", "by_branch_representation"),
+        "VA": ("va_spouse", "nearest_degree_then_per_stirpes"),
+        "AL": ("al_spouse", "by_branch_representation"),
     }[jurisdiction]
     if (
         spouse.get("mode") != mode
@@ -79,6 +93,21 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
     if not raw["id"].startswith(jurisdiction.lower() + "-"):
         problems.append(f"era id must begin with the jurisdiction {jurisdiction.lower()}-")
     required = {*georgia.SHARE_LINE_QUOTES, "representation", "next-heir-class"}
+    if jurisdiction == "AL":
+        required.update(
+            (
+                "spouse-parent-value",
+                "spouse-shared-value",
+                "multistate-cap",
+                "survival",
+                "survival-days",
+                "afterborn",
+                "inheritance-links",
+                "elective-share",
+                "family-allowance",
+                "advancement",
+            )
+        )
     if jurisdiction == "FL":
         required.update(
             (
@@ -86,6 +115,53 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
                 "spouse-nonshared-spouse",
                 "homestead-life",
                 "homestead-election",
+            )
+        )
+    if jurisdiction == "NC":
+        required.update(
+            (
+                "spouse-multiple-lines",
+                "descendants-multiple-lines",
+                "elective-life",
+                "equitable-distribution",
+                "survival",
+            )
+        )
+    if jurisdiction == "SC":
+        required.update(
+            ("survival", "afterborn", "disclaimer", "elective-share", "exempt-property", "land")
+        )
+    if jurisdiction == "TX":
+        required.update(
+            (
+                "no-spouse",
+                "separate-estate",
+                "community-to-spouse",
+                "community-to-descendants",
+                "community-property",
+                "per-capita",
+                "survival",
+                "afterborn",
+                "homestead",
+                "allowance-value",
+                "allowance-in-property",
+                "advancement",
+            )
+        )
+    if jurisdiction == "VA":
+        required.update(
+            (
+                "land",
+                "descendants-with-spouse",
+                "personal-estate",
+                "survival",
+                "afterborn",
+                "double-relationship",
+                "elective-share",
+                "family-residence",
+                "homestead-allowance",
+                "community-property",
+                "advancement",
             )
         )
     quotes = raw["quotes"]
@@ -126,9 +202,16 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
 
     start = date.fromisoformat(raw["from"])
     from_evidence = georgia._evidence_items(evidence.get("from"))
-    printed_date = f"{start:%B} {start.day}, {start.year}"
-    if not any(printed_date in (item.get("says") or "") for item in from_evidence):
-        problems.append(f"from: no date evidence states {printed_date}")
+    # The Virginia bill history prints the full year in the session heading and a
+    # two-digit year in the effective date. Require both for the start evidence.
+    printed_dates = (
+        (f"{start.year} SESSION", f"effective {start.month}/{start.day}/{start:%y})")
+        if jurisdiction == "VA"
+        else (f"{start:%B} {start.day}, {start.year}",)
+    )
+    for printed_date in printed_dates:
+        if not any(printed_date in (item.get("says") or "") for item in from_evidence):
+            problems.append(f"from: no date evidence states {printed_date}")
 
     checks = [
         c
@@ -148,7 +231,7 @@ def _state_era(raw: dict[str, Any], jurisdiction: str, root: Path) -> StateEra:
         start=start,
         end=date.fromisoformat(raw["to"]) if raw.get("to") else None,
         note=raw.get("note", ""),
-        # The two state modes have no child-line floor or election. Only the Georgia
+        # The state modes have no child-line floor or election parameter. Only the Georgia
         # split reads the numeric floor fields of this shared graph representation.
         spouse=georgia.SpouseRule(mode, 0, 1, False, "either"),
         descendants=descent,
@@ -174,7 +257,11 @@ def load_rules(root: Path = georgia.REPO_ROOT) -> RuleBook:
         jurisdiction = STATE_CODES.get(data["jurisdiction"], data["jurisdiction"])
         if path.name == "georgia.json" and jurisdiction == "GA":
             continue
-        if jurisdiction not in {"FL", "NY"} or jurisdiction in by_state:
+        if (
+            jurisdiction not in STATE_CODES.values()
+            or jurisdiction == "GA"
+            or jurisdiction in by_state
+        ):
             raise ValueError(f"{path.name}: unknown or duplicate jurisdiction {jurisdiction!r}")
         eras = tuple(_state_era(raw, jurisdiction, root) for raw in data["eras"])
         for era in eras:
