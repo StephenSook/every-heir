@@ -21,4 +21,18 @@ test('state_land_offers_the_menu_on_a_phone', async ({ page }, testInfo) => {
   await expectReady(page);
   await expect(page.locator('.state-land')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(1);
+  await expect(page.locator('#land h1')).toBeFocused();
 });
+
+for (const [label, heading] of [['Reed v. Norman', 'Reed v. Norman'], ['Bell v. Carter', 'Bell v. Carter']] as const) {
+  test(`menu_from_the_worked_example_focuses_the_land_heading_${label.split(' ')[0]}`, async ({ page }) => {
+    await page.goto('./#/?example=ga-fl-shared-child');
+    await expect(page.locator('.state-land .state-tract')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: new RegExp(`^${label}`) }).click();
+    await expectReady(page);
+    await expect(page.locator('.state-land')).toHaveCount(0);
+    await expect(page).toHaveTitle(new RegExp(heading));
+    await expect(page.locator('#land h1')).toBeFocused();
+  });
+}

@@ -30,6 +30,24 @@ const stateReasons: Record<string, string> = {
   as_of_unclear: 'Choose a date before the first possible day of death or on or after the last day.',
 };
 
+// After a Menu action leaves this land, the court land's heading takes focus. The Menu hands focus to
+// its trigger, which goes away with this land, and a court family's land is the same view as this page,
+// so the router won't move focus (Reed's land is already mounted behind the worked example). Wait,
+// a frame at a time, until this land has gone, then focus the land's heading unless focus moved on.
+function focusLandAfterLeaving() {
+  let frames = 0;
+  const tick = () => {
+    if (document.querySelector('.state-land:not([hidden])') && frames++ < 30) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body && !document.querySelector('#command-menu')?.contains(active)) return;
+    document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(tick);
+}
+
 function StopReasons({ codes, state }: { codes: string[]; state: State }) {
   return <ul class="state-owners">{codes.map((code, index) => <li key={`${code}-${index}`}>
     <p>{state === 'AL' && code === 'state_survivorship_unconfirmed'
@@ -119,10 +137,10 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
   // worked example lists the court families; a typed family lists only itself, as its own land does.
   const menu = !hidden && createPortal(<CommandMenu
     families={worked
-      ? courtFamilies.map(({ title: label, href, verdict }) => ({ label, arrow: true, detail: verdictWord(verdict), run: () => goTo(href) }))
+      ? courtFamilies.map(({ title: label, href, verdict }) => ({ label, arrow: true, detail: verdictWord(verdict), run: () => { goTo(href); focusLandAfterLeaving(); } }))
       : [{ label: title, current: true, run: () => heading.current?.focus() }]}
     actions={[
-      { label: 'Back to court family', arrow: true, run: openCourt },
+      { label: 'Back to court family', arrow: true, run: () => { openCourt(); focusLandAfterLeaving(); } },
       ...(changeFamily ? [{ label: 'Change this family', arrow: true, run: changeFamily }] : []),
       { label: 'Court check', arrow: true, run: () => goTo('#/check') },
       { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
