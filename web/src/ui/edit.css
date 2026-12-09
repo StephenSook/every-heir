@@ -177,7 +177,7 @@ button[aria-disabled="true"] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--s-3);
 }
-.both-ways-branch { min-width: 0; padding: var(--s-3); border: 1px solid var(--slate); }
+.both-ways-branch { min-width: 0; padding: var(--s-3); border: 1px solid var(--slate); overflow-wrap: anywhere; }
 .both-ways-shares { margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 /* Each owner beside the share, and the statute line under them. */
 .both-ways-shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--s-3);

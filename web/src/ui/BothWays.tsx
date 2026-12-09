@@ -2,9 +2,11 @@ import type { BothWays as Ways, BothWaysBranch } from '../engine/protocol';
 import { leftOutLine } from '../engine/left-out';
 import { opinionPage } from './court-families';
 import { CodeList } from './RefusalCodes';
-import { deathOf } from './refusal-text';
+import { deathNotWorkedOut, deathOf } from './refusal-text';
 import { groupedReasons } from './stop-reasons';
-import { messageSentence, ownWords } from './to-settle-text';
+import { messageSentence, notWorkedOutFor, ownWords } from './to-settle-text';
+
+const skippedCode = 'earlier_death_refused';
 
 // "J. W. Davis's estate"; "The estate of a daughter of ..." for a role the record names a person by,
 // as deathOf words a death.
@@ -38,8 +40,10 @@ function Branch({ ways, branch, person, name }: { ways: Ways; branch: BothWaysBr
   // Who took nothing at the death, in the CLI's words. A survival answer's relative is the heading's
   // own subject, so their line would only say it again.
   const leftOut = branch.leftOut.filter((row) => ways.question !== 'survivorship' || row.person !== ways.about);
-  // Any later death this answer leaves stopped.
-  const later = branch.deaths.filter((entry) => entry.person !== person && !entry.settled && entry.codes.length > 0);
+  // The first refusal stops the replay. The deaths it skips carry only the marker code.
+  const stopped = branch.deaths.filter((entry) => !entry.settled && entry.codes.length > 0);
+  const blocker = stopped.find((entry) => entry.codes[0] !== skippedCode);
+  const waiting = blocker ? ` waits on ${deathOf(name(blocker.person))}.` : ' is not worked out on this answer.';
   const said = death ? ownWords(death)?.messages : undefined;
   return <div class="both-ways-branch" data-both-ways-answer={branch.answer}>
     <h3>{heading}</h3>
@@ -53,14 +57,32 @@ function Branch({ ways, branch, person, name }: { ways: Ways; branch: BothWaysBr
         </li>;
       })}</ul>
       {leftOut.map((row) => <p key={row.person} data-both-ways-left-out={row.person}>{messageSentence(leftOutLine(row))}</p>)}
-    </> : <>
+    </> : death?.codes[0] === skippedCode ? <p>{deathOf(name(person), true)}{waiting}</p> : <>
       {/* The answer doesn't settle it: the death's own reasons on this answer, as its stop card words them. */}
       <p>{deathOf(name(person), true)} still stops.</p>
       {[...said ?? []].flatMap(([code, messages]) =>
         groupedReasons(code, messages).map((reason, index) => <p key={`${code} ${index}`}>{reason}</p>))}
       {death && <CodeList codes={death.codes} />}
     </>}
-    {later.map((entry) => <p key={entry.person}>{deathOf(name(entry.person), true)} is not worked out on this answer.</p>)}
+    {stopped.filter((entry) => entry.person !== person).map((entry) => {
+      const who = name(entry.person);
+      if (entry.codes[0] === skippedCode) {
+        return <p key={entry.person}>{deathOf(who, true)}{waiting}</p>;
+      }
+      const messages = ownWords(entry)?.messages;
+      return <div key={entry.person}>
+        {[...new Set(entry.codes)].map((code) => {
+          const reasons = messages?.get(code);
+          if (!reasons?.length) return <p key={code}>{deathNotWorkedOut(who, code, false)}</p>;
+          if (reasons.length === 1) return <p key={code}>{notWorkedOutFor(who, reasons)}</p>;
+          return <div key={code}>
+            <p>{deathOf(who, true)} is not worked out on this answer.</p>
+            {groupedReasons(code, reasons).map((reason, index) => <p key={index}>{reason}</p>)}
+          </div>;
+        })}
+        <CodeList codes={entry.codes} />
+      </div>;
+    })}
   </div>;
 }
 

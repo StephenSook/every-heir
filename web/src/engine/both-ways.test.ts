@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { Fragment, isValidElement, toChildArray, type ComponentChildren } from 'preact';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import { BothWays } from '../ui/BothWays';
 import type { EditChange } from './edit-facts';
+import type { FamilyExport } from './export-types';
 import type { Death } from './graph';
 import { leftOutLine } from './left-out';
 import type { WorkerRequest, WorkerResponse } from './protocol';
@@ -109,4 +112,52 @@ test('both ways on every court family: the same deaths get two answers, each wor
   expect(offered).toBe(2);
   expect(branches).toBe(fixture.vectors.length * 2);
   console.log(`both-ways.json: ${fixture.families.length} families checked, ${branches} of ${branches} branches matched`);
+}, 60000);
+
+// Read the text of this stateless component tree without a browser.
+function shownText(children: ComponentChildren): string {
+  return toChildArray(children).map((child) => {
+    if (!isValidElement(child)) return String(child);
+    if (typeof child.type === 'function' && child.type !== Fragment) {
+      return shownText((child.type as (props: object) => ComponentChildren)(child.props));
+    }
+    return shownText(child.props.children);
+  }).join('');
+}
+
+test('the child-part preview shows the later refusal and says which death waits on it', async () => {
+  const vector = fixture.vectors.find(({ id }) => id === 'reed-v-norman/jj-reed')!;
+  const family = JSON.parse(exportFor(vector)) as FamilyExport;
+  const rachel = family.facts.people.find(({ id }) => id === 'rachel-norman-reed')!;
+  const elizabeth = family.facts.people.find(({ id }) => id === 'elizabeth-norman-reed')!;
+  rachel.died_from = rachel.died_to = '1968-05-01';
+  // Move another recorded death after Rachel's and list it so the worker must report the skip.
+  elizabeth.died_from = elizabeth.died_to = '1970-01-01';
+  family.deaths.push({ ...family.deaths[1], person: elizabeth.id });
+  const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
+
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: JSON.stringify(family) })).toMatchObject({ kind: 'loaded' });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const reply = await send({ kind: 'both_ways', person: vector.death, asof: '1970-01-01' });
+    if (reply.kind !== 'both_ways' || !reply.ways) throw new Error(JSON.stringify(reply));
+    const { ways } = reply;
+    const [childPart, dower] = ways.branches;
+    expect(childPart).toMatchObject({ answer: 'child_part', deaths: [
+      { person: vector.death, settled: true },
+      { person: rachel.id, codes: ['rule_date_disputed'] },
+      { person: elizabeth.id, codes: ['earlier_death_refused'] },
+    ] });
+
+    const preview = (branch: typeof childPart) => shownText(BothWays({ person: vector.death, names,
+      ways: { ...ways, branches: [branch] } }));
+    const text = preview(childPart);
+    expect(text).toContain('Rachel Norman Reed 1/2');
+    expect(text).toMatch(/Rachel Norman Reed's death is not worked out: [^.]+the start of the 1968 change is disputed/);
+    expect(text).toContain('Code: rule_date_disputed');
+    expect(text).toContain("Elizabeth Norman Reed's death waits on Rachel Norman Reed's death.");
+    expect(text).not.toContain('earlier_death_refused');
+    expect(preview(dower)).not.toContain('rule_date_disputed');
+  });
 }, 60000);
