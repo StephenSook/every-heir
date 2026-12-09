@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
 import { reedFamilyId } from '../engine/verify';
 import type { FamilyFileValues } from './family-file';
 import { restoreFocusLater } from './focus';
 import { Land } from './Land';
 import { OwnFamilyForm } from './OwnFamilyForm';
+import { StateLand } from './StateLand';
 import { familyRoute, goTo, useRoute } from './router';
 
 type OwnView = Extract<WorkerResponse, { kind: 'own_view' }>;
@@ -24,13 +26,16 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
   const startFromLink = path === '/' && params.get('start') === 'own';
   const [entering, setEntering] = useState<{ from: 'manual' | 'link'; initialValues?: FamilyFileValues }>();
   const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
+  const [stateOwn, setStateOwn] = useState<{ result: StateWorksheet; family: StateFamily; values: FamilyFileValues }>();
   const formVisible = !!entering && view === '/';
   const ownVisible = !!own && (view === '/' || view === '/worksheet');
+  const stateVisible = !!stateOwn && (view === '/' || view === '/worksheet');
 
   // A family typed in earlier leaves the screen and the worker before another one starts, so
   // nobody sees the last family's owners behind the next one.
   const clearOwn = useCallback(() => {
     setOwn(undefined);
+    setStateOwn(undefined);
     void send({ kind: 'own_clear' }).catch(onError);
   }, [send, onError]);
 
@@ -38,7 +43,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
     if (startFromLink) {
       if (entering) document.querySelector<HTMLElement>('#land .own-family > h1')?.focus();
       else {
-        if (own) clearOwn();
+        if (own || stateOwn) clearOwn();
         setEntering({ from: 'link' });
       }
       history.replaceState(history.state, '', landHref);
@@ -48,10 +53,10 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
       setEntering(undefined);
       void send({ kind: 'own_discard' }).catch(onError);
     }
-  }, [startFromLink, entering, view, landHref, send, onError, own, clearOwn]);
+  }, [startFromLink, entering, view, landHref, send, onError, own, stateOwn, clearOwn]);
 
   function openEntry(initialValues?: FamilyFileValues) {
-    if (own) clearOwn();
+    if (own || stateOwn) clearOwn();
     setEntering({ from: 'manual', initialValues });
     goTo(landHref);
     window.scrollTo(0, 0);
@@ -110,20 +115,27 @@ export function FamilyEntry({ family, exportSha256, initial, send, onRead, onErr
 
   return <>
     <Land family={family} initial={initial} send={send} onRead={onRead} onError={onError}
-      hidden={formVisible || ownVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
+      hidden={formVisible || ownVisible || stateVisible} startOwn={startOwn} routeFamilyId={routeFamilyId} exportSha256={exportSha256} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
         initialValues={entering.initialValues} send={send} cancel={court}
-        onDraftInput={entering.from === 'link' ? () => setEntering({ from: 'manual' }) : undefined} show={(result, values) => {
-        setOwn((previous) => ({ result, values, revision: (previous?.revision ?? 0) + 1 }));
-        setEntering(undefined);
-        onRead(result.snapshot);
-      }} />
+        onDraftInput={entering.from === 'link' ? () => setEntering({ from: 'manual' }) : undefined}
+        showStates={(result, family, values) => {
+          setStateOwn({ result, family, values });
+          setEntering(undefined);
+          void send({ kind: 'own_discard' }).catch(onError);
+        }} show={(result, values) => {
+          setOwn((previous) => ({ result, values, revision: (previous?.revision ?? 0) + 1 }));
+          setEntering(undefined);
+          onRead(result.snapshot);
+        }} />
     </div>}
     {own && <Land key={own.revision} family={{ title: 'Your family', relate_version: family.relate_version,
       facts: own.result.facts, deaths: own.result.deaths, refusal_quotes: own.result.refusal_quotes }} initial={own.result.snapshot} hidden={!ownVisible}
       send={ownSend} onRead={onRead} onError={onError} startOwn={entering ? undefined : startOwn} routeFamilyId={routeFamilyId}
       privateFamily={{ sha256: own.result.sha256, openCourt: entering ? undefined : court,
         changeFamily: entering ? undefined : () => openEntry(own.values) }} />}
+    {stateOwn && <StateLand initial={stateOwn.result} family={stateOwn.family} send={send} hidden={!stateVisible} view={view}
+      openCourt={court} changeFamily={() => openEntry(stateOwn.values)} />}
   </>;
 }

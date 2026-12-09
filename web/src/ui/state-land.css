@@ -1,0 +1,25 @@
+.state-land { overflow-wrap: anywhere; }
+.state-land form { margin-block-start: var(--s-4); }
+.state-date { align-items: end; }
+.state-tracts {
+  display: grid;
+  gap: var(--s-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  margin-block-start: var(--s-4);
+}
+.state-tract {
+  min-inline-size: 0;
+  align-self: start;
+  border: 1px solid var(--rule);
+  padding: var(--s-4);
+}
+.state-tract h2 { margin-block: var(--s-2); }
+.state-tract h3 { margin-block: var(--s-3) var(--s-2); }
+.state-tract h3 strong { font-family: var(--mono); white-space: nowrap; }
+.state-tract p { margin-block: var(--s-2); }
+.state-name { color: var(--quiet); font-weight: 600; }
+.state-owners { list-style: none; padding: 0; margin: 0; }
+.state-owners > li { border-block-start: 1px solid var(--rule); padding-block: var(--s-2); }
+.state-source { margin-block: var(--s-2); }
+.state-source blockquote { margin: var(--s-2) 0; border-inline-start: 2px solid var(--rule); padding-inline-start: var(--s-3); }
+.state-back { margin-block-start: var(--s-4); }

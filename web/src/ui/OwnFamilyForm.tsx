@@ -53,7 +53,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
   initialValues?: FamilyFileValues;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
-  showStates?: (result: StateWorksheet, family: StateFamily, values: FamilyFileValues) => void;
+  showStates: (result: StateWorksheet, family: StateFamily, values: FamilyFileValues) => void;
   cancel: () => void;
   onDraftInput?: () => void;
 }) {
@@ -459,7 +459,6 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
         ...children.map(({ child, parent }): OwnStep => ({ call: 'add_child', args: { child, parent } })),
       ];
       if (stateWorksheet) {
-        if (!showStates) throw new Error('State shares cannot open here yet.');
         const homestead = (land: StateFields<string>['primary']) => Object.fromEntries(land.homestead
           .filter(({ person }) => deceased.some(({ id }) => id === person)).map(({ person, answer }) => [person, answer]));
         const family: StateFamily = {

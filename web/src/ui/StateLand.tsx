@@ -1,0 +1,106 @@
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { stateNames } from '../engine/state-rules';
+import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
+import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { dateText } from './answer';
+import { refusalCopy } from './refusal-text';
+import { pageTitle } from './router';
+import './state-land.css';
+
+const stateReasons: Record<string, string> = {
+  fl_homestead: 'Florida has separate rules for a homestead. Ask a Florida probate lawyer.',
+  fl_homestead_unknown: "Record whether this tract was the person's homestead at death.",
+  fl_descendants_unconfirmed: 'Check which children and later generations each spouse has.',
+  ny_estate_value_required: "New York uses the value of the estate to find the spouse's share. Ask a New York probate lawyer.",
+  state_descendants_incomplete: 'Check that the list includes all their children, grandchildren and later generations.',
+  state_era_unavailable: 'The state rules here do not cover those death dates.',
+  state_heir_class_unmodeled: 'The state rules here do not cover these heirs.',
+  state_survivorship_unconfirmed: 'The dates do not show whether a person lived long enough to inherit.',
+  birth_unclear: 'Check the birth date for each child who could receive a share.',
+  as_of_unclear: 'Choose a date before the first possible day of death or on or after the last day.',
+};
+
+function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<string, string> }) {
+  const title = useId();
+  return <section class="state-tract" aria-labelledby={title}>
+    <p class="state-name">{stateNames[tract.state]}</p>
+    <h2 id={title}>{tract.name}</h2>
+    {tract.state === 'GA' ? <a href="#/check">Court check</a> : <p>Statute-checked. No court cases yet.</p>}
+    {'codes' in tract ? <>
+      <h3>Shares stopped</h3>
+      {tract.about && <p>{tract.about}</p>}
+      <ul class="state-owners">{tract.codes.map((code, index) => <li key={`${code}-${index}`}>
+        <p>{stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
+        <code>{code}</code>
+      </li>)}</ul>
+    </> : !tract.owners.length ? <p>No recorded owners.</p> :
+      <ul class="state-owners">{tract.owners.map(({ owner, num, den }) => {
+        const steps = tract.paths.find((path) => path.owner === owner)?.lines.flatMap(({ steps }) => steps) ?? [];
+        return <li key={owner}>
+          <h3>{names.get(owner) ?? owner} <strong>{num.toString()}/{den.toString()}</strong></h3>
+          {steps.length ? [...new Map(steps.map(({ statute }) => [statute.key, statute])).values()].map((statute) =>
+            <div class="state-source" key={statute.key}>
+              <a href={statute.url} target="_blank" rel="noreferrer">{statute.cite}</a>
+              <blockquote cite={statute.url}>{statute.reading_text}</blockquote>
+            </div>) : <p>Original holding.</p>}
+        </li>;
+      })}</ul>}
+  </section>;
+}
+
+export function StateLand({ initial, family, send, openCourt, changeFamily, hidden, view }: {
+  initial: StateWorksheet; family: StateFamily;
+  send: (request: WorkerRequest) => Promise<WorkerResponse>;
+  openCourt: () => void; changeFamily?: () => void; hidden: boolean; view: string;
+}) {
+  const [worksheet, setWorksheet] = useState(initial);
+  const [asof, setAsOf] = useState(initial.asof);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const title = 'Your land shares';
+  const names = new Map(worksheet.people.map(({ id, name }) => [id, name]));
+
+  useLayoutEffect(() => {
+    if (hidden) return;
+    document.title = pageTitle(view, title);
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [hidden, view, title]);
+
+  async function readDate() {
+    setBusy(true);
+    setError('');
+    try {
+      const reply = await send({ kind: 'state_worksheet', family, asof });
+      if (reply.kind === 'state_worksheet') setWorksheet(reply.worksheet);
+      else setError(reply.kind === 'state_read_refused' && reply.messages[0]
+        ? reply.messages[0] : 'The shares could not be read for that date.');
+    } catch {
+      setError('The shares could not be read for that date.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <article class="state-land worksheet own-family" hidden={hidden}>
+    <h1 ref={heading} tabIndex={-1}>{title}</h1>
+    <p>Land follows the law of its state. Not legal advice.</p>
+    <form class="record-action" onSubmit={(event) => { event.preventDefault(); if (asof && !busy) void readDate(); }}>
+      <div class="own-actions state-date">
+        <label>Date to check <input type="date" value={asof} required disabled={busy}
+          min="0001-01-01" max="9999-12-31" onInput={(event) => setAsOf(event.currentTarget.value)} /></label>
+        <button type="submit" disabled={busy || !asof}>Check date</button>
+      </div>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    <p class="state-as-of" aria-live="polite">Shares on {dateText(worksheet.asof)}</p>
+    <div class="state-tracts">
+      {worksheet.tracts.map((tract) => <TractShares tract={tract} names={names} key={tract.id} />)}
+    </div>
+    <div class="own-actions record-action state-back">
+      {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
+      <button type="button" onClick={openCourt}>Back to court family</button>
+    </div>
+  </article>;
+}
