@@ -75,6 +75,21 @@ function routeSteps({ edges, generations }: ReturnType<typeof layoutFamily>, ste
 // The CLI's line starts lower case ("took nothing: ..."); on the page a line starts with a capital.
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+const listed = new Intl.ListFormat('en-US');
+
+/** Each child's recorded parents by name, as "J. J. Reed and Rachel Norman Reed", in the record's
+ * order. The list on a phone has no lines between the cards, so each card says whose child it is. */
+export function childOfLines({ people, child_of }: Pick<FamilyExport['facts'], 'people' | 'child_of'>): ReadonlyMap<string, string> {
+  const names = new Map(people.map(({ id, name }) => [id, name]));
+  const parents = new Map<string, string[]>();
+  for (const { child, parent } of child_of) {
+    const list = parents.get(child) ?? [];
+    if (!list.includes(parent)) list.push(parent);
+    parents.set(child, list);
+  }
+  return new Map([...parents].map(([child, ids]) => [child, listed.format(ids.map((id) => names.get(id) ?? id))]));
+}
+
 export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted, replayHighlighted, passed, choose, newHeir, looped,
   stepDeaths = [], tookNothingMarks = new Map(), addHeir, whatIf }: {
   facts: FamilyExport['facts'];
@@ -108,6 +123,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set());
   const chart = useMemo(() => layoutFamily(facts), [facts]);
   const people = useMemo(() => new Map(facts.people.map((person) => [person.id, person])), [facts]);
+  const parentsOf = useMemo(() => childOfLines(facts), [facts]);
+  const lineId = useId();
   const passedKey = passed?.map(({ from, to, order }) => `${from}>${to}@${order}`).join(' ') ?? '';
   // passedKey stands for passed, which Land rebuilds on every render.
   const routes = useMemo(() => routeSteps(chart, passed ?? []), [chart, passedKey]);
@@ -184,9 +201,12 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
           const label = `Generation ${i + 1}, ${generation.length} ${generation.length === 1 ? 'person' : 'people'}`;
           const open = expanded.has(i);
           const cards = (!folded || open) && <ul role="list" aria-label={label}>
-              {generation.map(({ id, x, y }) => {
+              {generation.map(({ id, x, y }, j) => {
                 const person = people.get(id)!;
                 const holding = shares.get(id);
+                // In the list, where no line joins the cards, whose child this is.
+                const parentLine = diagram ? undefined : parentsOf.get(id);
+                const described = parentLine ? `${lineId}-${i}-${j}` : undefined;
                 const dead = !!person.died_to && person.died_to <= asof;
                 const born = person.born_to && person.born_to <= asof ? person.born_to.slice(0, 4) : null;
                 const years = [born && `b. ${born}`, dead && `d. ${person.died_to!.slice(0, 4)}`].filter(Boolean);
@@ -196,7 +216,7 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                   <button type="button" disabled={!choose} aria-expanded={selected === id} data-line={highlighted.has(id) || undefined}
                     data-replay-line={replayHighlighted.has(id) || undefined}
                     data-dead={dead || undefined} data-new-heir={id === newHeir || undefined}
-                    data-loop={looped?.has(id) || undefined}
+                    data-loop={looped?.has(id) || undefined} aria-describedby={described}
                     data-person={id} onClick={(event) => choose?.(id, event.currentTarget)}>
                     <span>{person.name}</span>
                     {years.length > 0 && <small>{years.join(' · ')}</small>}
@@ -222,6 +242,8 @@ export function FamilyCards({ facts, asof, rows, patterns, selected, highlighted
                     aria-label={`What if ${person.name} hadn't died?`} aria-pressed={whatIf.asked === id}
                     aria-disabled={whatIf.busy || undefined}
                     onClick={(event) => { if (!whatIf.busy) whatIf.ask(id, event.currentTarget); }}>What if?</button>}
+                  {/* Last in the item, so the card stays its first child, and shown above the card. */}
+                  {parentLine && <p class="family-child-of" id={described} data-child-of={id}>Child of {parentLine}</p>}
                 </li>;
               })}
           </ul>;

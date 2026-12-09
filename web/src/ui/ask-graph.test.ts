@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
-import { askPresets, linkDate, personLink, presetNotes, queryParameters, splitQuery } from './AskGraph';
+import { askPresets, deathsPreset, linkDate, pathPieces, personChoices, personLink, personPresets, presetNotes, queryParameters,
+  splitQuery } from './AskGraph';
 import { mergeQueryPaths, readQueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
 import { PathDiagram } from './ShareDiamond';
@@ -67,6 +68,14 @@ test('a Reed result gives the table and the shared drawing the same path and sha
   });
 }, 15000);
 
+test('a path breaks only between its boxes and links, and its pieces put back give the same text', () => {
+  const text = '(the premises in dispute, Catoosa County)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed)';
+  expect(pathPieces(text)).toEqual(['(the premises in dispute, Catoosa County)', '<-[:HELD 1/1]-', '(J. J. Reed)',
+    '-[:PASSED_TO 1/2]->', '(J. C. Reed)']);
+  expect(pathPieces(text).join('')).toBe(text);
+  expect(pathPieces('(A)-[:CHILD_OF]->(B)<-[:MARRIED]-(C)')).toEqual(['(A)', '-[:CHILD_OF]->', '(B)', '<-[:MARRIED]-', '(C)']);
+});
+
 test('the ten presets use the README table questions and their Cypher file names', () => {
   const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url), 'utf8');
   const section = engine.split('## Questions the graph answers')[1].split('\n## ')[0];
@@ -79,6 +88,19 @@ test('the ten presets use the README table questions and their Cypher file names
     const row = section.split('\n').find((line) => line.endsWith(`](../cypher/${file}) |`));
     expect(row?.split(' | ')[0]).toBe(`| ${question}`);
   }
+});
+
+test("every preset's person parameter gets a picker, and the picker names each person once", () => {
+  // The presets that take $x read it as a person's id, the person whose death they ask about, and
+  // exactly those declare it a person.
+  const text = (file: string) => readFileSync(new URL(`../../../cypher/${file}`, import.meta.url), 'utf8');
+  const withX = askPresets.filter(({ file }) => queryParameters(text(file)).includes('x')).map(({ file }) => file);
+  expect(withX).toEqual(['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher']);
+  expect([...personPresets.keys()]).toEqual(withX);
+  for (const file of withX) expect(text(file), file).toMatch(/:Person \{id: \$x\}/);
+  expect(askPresets.some(({ file }) => file === deathsPreset)).toBe(true);
+  expect(personChoices([{ id: 'jj-reed', name: 'J. J. Reed' }, { id: 'a', name: 'Child' }, { id: 'b', name: 'Child' }]))
+    .toEqual([{ id: 'jj-reed', label: 'J. J. Reed' }, { id: 'a', label: 'Child (a)' }, { id: 'b', label: 'Child (b)' }]);
 });
 
 test('fields come from the query parameters and skip comments and quoted text', () => {
