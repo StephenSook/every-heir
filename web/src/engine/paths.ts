@@ -21,6 +21,7 @@ export type PathStep = {
   from: string;
   to: string;
   share: Share;
+  running: Share;
   statute: Statute;
   death: { from: string; to: string };
   era: { id: string; title: string };
@@ -70,12 +71,14 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
     citations.set(key, { statute: { key, rule, cite, text, url, reading_text, sha256 }, era: { id: rule, title } });
   }
 
-  function toStep(from: string, to: string, step: StepRow['steps'][number]): PathStep {
+  function toStep(from: string, to: string, step: StepRow['steps'][number], previous: Share): PathStep {
     const cited = citations.get(`${step.rule}/${step.quote}`);
     if (!cited) throw new DataError(`Missing rule or quote ${step.rule}/${step.quote}.`);
     if (!step.died_from || !step.died_to) throw new DataError(`Missing death range for ${from}.`);
+    const share = { num: BigInt(step.num), den: BigInt(step.den) };
     return {
-      from, to, share: { num: BigInt(step.num), den: BigInt(step.den) },
+      from, to, share,
+      running: reducedShare(previous.num * share.num, previous.den * share.den),
       ...cited,
       death: { from: String(step.died_from), to: String(step.died_to) },
     };
@@ -97,10 +100,14 @@ export function ownerPathsReader(db: RelateDb, exported: ExportQuote[], edited: 
       const chain = JSON.stringify(row.ids);
       if (seen.has(chain)) throw new DataError(`Two paths to ${row.owner} on ${tract} run through the same people.`);
       seen.add(chain);
-      const steps = row.steps.map((step, index) => toStep(row.ids[index], row.ids[index + 1], step));
       const initial = { num: BigInt(row.held_num), den: BigInt(row.held_den) };
-      const product = steps.reduce((part, { share }) =>
-        reducedShare(part.num * share.num, part.den * share.den), initial);
+      // Keep each intermediate share from the same product that is checked against holdings.
+      let product = initial;
+      const steps = row.steps.map((step, index) => {
+        const transfer = toStep(row.ids[index], row.ids[index + 1], step, product);
+        product = transfer.running;
+        return transfer;
+      });
       linesByOwner.set(row.owner, [...linesByOwner.get(row.owner) ?? [], { start: row.start, initial, steps, product }]);
     }
     if (linesByOwner.size !== holdings.length) throw new DataError(`Paths did not match holdings for ${tract} on ${asof}.`);

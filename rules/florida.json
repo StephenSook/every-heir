@@ -1,0 +1,187 @@
+{
+  "jurisdiction": "Florida",
+  "note": "This file covers only intestate probate land in the stated jurisdiction. A release requires machine verification and a person check.",
+  "eras": [
+    {
+      "id": "fl-2011",
+      "title": "Florida intestate shares for spouse and descendants",
+      "from": "2011-10-01",
+      "to": null,
+      "start_basis": "statute",
+      "start_note": "The history of § 732.102 cites ch. 2011-183, § 2. Chapter 2012-109, § 2 expressly specifies the applicable dates of death.",
+      "spouse": {
+        "mode": "fl_spouse",
+        "applies_to": "either"
+      },
+      "descendants": "per_stirpes",
+      "quotes": [
+        {
+          "id": "spouse-alone",
+          "source": "fl-732.102",
+          "file": "sources/fl/732.102.txt",
+          "cite": "Fla. Stat. § 732.102(1)",
+          "text": "(1) If there is no surviving descendant of the decedent, the entire intestate estate.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-and-descendants",
+          "source": "fl-732.102",
+          "file": "sources/fl/732.102.txt",
+          "cite": "Fla. Stat. § 732.102(2)",
+          "text": "(2) If the decedent is survived by one or more descendants, all of whom are also descendants of the surviving spouse, and the surviving spouse has no other descendant, the entire intestate estate.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-nonshared-decedent",
+          "source": "fl-732.102",
+          "file": "sources/fl/732.102.txt",
+          "cite": "Fla. Stat. § 732.102(3)",
+          "text": "(3) If there are one or more surviving descendants of the decedent who are not lineal descendants of the surviving spouse, one-half of the intestate estate.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "spouse-nonshared-spouse",
+          "source": "fl-732.102",
+          "file": "sources/fl/732.102.txt",
+          "cite": "Fla. Stat. § 732.102(4)",
+          "text": "(4) If there are one or more surviving descendants of the decedent, all of whom are also descendants of the surviving spouse, and the surviving spouse has one or more descendants who are not descendants of the decedent, one-half of the intestate estate.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "children-first-degree",
+          "source": "fl-732.103",
+          "file": "sources/fl/732.103.txt",
+          "cite": "Fla. Stat. § 732.103(1)",
+          "text": "The part of the intestate estate not passing to the surviving spouse under s. 732.102, or the entire intestate estate if there is no surviving spouse, descends as follows: (1) To the descendants of the decedent.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "representation",
+          "source": "fl-732.104",
+          "file": "sources/fl/732.104.txt",
+          "cite": "Fla. Stat. § 732.104",
+          "text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.104.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "next-heir-class",
+          "source": "fl-732.103",
+          "file": "sources/fl/732.103.txt",
+          "cite": "Fla. Stat. § 732.103(2)",
+          "text": "(2) If there is no descendant, to the decedent’s father and mother equally, or to the survivor of them.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "homestead-life",
+          "source": "fl-732.401",
+          "file": "sources/fl/732.401.txt",
+          "cite": "Fla. Stat. § 732.401(1)",
+          "text": "(1) If not devised as authorized by law and the constitution, the homestead shall descend in the same manner as other intestate property; but if the decedent is survived by a spouse and one or more descendants, the surviving spouse shall take a life estate in the homestead, with a vested remainder to the descendants in being at the time of the decedent’s death per stirpes.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "homestead-election",
+          "source": "fl-732.401",
+          "file": "sources/fl/732.401.txt",
+          "cite": "Fla. Stat. § 732.401(2)",
+          "text": "(2) In lieu of a life estate under subsection (1), the surviving spouse may elect to take an undivided one-half interest in the homestead as a tenant in common, with the remaining undivided one-half interest vesting in the decedent’s descendants in being at the time of the decedent’s death, per stirpes.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
+          "retrieved": "2026-12-08"
+        },
+        {
+          "id": "effective-date",
+          "source": "fl-ch-2012-109-s2",
+          "file": "sources/fl/ch-2012-109-s2.txt",
+          "cite": "Laws of Florida, ch. 2012-109, § 2",
+          "text": "the amendments to section 732.102, Florida Statutes, made by section 2 of that act apply only to the estates of decedents dying on or after October 1, 2011.",
+          "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2012",
+          "retrieved": "2026-12-08",
+          "use": "date"
+        }
+      ],
+      "evidence": {
+        "from": {
+          "quote": "effective-date",
+          "says": "decedents dying on or after October 1, 2011"
+        },
+        "spouse.mode": [
+          {
+            "quote": "spouse-alone",
+            "says": "no surviving descendant of the decedent, the entire intestate estate"
+          },
+          {
+            "quote": "spouse-and-descendants",
+            "says": "the surviving spouse has no other descendant, the entire intestate estate"
+          },
+          {
+            "quote": "spouse-nonshared-decedent",
+            "says": "not lineal descendants of the surviving spouse, one-half of the intestate estate"
+          },
+          {
+            "quote": "spouse-nonshared-spouse",
+            "says": "who are not descendants of the decedent, one-half of the intestate estate"
+          }
+        ],
+        "spouse.applies_to": {
+          "quote": "spouse-and-descendants",
+          "says": "surviving spouse"
+        },
+        "descendants": [
+          {
+            "quote": "children-first-degree",
+            "says": "To the descendants of the decedent"
+          },
+          {
+            "quote": "representation",
+            "says": "Descent shall be per stirpes"
+          }
+        ],
+        "homestead": [
+          {
+            "quote": "homestead-life",
+            "says": "the surviving spouse shall take a life estate in the homestead"
+          },
+          {
+            "quote": "homestead-election",
+            "says": "elect to take an undivided one-half interest in the homestead as a tenant in common"
+          }
+        ],
+        "next-heir-class": {
+          "quote": "next-heir-class",
+          "says": "If there is no descendant"
+        }
+      },
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-08",
+          "method": "Each quote matched word for word against the live official page on 2026-12-08 (leg.state.fl.us, Florida Statutes 2026). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "spouse-alone",
+            "spouse-and-descendants",
+            "spouse-nonshared-decedent",
+            "spouse-nonshared-spouse",
+            "children-first-degree",
+            "representation",
+            "next-heir-class",
+            "homestead-life",
+            "homestead-election",
+            "effective-date"
+          ],
+          "quotes_sha256": "eaa4cf4d9c6840166909a83b00ad7b06b1e7b35473eef00dcbab709784e33826",
+          "rule_sha256": "6ec95b48300240175f05f23f3a89cf39a5581a59674cf077c8b17b606f4c897e"
+        }
+      ]
+    }
+  ],
+  "survivorship": []
+}

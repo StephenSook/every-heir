@@ -653,6 +653,28 @@ main p.land-stopped-band {
 .share-diamond polygon { fill: var(--ink); }
 .share-diamond .diamond-label-bg { stroke: none; }
 
+.path-playback-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.path-playback-controls button:first-child {
+  min-inline-size: calc(5ch + 2 * var(--s-3) + 2px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.path-playback-controls button[aria-disabled="true"] {
+  background: var(--soft);
+  color: var(--quiet);
+  cursor: default;
+}
+/* Keep room for the longest step so the drawing and the controls stay put. */
+.path-playback-frames { display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--s-2); }
+.path-playback-frame { grid-area: 1 / 1; }
+.path-playback-frame[data-inactive] { visibility: hidden; }
+.path-playback .diamond-passed polyline { transition: stroke-width var(--t-micro); }
+.path-playback .diamond-passed[data-highlighted] polyline { stroke: var(--green); stroke-width: 4; }
+.path-playback .diamond-passed[data-highlighted] polygon { fill: var(--green); }
+.path-playback .diamond-passed[data-highlighted] .diamond-label-bg { fill: var(--lime); }
+.path-playback-rule { border-inline-start: 3px solid transparent; }
+.path-playback-rule[data-highlighted] { border-inline-start-color: var(--green); }
+
 @media (min-width: 900px) {
   /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */
   .land-stage { scroll-margin-block-start: var(--s-3); }

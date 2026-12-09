@@ -642,3 +642,17 @@ def test_dies_tomorrow_names_a_person_the_family_does_not_have(
         "hypothetical: nobody: unknown_person: nobody has not been entered",
         "hypothetical: the store was not changed.",
     ]
+
+
+def test_what_if_refuses_land_outside_georgia(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    family = {
+        "deaths": [],
+        "holdings": [{"tract": "land", "state": "FL"}],
+        "people": [{"id": "owner"}],
+    }
+    monkeypatch.setattr(cli, "load_family", lambda *_: family)
+    args = ["what-if", "--family", "reed-v-norman", "--dies-tomorrow", "owner", "--tract", "land"]
+    assert cli.main(args) == 2
+    assert "hypothetical: what-if covers Georgia land only" in capsys.readouterr().out

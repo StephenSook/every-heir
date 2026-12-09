@@ -1,0 +1,38 @@
+"""Refusals specific to the Python state worksheet."""
+
+WORDING: dict[str, tuple[str, str]] = {
+    "fl_descendants_unconfirmed": (
+        "Florida gives the spouse different shares depending on which descendants each spouse has.",
+        "Confirm whether either spouse has descendants who are not the other spouse's descendants.",
+    ),
+    "fl_homestead": (
+        "The tract was this person's Florida homestead. Special rules can give a spouse a life"
+        " estate or a share as a tenant in common.",
+        "Take the homestead records and any recorded election to a Florida probate lawyer.",
+    ),
+    "fl_homestead_unknown": (
+        "The record does not say whether this Florida tract was this person's homestead.",
+        "Record whether the tract was this person's homestead at death.",
+    ),
+    "ny_estate_value_required": (
+        "A New York spouse who survives with issue takes $50,000 and one half of the residue."
+        " The record gives no net estate value or allocation to this land.",
+        "Take the estate valuation and distribution records to a New York probate lawyer.",
+    ),
+    "state_descendants_incomplete": (
+        "The record does not confirm that it includes all of this person's descendants.",
+        "Confirm the complete list of descendants before working out the shares.",
+    ),
+    "state_era_unavailable": (
+        "The state's dated rules do not cover the full range of this death.",
+        "Check the death date. For an uncovered date, obtain the law in force in that state.",
+    ),
+    "state_heir_class_unmodeled": (
+        "The record calls for a class of heirs outside the rules this worksheet covers.",
+        "Review this state's statute for that class of heirs.",
+    ),
+    "state_survivorship_unconfirmed": (
+        "The record does not establish survival under this state's rules for these deaths.",
+        "Check the dates and times of death and the state's survival requirement.",
+    ),
+}
