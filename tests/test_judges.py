@@ -89,9 +89,10 @@ def test_the_criteria_are_the_rules_five_in_order() -> None:
     assert [(m[1], int(m[2])) for m in found if m] == CRITERIA
 
 
-def test_the_page_says_georgia_only_and_not_legal_advice() -> None:
+def test_the_guide_names_the_page_states_and_says_not_legal_advice() -> None:
     first = text().split("\n## ", 1)[0]
-    assert "Georgia only." in first and "not legal advice" in first
+    assert "The page covers land in Georgia, Florida and New York." in first
+    assert "not legal advice" in first
 
 
 @pytest.mark.parametrize("mark", [chr(0x2014), chr(0x2013), ";"])

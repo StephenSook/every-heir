@@ -1,6 +1,6 @@
 # Legal design principles
 
-Draft for review, 2026-12-04. Georgia only. Not legal advice.
+Draft for review, 2026-12-04. Not legal advice. The page covers land in Georgia, Florida and New York, and the command line covers all eight states in the README. The phones, the MCP server and the court check cover Georgia.
 
 Every Heir shows how Georgia law splits family land at each recorded death. These are the rules it follows so that it informs and never advises. Each rule names the code that does it and the test that fails if it stops. Paths are in this repo. The reasoning against Georgia's practice-of-law statute is in [UPL-NOTE.md](UPL-NOTE.md).
 
@@ -53,7 +53,7 @@ Reasons and fixes are short sentences a family can act on, with no field names, 
 
 The line is placed where a share appears, not only in an About page.
 
-- Web: the footer in `web/index.html`, the path view (`shareLimit` in `web/src/ui/PathView.tsx`), and the worksheet's own line "Georgia only. A worksheet to bring to a lawyer. Not legal advice." (`worksheetLimit` in `web/src/ui/limits.ts`). The Land screen says it once, in the footer. Tests: `web/tests/e2e/georgia-line.e2e.ts` (every route, and with scripts off), `web/tests/e2e/worksheet.e2e.ts` (`says_not_legal_advice`, and the printed page).
+- Web: the footer in `web/index.html`, the path view (`shareLimit` in `web/src/ui/PathView.tsx`), and the worksheet's own line "Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice." (`worksheetLimit` in `web/src/ui/limits.ts`). The Land screen says it once, in the footer. Tests: `web/tests/e2e/georgia-line.e2e.ts` (every route, and with scripts off), `web/tests/e2e/worksheet.e2e.ts` (`says_not_legal_advice`, and the printed page).
 - CLI: the first line of the court check and of `holdings` says "Georgia only. Not legal advice.", and `holdings` ends with it (`src/everyheir/cli.py`, last line asserted in `tests/test_holdings_command.py`).
 - MCP: the server's instructions start "Georgia only, not legal advice." (`src/everyheir/mcp_server.py`).
 - Phones: `ios/EveryHeir/Engine/Worksheet.swift` and `android/app/src/main/kotlin/com/stephensookra/everyheir/Screens.kt`. Tests: `ios/EveryHeirUITests/ThreeScreensUITests.swift`, `android/app/src/androidTest/kotlin/com/stephensookra/everyheir/FamilyScreensTest.kt`.
