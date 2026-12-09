@@ -5,6 +5,7 @@ import type { Holding } from './verify';
 import type { Loop } from './loop';
 import type { LeftOut } from './left-out';
 import type { ElectionEra, OwnOutcome, OwnStep } from './own-family';
+import type { BothWaysAnswer, BothWaysQuestion } from './both-ways';
 import type { StateFamily, StateWorksheet } from './state-worksheet';
 
 export const originalHoldingsDate = '0001-01-01';
@@ -49,6 +50,9 @@ export type WorkerRequest =
   | { kind: 'what_if'; person: string; died: [string, string] | null; alive_on?: string; asof: string; privateFamily?: boolean }
   // The same death worked out under another rule era, named by id, on a copy of the graph.
   | { kind: 'what_if_era'; person: string; era: string; asof: string; privateFamily?: boolean }
+  // A court family's stopped death with one open question, each answer entered by the page's own
+  // edit on a copy (both-ways.ts), and the land read on asof after each. The family's graph stays as it is.
+  | { kind: 'both_ways'; person: string; asof: string }
   // The rule book's eras, for the what-if's choice of law.
   | { kind: 'rule_eras' }
   // Search the law by its own words, in the rules store's quote_text index. With asof, each line
@@ -105,6 +109,15 @@ export type Refusal = {
   detail: { message: string; death: string | null; codes: string[]; loop?: Loop };
 };
 
+// One answer worked out: every death as the edit leaves them, with the statute line each share of
+// the stopped death cites (by quote id), who took nothing at it, and the land on the asked date; or
+// the refusal of the whole edit.
+export type BothWaysBranch = { answer: BothWaysAnswer; change: EditChange } & (
+  | { refused: Refusal }
+  | { deaths: FamilyExport['deaths']; rows: Holding[]; unclear: string[]; leftOut: LeftOut[];
+      statutes: Record<string, { cite: string; url: string }> });
+export type BothWays = Pick<BothWaysQuestion, 'question' | 'about'> & { branches: BothWaysBranch[] };
+
 export type WorkerResponse =
   | { kind: 'ready'; version: string; initMs: number; wasmBytes?: number }
   | { kind: 'loaded'; familyId: string }
@@ -125,6 +138,8 @@ export type WorkerResponse =
   | { kind: 'one_hop'; asof: string; rows: Holding[]; queryMs: number }
   | { kind: 'left_out'; persons: Record<string, LeftOut[]> }
   | { kind: 'rule_eras'; eras: RuleEraChoice[] }
+  // ways is null for a death with no one question of two answers.
+  | { kind: 'both_ways'; person: string; asof: string; ways: BothWays | null }
   // family: the family the walk read, as the worker held it when it ran (absent with no walk).
   | { kind: 'law_found'; text: string; sent: string | null; found: LawMatch[]; family?: { title: string; edited: boolean } }
   // stopped: each death the what-if did not work out, with the codes it stopped on and, where one

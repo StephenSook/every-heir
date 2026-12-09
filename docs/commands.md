@@ -1502,7 +1502,7 @@ Stdout
 16 yes agent skill: docs/try-it.md
 17 yes Bolt or HTTP: docs/try-it.md
 18 yes pull and push: docs/try-it.md
-19 yes WASM in a page: web/src/engine/edit-facts.ts
+19 yes WASM in a page: web/src/engine/both-ways.ts
 20 no  extensions: -
 21 no  markdown vault: -
 22 no  Arrow or pandas handoff: -

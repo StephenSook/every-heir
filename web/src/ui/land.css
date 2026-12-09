@@ -170,6 +170,8 @@ main p.land-stopped-band {
   border: 2px dashed var(--ink);
   overflow-wrap: anywhere;
 }
+/* What the record's stuck land waits on, one line under the bar. */
+main p.land-waiting { max-width: 46rem; margin-block: var(--s-3) 0; overflow-wrap: anywhere; }
 .land-empty-narrow { display: none; }
 @media (max-width: 899px) {
   .land-empty-wide { display: none; }
@@ -228,6 +230,13 @@ main p.land-stopped-band {
 }
 [data-pattern="unrecorded"] { background: var(--paper); }
 [data-pattern="tail"] { background: var(--slate); }
+/* A share that waits on a stopped death: the refusal mark's color, hatched the other way from the
+   owners' stripes, so stuck land reads apart from any owner's. */
+[data-pattern="waiting"], .land-strip.land-strip-waiting {
+  background: repeating-linear-gradient(-45deg, var(--stop) 0 2px, var(--paper) 2px 7px);
+}
+.land-strip.land-strip-waiting { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-2); }
+.land-strip-waiting p { padding: var(--s-1) var(--s-2); background: var(--paper); }
 .land-strip > span.land-selected { background: var(--lime); box-shadow: inset 0 0 0 2px var(--ink); }
 /* A segment chooses its owner, like the owner list beside it. */
 .land-strip > span:is([data-segment="owner"], [data-segment="tail"]) { cursor: pointer; }
@@ -396,6 +405,12 @@ main p.land-stopped-band {
 .land-owner-name, .family-share { display: flex; align-items: center; gap: var(--s-2); }
 .land-owner-name { min-width: 0; overflow-wrap: anywhere; }
 .land-swatch { flex: 0 0 12px; width: 12px; height: 12px; border: 1px solid var(--rule); }
+
+.land-owner-waiting {
+  margin: var(--s-1) var(--s-3) 0;
+  font-size: var(--fs-label);
+  overflow-wrap: anywhere;
+}
 
 .land-court-figure {
   margin: var(--s-1) var(--s-3) 0;

@@ -170,6 +170,24 @@ button[aria-disabled="true"] {
   overflow-wrap: anywhere; }
 .land-to-settle p { margin: 0; }
 .land-to-settle p + p { margin-block-start: var(--s-2); }
+/* Both answers to a stop's one question, after the record's line and set off by the same rule: side
+   by side where the card is wide enough, one above the other on a phone. */
+.land-stop .both-ways { margin-block-start: var(--s-3); padding-block-start: var(--s-3); border-block-start: 1px solid var(--slate); }
+.both-ways h2, .both-ways h3 { margin: 0; font-size: var(--fs-body); }
+.both-ways-note { color: var(--quiet-on-panel); }
+.both-ways-branches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s-3);
+}
+.both-ways-branch { min-width: 0; padding: var(--s-3); border: 1px solid var(--slate); overflow-wrap: anywhere; }
+.both-ways-shares { margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+/* Each owner beside the share, and the statute line under them. */
+.both-ways-shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--s-3);
+  padding-block: var(--s-2); border-block-start: 1px solid var(--slate); }
+.both-ways-shares strong { font-family: var(--mono); font-weight: 500; }
+.both-ways-shares .both-ways-law { grid-column: 1 / -1; justify-self: start; }
+.both-ways a { color: var(--lime); }
 .refusal-heading span { margin-inline-end: var(--s-2); }
 
 .replay-change {

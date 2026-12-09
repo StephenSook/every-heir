@@ -42,12 +42,14 @@ import { restoreFocusLater } from './focus';
 import { UnderTheHood } from './UnderTheHood';
 import { familyRoute, goTo, pageTitle, useRoute } from './router';
 import { compareDate, WhatIf, WhatIfOutcome, type Asked, type Outcome } from './WhatIf';
+import type { BothWays } from '../engine/protocol';
 import { captionDeaths, replayCaption } from './replay-caption';
 import { aliveWithoutDeath } from '../engine/what-if';
 import { cardCanAnswer } from './card-what-if';
 import { WillNotice } from './WillNotice';
 import { Worksheet } from './Worksheet';
 import { ownWords, recordedFixes, recordedMessages, toSettleRecord } from './to-settle-text';
+import { landWaiting, singleTractInterest } from './land-waiting';
 
 type Notice = { id: number; refusal: Refusal; name?: string };
 type Facts = FamilyExport['facts'];
@@ -170,7 +172,10 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // A court family none of whose deaths could be worked out: the land shows the first holding, and
   // the headline says the shares are not worked out instead of counting the first holders.
   const stoppedFamily = !privateFamily && deaths.length > 0 && deaths.every(({ settled }) => !settled);
-  const stoppedLabel = stoppedFamily && !unclear ? stoppedHoldingText(rows, names) : undefined;
+  const stoppedInterest = stoppedFamily && !unclear ? singleTractInterest(facts.tracts) : undefined;
+  const stoppedLabel = stoppedFamily && !unclear
+    ? stoppedInterest ? 'The split is not worked out.' : stoppedHoldingText(rows, names)
+    : undefined;
   // The death a stopped family stops at, which its date line names.
   const firstStop = stoppedFamily
     ? deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused') : undefined;
@@ -193,6 +198,9 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   // match (a death an edit settles again carries its own, ownWords below); the line above doesn't
   // stay, since the edit can change the shares it counts.
   const recorded = privateFamily ? undefined : family.to_settle;
+  // The dated bar and its waiting line use the same holdings. The undated stopped bar summarizes
+  // the first stop in the record. The export's reasons only describe the unedited court family.
+  const waiting = privateFamily || edited ? undefined : landWaiting(family.to_settle, facts, stoppedLabel ? undefined : rows);
   // The start names no date: the CLI calls Frady's start before its record, and the shares are
   // simply the first holding.
   const displayDate = atStart ? undefined : shownDate;
@@ -256,6 +264,29 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     return { passed: death.shares.length, sum, lines: [`(${name(person)})-[:SETTLED_UNDER]->(${death.era})`,
       ...death.shares.map(({ heir, num, den }) => `(${name(person)})-[:PASSED_TO ${num}/${den}]->(${name(heir)})`)] };
   };
+  // A court family's stopped death that stops for one reason may have one question with two answers
+  // (the widow's election, or whether one relative outlived the person who died). The worker works
+  // out each answer by the page's own edit on a copy (both-ways.ts) and says which deaths have none.
+  const bothWaysAsked = privateFamily ? '' : deaths.filter(({ settled, codes }) => !settled && codes.length === 1
+    && (codes[0] === 'election_unknown' || codes[0] === 'survivorship_unclear')).map(({ person }) => person).join(' ');
+  const [bothWaysRead, setBothWaysRead] = useState<{ facts: Facts; deaths: Deaths; ways: Record<string, BothWays | null> }>();
+  useEffect(() => {
+    if (!bothWaysAsked || hidden) return;
+    // Match Python's both_ways.py: use the last day among the deaths the record lists for replay.
+    const listed = new Set(family.deaths.map(({ person }) => person));
+    const asof = facts.people.flatMap(({ id, died_to }) => listed.has(id) && died_to ? [died_to] : []).sort().at(-1);
+    if (!asof) return;
+    let live = true;
+    const asked = { facts, deaths };
+    void Promise.all(bothWaysAsked.split(' ').map((person) => send({ kind: 'both_ways', person, asof }).then(
+      (reply) => [person, reply.kind === 'both_ways' && reply.person === person ? reply.ways : null] as const,
+      () => [person, null] as const))).then((entries) => {
+      if (live) setBothWaysRead({ ...asked, ways: Object.fromEntries(entries) });
+    });
+    return () => { live = false; };
+  }, [bothWaysAsked, hidden, facts, deaths, family.deaths, send]);
+  // Answers read for another family state, or before an edit, are not shown.
+  const bothWaysShown = bothWaysRead?.facts === facts && bothWaysRead.deaths === deaths ? bothWaysRead.ways : undefined;
   // A left-out read for another step, or from before an edit, is not shown.
   const leftOutFresh = leftOutRead?.facts === facts && leftOutRead.deaths === deaths && leftOutRead.key === stepKey;
   const stepDeaths = stepKey ? stepKey.split(' ').map((person) => ({ person, name: names.get(person) ?? person,
@@ -267,6 +298,17 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
   const tookNothingMarks = new Map(stepKey && !stepKey.includes(' ') ? stepDeaths.flatMap(({ rows: left }) => left
     .filter(({ reason, person }) => reason !== 'took_dower' && !rows.some(({ owner }) => owner === person))
     .map(({ person, reason }) => [person, reason] as const)) : []);
+  // Each share still held by an estate the record stopped at, by owner, with the person whose death it
+  // waits on, as to_settle counts them: an estate whose own death was refused waits on that death, and
+  // one the replay never reached (earlier_death_refused) waits on the refused death before it. An
+  // estate the record lists no reason for (a death never listed) is not marked.
+  const refusedFirst = deaths.find(({ settled, codes }) => !settled && codes.length > 0 && codes[0] !== 'earlier_death_refused');
+  const waitingOn = new Map(rows.flatMap(({ owner, died_unsettled }) => {
+    const own = died_unsettled ? deaths.find(({ person }) => person === owner) : undefined;
+    if (!own || own.settled || !own.codes.length) return [];
+    const on = own.codes[0] !== 'earlier_death_refused' ? owner : refusedFirst?.person;
+    return on ? [[owner, names.get(on) ?? on] as const] : [];
+  }));
   // The open comparison can keep its last dated read while a new one loads. An edit drops that read.
   const oneHopShown = oneHopRead?.facts === facts ? oneHopRead : undefined;
   const oneHopPending = oneHopShown !== undefined && oneHopShown.snapshot !== snapshot;
@@ -740,7 +782,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         messages={own?.messages ?? recordedMessages(recorded, person, codes)}
         fixes={own?.fixes ?? recordedFixes(recorded, person, codes)}
         // A typed-in family enters an election in its own form; a court family's card offers it here.
-        recordElection={privateFamily ? undefined : { busy, record: (election) => { void recordElection(person, election); } }} />;
+        recordElection={privateFamily ? undefined : { busy, record: (election) => { void recordElection(person, election); } }}
+        bothWays={bothWaysShown?.[person] ?? undefined} names={names} />;
     })}
     {privateFamily && <p class="own-tract">{facts.tracts[0].name}</p>}
     {(!phone || firstYear !== undefined) && <div class="edit-actions">
@@ -781,7 +824,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
     <WorksheetHref.Provider value={worksheetHref}><LandBar rows={snapshot.rows} asof={displayDate} names={names} newHeir={comparison?.newHeir}
       selected={selected} select={selectOwner} crossing={crossing} childLinks={facts.child_of} lightLines={setJoining}
       finishCrossing={finishCrossing} refusal={unclear ? <AsOfRefusal snapshot={snapshot} people={people} /> : undefined}
-      stoppedLabel={stoppedLabel} court={court}
+      stoppedLabel={stoppedLabel} court={court} waitingOn={waitingOn} stoppedInterest={stoppedInterest}
+      stoppedWaiting={stoppedLabel && firstStop ? names.get(firstStop.person) ?? firstStop.person : undefined}
       under={cardWhatIfShown && <div class="what-if-card" data-what-if-card={cardWhatIfShown.person}>
         {cardWhatIfShown.outcome
           ? <WhatIfOutcome outcome={cardWhatIfShown.outcome} people={facts.people} names={names} dismiss={closeCardWhatIf}
@@ -811,6 +855,7 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         askHref={privateFamily ? undefined
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
         close={closePath} />}>
+      {waiting && <p class="land-waiting" data-settles-most>{waiting.land}</p>}
       {captionYears.length > 0 && <div class="replay-caption">
         {captionYear && <p data-replay-caption>{captionFor(captionYear, 'current')}</p>}
         {captionYears.flatMap((year) => (['shares', 'none', 'longest'] as const).map((form) =>

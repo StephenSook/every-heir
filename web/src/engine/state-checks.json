@@ -16,42 +16,12 @@
         "descendants": "by_branch_representation",
         "quotes": [
           {
-            "id": "effective-date",
-            "key": "al-1983/effective-date",
-            "file": "docs/states/sources/al/43-8-8.txt",
-            "cite": "Ala. Code § 43-8-8(a)",
-            "text": "(a) This chapter takes effect on January 1, 1983.",
-            "reading_text": "(a) This chapter takes effect on January 1, 1983.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-8",
-            "sha256": "b2b720998187acc79398e14969631897d8d24d89df2d5e82a1607933fa0b5f50"
-          },
-          {
             "id": "spouse-alone",
             "key": "al-1983/spouse-alone",
             "file": "docs/states/sources/al/43-8-41.txt",
             "cite": "Ala. Code § 43-8-41(1)",
             "text": "(1) If there is no surviving issue or parent of the decedent, the entire intestate estate;",
             "reading_text": "(1) If there is no surviving issue or parent of the decedent, the entire intestate estate;",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
-            "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456"
-          },
-          {
-            "id": "spouse-parent-value",
-            "key": "al-1983/spouse-parent-value",
-            "file": "docs/states/sources/al/43-8-41.txt",
-            "cite": "Ala. Code § 43-8-41(2)",
-            "text": "(2) If there is no surviving issue but the decedent is survived by a parent or parents, the first $100,000.00 in value, plus one-half of the balance of the intestate estate;",
-            "reading_text": "(2) If there is no surviving issue but the decedent is survived by a parent or parents, the first $100,000.00 in value, plus one-half of the balance of the intestate estate;",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
-            "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456"
-          },
-          {
-            "id": "spouse-shared-value",
-            "key": "al-1983/spouse-shared-value",
-            "file": "docs/states/sources/al/43-8-41.txt",
-            "cite": "Ala. Code § 43-8-41(3)",
-            "text": "(3) If there are surviving issue all of whom are issue of the surviving spouse also, the first $50,000.00 in value, plus one-half of the balance of the intestate estate;",
-            "reading_text": "(3) If there are surviving issue all of whom are issue of the surviving spouse also, the first $50,000.00 in value, plus one-half of the balance of the intestate estate;",
             "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
             "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456"
           },
@@ -66,16 +36,6 @@
             "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456"
           },
           {
-            "id": "multistate-cap",
-            "key": "al-1983/multistate-cap",
-            "file": "docs/states/sources/al/43-8-41.txt",
-            "cite": "Ala. Code § 43-8-41(5)",
-            "text": "(5) If the estate is located in two or more states, the share shall not exceed in the aggregate the allowable amounts under this chapter.",
-            "reading_text": "(5) If the estate is located in two or more states, the share shall not exceed in the aggregate the allowable amounts under this chapter.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
-            "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456"
-          },
-          {
             "id": "children-first-degree",
             "key": "al-1983/children-first-degree",
             "file": "docs/states/sources/al/43-8-42.txt",
@@ -84,96 +44,6 @@
             "reading_text": "The part of the intestate estate not passing to the surviving spouse under Section 43-8-41, or the entire intestate estate if there is no surviving spouse, passes as follows: (1) To the issue of the decedent; if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree, then those of more remote degree take by representation;",
             "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
             "sha256": "6f815fe9f5cb2a885a26f7a07cd872c1ee4f3789250e8a420c9ebe55d235c2f1"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "al-1983/next-heir-class",
-            "file": "docs/states/sources/al/43-8-42.txt",
-            "cite": "Ala. Code § 43-8-42(2)",
-            "text": "(2) If there is no surviving issue, to his or her parent or parents equally;",
-            "reading_text": "(2) If there is no surviving issue, to his or her parent or parents equally;",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
-            "sha256": "6f815fe9f5cb2a885a26f7a07cd872c1ee4f3789250e8a420c9ebe55d235c2f1"
-          },
-          {
-            "id": "representation",
-            "key": "al-1983/representation",
-            "file": "docs/states/sources/al/43-8-45.txt",
-            "cite": "Ala. Code § 43-8-45",
-            "text": "If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.",
-            "reading_text": "If representation is called for by this chapter, the estate is divided into as many shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among the issue of such deceased heir in the same manner.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45",
-            "sha256": "fa1d2b82d1d7ce0955fa8afeb71087897d4f62e5eab10a649388ebe34a1940d3"
-          },
-          {
-            "id": "survival",
-            "key": "al-1983/survival",
-            "file": "docs/states/sources/al/43-8-43.txt",
-            "cite": "Ala. Code § 43-8-43",
-            "text": "Any person who fails to survive the decedent by five days is deemed to have predeceased the decedent for purposes of homestead allowance, the exempt property, and intestate succession, and the decedent’s heirs are determined accordingly. If the time of death of the decedent or of the person who would otherwise be an heir, or the times of death of both, cannot be determined, and it cannot be established that the person who would otherwise be an heir has survived the decedent by five days, it is deemed that the person failed to survive for the required period. This section is not to be applied where its application would result in a taking of intestate estate by the state under Section 43-8-44.",
-            "reading_text": "Any person who fails to survive the decedent by five days is deemed to have predeceased the decedent for purposes of homestead allowance, the exempt property, and intestate succession, and the decedent’s heirs are determined accordingly. If the time of death of the decedent or of the person who would otherwise be an heir, or the times of death of both, cannot be determined, and it cannot be established that the person who would otherwise be an heir has survived the decedent by five days, it is deemed that the person failed to survive for the required period. This section is not to be applied where its application would result in a taking of intestate estate by the state under Section 43-8-44.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-43",
-            "sha256": "90442cc7191d54ca3337ae15c4df67bbffab4a4d31d73cc5f69f3c3299031bf1"
-          },
-          {
-            "id": "survival-days",
-            "key": "al-1983/survival-days",
-            "file": "docs/states/sources/al/43-8-1.txt",
-            "cite": "Ala. Code § 43-8-1(4)",
-            "text": "(4) DAYS. That period of time as computed in accordance with Section 1-1-4 and Rule 6(a), Alabama Rules of Civil Procedure.",
-            "reading_text": "(4) DAYS. That period of time as computed in accordance with Section 1-1-4 and Rule 6(a), Alabama Rules of Civil Procedure.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-1",
-            "sha256": "dc4b1293df4a915e5bf474355d13d295b4de7d59a324dc81810dc340b782eec1"
-          },
-          {
-            "id": "afterborn",
-            "key": "al-1983/afterborn",
-            "file": "docs/states/sources/al/43-8-47.txt",
-            "cite": "Ala. Code § 43-8-47",
-            "text": "Relative of the decedent conceived before his or her death but born thereafter inherit as if they had been born in the lifetime of the decedent.",
-            "reading_text": "Relative of the decedent conceived before his or her death but born thereafter inherit as if they had been born in the lifetime of the decedent.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-47",
-            "sha256": "55b76a94aee55ecee3399c8f55f3c85ba0baf2be7e0c0d8f6342297efc4a94e9"
-          },
-          {
-            "id": "inheritance-links",
-            "key": "al-1983/inheritance-links",
-            "file": "docs/states/sources/al/43-8-48.txt",
-            "cite": "Ala. Code § 43-8-48",
-            "text": "If, for purposes of intestate succession, a relationship of parent and child must be established to determine succession by, through, or from a person:",
-            "reading_text": "If, for purposes of intestate succession, a relationship of parent and child must be established to determine succession by, through, or from a person:",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-48",
-            "sha256": "4bc79ecd8c13e252ce330dae73ab89b3732440fda02ceb991b6bc32063a3ed77"
-          },
-          {
-            "id": "advancement",
-            "key": "al-1983/advancement",
-            "file": "docs/states/sources/al/43-8-49.txt",
-            "cite": "Ala. Code § 43-8-49",
-            "text": "If a person dies intestate as to all his or her estate, property which he or she gave in his or her lifetime to an heir is treated as an advancement against the latter’s share of the estate only if declared in a contemporaneous writing by the decedent or acknowledged in writing by the heir to be an advancement. For this purpose, the property advanced is valued as of the time the heir came into possession or enjoyment of the property or as of the time of death of the decedent, whichever first occurs. If the recipient of the property fails to survive the decedent, the property is not taken into account in computing the intestate share to be received by the recipient’s issue, unless the declaration or acknowledgment provides otherwise.",
-            "reading_text": "If a person dies intestate as to all his or her estate, property which he or she gave in his or her lifetime to an heir is treated as an advancement against the latter’s share of the estate only if declared in a contemporaneous writing by the decedent or acknowledged in writing by the heir to be an advancement. For this purpose, the property advanced is valued as of the time the heir came into possession or enjoyment of the property or as of the time of death of the decedent, whichever first occurs. If the recipient of the property fails to survive the decedent, the property is not taken into account in computing the intestate share to be received by the recipient’s issue, unless the declaration or acknowledgment provides otherwise.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-49",
-            "sha256": "c7cc9415ac75ae540741e1633ad0a24f9446c82d85da056d6dd111e6ec9752ee"
-          },
-          {
-            "id": "elective-share",
-            "key": "al-1983/elective-share",
-            "file": "docs/states/sources/al/43-8-70.txt",
-            "cite": "Ala. Code § 43-8-70(a)",
-            "text": "(a) If a married person domiciled in this state dies, the surviving spouse has a right of election to take an elective share of the estate. The elective share shall be the lesser of: (1) All of the estate of the deceased reduced by the value of the surviving spouse’s separate estate; or (2) One-third of the estate of the deceased.",
-            "reading_text": "(a) If a married person domiciled in this state dies, the surviving spouse has a right of election to take an elective share of the estate. The elective share shall be the lesser of: (1) All of the estate of the deceased reduced by the value of the surviving spouse’s separate estate; or (2) One-third of the estate of the deceased.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-70",
-            "sha256": "83df591a864c0f1ae2d6afcbe8c20f509f5262e3be4b87fb827037cb89968867"
-          },
-          {
-            "id": "family-allowance",
-            "key": "al-1983/family-allowance",
-            "file": "docs/states/sources/al/43-8-112.txt",
-            "cite": "Ala. Code § 43-8-112",
-            "text": "In addition to the right to homestead allowance and exempt property, if the decedent was domiciled in this state, the surviving spouse and minor children whom the decedent was obligated to support and children who were in fact being supported by him or her are entitled to a reasonable allowance in money out of the estate for their maintenance during the period of administration, which allowance may not continue for longer than one year if the estate is inadequate to discharge allowed claims. The allowance may be paid as a lump sum or in periodic installments. It is payable to the surviving spouse, if living, for the use of the surviving spouse and minor and dependent children; otherwise to the children, or persons having their care and custody; but in case any minor child or dependent child is not living with the surviving spouse, the allowance may be made partially to the child or his or her guardian or other person having his or her care and custody, and partially to the spouse, as their needs may appear. The family allowance is exempt from and has priority over all claims but does not have priority over the homestead allowance.",
-            "reading_text": "In addition to the right to homestead allowance and exempt property, if the decedent was domiciled in this state, the surviving spouse and minor children whom the decedent was obligated to support and children who were in fact being supported by him or her are entitled to a reasonable allowance in money out of the estate for their maintenance during the period of administration, which allowance may not continue for longer than one year if the estate is inadequate to discharge allowed claims. The allowance may be paid as a lump sum or in periodic installments. It is payable to the surviving spouse, if living, for the use of the surviving spouse and minor and dependent children; otherwise to the children, or persons having their care and custody; but in case any minor child or dependent child is not living with the surviving spouse, the allowance may be made partially to the child or his or her guardian or other person having his or her care and custody, and partially to the spouse, as their needs may appear. The family allowance is exempt from and has priority over all claims but does not have priority over the homestead allowance.",
-            "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-112",
-            "sha256": "8975de37637a9a6cdf10d7c8acd81f721dbeb15613534ab869836ca7e412c573"
           }
         ]
       }
@@ -242,56 +112,6 @@
             "reading_text": "The part of the intestate estate not passing to the surviving spouse under s. 732.102, or the entire intestate estate if there is no surviving spouse, descends as follows: (1) To the descendants of the decedent.",
             "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
             "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8"
-          },
-          {
-            "id": "representation",
-            "key": "fl-2011/representation",
-            "file": "docs/states/sources/fl/732.104.txt",
-            "cite": "Fla. Stat. § 732.104",
-            "text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
-            "reading_text": "Descent shall be per stirpes, whether to descendants or to collateral heirs.",
-            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.104.html&StatuteYear=2026",
-            "sha256": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "fl-2011/next-heir-class",
-            "file": "docs/states/sources/fl/732.103.txt",
-            "cite": "Fla. Stat. § 732.103(2)",
-            "text": "(2) If there is no descendant, to the decedent’s father and mother equally, or to the survivor of them.",
-            "reading_text": "(2) If there is no descendant, to the decedent’s father and mother equally, or to the survivor of them.",
-            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.103.html&StatuteYear=2026",
-            "sha256": "072cb9175a5fdccc76522d946f0ce3043f6caddc48346499feb284200df669b8"
-          },
-          {
-            "id": "homestead-life",
-            "key": "fl-2011/homestead-life",
-            "file": "docs/states/sources/fl/732.401.txt",
-            "cite": "Fla. Stat. § 732.401(1)",
-            "text": "(1) If not devised as authorized by law and the constitution, the homestead shall descend in the same manner as other intestate property; but if the decedent is survived by a spouse and one or more descendants, the surviving spouse shall take a life estate in the homestead, with a vested remainder to the descendants in being at the time of the decedent’s death per stirpes.",
-            "reading_text": "(1) If not devised as authorized by law and the constitution, the homestead shall descend in the same manner as other intestate property; but if the decedent is survived by a spouse and one or more descendants, the surviving spouse shall take a life estate in the homestead, with a vested remainder to the descendants in being at the time of the decedent’s death per stirpes.",
-            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
-            "sha256": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f"
-          },
-          {
-            "id": "homestead-election",
-            "key": "fl-2011/homestead-election",
-            "file": "docs/states/sources/fl/732.401.txt",
-            "cite": "Fla. Stat. § 732.401(2)",
-            "text": "(2) In lieu of a life estate under subsection (1), the surviving spouse may elect to take an undivided one-half interest in the homestead as a tenant in common, with the remaining undivided one-half interest vesting in the decedent’s descendants in being at the time of the decedent’s death, per stirpes.",
-            "reading_text": "(2) In lieu of a life estate under subsection (1), the surviving spouse may elect to take an undivided one-half interest in the homestead as a tenant in common, with the remaining undivided one-half interest vesting in the decedent’s descendants in being at the time of the decedent’s death, per stirpes.",
-            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.401.html&StatuteYear=2026",
-            "sha256": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f"
-          },
-          {
-            "id": "effective-date",
-            "key": "fl-2011/effective-date",
-            "file": "docs/states/sources/fl/ch-2012-109-s2.txt",
-            "cite": "Laws of Florida, ch. 2012-109, § 2",
-            "text": "the amendments to section 732.102, Florida Statutes, made by section 2 of that act apply only to the estates of decedents dying on or after October 1, 2011.",
-            "reading_text": "the amendments to section 732.102, Florida Statutes, made by section 2 of that act apply only to the estates of decedents dying on or after October 1, 2011.",
-            "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0700-0799/0732/Sections/0732.102.html&StatuteYear=2012",
-            "sha256": "ebeeafc2fb20a0d7f81537b473d0c6e941213bdda7f2990ee00fdfbc539412a3"
           }
         ]
       }
@@ -360,66 +180,6 @@
             "reading_text": "(2) If the intestate is survived by two or more children or by one child and any lineal descendant of one or more deceased children, or by lineal descendants of two or more deceased children, they shall take as provided in G.S. 29-16; or",
             "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
             "sha256": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "nc-2025/next-heir-class",
-            "file": "docs/states/sources/nc/29-15.txt",
-            "cite": "N.C. G.S. § 29-15(3)",
-            "text": "(3) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, but is survived by both parents, they shall take in equal shares, or if either parent is dead, the surviving parent shall take the entire share; or",
-            "reading_text": "(3) If the intestate is not survived by a child, children or any lineal descendant of a deceased child or children, but is survived by both parents, they shall take in equal shares, or if either parent is dead, the surviving parent shall take the entire share; or",
-            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
-            "sha256": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8"
-          },
-          {
-            "id": "representation",
-            "key": "nc-2025/representation",
-            "file": "docs/states/sources/nc/29-16.txt",
-            "cite": "N.C. G.S. § 29-16(a)(1)-(5)",
-            "text": "(1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.",
-            "reading_text": "(1) Children. – To determine the share of each surviving child, divide the property by the number of surviving children plus the number of deceased children who have left lineal descendants surviving the intestate. (2) Grandchildren. – To determine the share of each surviving grandchild by a deceased child of the intestate in the property not taken under the preceding subdivision of this subsection, divide that property by the number of such surviving grandchildren plus the number of deceased grandchildren who have left lineal descendants surviving the intestate. (3) Great‑Grandchildren. – To determine the share of each surviving great‑grandchild by a deceased grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑grandchildren plus the number of deceased great‑grandchildren who have left lineal descendants surviving the intestate. (4) Great‑Great‑Grandchildren. – To determine the share of each surviving great‑great‑grandchild by a deceased great‑grandchild of the intestate in the property not taken under the preceding subdivisions of this subsection, divide that property by the number of such surviving great‑great‑grandchildren plus the number of deceased great‑great‑grandchildren who have left lineal descendants surviving the intestate. (5) Other Lineal Descendants of Children. – Divide, according to the formula established in the preceding subdivisions of this subsection, any property not taken under such preceding subdivisions, among the lineal descendants of the children of the intestate not already participating.",
-            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf",
-            "sha256": "8e82b7d6cfb9db76b40100dd53b28293052f7119466747c27d575a70e12c741e"
-          },
-          {
-            "id": "elective-life",
-            "key": "nc-2025/elective-life",
-            "file": "docs/states/sources/nc/29-30.txt",
-            "cite": "N.C. G.S. § 29-30(a)",
-            "text": "(a) Except as provided in this subsection, in lieu of the intestate share provided in G.S. 29-14 or G.S. 29-21, or of the elective share provided in G.S. 30-3.1, the surviving spouse of an intestate or the surviving spouse who has petitioned for an elective share is entitled to take as the surviving spouse's intestate share or elective share a life estate in one third in value of all the real estate of which the deceased spouse was seised and possessed of an estate of inheritance at any time during the marriage.",
-            "reading_text": "(a) Except as provided in this subsection, in lieu of the intestate share provided in G.S. 29-14 or G.S. 29-21, or of the elective share provided in G.S. 30-3.1, the surviving spouse of an intestate or the surviving spouse who has petitioned for an elective share is entitled to take as the surviving spouse's intestate share or elective share a life estate in one third in value of all the real estate of which the deceased spouse was seised and possessed of an estate of inheritance at any time during the marriage.",
-            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-30.html",
-            "sha256": "f26edc3a68dd4aed6cca11a4a27b7888c23ceae84b45908502ef015e1b581528"
-          },
-          {
-            "id": "equitable-distribution",
-            "key": "nc-2025/equitable-distribution",
-            "file": "docs/states/sources/nc/29-14.txt",
-            "cite": "N.C. G.S. § 29-14(c)",
-            "text": "and then reduced by the net value of the marital estate awarded to the surviving spouse pursuant to G.S. 50-20 subsequent to the death of the decedent.",
-            "reading_text": "and then reduced by the net value of the marital estate awarded to the surviving spouse pursuant to G.S. 50-20 subsequent to the death of the decedent.",
-            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
-            "sha256": "20520cb6475ea0c799a8a6de5f232e550aa38c060d75c64695d7c0093369dcd2"
-          },
-          {
-            "id": "survival",
-            "key": "nc-2025/survival",
-            "file": "docs/states/sources/nc/28a-24-2.txt",
-            "cite": "N.C. G.S. § 28A-24-2(a)",
-            "text": "(a) Except as otherwise provided in this Article, where the title to property, the devolution of property, the right to elect an interest in property, or any other right or benefit depends upon an individual's survivorship of the death of another individual, an individual who is not established by clear and convincing evidence to have survived the other individual by at least 120 hours is deemed to have predeceased the other individual.",
-            "reading_text": "(a) Except as otherwise provided in this Article, where the title to property, the devolution of property, the right to elect an interest in property, or any other right or benefit depends upon an individual's survivorship of the death of another individual, an individual who is not established by clear and convincing evidence to have survived the other individual by at least 120 hours is deemed to have predeceased the other individual.",
-            "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_28A/GS_28A-24-2.html",
-            "sha256": "1a7dc06b8cf0645703f44c594d4f185aa88bd4c9f178f64429d08ddf7a308904"
-          },
-          {
-            "id": "effective-date",
-            "key": "nc-2025/effective-date",
-            "file": "docs/states/sources/nc/sl2025-54.txt",
-            "cite": "N.C. Session Law 2025-54, § 6(j)",
-            "text": "SECTION 6.(j) This section becomes effective December 1, 2025.",
-            "reading_text": "SECTION 6.(j) This section becomes effective December 1, 2025.",
-            "url": "https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html",
-            "sha256": "9f440e8f2d54e762c2aee6f7b8ff4f2b451cb98ef0e7c3c44e9795385a2b8010"
           }
         ]
       }
@@ -468,36 +228,6 @@
             "reading_text": "(3) Issue and no spouse, the whole to the issue, by representation.",
             "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
             "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "ny-1992/next-heir-class",
-            "file": "docs/states/sources/ny/ept-4-1.1.txt",
-            "cite": "N.Y. EPTL § 4-1.1(a)(4)",
-            "text": "(4) One or both parents, and no spouse and no issue, the whole to the surviving parent or parents.",
-            "reading_text": "(4) One or both parents, and no spouse and no issue, the whole to the surviving parent or parents.",
-            "url": "https://www.nysenate.gov/legislation/laws/EPT/4-1.1",
-            "sha256": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d"
-          },
-          {
-            "id": "representation",
-            "key": "ny-1992/representation",
-            "file": "docs/states/sources/ny/ept-1-2.16.txt",
-            "cite": "N.Y. EPTL § 1-2.16",
-            "text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
-            "reading_text": "The property so passing is divided into as many equal shares as there are (i) surviving issue in the generation nearest to the deceased ancestor which contains one or more surviving issue and (ii) deceased issue in the same generation who left surviving issue, if any. Each surviving member in such nearest generation is allocated one share. The remaining shares, if any, are combined and then divided in the same manner among the surviving issue of the deceased issue as if the surviving issue who are allocated a share had predeceased the decedent, without issue.",
-            "url": "https://www.nysenate.gov/legislation/laws/EPT/1-2.16",
-            "sha256": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7"
-          },
-          {
-            "id": "effective-date",
-            "key": "ny-1992/effective-date",
-            "file": "docs/states/sources/ny/surrogate-date.txt",
-            "cite": "Tompkins County Surrogate's Court, Intestate Distribution",
-            "text": "(Effective September 1, 1992)",
-            "reading_text": "(Effective September 1, 1992)",
-            "url": "https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution",
-            "sha256": "0899acd2fac4e9aaa52e8f8d9a6f6a392eb1fa44423bf723e6db349d5179adfb"
           }
         ]
       }
@@ -538,16 +268,6 @@
             "sha256": "255d3b5a1c2039b1a4ebc37d6fd43ec43352a865c0dbd836e22963238648b41f"
           },
           {
-            "id": "descendant-balance",
-            "key": "sc-2025/descendant-balance",
-            "file": "docs/states/sources/sc/62-2-103.txt",
-            "cite": "S.C. Code § 62-2-103",
-            "text": "The part of the intestate estate not passing to the surviving spouse under Section 62-2-102, or the entire estate if there is no surviving spouse, passes as follows:",
-            "reading_text": "The part of the intestate estate not passing to the surviving spouse under Section 62-2-102, or the entire estate if there is no surviving spouse, passes as follows:",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49"
-          },
-          {
             "id": "children-first-degree",
             "key": "sc-2025/children-first-degree",
             "file": "docs/states/sources/sc/62-2-103.txt",
@@ -556,136 +276,6 @@
             "reading_text": "(1) to the issue of the decedent: if they are all of the same degree of kinship to the decedent they take equally, but if of unequal degree then those of more remote degree take by representation;",
             "url": "https://www.scstatehouse.gov/code/t62c002",
             "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "sc-2025/next-heir-class",
-            "file": "docs/states/sources/sc/62-2-103.txt",
-            "cite": "S.C. Code § 62-2-103(2)",
-            "text": "(2) if there is no surviving issue, to his parent or parents equally;",
-            "reading_text": "(2) if there is no surviving issue, to his parent or parents equally;",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49"
-          },
-          {
-            "id": "survival",
-            "key": "sc-2025/survival",
-            "file": "docs/states/sources/sc/62-2-104.txt",
-            "cite": "S.C. Code § 62-2-104(1)(a)",
-            "text": "(a) an individual who was born before a decedent's death but who fails to survive the decedent by one hundred twenty hours is deemed to have predeceased the decedent. If it is not established that an individual who was born before the decedent's death survived the decedent by one hundred twenty hours, it is deemed that the individual failed to survive for the required period;",
-            "reading_text": "(a) an individual who was born before a decedent's death but who fails to survive the decedent by one hundred twenty hours is deemed to have predeceased the decedent. If it is not established that an individual who was born before the decedent's death survived the decedent by one hundred twenty hours, it is deemed that the individual failed to survive for the required period;",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "3e8c577ea5137deff600b25524a9d210e7cd33e2d47532ee7f6afa59653c3099"
-          },
-          {
-            "id": "representation",
-            "key": "sc-2025/representation",
-            "file": "docs/states/sources/sc/62-2-106.txt",
-            "cite": "S.C. Code § 62-2-106",
-            "text": "If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.",
-            "reading_text": "If representation is called for by this Code, the estate is divided into as many equal shares as there are surviving heirs in the nearest degree of kinship and deceased persons in the same degree who left issue who survive the decedent, each surviving heir in the nearest degree receiving one share and the share of each deceased person in the same degree being divided among his issue in the same manner.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "19361fd40c6ebb7c3cd17253f6f6149d8469bceedfa6f92a8d3f335f837babb6"
-          },
-          {
-            "id": "disclaimer",
-            "key": "sc-2025/disclaimer",
-            "file": "docs/states/sources/sc/62-2-106.txt",
-            "cite": "S.C. Code § 62-2-106",
-            "text": "If an interest created by intestate succession is disclaimed, the beneficiary is not treated as having predeceased the decedent for purposes of determining the generation at which the division of the estate is to be made.",
-            "reading_text": "If an interest created by intestate succession is disclaimed, the beneficiary is not treated as having predeceased the decedent for purposes of determining the generation at which the division of the estate is to be made.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "19361fd40c6ebb7c3cd17253f6f6149d8469bceedfa6f92a8d3f335f837babb6"
-          },
-          {
-            "id": "afterborn",
-            "key": "sc-2025/afterborn",
-            "file": "docs/states/sources/sc/62-2-108.txt",
-            "cite": "S.C. Code § 62-2-108",
-            "text": "Issue of the decedent (but no other persons) conceived before his death but born within ten months thereafter inherit as if they had been born in the lifetime of the decedent.",
-            "reading_text": "Issue of the decedent (but no other persons) conceived before his death but born within ten months thereafter inherit as if they had been born in the lifetime of the decedent.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "cacff42cb2395d8bee00287e60d33037f0c33a62692bba66d72c76b5dbe7bae1"
-          },
-          {
-            "id": "elective-share",
-            "key": "sc-2025/elective-share",
-            "file": "docs/states/sources/sc/62-2-201.txt",
-            "cite": "S.C. Code § 62-2-201(a)-(b)",
-            "text": "(a) If a married person domiciled in this State dies, the surviving spouse has a right of election to take an elective share of one-third of the decedent's probate estate, as computed under Section 62-2-202, the share to be satisfied as detailed in Sections 62-2-206 and 62-2-207 and, generally, under the limitations and conditions hereinafter stated. (b) If a married person not domiciled in this State dies, the right, if any, of the surviving spouse to take an elective share in property in this State is governed by the law of the decedent's domicile at death.",
-            "reading_text": "(a) If a married person domiciled in this State dies, the surviving spouse has a right of election to take an elective share of one-third of the decedent's probate estate, as computed under Section 62-2-202, the share to be satisfied as detailed in Sections 62-2-206 and 62-2-207 and, generally, under the limitations and conditions hereinafter stated. (b) If a married person not domiciled in this State dies, the right, if any, of the surviving spouse to take an elective share in property in this State is governed by the law of the decedent's domicile at death.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4582035d0fa65603290dd1f300306473cffb2aa24a3c392d071e1f75dbe433d0"
-          },
-          {
-            "id": "exempt-property",
-            "key": "sc-2025/exempt-property",
-            "file": "docs/states/sources/sc/62-2-401.txt",
-            "cite": "S.C. Code § 62-2-401",
-            "text": "The surviving spouse of a decedent who was domiciled in this State is entitled from the estate to a value not exceeding forty-five thousand dollars in excess of any security interests therein in household furniture, automobiles, furnishings, appliances, and personal effects. If there is no surviving spouse, minor or dependent children of the decedent are entitled jointly to the same value. If encumbered chattels are selected and if the value in excess of security interests, plus that of other exempt property, is less than forty-five thousand dollars, or if there is not forty-five thousand dollars worth of exempt property in the estate, the spouse or children are entitled to other assets of the estate, if any, to the extent necessary to make up the forty-five thousand dollar value.",
-            "reading_text": "The surviving spouse of a decedent who was domiciled in this State is entitled from the estate to a value not exceeding forty-five thousand dollars in excess of any security interests therein in household furniture, automobiles, furnishings, appliances, and personal effects. If there is no surviving spouse, minor or dependent children of the decedent are entitled jointly to the same value. If encumbered chattels are selected and if the value in excess of security interests, plus that of other exempt property, is less than forty-five thousand dollars, or if there is not forty-five thousand dollars worth of exempt property in the estate, the spouse or children are entitled to other assets of the estate, if any, to the extent necessary to make up the forty-five thousand dollar value.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4ff07e632af8216d7efd56e72869d3a7c05f2de91bfb97009c49ddbfc2b9f66d"
-          },
-          {
-            "id": "homestead",
-            "key": "sc-2025/homestead",
-            "file": "docs/states/sources/sc/62-2-401.txt",
-            "cite": "S.C. Code § 62-2-401",
-            "text": "These rights are in addition to any right of homestead and personal property exemption otherwise granted by law but are chargeable against and not in addition to any benefit or share passing to the surviving spouse or children by the will of the decedent unless otherwise provided, by intestate succession, or by the elective share.",
-            "reading_text": "These rights are in addition to any right of homestead and personal property exemption otherwise granted by law but are chargeable against and not in addition to any benefit or share passing to the surviving spouse or children by the will of the decedent unless otherwise provided, by intestate succession, or by the elective share.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4ff07e632af8216d7efd56e72869d3a7c05f2de91bfb97009c49ddbfc2b9f66d"
-          },
-          {
-            "id": "land",
-            "key": "sc-2025/land",
-            "file": "docs/states/sources/sc/62-3-101.txt",
-            "cite": "S.C. Code § 62-3-101",
-            "text": "in the absence of testamentary disposition, to his heirs, or to those indicated as substitutes for them in cases involving renunciation or other circumstances affecting the devolution of intestate estates, subject to the purpose of satisfying claims as to exempt property rights and the rights of creditors",
-            "reading_text": "in the absence of testamentary disposition, to his heirs, or to those indicated as substitutes for them in cases involving renunciation or other circumstances affecting the devolution of intestate estates, subject to the purpose of satisfying claims as to exempt property rights and the rights of creditors",
-            "url": "https://www.scstatehouse.gov/code/t62c003",
-            "sha256": "8b0ef775b22e126c58fbd59159adc106fd745b6dad9c61e812ae4d4472f5e80c"
-          },
-          {
-            "id": "core-effective-date",
-            "key": "sc-2025/core-effective-date",
-            "file": "docs/states/sources/sc/act-100-2013-s4.txt",
-            "cite": "S.C. 2013 Act No. 100, § 4(A)",
-            "text": "SECTION 4. (A) This act takes effect on January 1, 2014.",
-            "reading_text": "SECTION 4. (A) This act takes effect on January 1, 2014.",
-            "url": "https://www.scstatehouse.gov/sess120_2013-2014/bills/143",
-            "sha256": "c9bd09172bbb115d70255deabd9deedf49ac7b5578e6ffe23f1505f1d2440786"
-          },
-          {
-            "id": "effective-date",
-            "key": "sc-2025/effective-date",
-            "file": "docs/states/sources/sc/act-26-2025-s5.txt",
-            "cite": "S.C. 2025 Act No. 26, § 5",
-            "text": "SECTION 5. This act takes effect upon approval by the Governor.",
-            "reading_text": "SECTION 5. This act takes effect upon approval by the Governor.",
-            "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
-            "sha256": "f940308e9efcb8f1721bf82cee016424e6bdd001cbc50bf7ab11b34844087d74"
-          },
-          {
-            "id": "approval",
-            "key": "sc-2025/approval",
-            "file": "docs/states/sources/sc/act-26-2025-s5.txt",
-            "cite": "S.C. 2025 Act No. 26, § 5, Approval",
-            "text": "Approved the 8th day of May, 2025.",
-            "reading_text": "Approved the 8th day of May, 2025.",
-            "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
-            "sha256": "f940308e9efcb8f1721bf82cee016424e6bdd001cbc50bf7ab11b34844087d74"
-          },
-          {
-            "id": "exempt-property-history",
-            "key": "sc-2025/exempt-property-history",
-            "file": "docs/states/sources/sc/62-2-401.txt",
-            "cite": "S.C. Code § 62-2-401, History",
-            "text": "2025 Act No. 26 (H.3472), SECTION 4, eff May 8, 2025.",
-            "reading_text": "2025 Act No. 26 (H.3472), SECTION 4, eff May 8, 2025.",
-            "url": "https://www.scstatehouse.gov/code/t62c002",
-            "sha256": "4ff07e632af8216d7efd56e72869d3a7c05f2de91bfb97009c49ddbfc2b9f66d"
           }
         ]
       }
@@ -706,16 +296,6 @@
         "descendants": "by_branch_representation",
         "quotes": [
           {
-            "id": "no-spouse",
-            "key": "tx-2019/no-spouse",
-            "file": "docs/states/sources/tx/201.001.txt",
-            "cite": "Tex. Est. Code § 201.001(a)",
-            "text": "(a) If a person who dies intestate does not leave a spouse, the estate to which the person had title descends and passes in parcenary to the person's kindred in the order provided by this section.",
-            "reading_text": "(a) If a person who dies intestate does not leave a spouse, the estate to which the person had title descends and passes in parcenary to the person's kindred in the order provided by this section.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001",
-            "sha256": "e801452b90e3e00e274cdf8053c37d52cbee6d7d88d06f31e93809ffa7d7329d"
-          },
-          {
             "id": "children-first-degree",
             "key": "tx-2019/children-first-degree",
             "file": "docs/states/sources/tx/201.001.txt",
@@ -724,26 +304,6 @@
             "reading_text": "(b) The person's estate descends and passes to the person's children and the children's descendants.",
             "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001",
             "sha256": "e801452b90e3e00e274cdf8053c37d52cbee6d7d88d06f31e93809ffa7d7329d"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "tx-2019/next-heir-class",
-            "file": "docs/states/sources/tx/201.001.txt",
-            "cite": "Tex. Est. Code § 201.001(c)",
-            "text": "(c) If no child or child's descendant survives the person, the person's estate descends and passes in equal portions to the person's father and mother.",
-            "reading_text": "(c) If no child or child's descendant survives the person, the person's estate descends and passes in equal portions to the person's father and mother.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001",
-            "sha256": "e801452b90e3e00e274cdf8053c37d52cbee6d7d88d06f31e93809ffa7d7329d"
-          },
-          {
-            "id": "separate-estate",
-            "key": "tx-2019/separate-estate",
-            "file": "docs/states/sources/tx/201.002.txt",
-            "cite": "Tex. Est. Code § 201.002(a)",
-            "text": "(a) If a person who dies intestate leaves a surviving spouse, the estate, other than a community estate, to which the person had title descends and passes as provided by this section.",
-            "reading_text": "(a) If a person who dies intestate leaves a surviving spouse, the estate, other than a community estate, to which the person had title descends and passes as provided by this section.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002",
-            "sha256": "6e14f1cb5515b2642a736d11e7a77248d4a0abce3747b11aea5164010b53e2d0"
           },
           {
             "id": "spouse-and-descendants",
@@ -764,146 +324,6 @@
             "reading_text": "(2) the surviving spouse is entitled to one-half of the person's land without a remainder to any person; and (3) one-half of the person's land passes and is inherited according to the rules of descent and distribution. (d) If the person described by Subsection (c) does not leave a surviving parent or one or more surviving siblings, or their descendants, the surviving spouse is entitled to the entire estate.",
             "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002",
             "sha256": "6e14f1cb5515b2642a736d11e7a77248d4a0abce3747b11aea5164010b53e2d0"
-          },
-          {
-            "id": "community-to-spouse",
-            "key": "tx-2019/community-to-spouse",
-            "file": "docs/states/sources/tx/201.003.txt",
-            "cite": "Tex. Est. Code § 201.003(b)",
-            "text": "(b) The community estate of the deceased spouse passes to the surviving spouse if: (1) no child or other descendant of the deceased spouse survives the deceased spouse; or (2) all of the surviving children and descendants of the deceased spouse are also children or descendants of the surviving spouse.",
-            "reading_text": "(b) The community estate of the deceased spouse passes to the surviving spouse if: (1) no child or other descendant of the deceased spouse survives the deceased spouse; or (2) all of the surviving children and descendants of the deceased spouse are also children or descendants of the surviving spouse.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003",
-            "sha256": "c0646936ca5c20fb71eb2c1265153cb2888a82710aa9fbf8e370e157d27e7b0a"
-          },
-          {
-            "id": "community-to-descendants",
-            "key": "tx-2019/community-to-descendants",
-            "file": "docs/states/sources/tx/201.003.txt",
-            "cite": "Tex. Est. Code § 201.003(c)",
-            "text": "(c) If the deceased spouse is survived by a child or other descendant who is not also a child or other descendant of the surviving spouse, the deceased spouse's undivided one-half interest in the community estate passes to the deceased spouse's children or other descendants. The descendants inherit only the portion of that estate to which they would be entitled under Section 201.101. In every case, the community estate passes charged with the debts against the community estate.",
-            "reading_text": "(c) If the deceased spouse is survived by a child or other descendant who is not also a child or other descendant of the surviving spouse, the deceased spouse's undivided one-half interest in the community estate passes to the deceased spouse's children or other descendants. The descendants inherit only the portion of that estate to which they would be entitled under Section 201.101. In every case, the community estate passes charged with the debts against the community estate.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003",
-            "sha256": "c0646936ca5c20fb71eb2c1265153cb2888a82710aa9fbf8e370e157d27e7b0a"
-          },
-          {
-            "id": "separate-property",
-            "key": "tx-2019/separate-property",
-            "file": "docs/states/sources/tx/fa-3.txt",
-            "cite": "Tex. Fam. Code § 3.001",
-            "text": "A spouse's separate property consists of: (1) the property owned or claimed by the spouse before marriage; (2) the property acquired by the spouse during marriage by gift, devise, or descent; and (3) the recovery for personal injuries sustained by the spouse during marriage, except any recovery for loss of earning capacity during marriage.",
-            "reading_text": "A spouse's separate property consists of: (1) the property owned or claimed by the spouse before marriage; (2) the property acquired by the spouse during marriage by gift, devise, or descent; and (3) the recovery for personal injuries sustained by the spouse during marriage, except any recovery for loss of earning capacity during marriage.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001",
-            "sha256": "bedec8b0379557a542bd13a7b1a760e7f0232b42c9f0527eb02475c5faacd73a"
-          },
-          {
-            "id": "community-property",
-            "key": "tx-2019/community-property",
-            "file": "docs/states/sources/tx/fa-3.txt",
-            "cite": "Tex. Fam. Code § 3.002",
-            "text": "Community property consists of the property, other than separate property, acquired by either spouse during marriage.",
-            "reading_text": "Community property consists of the property, other than separate property, acquired by either spouse during marriage.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001",
-            "sha256": "bedec8b0379557a542bd13a7b1a760e7f0232b42c9f0527eb02475c5faacd73a"
-          },
-          {
-            "id": "per-capita",
-            "key": "tx-2019/per-capita",
-            "file": "docs/states/sources/tx/201.101.txt",
-            "cite": "Tex. Est. Code § 201.101(a)",
-            "text": "(a) The children, descendants, brothers, sisters, uncles, aunts, or other relatives of an intestate who stand in the first or same degree of relationship alone and come into the distribution of the intestate's estate take per capita, which means by persons.",
-            "reading_text": "(a) The children, descendants, brothers, sisters, uncles, aunts, or other relatives of an intestate who stand in the first or same degree of relationship alone and come into the distribution of the intestate's estate take per capita, which means by persons.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
-            "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a"
-          },
-          {
-            "id": "representation",
-            "key": "tx-2019/representation",
-            "file": "docs/states/sources/tx/201.101.txt",
-            "cite": "Tex. Est. Code § 201.101(b)",
-            "text": "(b) If some of the persons described by Subsection (a) are dead and some are living, each descendant of those persons who have died is entitled to a distribution of the intestate's estate. Each descendant inherits only that portion of the property to which the parent through whom the descendant inherits would be entitled if that parent were alive.",
-            "reading_text": "(b) If some of the persons described by Subsection (a) are dead and some are living, each descendant of those persons who have died is entitled to a distribution of the intestate's estate. Each descendant inherits only that portion of the property to which the parent through whom the descendant inherits would be entitled if that parent were alive.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
-            "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a"
-          },
-          {
-            "id": "survival",
-            "key": "tx-2019/survival",
-            "file": "docs/states/sources/tx/121.052.txt",
-            "cite": "Tex. Est. Code § 121.052",
-            "text": "A person who does not survive a decedent by 120 hours is considered to have predeceased the decedent for purposes of the homestead allowance, exempt property, and intestate succession, and the decedent's heirs are determined accordingly, except as otherwise provided by this chapter.",
-            "reading_text": "A person who does not survive a decedent by 120 hours is considered to have predeceased the decedent for purposes of the homestead allowance, exempt property, and intestate succession, and the decedent's heirs are determined accordingly, except as otherwise provided by this chapter.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.052",
-            "sha256": "87bd0f90af6a4a4160d7ac46259f135b487d737818568bdea6f991d971f2ca21"
-          },
-          {
-            "id": "survival-unconfirmed",
-            "key": "tx-2019/survival-unconfirmed",
-            "file": "docs/states/sources/tx/121.053.txt",
-            "cite": "Tex. Est. Code § 121.053",
-            "text": "A person who, if the person survived a decedent by 120 hours, would be the decedent's heir is considered not to have survived the decedent for the required period if: (1) the time of death of the decedent or of the person, or the times of death of both, cannot be determined; and (2) the person's survival for the required period after the decedent's death cannot be established.",
-            "reading_text": "A person who, if the person survived a decedent by 120 hours, would be the decedent's heir is considered not to have survived the decedent for the required period if: (1) the time of death of the decedent or of the person, or the times of death of both, cannot be determined; and (2) the person's survival for the required period after the decedent's death cannot be established.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.053",
-            "sha256": "383a2f6d92b5c8fd7576feebe660a55c7ab0a24a34d8562dbe24252331d9306f"
-          },
-          {
-            "id": "afterborn",
-            "key": "tx-2019/afterborn",
-            "file": "docs/states/sources/tx/201.056.txt",
-            "cite": "Tex. Est. Code § 201.056",
-            "text": "No right of inheritance accrues to any person unless the person is born before, or is in gestation at, the time of the intestate's death and survives for at least 120 hours. A person is: (1) considered to be in gestation at the time of the intestate's death if insemination or implantation occurs at or before the time of the intestate's death; and (2) presumed to be in gestation at the time of the intestate's death if the person is born before the 301st day after the date of the intestate's death.",
-            "reading_text": "No right of inheritance accrues to any person unless the person is born before, or is in gestation at, the time of the intestate's death and survives for at least 120 hours. A person is: (1) considered to be in gestation at the time of the intestate's death if insemination or implantation occurs at or before the time of the intestate's death; and (2) presumed to be in gestation at the time of the intestate's death if the person is born before the 301st day after the date of the intestate's death.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.056",
-            "sha256": "aa71fbddd98cc73f39a0952149f62cc17fcc2a2d94956083b39e9b7fdaa9d701"
-          },
-          {
-            "id": "homestead",
-            "key": "tx-2019/homestead",
-            "file": "docs/states/sources/tx/102.005.txt",
-            "cite": "Tex. Est. Code § 102.005",
-            "text": "The homestead may not be partitioned among the decedent's heirs: (1) during the lifetime of the surviving spouse for as long as the surviving spouse elects to use or occupy the property as a homestead; or (2) during the period the guardian of the decedent's minor children is permitted to use and occupy the homestead under a court order.",
-            "reading_text": "The homestead may not be partitioned among the decedent's heirs: (1) during the lifetime of the surviving spouse for as long as the surviving spouse elects to use or occupy the property as a homestead; or (2) during the period the guardian of the decedent's minor children is permitted to use and occupy the homestead under a court order.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.102.htm%23102.005",
-            "sha256": "ecfacc076c5556c261058a7e1d6852cd7759cd22105f2170c4adf1367c4e07d3"
-          },
-          {
-            "id": "allowance-value",
-            "key": "tx-2019/allowance-value",
-            "file": "docs/states/sources/tx/353.053.txt",
-            "cite": "Tex. Est. Code § 353.053(b)",
-            "text": "(b) The allowance in lieu of a homestead may not exceed $45,000, and the allowance in lieu of other exempt property may not exceed $30,000, excluding the family allowance for the support of the surviving spouse, minor children, and adult incapacitated children provided by Subchapter C.",
-            "reading_text": "(b) The allowance in lieu of a homestead may not exceed $45,000, and the allowance in lieu of other exempt property may not exceed $30,000, excluding the family allowance for the support of the surviving spouse, minor children, and adult incapacitated children provided by Subchapter C.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.053",
-            "sha256": "50cc974fe95619920d53613caffb3bf74b9e7c29fa1e3af93391fe0d21149618"
-          },
-          {
-            "id": "allowance-in-property",
-            "key": "tx-2019/allowance-in-property",
-            "file": "docs/states/sources/tx/353.055.txt",
-            "cite": "Tex. Est. Code § 353.055(a)(2)",
-            "text": "(2) in any of the decedent's property or a part of the property chosen by those individuals at the appraisement; or",
-            "reading_text": "(2) in any of the decedent's property or a part of the property chosen by those individuals at the appraisement; or",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.055",
-            "sha256": "e89d0fb5d9ee574202498c0c2e606ccd6cc6acb440ca4b907e8620c8cadf79cc"
-          },
-          {
-            "id": "advancement",
-            "key": "tx-2019/advancement",
-            "file": "docs/states/sources/tx/201.151.txt",
-            "cite": "Tex. Est. Code § 201.151(a)-(b)",
-            "text": "(a) If a decedent dies intestate as to all or part of the decedent's estate, property that the decedent gave during the decedent's lifetime to a person who, on the date of the decedent's death, is the decedent's heir, or property received by the decedent's heir under a nontestamentary transfer under Subchapter B, Chapter 111, or Chapter 112 or 113, is an advancement against the heir's intestate share of the estate only if: (1) the decedent declared in a contemporaneous writing, or the heir acknowledged in writing, that the gift or nontestamentary transfer is an advancement; or (2) the decedent's contemporaneous writing or the heir's written acknowledgment otherwise indicates that the gift or nontestamentary transfer is to be considered in computing the division and distribution of the decedent's intestate estate. (b) For purposes of Subsection (a), property that is advanced is valued as of the earlier of: (1) the time that the heir came into possession or enjoyment of the property; or (2) the time of the decedent's death.",
-            "reading_text": "(a) If a decedent dies intestate as to all or part of the decedent's estate, property that the decedent gave during the decedent's lifetime to a person who, on the date of the decedent's death, is the decedent's heir, or property received by the decedent's heir under a nontestamentary transfer under Subchapter B, Chapter 111, or Chapter 112 or 113, is an advancement against the heir's intestate share of the estate only if: (1) the decedent declared in a contemporaneous writing, or the heir acknowledged in writing, that the gift or nontestamentary transfer is an advancement; or (2) the decedent's contemporaneous writing or the heir's written acknowledgment otherwise indicates that the gift or nontestamentary transfer is to be considered in computing the division and distribution of the decedent's intestate estate. (b) For purposes of Subsection (a), property that is advanced is valued as of the earlier of: (1) the time that the heir came into possession or enjoyment of the property; or (2) the time of the decedent's death.",
-            "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.151",
-            "sha256": "6e21c19213f4b869f3d7bb18fa49a467aecbfdc9319e53799548df35b5f1288c"
-          },
-          {
-            "id": "effective-date",
-            "key": "tx-2019/effective-date",
-            "file": "docs/states/sources/tx/hb2782.txt",
-            "cite": "Tex. H.B. 2782, 86th Leg., R.S., § 49",
-            "text": "SECTION 49. This Act takes effect September 1, 2019.",
-            "reading_text": "SECTION 49. This Act takes effect September 1, 2019.",
-            "url": "https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM",
-            "sha256": "e71069fc4b5871c3e9a76d572d0a04357b866e3788780071911212e77f5c099e"
           }
         ]
       }
@@ -923,16 +343,6 @@
         "spouse_mode": "va_spouse",
         "descendants": "nearest_degree_then_per_stirpes",
         "quotes": [
-          {
-            "id": "land",
-            "key": "va-2020/land",
-            "file": "docs/states/sources/va/64.2-200.txt",
-            "cite": "Va. Code § 64.2-200(A)",
-            "text": "A. The real estate of any decedent not effectively disposed of by will descends and passes by intestate succession in the following course:",
-            "reading_text": "A. The real estate of any decedent not effectively disposed of by will descends and passes by intestate succession in the following course:",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
-            "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a"
-          },
           {
             "id": "spouse-alone",
             "key": "va-2020/spouse-alone",
@@ -972,136 +382,6 @@
             "reading_text": "2. If there is no surviving spouse, then the estate descends and passes to the decedent's children and their descendants.",
             "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
             "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a"
-          },
-          {
-            "id": "next-heir-class",
-            "key": "va-2020/next-heir-class",
-            "file": "docs/states/sources/va/64.2-200.txt",
-            "cite": "Va. Code § 64.2-200(A)(3)",
-            "text": "3. If there is none of the foregoing, then to the decedent's parents, or to the surviving parent.",
-            "reading_text": "3. If there is none of the foregoing, then to the decedent's parents, or to the surviving parent.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
-            "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a"
-          },
-          {
-            "id": "personal-estate",
-            "key": "va-2020/personal-estate",
-            "file": "docs/states/sources/va/64.2-201.txt",
-            "cite": "Va. Code § 64.2-201(A)",
-            "text": "A. The surplus of the personal estate or any part thereof of any decedent, after payment of funeral expenses, charges of administration, and debts, and subject to the provisions of Article 2 (§ 64.2-309 et seq.) of Chapter 3, not effectively disposed of by will passes by intestate succession and is distributed to the same persons, and in the same proportions, as real estate descends pursuant to § 64.2-200.",
-            "reading_text": "A. The surplus of the personal estate or any part thereof of any decedent, after payment of funeral expenses, charges of administration, and debts, and subject to the provisions of Article 2 (§ 64.2-309 et seq.) of Chapter 3, not effectively disposed of by will passes by intestate succession and is distributed to the same persons, and in the same proportions, as real estate descends pursuant to § 64.2-200.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-201/",
-            "sha256": "c690e767773ad51dbdf0bc075c86259604323d8d7dac5a0c3d0814b566b2f6b6"
-          },
-          {
-            "id": "representation",
-            "key": "va-2020/representation",
-            "file": "docs/states/sources/va/64.2-202.txt",
-            "cite": "Va. Code § 64.2-202(A)",
-            "text": "A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.",
-            "reading_text": "A. A decedent's estate, or each half portion of such estate when division is required by subdivision A 5 of § 64.2-200, shall, except when otherwise provided in subdivision A 1 of § 64.2-200, be divided into as many equal shares as there are (i) heirs and distributees who are in the closest degree of kinship to the decedent and (ii) deceased persons, if any, in the same degree of kinship to the decedent who, if living, would have been heirs and distributees and who left descendants surviving at the time of the decedent's death. One share of the estate or half portion thereof shall descend and pass to each such heir and distributee and one share shall descend and pass per stirpes to such descendants.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/",
-            "sha256": "eeb4a42eb26c4083085e0319b482f6a4dbca5d4d6a65dee4c3213b8085f043f5"
-          },
-          {
-            "id": "double-relationship",
-            "key": "va-2020/double-relationship",
-            "file": "docs/states/sources/va/64.2-203.txt",
-            "cite": "Va. Code § 64.2-203(B)",
-            "text": "B. A person who is related to the decedent through two lines of relationship is entitled to only a single share based on the relationship that would entitle him to the larger share.",
-            "reading_text": "B. A person who is related to the decedent through two lines of relationship is entitled to only a single share based on the relationship that would entitle him to the larger share.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-203/",
-            "sha256": "2c09139d2888743345bbfb1200d33fad5f515ff5e0b6a0670c69599500da97d0"
-          },
-          {
-            "id": "afterborn",
-            "key": "va-2020/afterborn",
-            "file": "docs/states/sources/va/64.2-204.txt",
-            "cite": "Va. Code § 64.2-204",
-            "text": "Relatives of the decedent conceived before his death but born thereafter, and children resulting from assisted conception born after the decedent's death who are determined to be relatives of the decedent as provided in Chapter 9 (§ 20-156 et seq.) of Title 20, shall inherit as if they had been born during the lifetime of the decedent.",
-            "reading_text": "Relatives of the decedent conceived before his death but born thereafter, and children resulting from assisted conception born after the decedent's death who are determined to be relatives of the decedent as provided in Chapter 9 (§ 20-156 et seq.) of Title 20, shall inherit as if they had been born during the lifetime of the decedent.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-204/",
-            "sha256": "d14b15d41864c0294d1c7547d33cebd8a254fa56c762c911602cb21bbdc72c8f"
-          },
-          {
-            "id": "survival",
-            "key": "va-2020/survival",
-            "file": "docs/states/sources/va/64.2-2201.txt",
-            "cite": "Va. Code § 64.2-2201",
-            "text": "Except as provided in § 64.2-2205, if the (i) title to property, (ii) devolution of property, or (iii) right to elect an interest in property, an augmented estate share or exempt property, or homestead or family allowance depends upon an individual surviving another, an individual who is not established by clear and convincing evidence to have survived the other individual by 120 hours is deemed to have predeceased the other. However, this section does not apply if its application would result in a taking of an intestate estate by the Commonwealth.",
-            "reading_text": "Except as provided in § 64.2-2205, if the (i) title to property, (ii) devolution of property, or (iii) right to elect an interest in property, an augmented estate share or exempt property, or homestead or family allowance depends upon an individual surviving another, an individual who is not established by clear and convincing evidence to have survived the other individual by 120 hours is deemed to have predeceased the other. However, this section does not apply if its application would result in a taking of an intestate estate by the Commonwealth.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter22/section64.2-2201/",
-            "sha256": "e44c5a3860040ec486befd07656c955d465923e1f570864e73722a88e2067182"
-          },
-          {
-            "id": "elective-share",
-            "key": "va-2020/elective-share",
-            "file": "docs/states/sources/va/64.2-308.3.txt",
-            "cite": "Va. Code § 64.2-308.3(A)",
-            "text": "A. The surviving spouse of a decedent who dies domiciled in this state has a right of election, under the limitations and conditions stated in this article, to take an elective-share amount equal to 50 percent of the value of the marital-property portion of the augmented estate.",
-            "reading_text": "A. The surviving spouse of a decedent who dies domiciled in this state has a right of election, under the limitations and conditions stated in this article, to take an elective-share amount equal to 50 percent of the value of the marital-property portion of the augmented estate.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.3/",
-            "sha256": "d885657cf5938d92afc56567b0256b194e806ee403d86c2d54e2ae1395cf8326"
-          },
-          {
-            "id": "family-residence",
-            "key": "va-2020/family-residence",
-            "file": "docs/states/sources/va/64.2-308.16.txt",
-            "cite": "Va. Code § 64.2-308.16",
-            "text": "Until the surviving spouse's rights in the principal family residence have been determined and satisfied by an agreement between the parties or a final court decree, in cases (i) where the principal family residence passes under the provisions of § 64.2-200 and the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, or (ii) where the surviving spouse claims an elective share in the decedent's augmented estate under this article, the surviving spouse may hold, occupy, and enjoy the principal family residence and curtilage without charge for rent, repairs, taxes, or insurance.",
-            "reading_text": "Until the surviving spouse's rights in the principal family residence have been determined and satisfied by an agreement between the parties or a final court decree, in cases (i) where the principal family residence passes under the provisions of § 64.2-200 and the decedent is survived by children or their descendants, one or more of whom are not children or their descendants of the surviving spouse, or (ii) where the surviving spouse claims an elective share in the decedent's augmented estate under this article, the surviving spouse may hold, occupy, and enjoy the principal family residence and curtilage without charge for rent, repairs, taxes, or insurance.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.16/",
-            "sha256": "a570f1107ad5dfb9ee418f6596dbff9aabe4506eb6242a7577f9e8b4ceff5617"
-          },
-          {
-            "id": "homestead-allowance",
-            "key": "va-2020/homestead-allowance",
-            "file": "docs/states/sources/va/64.2-311.txt",
-            "cite": "Va. Code § 64.2-311(C)",
-            "text": "C. The homestead allowance is in lieu of any share passing to the surviving spouse or minor children by the decedent's will or by intestate succession; provided, however, if the amount passing to the surviving spouse and minor children by the decedent's will or by intestate succession is less than $25,000, then the surviving spouse or minor children are entitled to a homestead allowance in an amount that when added to the property passing to the surviving spouse and minor children by the decedent's will or by intestate succession, equals the sum of $25,000.",
-            "reading_text": "C. The homestead allowance is in lieu of any share passing to the surviving spouse or minor children by the decedent's will or by intestate succession; provided, however, if the amount passing to the surviving spouse and minor children by the decedent's will or by intestate succession is less than $25,000, then the surviving spouse or minor children are entitled to a homestead allowance in an amount that when added to the property passing to the surviving spouse and minor children by the decedent's will or by intestate succession, equals the sum of $25,000.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-311/",
-            "sha256": "144efd7a490617bad3bafe1537b968429abfb9c2a4f0dcacef438b0191c57610"
-          },
-          {
-            "id": "community-property",
-            "key": "va-2020/community-property",
-            "file": "docs/states/sources/va/64.2-317.txt",
-            "cite": "Va. Code § 64.2-317",
-            "text": "Upon death of a married person, one-half of the property to which this article applies is the property of the surviving spouse and is not subject to testamentary disposition by the decedent or distribution under the laws of intestate succession of the Commonwealth. One-half of that property is the property of the decedent and is subject to testamentary disposition or distribution under the laws of intestate succession of the Commonwealth.",
-            "reading_text": "Upon death of a married person, one-half of the property to which this article applies is the property of the surviving spouse and is not subject to testamentary disposition by the decedent or distribution under the laws of intestate succession of the Commonwealth. One-half of that property is the property of the decedent and is subject to testamentary disposition or distribution under the laws of intestate succession of the Commonwealth.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-317/",
-            "sha256": "08275b7c9c33e4c2f968a906697c3e2b2b56594771a91e1d74934ef9ea3bf6b0"
-          },
-          {
-            "id": "advancement",
-            "key": "va-2020/advancement",
-            "file": "docs/states/sources/va/64.2-206.txt",
-            "cite": "Va. Code § 64.2-206",
-            "text": "When the descendant of a decedent receives any property as an advancement from the decedent during the decedent's lifetime or under the decedent's will, and the descendant, or any descendant of his, is also to receive a distribution of any portion of the decedent's intestate estate, real or personal, the advancement shall be brought into hotchpot with the intestate estate and the descendant is entitled to his proper portion of the entire intestate estate, including such advancement.",
-            "reading_text": "When the descendant of a decedent receives any property as an advancement from the decedent during the decedent's lifetime or under the decedent's will, and the descendant, or any descendant of his, is also to receive a distribution of any portion of the decedent's intestate estate, real or personal, the advancement shall be brought into hotchpot with the intestate estate and the descendant is entitled to his proper portion of the entire intestate estate, including such advancement.",
-            "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-206/",
-            "sha256": "59c229abc18238c5565ca6b71d0bc271c3e8c4811248f6c269d856b5942aae1c"
-          },
-          {
-            "id": "session-year",
-            "key": "va-2020/session-year",
-            "file": "docs/states/sources/va/hb623-history.txt",
-            "cite": "Va. HB 623, session heading",
-            "text": "2020 SESSION",
-            "reading_text": "2020 SESSION",
-            "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
-            "sha256": "85c775780b04eaceb099c1db0d58d40b3e59d87c9979970064a89907937674d7"
-          },
-          {
-            "id": "effective-date",
-            "key": "va-2020/effective-date",
-            "file": "docs/states/sources/va/hb623-history.txt",
-            "cite": "Va. HB 623, approval history",
-            "text": "04/09/20 Governor: Approved by Governor-Chapter 900 (effective 7/1/20)",
-            "reading_text": "04/09/20 Governor: Approved by Governor-Chapter 900 (effective 7/1/20)",
-            "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
-            "sha256": "85c775780b04eaceb099c1db0d58d40b3e59d87c9979970064a89907937674d7"
           }
         ]
       }

@@ -221,7 +221,8 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     # watch the land split, who owns a piece and how small: the land bar sizes each owner's
     # piece by its share, and the date slider moves it through the deaths
     assert "<LandBar rows={snapshot.rows}" in land and "<DateSlider" in land
-    assert "layoutLandBar(ordered, width)" in (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    bar = (ui / "LandBar.tsx").read_text(encoding="utf-8")
+    assert "layoutLandBar(ordered, width, waitingOn)" in bar
     # whose signature it may need: the signature list, opened from the land bar. Only a court
     # family none of whose deaths is worked out shows the worksheet link there instead, since its
     # dead holder is no signer; every family with a worked-out death keeps the list.
@@ -229,9 +230,12 @@ def test_the_pitch_opens_the_readme_and_each_part_is_on_the_page() -> None:
     assert "export function SignatureList" in signatures and ">Whose signature<" in signatures
     assert "signatures={stoppedLabel ? " in land
     assert ": <SignatureList snapshot={snapshot} people={people}" in land
+    # A stopped family whose one tract is a recorded interest says the split is not worked out, and
+    # the line under the bar names that interest.
     assert (
-        "const stoppedLabel = stoppedFamily && !unclear"
-        " ? stoppedHoldingText(rows, names) : undefined;" in land
+        "const stoppedLabel = stoppedFamily && !unclear\n"
+        "    ? stoppedInterest ? 'The split is not worked out.' : stoppedHoldingText(rows, names)\n"
+        "    : undefined;" in land
     )
     assert (
         "const stoppedFamily = !privateFamily && deaths.length > 0"

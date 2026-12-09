@@ -2,15 +2,18 @@ import { gcd } from '../engine/rational';
 import type { Holding } from '../engine/verify';
 
 type Slice = { row: Holding; weight: bigint };
+type Tail = { kind: 'tail'; weight: bigint; members: Slice[]; waiting: boolean };
 export type LandSegment =
   | ({ kind: 'owner' } & Slice)
-  | { kind: 'tail'; weight: bigint; members: Slice[] }
+  | Tail
   | { kind: 'unrecorded'; weight: bigint };
 
 const ownerPatterns = ['0', '1', '2'] as const;
-export type LandPattern = typeof ownerPatterns[number] | 'tail' | 'unrecorded';
+// waiting: a share held by an estate the record stopped at, or one that waits on it (LandBar's waitingOn).
+export type LandPattern = typeof ownerPatterns[number] | 'tail' | 'unrecorded' | 'waiting';
 
 export function landPattern(segment: LandSegment, index: number): LandPattern {
+  if (segment.kind === 'tail' && segment.waiting) return 'waiting';
   return segment.kind === 'owner' ? ownerPatterns[index % ownerPatterns.length] : segment.kind;
 }
 
@@ -30,25 +33,27 @@ export function orderLandRows(rows: Holding[]) {
   });
 }
 
-export function layoutLandBar(rows: Holding[], width: number) {
+export function layoutLandBar(rows: Holding[], width: number, waitingOn?: ReadonlyMap<string, string>) {
   const denominator = rows.reduce((lcd, { den }) => lcd / gcd(lcd, den) * den, 1n);
   const segments: LandSegment[] = [];
-  const members: Slice[] = [];
+  const tail: Tail = { kind: 'tail', weight: 0n, members: [], waiting: false };
+  const waitingTail: Tail = { kind: 'tail', weight: 0n, members: [], waiting: true };
   // Convert the measured width to units of 1/1024 CSS pixel, then compare without rounding shares.
   const widthUnits = BigInt(Math.round(width * 1024));
   let unrecorded = denominator;
-  let tailWeight = 0n;
   for (const row of rows) {
     const weight = row.num * (denominator / row.den);
     unrecorded -= weight;
     if (widthUnits > 0n && weight * widthUnits < 3072n * denominator) {
-      members.push({ row, weight });
-      tailWeight += weight;
+      const group = waitingOn?.has(row.owner) ? waitingTail : tail;
+      group.members.push({ row, weight });
+      group.weight += weight;
     } else {
       segments.push({ kind: 'owner', row, weight });
     }
   }
-  if (members.length) segments.push({ kind: 'tail', weight: tailWeight, members });
+  if (tail.members.length) segments.push(tail);
+  if (waitingTail.members.length) segments.push(waitingTail);
   if (unrecorded > 0n) segments.push({ kind: 'unrecorded', weight: unrecorded });
   if (unrecorded < 0n) throw new Error('Holdings cover more than the tract.');
   return { denominator, segments };
