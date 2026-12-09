@@ -580,7 +580,7 @@ test('the court chip sits on the date line on a desktop and on its own line unde
   await expectReady(page);
   await expect(page.locator('.land-context')).toHaveText('J. J. Reed died in 1898 or 1899 with no will.');
   // One copy shows at each width, so a screen reader meets one link.
-  const chip = page.getByRole('link', { name: /^This case: .* · Court check: / });
+  const chip = page.getByRole('link', { name: / · Sealed court check: / });
   await expect(chip).toHaveCount(1);
   await expect(chip).toBeVisible();
   const box = (await chip.boundingBox())!;

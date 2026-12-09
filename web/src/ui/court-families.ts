@@ -75,7 +75,7 @@ export const courtFamilies = courtEvidence.cases.map((courtCase) => {
   if (!family || (family.set !== 'development' && family.set !== 'held-out')) {
     throw new Error(`Missing or invalid family export set for ${courtCase.cite}.`);
   }
-  return { ...courtCase, title: family.title, familyId: family.familyId, setLabel: setLabels[family.set],
+  return { ...courtCase, title: family.title, familyId: family.familyId, set: family.set, setLabel: setLabels[family.set],
     href: familyRoute('/', family.familyId === reedFamilyId ? undefined : family.familyId) };
 });
 

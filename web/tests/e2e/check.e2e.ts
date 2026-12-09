@@ -350,15 +350,17 @@ const sealedCounts = () => {
     sealed: { decided_total: number; decided_matched: number; decided_mismatched: number; decided_refused: number };
   };
   const { decided_total: total, decided_matched: matched, decided_mismatched: wrong, decided_refused: refused } = evidence.sealed;
-  return { total, matched, wrong, refused, chip: `Court check: ${wrong} wrong, ${matched} matched, ${refused} refused with a reason` };
+  return { total, matched, wrong, refused, chip: `Sealed court check: ${wrong} wrong, ${matched} matched, ${refused} refused with a reason` };
 };
 
 test("the land's court chip gives the case's own result and the sealed check's counts, and opens the court check", async ({ page }) => {
   const { total, matched, wrong, refused, chip: counts } = sealedCounts();
   await page.goto('./');
   await expectReady(page);
-  // Reed's own result first: all nine figures the court decided matched (1/8 and 1/40 stand for several heirs).
-  const chip = page.getByRole('link', { name: `This case: 1/8, 1/40, 5/8, 3/8 matched · ${counts}`, exact: true });
+  // Reed's own result first, as the development check it was: all nine figures the court decided
+  // matched. Two heirs had 1/8 and five had 1/40.
+  const chip = page.getByRole('link', { name: `Development check: 2 shares of 1/8, 5 shares of 1/40, 5/8, 3/8 matched · ${counts}`,
+    exact: true });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('href', '#/check');
   await chip.click();
@@ -379,6 +381,10 @@ test("each court family's chip names its own case, and an edited family keeps th
   await page.goto('./#/?family=gigger-v-white');
   await expectReady(page);
   await expect(page.getByRole('link', { name: `This case: no court figure to check · ${counts}`, exact: true })).toBeVisible();
+  // Roach's 1/6 is marked uncertain in date, so the chip says the opinion states it, as the land's row does.
+  await page.goto('./#/?family=roach-v-roach');
+  await expectReady(page);
+  await expect(page.getByRole('link', { name: `This case: 1/6 stated in the opinion · ${counts}`, exact: true })).toBeVisible();
   // An edit leaves the court record, so the chip no longer speaks for this case.
   await page.goto('./#/');
   await expectReady(page);

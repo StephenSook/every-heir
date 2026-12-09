@@ -36,8 +36,8 @@ test('the prerendered page draws the app\'s first screen: case line, chip, answe
   expect(html).toContain('As of <time datetime="1920-12-31">December 31, 1920</time>');
   expect(html).toContain('<p class="land-context">J. J. Reed died in 1898 or 1899 with no will.</p></div>');
   // The same chip the app draws for Reed: its own case first, then the sealed counts.
-  const chip = courtChipFor('Reed v. Norman (Ga. 1924)');
-  expect(chip).toMatch(/^This case: .+ · Court check: \d+ wrong, \d+ matched, \d+ refused with a reason$/);
+  const chip = courtChipFor('Reed v. Norman (Ga. 1924)', 'development');
+  expect(chip).toMatch(/^Development check: .+ · Sealed court check: \d+ wrong, \d+ matched, \d+ refused with a reason$/);
   expect(html.split(`<a class="court-chip" href="#/check">${chip}</a>`)).toHaveLength(3);
   expect(html).toContain('<span>8 owners. Smallest share 1/40.</span></h1>');
   expect(html.match(/class="[^"]*prerender-reserve"/g)).toHaveLength(2);
