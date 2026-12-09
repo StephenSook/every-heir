@@ -157,6 +157,9 @@ export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit,
         }} show={(result, values) => {
           setOwn((previous) => ({ result, values, revision: (previous?.revision ?? 0) + 1 }));
           setEntering(undefined);
+          // The land opens at its top, as the state land does. Work out shares sits at the foot of
+          // a long form, so the page would otherwise open part way down the land.
+          window.scrollTo(0, 0);
           onRead(result.snapshot);
         }} />
     </div>}
