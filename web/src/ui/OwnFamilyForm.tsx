@@ -587,7 +587,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
         {problemNote('death')}
         {problemNote('share')}
       </fieldset>
-      {stateLand.extra.map((row, index) => <fieldset disabled={busy} key={index}>
+      {stateLand.extra.map((row, index) => <fieldset class="own-tract" disabled={busy} key={index}>
         <legend>Tract {index + 2}</legend>
         <div class="own-fields">
           <label>Tract name <input required maxLength={familyFieldLimits.name} value={row.name} {...privateText}
