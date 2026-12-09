@@ -7,7 +7,7 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await page.goto('./#/?start=own');
   await expectReady(page);
   const form = page.locator('.own-family form');
-  const state = form.getByLabel('State', { exact: true });
+  const state = form.getByRole('combobox', { name: 'State', exact: true });
   await expect(state).toHaveValue('GA');
   await expect(state.locator('option')).toHaveText(['Georgia', 'Florida', 'New York']);
   await expect(form.getByLabel(/homestead at death|later generations listed/)).toHaveCount(0);
@@ -39,7 +39,7 @@ test('a family file keeps each tract and its answers when reopened', async ({ pa
   await form.getByRole('button', { name: 'Remove tract' }).click();
   await expect(second).toHaveCount(0);
   await form.getByLabel('Open family file').setInputFiles({ name: 'family.json', mimeType: 'application/json', buffer: contents });
-  await expect(second.getByLabel('State', { exact: true })).toHaveValue('FL');
+  await expect(second.getByRole('combobox', { name: 'State', exact: true })).toHaveValue('FL');
   await expect(second.getByLabel(/homestead at death/)).toHaveValue('no');
   await expect(first.getByLabel(/later generations listed/)).toHaveValue('yes');
   await expect(form.getByLabel('Birth year or date').last()).toHaveValue('1980');

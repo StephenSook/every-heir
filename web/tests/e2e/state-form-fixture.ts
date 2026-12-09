@@ -14,7 +14,7 @@ export async function fillStateForm(page: Page, state: 'FL' | 'NY') {
   await form.getByRole('button', { name: 'Add a tract' }).click();
   const second = form.getByRole('group', { name: 'Tract 2' });
   await second.getByLabel('Tract name').fill(`${state} parcel`);
-  await second.getByLabel('State', { exact: true }).selectOption(state);
+  await second.getByRole('combobox', { name: 'State', exact: true }).selectOption(state);
 
   for (const [index, name] of ['Spouse', ...(state === 'FL' ? ['Child'] : [])].entries()) {
     await heirs.getByRole('button', { name: 'Add an heir' }).click();
@@ -33,8 +33,8 @@ export async function fillStateForm(page: Page, state: 'FL' | 'NY') {
     for (const [index, parent] of ['Owner', 'Spouse'].entries()) {
       await form.getByRole('button', { name: 'Add a child link' }).click();
       const link = form.getByRole('group', { name: `Child link ${index + 1}` });
-      await link.getByLabel('Child', { exact: true }).selectOption({ label: 'Child' });
-      await link.getByLabel('Parent', { exact: true }).selectOption({ label: parent });
+      await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
+      await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: parent });
       await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
     }
     await heirs.getByRole('group', { name: 'Heir 1' }).getByLabel(/later generations listed/).selectOption('yes');
