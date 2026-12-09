@@ -48,7 +48,7 @@ export function StateLandFields({ value, people, change }: {
     </select></label>
     {value.state === 'FL' && people.map(({ id, name }) => {
       const recorded = value.homestead.find(({ person }) => person === id)?.answer;
-      return <label key={id}>Was this {name}'s homestead at death?
+      return <label key={id}>Was this tract {name}'s homestead at death?
         <select value={recorded === undefined ? '' : recorded ? 'yes' : 'no'} onChange={(event) => {
           const answer = event.currentTarget.value;
           const homestead = value.homestead.filter(({ person }) => person !== id);
@@ -60,8 +60,10 @@ export function StateLandFields({ value, people, change }: {
   </>;
 }
 
-export function CompleteChildren({ value, change }: { value?: boolean; change: (value: boolean | undefined) => void }) {
-  return <label>Are all their children, grandchildren and later generations listed?
+export function CompleteChildren({ name, value, change }: {
+  name: string; value?: boolean; change: (value: boolean | undefined) => void;
+}) {
+  return <label>Are all of {name}'s children, grandchildren and later generations listed?
     <select value={value === undefined ? '' : value ? 'yes' : 'no'} onChange={(event) => {
       const answer = event.currentTarget.value;
       change(answer ? answer === 'yes' : undefined);

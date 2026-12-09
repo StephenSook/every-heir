@@ -580,7 +580,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
             {...marked(true, 'death')} onInput={(event) => { setDeath(event.currentTarget.value); setRefusal(undefined); }} /></label>
           <StateLandFields value={stateLand.primary} people={deceased}
             change={(primary) => setStateLand((land) => ({ ...land, primary }))} />
-          {hasOtherState && <CompleteChildren value={evidenceFor(holderId)?.complete}
+          {hasOtherState && <CompleteChildren name={personName(holderId)} value={evidenceFor(holderId)?.complete}
             change={(complete) => changeEvidence(holderId, { complete })} />}
         </div>
         {problemNote('names')}
@@ -631,7 +631,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
                 <label>Birth year or date <input value={evidenceFor(heir.id)?.born ?? ''} maxLength={10}
                   {...marked(birthInvalid(evidenceFor(heir.id)?.born), 'birth')}
                   onInput={(event) => changeEvidence(heir.id, { born: event.currentTarget.value.trim() || undefined })} /></label>
-                <CompleteChildren value={evidenceFor(heir.id)?.complete}
+                <CompleteChildren name={heir.name.trim() || `Heir ${index + 1}`} value={evidenceFor(heir.id)?.complete}
                   change={(complete) => changeEvidence(heir.id, { complete })} />
               </>}
             </div>
