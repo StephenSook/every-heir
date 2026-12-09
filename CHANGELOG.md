@@ -6998,3 +6998,9 @@ One entry per change: what changed, why, and how it was checked.
 - What: `everyheir holdings` reads a family whose holdings name a state, and prints each state's tracts, each death's rule and the statute line behind each share, with a refusal in one state beside owners in another. `--worked-example <id>` opens an example from `vectors/states.json` and `--family-file` reads a sourced family outside the court set. `everyheir what-if` stays Georgia only and says so for land outside Georgia. `docs/states/DESIGN.md` explains the model and what the web page and phones still need.
 - Why: the worksheet has to show which state's law each share rests on.
 - Checked: `tests/test_what_if.py` adds a check that what-if refuses Florida land, and the holdings and what-if command tests pass. The CLI's what-if and holdings commands both load families through `cli.load_family`, which the existing tests patch.
+
+### Florida and New York rules are checked
+
+- What: `rules/florida.json` (era `fl-2011`, 10 quotes) and `rules/new-york.json` (era `ny-1992`, 6 quotes) each hold a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles Florida and New York land.
+- Why: the release path uses a rule era only after a person check, and both eras' quotes matched the live official pages word for word.
+- Checked: `tests/test_situs.py` now takes the check away from a copy of the rule book and confirms release refuses with `not_person_checked`, then confirms the real book no longer stops on it. The worked examples settle with `person_checked` true, and the state tests pass (27).

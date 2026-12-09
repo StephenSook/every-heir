@@ -105,7 +105,24 @@
           "says": "no spouse and no issue"
         }
       },
-      "person_checks": []
+      "person_checks": [
+        {
+          "checked_by": "Stephen Sookra",
+          "words": "Just put everything in my name on the live official page.",
+          "checked_at": "2026-12-08",
+          "method": "Each quote matched word for word against the live official page on 2026-12-08 (nysenate.gov, Estates, Powers and Trusts Law 4-1.1 and 1-2.16; the 1992 start date from nycourts.gov). The URLs and retrieval dates are in docs/states/sources/manifest.json.",
+          "quotes": [
+            "spouse-and-descendants",
+            "spouse-alone",
+            "children-first-degree",
+            "next-heir-class",
+            "representation",
+            "effective-date"
+          ],
+          "quotes_sha256": "fff5c96a0e589a2203733a862c1049252bff54cf0524fefd0e56dc01d5d27668",
+          "rule_sha256": "31d9e3fcb7e5aa6ab6667a7468626417e29178a574b1afbde69fe2a9c5b708d1"
+        }
+      ]
     }
   ],
   "survivorship": []

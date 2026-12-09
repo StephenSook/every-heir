@@ -47,7 +47,7 @@ The [worked examples](../../vectors/states.json) are hand calculations for testi
 
 ## Release and phase 2
 
-The Florida and New York eras have machine-checked quotes and empty person-check lists. Release refuses both. Development prints the pending check beside each settlement. A recorded check must cover all quotes and bind to the current rule digest. The released Georgia court data and its judge-facing evidence still describe Georgia.
+The Florida and New York eras have machine-checked quotes and a person check recorded on December 8, 2026, after each quote matched the live official page word for word. Release uses them. An era with no recorded check is refused on the release path, and development prints the pending check beside each settlement. A recorded check must cover all quotes and bind to the current rule digest. The released Georgia court data and its judge-facing evidence still describe Georgia.
 
 Before porting the worksheet to the web and phones:
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import closing
+from dataclasses import replace
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
@@ -49,7 +50,7 @@ def test_hand_worked_state_holdings(example: dict[str, Any], book: RuleBook) -> 
                 for _, settlement in results:
                     assert isinstance(settlement, Settlement)
                     era = book.era(settlement.era_id)
-                    assert settlement.person_checked == (state == "GA")
+                    assert settlement.person_checked
                     for share in settlement.shares:
                         quote = next(q for q in era.quotes if q.id == share.quote_id)
                         assert share.quote_text == quote.text and quote.text
@@ -72,11 +73,24 @@ def test_machine_check_alone_keeps_release_closed(book: RuleBook, state: str) ->
     raw = {**raw, "holdings": [{**raw["holdings"][0], "state": state}]}
     [era] = book.eras_for(state)
     assert era.verified, era.problems
-    assert not era.person_checked
-    with closing(build_partition(raw, state, book, development=False)) as graph:
+    assert era.person_checked
+    # The same era with its recorded check taken away: the release path refuses it.
+    unchecked = replace(
+        book,
+        state_eras={
+            code: tuple(replace(e, person_checked=False) for e in eras)
+            for code, eras in book.state_eras.items()
+        },
+    )
+    with closing(build_partition(raw, state, unchecked, development=False)) as graph:
         result = graph.settle("owner")
         assert isinstance(result, Refusal) and result.has_code("not_person_checked")
         assert not graph.query("MATCH ()-[p:PASSED_TO]->() RETURN p")
+    # With the recorded check, the release path no longer stops on the check. (Florida still
+    # stops this sample for its own reason: the record doesn't say if the land was a homestead.)
+    with closing(build_partition(raw, state, book, development=False)) as graph:
+        result = graph.settle("owner")
+        assert not (isinstance(result, Refusal) and result.has_code("not_person_checked"))
 
 
 def test_refusal_in_florida_preserves_georgia_cli_answer(
@@ -117,7 +131,7 @@ def test_development_cli_shows_state_source_and_marker(capsys: pytest.CaptureFix
         == 0
     )
     out = capsys.readouterr().out
-    assert "New York (NY): ny-tract" in out and "no recorded check yet" in out
+    assert "New York (NY): ny-tract" in out and "no recorded check yet" not in out
     assert "1/1" in out and "the whole to the spouse" in out
     assert "nysenate.gov/legislation/laws/EPT/4-1.1" in out
 
