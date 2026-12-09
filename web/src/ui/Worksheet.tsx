@@ -18,6 +18,7 @@ import { ownerStatus, signatureLimit } from './SignatureList';
 import { StatuteQuote } from './StatuteQuote';
 import { LegalHelp, NoOtherHeirs } from './WorksheetHelp';
 import { notWorkedOutFor, recordedMessages, toSettleOn } from './to-settle-text';
+import { landWaiting } from './land-waiting';
 
 const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -67,6 +68,9 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
   // A court family's line for what would settle the rest, on the shares' date, as on the land: never
   // for a family typed in here or an edited one, which the export doesn't describe.
   const toSettle = snapshot && !ownStore && !edited ? toSettleOn(family.to_settle, family.facts, snapshot.asof) : new Map<string, string>();
+  // What the record's stuck land waits on, the death everything waits on first (land-waiting.ts). It
+  // states the record, as the land's card does, so it shows on any date, never for an edited family.
+  const waiting = !ownStore && !edited ? landWaiting(family.to_settle, family.facts) : undefined;
   // What an owner's section lists under "Facts still missing".
   function missingFacts(row: (typeof rows)[number]): string {
     const { missing: status } = ownerStatus(row, people.get(row.owner), snapshot!);
@@ -118,6 +122,12 @@ export function Worksheet({ family, people, deaths = [], asof, snapshot, failed,
         </table>
         <p class="record-limit">{signatureLimit}</p>
         {ownStore && <p class="record-limit">No sale or gift by an heir is recorded, and deeds are not read.</p>}
+        {waiting && <section class="worksheet-waiting" data-settles-most>
+          <h2>What the most land waits on</h2>
+          <p>In the record:</p>
+          <ol>{waiting.worksheet.map((line, index) => <li key={index}>{line}</li>)}</ol>
+          <p>Adding one fact can show that another is missing.</p>
+        </section>}
         <PapersToGather papers={papers} names={names} />
         <NoOtherHeirs statements={statements} />
         {assumed.length > 0 && <section class="worksheet-assumptions" data-worksheet-assumptions>

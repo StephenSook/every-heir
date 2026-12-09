@@ -1,3 +1,5 @@
+import type { BothWays as Ways } from '../engine/protocol';
+import { BothWays } from './BothWays';
 import { ElectionFix, type RecordElection } from './ElectionFix';
 import { CodeList } from './RefusalCodes';
 import { RefusalLawLine, type LawLine } from './RefusalLawLine';
@@ -8,7 +10,8 @@ import { notWorkedOutFor } from './to-settle-text';
 // One dark stop card per death the engine could not work out: the reason for each refusal code from
 // docs/refusals.json, its fix, and the code itself, in plain sight at the end of the reason. It is on
 // the page from the start, so it is not an alert.
-export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes, recordElection }: {
+export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, toSettle, messages, fixes, recordElection,
+  bothWays, names }: {
   person: string;
   name: string;
   codes: string[];
@@ -26,6 +29,10 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
   fixes?: ReadonlyMap<string, string>;
   // A court family's way to record the election an unknown-election stop asks for (ElectionFix.tsx).
   recordElection?: RecordElection;
+  // A court family's death that stops on one question with two answers: each answer worked out
+  // (BothWays.tsx), with the names its heirs go by.
+  bothWays?: Ways;
+  names?: ReadonlyMap<string, string>;
 }) {
   // A typed-in family's later death with nothing entered after it yet: a calm next step, not a stop card.
   const next = nextStepText(name, codes, typedIn);
@@ -62,5 +69,7 @@ export function StoppedDeath({ person, name, codes, about, laws = [], typedIn, t
     {toSettle && toSettle.length > 0 && <div class="land-to-settle" data-to-settle>
       {toSettle.map((line, index) => <p key={index}>{index === 0 && <><strong>In the record:</strong>{' '}</>}{line}</p>)}
     </div>}
+    {/* What-ifs after the record's own line, so the record reads first. */}
+    {bothWays && !typedIn && <BothWays ways={bothWays} person={person} names={names ?? new Map()} />}
   </article>;
 }

@@ -252,9 +252,15 @@
   margin: 0 0 var(--s-3);
 }
 
-.worksheet-assumptions {
+.worksheet-assumptions,
+.worksheet-waiting {
   padding-block: var(--s-5);
   border-block-end: var(--edge);
+}
+
+.worksheet-waiting ol {
+  padding-inline-start: var(--s-5);
+  overflow-wrap: anywhere;
 }
 
 .worksheet-assumptions ul {

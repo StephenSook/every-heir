@@ -250,12 +250,18 @@ test("an edited link opens straight on its own date, and drops a date the family
     return url.href;
   };
   // Every date the land shows from here on, so a first look at another date's shares would show.
+  // A date counts when the shown date or its element changes: a later render of the land already on
+  // screen, at the date already on screen, shows nothing new.
   await page.evaluate(() => {
     const seen: string[] = [];
     Object.assign(window, { seenDates: seen });
+    const current = () => document.querySelector('#land .land-case time');
+    let last = { element: current(), date: current()?.getAttribute('datetime') };
     new MutationObserver(() => {
-      const shown = document.querySelector('#land .land-case time')?.getAttribute('datetime');
-      if (shown && seen.at(-1) !== shown) seen.push(shown);
+      const element = current();
+      const shown = element?.getAttribute('datetime');
+      if (shown && (element !== last.element || shown !== last.date)) seen.push(shown);
+      last = { element, date: shown };
     }).observe(document.getElementById('land')!, { subtree: true, childList: true, attributes: true, characterData: true });
   });
   // 1910 falls between J. J. Reed's death and Rachel Norman Reed's, inside the family's years.

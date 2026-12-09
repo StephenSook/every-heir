@@ -34,6 +34,30 @@ const shapes: Readonly<Record<string, Shape>> = {
   },
 };
 
+// The engine's reason for an unknown election, word for word as settle.ts and engine.py write it.
+const electionReason = /^the record does not say whether (.+) took dower or a child's part$/;
+
+/** The one question a death's reasons ask, where they ask one, as words that follow "waits on":
+ * whether the people the survivorship reasons name outlived the person who died, or whether the
+ * widow took dower or a child's part. named spells out each person, where the land's short form
+ * counts them as the stop card above does. Any other reason asks no one question. */
+export function reasonsQuestion(codes: readonly string[], messages: readonly string[], named = false): string | undefined {
+  if (!codes.length || codes.length !== messages.length) return undefined;
+  if (codes.every((code) => code === 'survivorship_unclear')) {
+    const found = messages.map((message) => shapes.survivorship_unclear.pattern.exec(message));
+    const decedents = new Set(found.map((match) => match?.[2]));
+    if (found.some((match) => !match) || decedents.size !== 1) return undefined;
+    const people = found.map((match) => match![1]);
+    const [decedent] = decedents;
+    if (people.length === 1) return `whether ${people[0]} outlived ${decedent}`;
+    if (named) return `whether each of these people outlived ${decedent}: ${listed.format(people)}`;
+    const who = new Set(people).size === people.length ? `these ${people.length} people` : 'these people';
+    return `whether ${who} outlived ${decedent}`;
+  }
+  const election = codes.length === 1 && codes[0] === 'election_unknown' ? electionReason.exec(messages[0]) : null;
+  return election ? `whether ${election[1]} took dower or a child's part` : undefined;
+}
+
 /** The person one of the engine's reasons names, where the reason has one of the shapes above. */
 export function reasonPerson(code: string, message: string): string | undefined {
   return shapes[code]?.pattern.exec(message)?.[1];
