@@ -20,6 +20,7 @@ import { checkRuleBook, ruleEraChoices, ruleQuote } from './rule-book';
 import { openLawStore, searchQuotes, walkLines } from './search';
 import { parseExport } from './verify';
 import { readRelateVersion } from './version';
+import { readStateWorksheet } from './state-worksheet';
 import refusalText from '../../../docs/refusals.json';
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
@@ -175,6 +176,15 @@ async function respond(data: WorkerRequest): Promise<WorkerResponse> {
   const ready = await startup;
   if (ready.kind !== 'ready' || data.kind === 'init') return ready;
   if (fatal) return { kind: 'fatal', message: 'The engine stopped. Reload to start it again.' };
+
+  if (data.kind === 'state_worksheet') {
+    try {
+      return { kind: 'state_worksheet', worksheet: readStateWorksheet(data.family, data.asof) };
+    } catch (error) {
+      if (!(error instanceof ReplayRefusal)) throw error;
+      return { kind: 'state_read_refused', codes: error.codes, messages: error.messages };
+    }
+  }
 
   if (data.kind === 'own_begin' || data.kind === 'own_discard' || data.kind === 'own_clear') {
     ownDraft?.close();

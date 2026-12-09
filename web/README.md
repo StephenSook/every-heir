@@ -1,6 +1,7 @@
 # Every Heir web
 
 Run these commands from `web/` with Node 22.13 or later in the supported version ranges in `package.json`.
+Vite also needs `python3` on PATH to verify the state rules.
 
 ```sh
 npm ci
@@ -41,6 +42,8 @@ Run `npm run bench:edit` to check the 100 ms median budget for a warm
 runtime on the runner.
 After a rule change, refresh the browser's release checks with
 `python3 -I web/scripts/generate-rule-checks.py` from the repo root.
+Refresh the state rule files in `web/src/engine` with
+`python3 -I web/scripts/generate-state-checks.py` from the repo root.
 After a store change, regenerate `web/src/evidence/store.json` with
 `uv run --frozen python -I web/scripts/store-evidence.py` from the repo root.
 After `facts/FACTS.json` changes, regenerate `web/src/evidence/model-test.json` with

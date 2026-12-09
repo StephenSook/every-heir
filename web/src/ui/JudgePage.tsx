@@ -1,6 +1,7 @@
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import type { FamilyExport } from '../engine/export-types';
+import { worksheetStates } from '../engine/state-names';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
@@ -82,6 +83,10 @@ export function JudgePage({ revealHood, revealAsk = false, live, ask }: {
         <h2>Try your own family</h2>
         <p><a class="text-target" href="#/?start=own">Start your own family</a></p>
         <p>Press Try the 1899 court death, or enter a family.</p>
+        {worksheetStates.includes('FL') && <>
+          <p><a class="text-target" href="#/?example=ga-fl-shared-child">Open the Georgia and Florida worked example</a></p>
+          <p>The same death gives different shares in Georgia and Florida.</p>
+        </>}
       </li>
     </ol>
     {ask && <AskGraph reveal={revealAsk} scope={`${ask.family}|${ask.asof}`} send={ask.send} people={ask.facts.people}

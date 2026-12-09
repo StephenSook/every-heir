@@ -6,6 +6,8 @@ import { Worker } from 'node:worker_threads';
 import init, { RelateDb } from '@relate/relate-wasm';
 import { build } from 'vite';
 import { afterAll, expect, test } from 'vitest';
+import { workedStateExample } from '../ui/worked-state-example';
+import type { WorkerRequest } from './protocol';
 import { loadCypher } from './queries';
 
 const outputs: string[] = [];
@@ -39,7 +41,7 @@ async function buildWorker(queryOverride?: string) {
   return pathToFileURL(join(assets, file)).href;
 }
 
-async function bootWorker(bundle: string) {
+async function bootWorker(bundle: string, request: WorkerRequest = { kind: 'init' }) {
   const bridge = new URL('../../tests/fixtures/node-worker-bridge.mjs', import.meta.url);
   const worker = new Worker(bridge, { workerData: bundle });
   try {
@@ -47,7 +49,7 @@ async function bootWorker(bundle: string) {
       const timeout = setTimeout(() => reject(new Error('No reply from Relate worker')), 5000);
       worker.once('message', (reply) => { clearTimeout(timeout); resolve(reply); });
       worker.once('error', (error) => { clearTimeout(timeout); reject(error); });
-      worker.postMessage({ kind: 'init' });
+      worker.postMessage(request);
     });
   } finally {
     await worker.terminate();
@@ -96,4 +98,14 @@ test('integer_out_of_range_becomes_a_named_refusal', async () => {
     fix: expect.any(String),
     detail: { message: expect.stringContaining('integer out of range') },
   });
+}, 15000);
+
+test('the production worker returns state shares and statutes in one reply', async () => {
+  const { family, asof } = workedStateExample();
+  expect(await bootWorker(await (production ??= buildWorker()), { kind: 'state_worksheet', family, asof }))
+    .toMatchObject({ kind: 'state_worksheet', worksheet: { asof, tracts: [
+      { state: 'GA', owners: [{ owner: 'child', num: 1n, den: 2n }, { owner: 'spouse', num: 1n, den: 2n }] },
+      { state: 'FL', owners: [{ owner: 'spouse', num: 1n, den: 1n }],
+        paths: [{ lines: [{ steps: [{ statute: { cite: 'Fla. Stat. § 732.102(2)' } }] }] }] },
+    ] } });
 }, 15000);

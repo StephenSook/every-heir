@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 
-const shareLine = 'Georgia only. Not legal advice.';
-const worksheetLine = 'Georgia only. A worksheet to bring to a lawyer. Not legal advice.';
+const shareLine = 'Georgia, Florida and New York only. Not legal advice.';
+const worksheetLine = 'Georgia, Florida and New York only. A worksheet to bring to a lawyer. Not legal advice.';
 
-test('every share view says Georgia only and not legal advice', async ({ page }, testInfo) => {
+test('every share view names its states and says not legal advice', async ({ page }, testInfo) => {
   await page.goto('./');
   await expectReady(page);
   const main = page.getByRole('main');
@@ -38,7 +38,7 @@ test('every share view says Georgia only and not legal advice', async ({ page },
   await expect(page.getByText(shareLine, { exact: true })).toHaveCount(1);
 });
 
-test('the footer says Georgia only on every page, with and without scripts', async ({ page, browser, baseURL, viewport }) => {
+test('the footer names the states on every page, with and without scripts', async ({ page, browser, baseURL, viewport }) => {
   await page.goto('./');
   await expectReady(page);
   const footer = page.getByRole('contentinfo');

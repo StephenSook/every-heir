@@ -37,7 +37,8 @@ async function expectForm(form: Locator, saved: FamilyFileValues, { election = t
   for (const [index, link] of saved.children.entries()) {
     const row = form.getByRole('group', { name: `Child link ${index + 1}`, exact: true });
     // A label wrapping a select also holds the option text, so match the combobox by its name.
-    await expect(row.getByRole('combobox', { name: 'Child', exact: true }).locator('option:checked')).toHaveText(saved.heirs[link.child - 1].name);
+    const child = link.child === 'first-holder' ? saved.holder : saved.heirs[link.child - 1].name;
+    await expect(row.getByRole('combobox', { name: 'Child', exact: true }).locator('option:checked')).toHaveText(child);
     const parent = link.parent === 'first-holder' ? saved.holder : saved.heirs[link.parent - 1].name;
     await expect(row.getByRole('combobox', { name: 'Parent', exact: true }).locator('option:checked')).toHaveText(parent);
     await expect(row.getByRole('combobox', { name: /^Is / })).toHaveValue(link.eligible);
