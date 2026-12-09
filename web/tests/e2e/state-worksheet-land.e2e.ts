@@ -108,3 +108,38 @@ test('a Florida share the engine refuses leaves the Georgia shares', async ({ pa
   await expect(fl.getByText('bad_value', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/2' })).toBeVisible();
 });
+
+test('two Georgia tracts open on the last settled death, as one does', async ({ page }) => {
+  // Owner died in 2024 and the child who took the land died in 2025 with no heir entered, so the
+  // 2025 death is not worked out. One Georgia tract opens on June 1, 2024 and names that death.
+  await page.goto('./#/?start=own');
+  await expectReady(page);
+  const form = page.locator('.own-family form');
+  const first = form.getByRole('group', { name: 'Land and first holder' });
+  await first.getByLabel('First holder', { exact: true }).fill('Owner');
+  await first.getByLabel('Tract name').fill('First parcel');
+  await first.getByLabel('Date of death or range').fill('2024-06-01');
+  await form.getByRole('button', { name: 'Add a tract' }).click();
+  await form.getByRole('group', { name: 'Tract 2' }).getByLabel('Tract name').fill('Second parcel');
+  const heirs = form.getByRole('group', { name: 'Heirs' });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const row = heirs.getByRole('group', { name: 'Heir 1' });
+  await row.getByLabel('Name or role').fill('Child');
+  await row.getByLabel('Survival evidence').selectOption('died');
+  await row.getByLabel('Evidence date').fill('2025-03-01');
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  const link = form.getByRole('group', { name: 'Child link 1' });
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: 'Owner' });
+  await link.getByRole('combobox', { name: /^Is / }).selectOption('yes');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+
+  await expect(page.getByText('Shares on June 1, 2024', { exact: true })).toBeVisible();
+  for (const name of ['First parcel', 'Second parcel']) {
+    const tract = page.getByRole('region', { name });
+    await expect(tract.getByRole('heading', { name: 'Child 1/1' })).toBeVisible();
+    await expect(tract.getByRole('heading', { name: 'A later death is not worked out' })).toBeVisible();
+    await expect(tract.getByText("At Child's death.", { exact: true })).toBeVisible();
+    await expect(tract.getByText('no_heirs_in_scope', { exact: true })).toBeVisible();
+  }
+});

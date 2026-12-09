@@ -24,11 +24,15 @@ export type StateFamily = {
   deaths?: string[];
 };
 // entry: a fact for this state could not be entered, so none of its deaths were worked out.
+// later: a death after the date that this state's rules could not work out.
 export type StateTract = { id: string; name: string; state: State } & (
-  | { owners: Holding[]; paths: HoldingPaths[] }
+  | { owners: Holding[]; paths: HoldingPaths[]; later?: { codes: string[]; about?: string } }
   | { codes: string[]; about?: string; entry?: true }
 );
-export type StateWorksheet = { asof: string; tracts: StateTract[]; people: { id: string; name: string }[] };
+// settled: the ids of the people whose deaths were worked out, in any state.
+export type StateWorksheet = {
+  asof: string; tracts: StateTract[]; people: { id: string; name: string }[]; settled: string[];
+};
 
 function openPartition(family: StateFamily, state: State, holdings: StateHolding[]) {
   const db = openRulesStore(state);
@@ -93,7 +97,40 @@ function writeStateDeath(db: RelateDb, death: Death, state: State) {
   stateQuery(db, 'set_share_state', { person: death.person, state });
 }
 
-function readPartition(family: StateFamily, state: State, holdings: StateHolding[], asof: string): StateTract[] {
+type Stop = { codes: string[]; about?: string };
+
+// Each tract's owners on the date, or the reason a partition shows none: a death on or before the
+// date that was stopped, owners that overflow 64 bits, or a death date that leaves the date unclear.
+function tractResults(db: RelateDb, state: State, holdings: StateHolding[], asof: string,
+  stopped: Stop | undefined, later: Stop | undefined): StateTract[] {
+  const tracts = [...new Map(holdings.map(({ tract, tract_name }) => [tract, tract_name]))]
+    .map(([id, name]) => ({ id, name, state }));
+  if (stopped) return tracts.map((tract) => ({ ...tract, ...stopped }));
+  const outOfRange = (error: unknown) => error instanceof Error && error.message.includes('integer out of range');
+  // As the Python state report does (cli._owner_lines), read the tracts in id order, each one's
+  // owners and then its unclear deaths. The first problem withholds the whole partition.
+  const owners = new Map<string, Holding[]>();
+  for (const { id } of [...tracts].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+    try {
+      owners.set(id, readHoldings(db, id, asof));
+    } catch (error) {
+      if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
+      throw error;
+    }
+    const [unclear] = query<{ name: string }>(db, 'holdings_unclear', holdingsParameters(id, asof));
+    if (unclear) return tracts.map((tract) => ({ ...tract, codes: ['as_of_unclear'], about: unclear.name }));
+  }
+  const pathsFor = ownerPathsReader(db, [], true);
+  try {
+    return tracts.map((tract) => ({ ...tract, owners: owners.get(tract.id)!,
+      paths: pathsFor(tract.id, asof, owners.get(tract.id)!), ...(later ? { later } : {}) }));
+  } catch (error) {
+    if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
+    throw error;
+  }
+}
+
+function readPartition(family: StateFamily, state: State, holdings: StateHolding[], asof: string): { tracts: StateTract[]; settled: string[] } {
   let db = openPartition(family, state, holdings);
   let trapped = false;
   try {
@@ -123,31 +160,16 @@ function readPartition(family: StateFamily, state: State, holdings: StateHolding
       const from = people.get(person)?.died?.[0];
       return !settled && (!from || from <= asof);
     });
-    const tracts = [...new Map(holdings.map(({ tract, tract_name }) => [tract, tract_name]))]
-      .map(([id, name]) => ({ id, name, state }));
-    if (stopped) return tracts.map((tract) => ({ ...tract, codes: stopped.codes, about: people.get(stopped.person)?.name }));
-    const outOfRange = (error: unknown) => error instanceof Error && error.message.includes('integer out of range');
-    // As the Python state report does (cli._owner_lines), read the tracts in id order, each one's
-    // owners and then its unclear deaths. The first problem withholds the whole partition: owners
-    // that overflow 64 bits, or a death date that leaves the date unclear.
-    const owners = new Map<string, Holding[]>();
-    for (const { id } of [...tracts].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
-      try {
-        owners.set(id, readHoldings(db, id, asof));
-      } catch (error) {
-        if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
-        throw error;
-      }
-      const [unclear] = query<{ name: string }>(db, 'holdings_unclear', holdingsParameters(id, asof));
-      if (unclear) return tracts.map((tract) => ({ ...tract, codes: ['as_of_unclear'], about: unclear.name }));
-    }
-    const pathsFor = ownerPathsReader(db, [], true);
-    try {
-      return tracts.map((tract) => ({ ...tract, owners: owners.get(tract.id)!, paths: pathsFor(tract.id, asof, owners.get(tract.id)!) }));
-    } catch (error) {
-      if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
-      throw error;
-    }
+    const name = (id: string) => people.get(id)?.name;
+    // The first death after the date that could not be worked out. The page opens a Georgia
+    // family on its last settled death and names this one beside the owners.
+    const refused = outcomes.find(({ settled }) => !settled);
+    return {
+      tracts: tractResults(db, state, holdings, asof,
+        stopped && { codes: stopped.codes, about: name(stopped.person) },
+        refused && !stopped ? { codes: refused.codes, about: name(refused.person) } : undefined),
+      settled: outcomes.filter((death) => death.settled).map(({ person }) => person),
+    };
   } catch (error) {
     trapped = isWasmTrap(error);
     throw error;
@@ -175,9 +197,12 @@ export function readStateWorksheet(family: StateFamily, asof: string): StateWork
   }
   // As in Python's state report, a fact one state's graph refuses stops only that state's tracts.
   const names = new Map(family.people.map(({ id, name }) => [id, name]));
+  const settled: string[] = [];
   const tracts = [...states].flatMap(([state, holdings]) => {
     try {
-      return readPartition(family, state, holdings, asof);
+      const partition = readPartition(family, state, holdings, asof);
+      settled.push(...partition.settled);
+      return partition.tracts;
     } catch (error) {
       if (!(error instanceof ReplayRefusal)) throw error;
       const about = error.death ? names.get(error.death) : undefined;
@@ -189,5 +214,5 @@ export function readStateWorksheet(family: StateFamily, asof: string): StateWork
   });
   const byId = new Map(tracts.map((tract) => [tract.id, tract]));
   return { asof, tracts: [...tractStates.keys()].map((id) => byId.get(id)!),
-    people: family.people.map(({ id, name }) => ({ id, name })) };
+    people: family.people.map(({ id, name }) => ({ id, name })), settled };
 }

@@ -481,7 +481,13 @@ export function OwnFamilyForm({ courtFacts, initialValues, send, show, showState
           ],
         };
         const asof = [dates[1], ...heirs.filter(({ evidence }) => evidence === 'died').map(({ day, dayTo }) => dayTo ?? day)].sort().at(-1)!;
-        const result = await send({ kind: 'state_worksheet', family, asof });
+        let result = await send({ kind: 'state_worksheet', family, asof });
+        // Georgia land alone opens on its last settled death, as one Georgia tract does, with a
+        // later death that is not worked out named beside its owners.
+        if (!hasOtherState && result.kind === 'state_worksheet') {
+          const opening = openingAsOf(result.worksheet.settled.map((person) => ({ person })), { id: holderId, died: dates }, heirs);
+          if (opening < asof) result = await send({ kind: 'state_worksheet', family, asof: opening });
+        }
         if (result.kind === 'state_read_refused') {
           setError(refusalCopy(result.codes[0])?.reason ?? result.messages[0] ?? 'Check the family facts and try again.');
           return;

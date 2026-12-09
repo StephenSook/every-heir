@@ -20,6 +20,13 @@ const stateReasons: Record<string, string> = {
   as_of_unclear: 'Choose a date before the first possible day of death or on or after the last day.',
 };
 
+function StopReasons({ codes }: { codes: string[] }) {
+  return <ul class="state-owners">{codes.map((code, index) => <li key={`${code}-${index}`}>
+    <p>{stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
+    <code>{code}</code>
+  </li>)}</ul>;
+}
+
 function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<string, string> }) {
   // aria-label, not aria-labelledby: as with Ask the graph, the axe check crashed Playwright's
   // Firefox on the labelled version (a test-tool crash, not one users meet).
@@ -31,11 +38,8 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
       <h3>Shares stopped</h3>
       {tract.entry ? <p>{tract.about ? `A fact about ${tract.about}` : 'A fact for this state'} could not be entered.</p>
         : tract.about && <p>At {tract.about}'s death.</p>}
-      <ul class="state-owners">{tract.codes.map((code, index) => <li key={`${code}-${index}`}>
-        <p>{stateReasons[code] ?? refusalCopy(code)?.reason ?? 'The record does not give enough facts to show shares.'}</p>
-        <code>{code}</code>
-      </li>)}</ul>
-    </> : !tract.owners.length ? <p>No recorded owners.</p> :
+      <StopReasons codes={tract.codes} />
+    </> : <>{!tract.owners.length ? <p>No recorded owners.</p> :
       <ul class="state-owners">{tract.owners.map(({ owner, num, den }) => {
         const steps = tract.paths.find((path) => path.owner === owner)?.lines.flatMap(({ steps }) => steps) ?? [];
         return <li key={owner}>
@@ -47,6 +51,12 @@ function TractShares({ tract, names }: { tract: StateTract; names: ReadonlyMap<s
             </div>) : <p>Original holding.</p>}
         </li>;
       })}</ul>}
+      {tract.later && <>
+        <h3>A later death is not worked out</h3>
+        {tract.later.about && <p>At {tract.later.about}'s death.</p>}
+        <StopReasons codes={tract.later.codes} />
+      </>}
+    </>}
   </section>;
 }
 
