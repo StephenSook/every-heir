@@ -26,9 +26,11 @@ export const presetNotes: Readonly<Record<string, string>> = {
 // the land won't show.
 export const skipsUnclearCheck: ReadonlySet<string> = new Set(['holdings.cypher', 'questions/owner_route.cypher']);
 
-// The parameters that take a person's id: the presets' $x, the person whose death a question reads.
-// They get a picker of the family's people by name, so no one has to know an id like jj-reed.
-export const personParameters: ReadonlySet<string> = new Set(['x']);
+// The presets whose $x is a person, the one whose death the question reads ((x:Person {id: $x})).
+// While one of them is in the box as loaded, $x is a picker of the family's people by name, so no
+// one has to know an id like jj-reed. A query typed or edited by hand gets a text field.
+export const personPresets: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  ['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher'].map((file) => [file, new Set(['x'])]));
 
 // The preset whose settled column the page explains in words: why each death is not settled.
 export const deathsPreset = 'deaths.cypher';
@@ -186,7 +188,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
   // still on its way for the old scope never shows. The question stays, so it can be run again.
   scope?: string;
   // The family's people. A result cell holding exactly one's id links to that person's paths, and a
-  // person parameter picks one by name.
+  // preset's person parameter picks one by name.
   people?: readonly { id: string; name: string }[];
   // Why each of these people's deaths is not settled, in words, by person id (death-status.ts). Asked
   // only for the deaths question's own result, as loaded: its settled false then reads in these words.
@@ -398,17 +400,24 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
             setOverrides((previous) => ({ ...previous, [name]: next }));
             setRead(undefined);
           };
-          // A person by name; the query still gets the id. Disabled only while a question loads, since
-          // its arrival resets the values.
-          if (personParameters.has(name) && choices.length) return <label key={name}>
-            {`$${name}`}
-            <select value={value} required disabled={loading} onChange={(event) => change(event.currentTarget.value)}>
-              <option value="">Choose a person</option>
-              {choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              {/* A value the family has no person for stays as it is, so the box never shows a different one. */}
-              {value && !persons.has(value) && <option value={value}>{value}</option>}
-            </select>
-          </label>;
+          // A preset's person by name, while the preset is in the box as loaded; the query still gets
+          // the id. Held still while a question loads or runs, so the result below is always the
+          // chosen person's.
+          if (personPresets.get(preset)?.has(name) && choices.length) {
+            const chosenLabel = choices.find((choice) => choice.id === value)?.label;
+            return <label key={name}>
+              {`$${name}`}
+              <select value={value} required disabled={busy} onChange={(event) => change(event.currentTarget.value)}>
+                <option value="">Choose a person</option>
+                {choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                {/* A value the family has no person for stays as it is, so the box never shows a different one. */}
+                {value && !persons.has(value) && <option value={value}>{value}</option>}
+              </select>
+              {/* A long name may not fit the closed picker on a phone (Bell's unnamed children differ
+                  only at the end), so it is written out in full under it. */}
+              {chosenLabel && chosenLabel.length > 24 && <span class="ask-picked" aria-hidden="true">{chosenLabel}</span>}
+            </label>;
+          }
           return <label key={name}>
             {`$${name}`}
             <input value={value} required readOnly={busy} spellcheck={false} autoCapitalize="off" autoCorrect="off"

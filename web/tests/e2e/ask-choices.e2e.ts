@@ -116,3 +116,71 @@ test("a typed or edited query's settled false stays a plain false", async ({ pag
   await expect(elizabeth.getByRole('cell').last()).toHaveText('false');
   await expect(results.locator('[data-settled-why]')).toHaveCount(0);
 });
+
+// $x is a picker only while a preset that reads it as a person is in the box as loaded.
+test('a hand-written $x is a text field, and editing a preset turns its picker back into one', async ({ page }) => {
+  const { ask } = await openAsk(page);
+  const query = ask.getByRole('textbox', { name: 'Cypher query', exact: true });
+  await query.fill('RETURN $x AS value');
+  await expect(ask.getByRole('textbox', { name: '$x', exact: true })).toBeVisible();
+  await expect(ask.getByRole('combobox', { name: '$x', exact: true })).toHaveCount(0);
+
+  await ask.getByRole('button', { name: /^Was the person who died married/ }).click();
+  const picker = ask.getByRole('combobox', { name: '$x', exact: true });
+  await expect(picker).toHaveValue('jj-reed');
+  await query.fill(`${await query.inputValue()}\n`);
+  await expect(picker).toHaveCount(0);
+  // The id it held stays, now as text.
+  await expect(ask.getByRole('textbox', { name: '$x', exact: true })).toHaveValue('jj-reed');
+});
+
+// A slow run holds the picker still, so the rows under it are always for the person it shows.
+test('the person picker is held while a question runs', async ({ page }) => {
+  await page.addInitScript(() => {
+    const BaseWorker = window.Worker;
+    window.Worker = class extends BaseWorker {
+      postMessage(message: { kind?: string }, transfer?: Transferable[] | StructuredSerializeOptions) {
+        const post = () => Array.isArray(transfer) ? super.postMessage(message, transfer) : super.postMessage(message, transfer);
+        if (message?.kind === 'ask') setTimeout(post, 1500);
+        else post();
+      }
+    };
+  });
+  const { ask, results } = await openAsk(page);
+  await ask.getByRole('button', { name: /^Was the person who died married/ }).click();
+  const picker = ask.getByRole('combobox', { name: '$x', exact: true });
+  await expect(results.getByRole('status')).toHaveText('Running query.');
+  await expect(picker).toBeDisabled();
+  await expect(picker).toHaveValue('jj-reed');
+  // J. J. Reed's spouse, under J. J. Reed.
+  const rows = results.getByRole('table', { name: 'Results' }).locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Rachel Norman Reed');
+  await expect(picker).toBeEnabled();
+  await picker.selectOption({ label: 'Rachel Norman Reed' });
+  await expect(rows).toHaveCount(0);
+  await ask.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(picker).toBeDisabled();
+  await expect(rows.first()).toContainText('J. J. Reed');
+  await expect(picker).toHaveValue('rachel-norman-reed');
+});
+
+// On a phone a long name can't fit the closed picker: Bell's unnamed children differ only at the end,
+// so the chosen name is written out under it.
+test("a long chosen name is written out under the picker on a phone", async ({ page }) => {
+  const { ask } = await openAsk(page, 'bell-v-carter');
+  await ask.getByRole('button', { name: /^Which descendants could take a share of a death/ }).click();
+  const picker = ask.getByRole('combobox', { name: '$x', exact: true });
+  const name = 'one of the six children of Mary A. Carter (not named, 4 of 6)';
+  await picker.selectOption({ label: name });
+  const written = ask.locator('.ask-picked');
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    await expect(written).toHaveText(name);
+    const box = (await written.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  } else {
+    await expect(written).toBeHidden();
+  }
+  // The picker's name stays $x.
+  await expect(picker).toHaveAccessibleName('$x');
+});

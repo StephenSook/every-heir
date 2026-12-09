@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
-import { askPresets, linkDate, pathPieces, personChoices, personLink, personParameters, presetNotes, queryParameters,
+import { askPresets, deathsPreset, linkDate, pathPieces, personChoices, personLink, personPresets, presetNotes, queryParameters,
   splitQuery } from './AskGraph';
 import { mergeQueryPaths, readQueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
@@ -91,10 +91,14 @@ test('the ten presets use the README table questions and their Cypher file names
 });
 
 test("every preset's person parameter gets a picker, and the picker names each person once", () => {
-  // The presets that take a person read the person whose death they ask about, as $x.
-  const people = askPresets.flatMap(({ file }) => queryParameters(readFileSync(new URL(`../../../cypher/${file}`, import.meta.url), 'utf8'))
-    .filter((name) => personParameters.has(name)).map(() => file));
-  expect(people).toEqual(['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher']);
+  // The presets that take $x read it as a person's id, the person whose death they ask about, and
+  // exactly those declare it a person.
+  const text = (file: string) => readFileSync(new URL(`../../../cypher/${file}`, import.meta.url), 'utf8');
+  const withX = askPresets.filter(({ file }) => queryParameters(text(file)).includes('x')).map(({ file }) => file);
+  expect(withX).toEqual(['descendants.cypher', 'spouses.cypher', 'sum_shares.cypher']);
+  expect([...personPresets.keys()]).toEqual(withX);
+  for (const file of withX) expect(text(file), file).toMatch(/:Person \{id: \$x\}/);
+  expect(askPresets.some(({ file }) => file === deathsPreset)).toBe(true);
   expect(personChoices([{ id: 'jj-reed', name: 'J. J. Reed' }, { id: 'a', name: 'Child' }, { id: 'b', name: 'Child' }]))
     .toEqual([{ id: 'jj-reed', label: 'J. J. Reed' }, { id: 'a', label: 'Child (a)' }, { id: 'b', label: 'Child (b)' }]);
 });
