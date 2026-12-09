@@ -120,6 +120,786 @@
           "span": "annotation"
         }
       ]
+    },
+    {
+      "id": "nc-29-14",
+      "title": "N.C. General Statutes § 29-14",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-14.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-14.txt",
+          "sha256": "20520cb6475ea0c799a8a6de5f232e550aa38c060d75c64695d7c0093369dcd2",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-15",
+      "title": "N.C. General Statutes § 29-15",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-15.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-15.txt",
+          "sha256": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-16",
+      "title": "N.C. General Statutes § 29-16",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/BySection/Chapter_29/GS_29-16.pdf",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-16.txt",
+          "sha256": "8e82b7d6cfb9db76b40100dd53b28293052f7119466747c27d575a70e12c741e",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-29-30",
+      "title": "N.C. General Statutes § 29-30",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_29/GS_29-30.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/29-30.txt",
+          "sha256": "f26edc3a68dd4aed6cca11a4a27b7888c23ceae84b45908502ef015e1b581528",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-28a-24-2",
+      "title": "N.C. General Statutes § 28A-24-2",
+      "url": "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_28A/GS_28A-24-2.html",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/28a-24-2.txt",
+          "sha256": "1a7dc06b8cf0645703f44c594d4f185aa88bd4c9f178f64429d08ddf7a308904",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "nc-sl2025-54",
+      "title": "N.C. Session Law 2025-54, § 6(j)",
+      "url": "https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2025-54.html",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/nc/sl2025-54.txt",
+          "sha256": "9f440e8f2d54e762c2aee6f7b8ff4f2b451cb98ef0e7c3c44e9795385a2b8010",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-102",
+      "title": "S.C. Code § 62-2-102",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-102.txt",
+          "sha256": "255d3b5a1c2039b1a4ebc37d6fd43ec43352a865c0dbd836e22963238648b41f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-103",
+      "title": "S.C. Code § 62-2-103",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-103.txt",
+          "sha256": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-104",
+      "title": "S.C. Code § 62-2-104",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-104.txt",
+          "sha256": "3e8c577ea5137deff600b25524a9d210e7cd33e2d47532ee7f6afa59653c3099",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-106",
+      "title": "S.C. Code § 62-2-106",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-106.txt",
+          "sha256": "19361fd40c6ebb7c3cd17253f6f6149d8469bceedfa6f92a8d3f335f837babb6",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-108",
+      "title": "S.C. Code § 62-2-108",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-108.txt",
+          "sha256": "cacff42cb2395d8bee00287e60d33037f0c33a62692bba66d72c76b5dbe7bae1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-201",
+      "title": "S.C. Code § 62-2-201",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-201.txt",
+          "sha256": "4582035d0fa65603290dd1f300306473cffb2aa24a3c392d071e1f75dbe433d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-2-401",
+      "title": "S.C. Code § 62-2-401",
+      "url": "https://www.scstatehouse.gov/code/t62c002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-2-401.txt",
+          "sha256": "4ff07e632af8216d7efd56e72869d3a7c05f2de91bfb97009c49ddbfc2b9f66d",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-62-3-101",
+      "title": "S.C. Code § 62-3-101",
+      "url": "https://www.scstatehouse.gov/code/t62c003",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/62-3-101.txt",
+          "sha256": "8b0ef775b22e126c58fbd59159adc106fd745b6dad9c61e812ae4d4472f5e80c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "sc-act-100-2013-s4",
+      "title": "S.C. 2013 Act No. 100, § 4",
+      "url": "https://www.scstatehouse.gov/sess120_2013-2014/bills/143",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/act-100-2013-s4.txt",
+          "sha256": "c9bd09172bbb115d70255deabd9deedf49ac7b5578e6ffe23f1505f1d2440786",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "sc-act-26-2025-s5",
+      "title": "S.C. 2025 Act No. 26, § 5",
+      "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/3472",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/sc/act-26-2025-s5.txt",
+          "sha256": "f940308e9efcb8f1721bf82cee016424e6bdd001cbc50bf7ab11b34844087d74",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.001",
+      "title": "Tex. Est. Code § 201.001",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.001",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.001.txt",
+          "sha256": "e801452b90e3e00e274cdf8053c37d52cbee6d7d88d06f31e93809ffa7d7329d",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.002",
+      "title": "Tex. Est. Code § 201.002",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.002",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.002.txt",
+          "sha256": "6e14f1cb5515b2642a736d11e7a77248d4a0abce3747b11aea5164010b53e2d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.003",
+      "title": "Tex. Est. Code § 201.003",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.003",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.003.txt",
+          "sha256": "c0646936ca5c20fb71eb2c1265153cb2888a82710aa9fbf8e370e157d27e7b0a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.056",
+      "title": "Tex. Est. Code § 201.056",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.056",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.056.txt",
+          "sha256": "aa71fbddd98cc73f39a0952149f62cc17fcc2a2d94956083b39e9b7fdaa9d701",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.101",
+      "title": "Tex. Est. Code § 201.101",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.101",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.101.txt",
+          "sha256": "667bf149282a839643beecc8c0d5f860beebb8120d7d854d4316774373adfc4a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-201.151",
+      "title": "Tex. Est. Code § 201.151",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.201.htm%23201.151",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/201.151.txt",
+          "sha256": "6e21c19213f4b869f3d7bb18fa49a467aecbfdc9319e53799548df35b5f1288c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-121.052",
+      "title": "Tex. Est. Code § 121.052",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.052",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/121.052.txt",
+          "sha256": "87bd0f90af6a4a4160d7ac46259f135b487d737818568bdea6f991d971f2ca21",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-121.053",
+      "title": "Tex. Est. Code § 121.053",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.121.htm%23121.053",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/121.053.txt",
+          "sha256": "383a2f6d92b5c8fd7576feebe660a55c7ab0a24a34d8562dbe24252331d9306f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-102.005",
+      "title": "Tex. Est. Code § 102.005",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.102.htm%23102.005",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/102.005.txt",
+          "sha256": "ecfacc076c5556c261058a7e1d6852cd7759cd22105f2170c4adf1367c4e07d3",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-353.053",
+      "title": "Tex. Est. Code § 353.053",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.053",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/353.053.txt",
+          "sha256": "50cc974fe95619920d53613caffb3bf74b9e7c29fa1e3af93391fe0d21149618",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-353.055",
+      "title": "Tex. Est. Code § 353.055",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=ES.353.htm%23353.055",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/353.055.txt",
+          "sha256": "e89d0fb5d9ee574202498c0c2e606ccd6cc6acb440ca4b907e8620c8cadf79cc",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-fa-3",
+      "title": "Tex. Fam. Code §§ 3.001-3.003",
+      "url": "https://statutes.capitol.texas.gov/docviewer/?docName=FA.3.htm%233.001",
+      "retrieved": "2026-12-08",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/fa-3.txt",
+          "sha256": "bedec8b0379557a542bd13a7b1a760e7f0232b42c9f0527eb02475c5faacd73a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "tx-hb2782",
+      "title": "Tex. H.B. 2782, 86th Leg., R.S., §§ 5 and 49",
+      "url": "https://capitol.texas.gov/tlodocs/86R/billtext/html/HB02782F.HTM",
+      "retrieved": "2026-12-08",
+      "kind": "session-law",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/tx/hb2782.txt",
+          "sha256": "e71069fc4b5871c3e9a76d572d0a04357b866e3788780071911212e77f5c099e",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-200",
+      "title": "Va. Code § 64.2-200",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-200/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-200.txt",
+          "sha256": "3fab74b130df016afadd8d6f436347002617896f95d99845b370653d08a91a2a",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-201",
+      "title": "Va. Code § 64.2-201",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-201/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-201.txt",
+          "sha256": "c690e767773ad51dbdf0bc075c86259604323d8d7dac5a0c3d0814b566b2f6b6",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-202",
+      "title": "Va. Code § 64.2-202",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-202/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-202.txt",
+          "sha256": "eeb4a42eb26c4083085e0319b482f6a4dbca5d4d6a65dee4c3213b8085f043f5",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-203",
+      "title": "Va. Code § 64.2-203",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-203/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-203.txt",
+          "sha256": "2c09139d2888743345bbfb1200d33fad5f515ff5e0b6a0670c69599500da97d0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-204",
+      "title": "Va. Code § 64.2-204",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-204/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-204.txt",
+          "sha256": "d14b15d41864c0294d1c7547d33cebd8a254fa56c762c911602cb21bbdc72c8f",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-206",
+      "title": "Va. Code § 64.2-206",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter2/section64.2-206/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-206.txt",
+          "sha256": "59c229abc18238c5565ca6b71d0bc271c3e8c4811248f6c269d856b5942aae1c",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-308.3",
+      "title": "Va. Code § 64.2-308.3",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.3/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-308.3.txt",
+          "sha256": "d885657cf5938d92afc56567b0256b194e806ee403d86c2d54e2ae1395cf8326",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-308.16",
+      "title": "Va. Code § 64.2-308.16",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-308.16/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-308.16.txt",
+          "sha256": "a570f1107ad5dfb9ee418f6596dbff9aabe4506eb6242a7577f9e8b4ceff5617",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-311",
+      "title": "Va. Code § 64.2-311",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-311/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-311.txt",
+          "sha256": "144efd7a490617bad3bafe1537b968429abfb9c2a4f0dcacef438b0191c57610",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-317",
+      "title": "Va. Code § 64.2-317",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter3/section64.2-317/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-317.txt",
+          "sha256": "08275b7c9c33e4c2f968a906697c3e2b2b56594771a91e1d74934ef9ea3bf6b0",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-64.2-2201",
+      "title": "Va. Code § 64.2-2201",
+      "url": "https://law.lis.virginia.gov/vacode/title64.2/chapter22/section64.2-2201/",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/64.2-2201.txt",
+          "sha256": "e44c5a3860040ec486befd07656c955d465923e1f570864e73722a88e2067182",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "va-hb623-history",
+      "title": "Virginia Legislative Information System, HB 623, 2020 session bill history",
+      "url": "https://legacylis.virginia.gov/cgi-bin/legp604.exe?ses=201&typ=bil&val=HB623",
+      "retrieved": "2026-12-09",
+      "kind": "legislative-history",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/va/hb623-history.txt",
+          "sha256": "85c775780b04eaceb099c1db0d58d40b3e59d87c9979970064a89907937674d7",
+          "span": "annotation"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-1",
+      "title": "Section 43-8-1 General Definitions.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-1",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-1.txt",
+          "sha256": "dc4b1293df4a915e5bf474355d13d295b4de7d59a324dc81810dc340b782eec1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-8",
+      "title": "Section 43-8-8 Effective Date; Transition Provisions.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-8",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-8.txt",
+          "sha256": "b2b720998187acc79398e14969631897d8d24d89df2d5e82a1607933fa0b5f50",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-41",
+      "title": "Section 43-8-41 Share of the Spouse.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-41",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-41.txt",
+          "sha256": "edc2e83211904164e99b20bffd9edb0a3228b7f649e63144e05f8ae26d7e1456",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-42",
+      "title": "Section 43-8-42 Share of Heirs Other Than Surviving Spouse.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-42",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-42.txt",
+          "sha256": "6f815fe9f5cb2a885a26f7a07cd872c1ee4f3789250e8a420c9ebe55d235c2f1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-43",
+      "title": "Section 43-8-43 Requirement That Heir Survive Decedent for Five Days.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-43",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-43.txt",
+          "sha256": "90442cc7191d54ca3337ae15c4df67bbffab4a4d31d73cc5f69f3c3299031bf1",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-45",
+      "title": "Section 43-8-45 Division of Estate Where Representation Is Involved.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-45",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-45.txt",
+          "sha256": "fa1d2b82d1d7ce0955fa8afeb71087897d4f62e5eab10a649388ebe34a1940d3",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-47",
+      "title": "Section 43-8-47 Inheritance by Afterborn Heirs.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-47",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-47.txt",
+          "sha256": "55b76a94aee55ecee3399c8f55f3c85ba0baf2be7e0c0d8f6342297efc4a94e9",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-48",
+      "title": "Section 43-8-48 Parent and Child Relationship.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-48",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-48.txt",
+          "sha256": "4bc79ecd8c13e252ce330dae73ab89b3732440fda02ceb991b6bc32063a3ed77",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-49",
+      "title": "Section 43-8-49 Advancements.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-49",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-49.txt",
+          "sha256": "c7cc9415ac75ae540741e1633ad0a24f9446c82d85da056d6dd111e6ec9752ee",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-70",
+      "title": "Section 43-8-70 Right of Surviving Spouse to Elective Share.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-70",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-70.txt",
+          "sha256": "83df591a864c0f1ae2d6afcbe8c20f509f5262e3be4b87fb827037cb89968867",
+          "span": "statute"
+        }
+      ]
+    },
+    {
+      "id": "al-43-8-112",
+      "title": "Section 43-8-112 Family Allowance.",
+      "url": "https://alison.legislature.state.al.us/code-of-alabama?section=43-8-112",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/al/43-8-112.txt",
+          "sha256": "8975de37637a9a6cdf10d7c8acd81f721dbeb15613534ab869836ca7e412c573",
+          "span": "statute"
+        }
+      ]
     }
   ]
 }

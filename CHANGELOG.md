@@ -7011,3 +7011,45 @@ One entry per change: what changed, why, and how it was checked.
 - What: `rules/florida.json` (era `fl-2011`, 10 quotes) and `rules/new-york.json` (era `ny-1992`, 6 quotes) each hold a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles Florida and New York land.
 - Why: the release path uses a rule era only after a person check, and both eras' quotes matched the live official pages word for word.
 - Checked: `tests/test_situs.py` now takes the check away from a copy of the rule book and confirms release refuses with `not_person_checked`, then confirms the real book no longer stops on it. The worked examples settle with `person_checked` true, and the state tests pass (27).
+
+### Settle North Carolina's outright intestate land shares
+
+- What: the Python worksheet uses the North Carolina land fractions and pools unused descendant shares by generation. It checks the 120-hour survival rule and stops when an election or adjustment may change the land share, or when the next heir class needs parent facts. The rule starts December 1, 2025, when the current elective-life-estate text took effect. Its person check is pending.
+- Why: North Carolina separates land from personal property and counts surviving child lines to choose the spouse's land fraction.
+- Checked: seven hand-worked examples cover one and two child lines, pooled shares, unresolved rights, the parent class, short survival and a death before the era. Ruff, format, mypy, Georgia rule coverage and the focused tests passed (109 tests).
+
+### North Carolina's rule is checked
+
+- What: `rules/north-carolina.json` (era `nc-2025`, 11 quotes) holds a person check by Stephen Sookra dated December 8, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles North Carolina land.
+- Why: the release path uses a rule era only after a person check, and every quote matched the live official page word for word.
+- Checked: all 11 quotes were matched against ncleg.gov on December 8, 2026 (G.S. 29-16 from its official PDF), and the state tests pass (36).
+
+### Settle South Carolina's outright intestate land shares
+
+- What: the Python worksheet adds one South Carolina era from May 8, 2025. It applies the spouse's statutory fraction and divides descendants' shares from the nearest degree with a surviving heir. Each deceased heir's share stays in that heir's branch. The era awaits a person check.
+- Why: South Carolina's current exempt property provision can reach other estate assets. The worksheet requires evidence that the ordinary outright fractions apply, checks 120-hour survival, and stops at heir classes it does not cover.
+- Checked: 15 hand-worked examples cover fractions, representation, missing estate or family facts, short survival and the era boundary. The CLI release gate refuses the unchecked era. Ruff, format, mypy, rule coverage, 125 focused tests and the data comparison passed.
+
+### Settle Texas's outright intestate land shares
+
+- What: `rules/texas.json` adds one era from September 1, 2019. The Python worksheet divides the recorded interest among confirmed descendants when no spouse survives. It starts at the nearest degree with a surviving descendant and keeps each deceased heir's share in that heir's branch. The person check is pending.
+- Why: Separate and community land can pass differently when a spouse survives. A life estate, homestead right, allowance, advancement or other right can affect the land. The worksheet stops when the recorded facts do not establish ordinary outright shares or 120-hour survival.
+- Checked: 20 quotes match 13 SHA-256 pinned official extracts. The 16 hand-worked examples cover shares and refusals. The CLI release gate blocks the unchecked era. Ruff, format, mypy, rule coverage, 142 focused tests and the data comparison passed.
+
+### Settle Virginia's outright intestate land shares
+
+- What: `rules/virginia.json` adds one era from July 1, 2020, the effective date in the official HB 623 history. The worksheet splits the land interest among a surviving spouse and qualifying descendants. It starts the descendant split at the nearest degree with a survivor and keeps each representative share in its own line. The person check is pending.
+- Why: A qualifying nonshared descendant changes the spouse's share. The worksheet checks 120-hour survival and stops when the estate record leaves title, an allowance, an election, or another right unresolved.
+- Checked: 18 verbatim quotes match 12 SHA-256 pinned extracts from Virginia's official code and bill history. The 22 hand-worked examples cover shares and refusals. The CLI tests verify the statute citations and the release gate.
+
+### Settle Alabama's outright intestate land shares
+
+- What: `rules/alabama.json` adds one era from January 1, 1983, the effective date in Ala. Code § 43-8-8(a). The worksheet settles confirmed outright shares for a spouse, descendants, or both. It divides each deceased heir's part within that heir's line. The person check is pending.
+- Why: Alabama's spouse share can depend on surviving parents, shared descendants or estate value. The worksheet checks those facts and the five-day survival evidence. It stops when title or another estate right can change the ordinary shares.
+- Checked: 16 verbatim quotes match 11 SHA-256 pinned extracts from the Alabama Legislature. The 21 hand-worked examples cover shares and refusals. The CLI test verifies the release gate. Ruff, format, mypy, rule coverage, 189 focused tests and the data comparison passed.
+
+### South Carolina, Texas, Virginia and Alabama rules are checked
+
+- What: `rules/south-carolina.json` (era `sc-2025`, 17 quotes), `rules/texas.json` (`tx-2019`, 20), `rules/virginia.json` (`va-2020`, 18) and `rules/alabama.json` (`al-1983`, 16) each hold a person check by Stephen Sookra dated December 9, 2026, recorded with `scripts/record_person_check.py` and bound to the quotes' text and the era's rule digest. The release path now settles land in all four states, under the same refusals as before.
+- Why: the release path uses a rule era only after a person check, and every quote matched the live official page word for word.
+- Checked: all 71 quotes were matched against the live official pages on December 9, 2026: scstatehouse.gov, tcss.legis.texas.gov (the Texas Legislative Council's copy behind statutes.capitol.texas.gov) and capitol.texas.gov, law.lis.virginia.gov, and alaleg.gov (each Alabama section read on the rendered page). The state CLI tests now check that release settles each worked example with the check recorded, and the gate test takes the check away from a copy of the rule book for every state (FL, NY, NC, SC, TX, VA, AL) and confirms release refuses with `not_person_checked`. State tests: 156 passed.
