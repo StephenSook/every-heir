@@ -1,10 +1,13 @@
+import { createPortal } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { stateNames, type State } from '../engine/state-names';
 import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
+import { CommandMenu } from './CommandMenu';
+import { courtFamilies, verdictWord } from './court-families';
 import { refusalCopy } from './refusal-text';
-import { pageTitle } from './router';
+import { goTo, pageTitle } from './router';
 import './state-land.css';
 
 const usualSharesQuestion = 'Check the estate record for rights that could change the shares. Answer the question about the usual land shares on the family form.';
@@ -26,6 +29,24 @@ const stateReasons: Record<string, string> = {
   birth_unclear: 'Check the birth date for each child who could receive a share.',
   as_of_unclear: 'Choose a date before the first possible day of death or on or after the last day.',
 };
+
+// After a Menu action leaves this land, the court land's heading takes focus. The Menu hands focus to
+// its trigger, which goes away with this land, and a court family's land is the same view as this page,
+// so the router won't move focus (Reed's land is already mounted behind the worked example). Wait,
+// a frame at a time, until this land has gone, then focus the land's heading unless focus moved on.
+function focusLandAfterLeaving() {
+  let frames = 0;
+  const tick = () => {
+    if (document.querySelector('.state-land:not([hidden])') && frames++ < 30) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body && !document.querySelector('#command-menu')?.contains(active)) return;
+    document.querySelector<HTMLElement>('#land h1')?.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(tick);
+}
 
 function StopReasons({ codes, state }: { codes: string[]; state: State }) {
   return <ul class="state-owners">{codes.map((code, index) => <li key={`${code}-${index}`}>
@@ -112,7 +133,20 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
     }
   }
 
-  return <article class="state-land worksheet own-family" hidden={hidden}>
+  // The header links hide on a phone, so this land offers the Menu as every other view does. The
+  // worked example lists the court families; a typed family lists only itself, as its own land does.
+  const menu = !hidden && createPortal(<CommandMenu
+    families={worked
+      ? courtFamilies.map(({ title: label, href, verdict }) => ({ label, arrow: true, detail: verdictWord(verdict), run: () => { goTo(href); focusLandAfterLeaving(); } }))
+      : [{ label: title, current: true, run: () => heading.current?.focus() }]}
+    actions={[
+      { label: 'Back to court family', arrow: true, run: () => { openCourt(); focusLandAfterLeaving(); } },
+      ...(changeFamily ? [{ label: 'Change this family', arrow: true, run: changeFamily }] : []),
+      { label: 'Court check', arrow: true, run: () => goTo('#/check') },
+      { label: 'For judges', arrow: true, run: () => goTo('#/judge') },
+    ]} />, document.querySelector('#command-menu')!);
+
+  return <>{menu}<article class="state-land worksheet own-family" hidden={hidden}>
     <h1 ref={heading} tabIndex={-1}>{title}</h1>
     {worked && <><p>This worked example uses a family made for the calculation. It has no court case.</p>
       <p>{worked}</p></>}
@@ -133,5 +167,5 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
       {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
       <button type="button" onClick={openCourt}>Back to court family</button>
     </div>
-  </article>;
+  </article></>;
 }
