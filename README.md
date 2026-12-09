@@ -10,7 +10,7 @@ Open the page and tap J. C. Reed: two lines, 1/2 + 1/8 = 5/8, each with the stat
 
 Every Heir lets you add each relative and watch the land split, death by death: who owns a piece today, how small each piece is, and whose signature it may need. Each share shows the Georgia rule in force on the day of that death and the statute line behind it. When the record is missing a fact, like who died first, it stops and names that fact instead of guessing.
 
-Georgia only. A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
+The web page and phone apps cover Georgia. The command line also covers seven more states ([Land in more than one state](#land-in-more-than-one-state)). A worksheet to bring to a lawyer, not legal advice. Each rule era and the statute text behind it is in [docs/law.md](docs/law.md). [docs/LEGAL_DESIGN.md](docs/LEGAL_DESIGN.md) lists the rules that keep it to information and never advice, with the code and test behind each, and [docs/UPL-NOTE.md](docs/UPL-NOTE.md), a draft for a Georgia lawyer to review, lines them up with Georgia's practice-of-law statute. What it can't do yet is in [Limits](#limits).
 
 ![The land page for Reed v. Norman on December 31, 1920. The headline reads 8 owners, smallest share 1/40, above a bar split into each owner's share.](docs/img/readme-land.webp)
 
@@ -180,6 +180,18 @@ flowchart LR
 ![Neo4j Browser drawing the two paths from the Reed premises to J. C. Reed](docs/img/neo4j-browser-jc-reed.png)
 
 _J. C. Reed's two paths in Neo4j Browser, read over Bolt from `relate serve` on loopback._
+
+### Land in more than one state
+
+Land follows the law of the state it sits in. A family file can give each tract its state: Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia or Alabama. Each state gets its own Relate graph, with the family and only that state's land, and the same [cypher/holdings.cypher](cypher/holdings.cypher) reads each one. A refusal in one state leaves the shares in the others.
+
+```bash
+uv run everyheir holdings --worked-example ga-fl-shared-child --asof 2026-12-01
+```
+
+One death splits two tracts two ways. The Georgia land goes 1/2 to the spouse and 1/2 to the child under O.C.G.A. § 53-2-1. The Florida land goes all to the spouse under Fla. Stat. § 732.102(2), since the child is both of theirs. Each share prints with the statute line it rests on.
+
+The seven new states quote their official codes word for word, 98 lines in all. I checked each line against the state's live official page, and a state's rule settles a death only after that check is recorded beside it. Only Georgia is checked against court cases. How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and every line with its source is in [docs/states/STATUTES.md](docs/states/STATUTES.md).
 
 ### The model test
 
