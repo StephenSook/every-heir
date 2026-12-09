@@ -1,4 +1,3 @@
-import { useId } from 'preact/hooks';
 import type { BothWays as Ways, BothWaysBranch } from '../engine/protocol';
 import { leftOutLine } from '../engine/left-out';
 import { opinionPage } from './court-families';
@@ -67,11 +66,12 @@ function Branch({ ways, branch, person, name }: { ways: Ways; branch: BothWaysBr
 
 // Under a stop card whose death stops on one question with two answers: each answer, side by side,
 // worked out by the page's own edit on a copy (both-ways.ts). The record is unchanged.
+// aria-label, not aria-labelledby to a useId heading: the axe check crashed Playwright's Firefox on
+// the labelled version once an answer was added (a test-tool crash, as in Ask the graph).
 export function BothWays({ ways, person, names }: { ways: Ways; person: string; names: ReadonlyMap<string, string> }) {
-  const id = useId();
   const name = (who: string) => names.get(who) ?? who;
-  return <section class="both-ways" aria-labelledby={id} data-both-ways={person}>
-    <h2 id={id}>Both answers</h2>
+  return <section class="both-ways" aria-label="Both answers" data-both-ways={person}>
+    <h2>Both answers</h2>
     <p class="both-ways-note">These are what-ifs, not the record. Each one adds that answer and works the family out again.</p>
     <div class="both-ways-branches">
       {ways.branches.map((branch) => <Branch key={branch.answer} ways={ways} branch={branch} person={person} name={name} />)}
