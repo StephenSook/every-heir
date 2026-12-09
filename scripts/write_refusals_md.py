@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from everyheir.cli import HOLDINGS_EXITS  # noqa: E402
+from everyheir.states.refusals import WORDING as STATE_WORDING  # noqa: E402
 
 SOURCE = ROOT / "docs" / "refusals.json"
 OUTPUT = ROOT / "docs" / "refusals.md"
@@ -44,12 +45,11 @@ def render(data: dict[str, Any]) -> str:
     out = [
         "# Refusals",
         "",
-        "Every Heir stops and names the reason when the record can't settle a question, instead"
-        f" of guessing. This page lists all {len(refusals)} refusal codes. Each code has a reason"
-        " and a step to take.",
+        f"The Georgia worksheet has {len(refusals)} refusal codes. The Python worksheet has"
+        f" {len(STATE_WORDING)} additional codes for Florida and New York.",
         "",
-        "It's generated from `docs/refusals.json` by `scripts/write_refusals_md.py`, and"
-        " `--check` fails when it's stale. Not legal advice.",
+        "`scripts/write_refusals_md.py` builds this page from `docs/refusals.json` and"
+        " `src/everyheir/states/refusals.py`. Not legal advice.",
         "",
         "A death is checked in steps. A missing death date, a problem with its rule era, or a"
         " family deeper than 30 generations is reported first and alone. The reasons about the"
@@ -61,6 +61,9 @@ def render(data: dict[str, Any]) -> str:
             continue
         out += ["", f"## {heading}", "", "| Code | Why | What to do |", "| --- | --- | --- |"]
         out += [f"| `{r['code']}` | {cell(r['reason'])} | {cell(r['fix'])} |" for r in rows]
+    out += ["", "## Florida and New York land", ""]
+    for code, (reason, fix) in sorted(STATE_WORDING.items()):
+        out += [f"- **`{code}`** {reason} {fix}"]
     out += [
         "",
         "## Exit codes of everyheir holdings",
