@@ -290,9 +290,9 @@ test('the box opens with the first question run, and a question runs as soon as 
   await expect(query).toHaveValue(/^MATCH \(p:Person\) WHERE p\.died_from IS NOT NULL/);
 });
 
-// A query that returns paths gets them drawn beside the table, as the owner panel draws a share's
+// A query that returns paths gets them drawn above the table, as the owner panel draws a share's
 // lines, and each table cell reads the path with its exact shares.
-test('a path result is drawn beside the table, the first three when there are more', async ({ page }, testInfo) => {
+test('a path result is drawn above the table, the first three when there are more', async ({ page }, testInfo) => {
   await page.goto('./#/judge');
   await expectReady(page);
   const ask = page.getByRole('region', { name: 'Ask the graph', exact: true });

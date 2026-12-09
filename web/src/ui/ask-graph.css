@@ -130,29 +130,41 @@
 
 .ask-paths-note { margin: 0; font: 500 var(--fs-micro) / 1.4 var(--mono); }
 
+/* The drawings take the full width above the table: the merged graph at its own size, scrolling only
+   where it is still wider than that, and each path's drawing side by side where they fit. */
 .ask-merged-path { overflow-x: auto; }
 .ask-merged-path .share-diamond { max-width: none; }
+
+.ask-path-drawings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--s-5);
+}
 
 .ask-paths .share-diamond {
   margin-block: var(--s-2);
 }
 
-@media (min-width: 900px) {
-  .ask-path-results {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-}
+.ask-scroll-hint { margin: 0; font: 500 var(--fs-micro) / 1.4 var(--mono); }
 
-/* Ids, fractions and column names stay whole: the box scrolls sideways instead of breaking them. */
+/* Ids, fractions and column names stay whole: the box scrolls sideways instead of breaking them. A
+   route and its steps wrap instead, so the table fits the box where it can. */
 .ask-table table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
   overflow-wrap: normal;
 }
 
 .ask-table :is(th, td) {
   white-space: nowrap;
 }
+
+.ask-table td.ask-cell-wrap {
+  min-inline-size: 12rem;
+  white-space: normal;
+}
+
+.ask-table .ask-path-link { white-space: nowrap; }
 
 /* Why a death isn't settled, in words: a short paragraph in its cell, not one line across the page. */
 .ask-table .ask-cell-prose {

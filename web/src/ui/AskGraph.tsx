@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { questions } from 'virtual:readme-facts';
 import type { AskRequest, AskResponse, WorkerResponse } from '../engine/protocol';
@@ -98,8 +99,48 @@ const drawnPaths = 3;
 // Keep the merged drawing small enough to follow without scrolling past dozens of named boxes.
 const maxMergedNodes = 24;
 
+// Whether a box that scrolls sideways is wider inside than it shows, kept up to date as the box or
+// what's in it changes size. `key` changes with what's in it.
+function useOverflow<T extends HTMLElement>(key: unknown) {
+  const ref = useRef<T>(null);
+  const [over, setOver] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      setOver(false);
+      return;
+    }
+    const check = () => setOver(element.scrollWidth > element.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [key]);
+  return [ref, over] as const;
+}
+
+// A box's own line saying it scrolls, shown only while it is wider inside than it shows.
+function ScrollHint({ id, over, what }: { id: string; over: boolean; what: string }) {
+  return over ? <p class="ask-scroll-hint" id={id}>Scroll sideways to see {what}.</p> : null;
+}
+
+// A path's text in pieces, each box and each link whole: "(J. J. Reed)", "-[:PASSED_TO 1/2]->", ...
+export function pathPieces(text: string): string[] {
+  return text.split(/(?<!<)(?=<?-\[:)|(?<=\]->?)(?=\()/);
+}
+
+// A path's text, with a place to break the line between each box and link, so a long route wraps in
+// its cell. A link stays on one line, and a long name may still break at its spaces. The text itself is
+// the same.
+function PathText({ text }: { text: string }) {
+  return <>{pathPieces(text).map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}
+    {/^<?-\[/.test(piece) ? <span class="ask-path-link">{piece}</span> : piece}</Fragment>)}</>;
+}
+
 function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
   const measure = useDiagramMeasure();
+  const id = useId();
   const [showMerged, setShowMerged] = useState(false);
   const graph = useMemo(() => paths.size > 1 ? mergeQueryPaths(paths.values()) : undefined, [paths]);
   const tooLarge = !!graph && graph.nodes.length > maxMergedNodes;
@@ -109,6 +150,7 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
     return Array.from(paths.values()).slice(0, drawnPaths).map(({ nodes, edges, label }) =>
       ({ drawing: layoutPathDiagram(nodes, edges, measure), label }));
   }, [merged, paths, measure]);
+  const [box, over] = useOverflow<HTMLDivElement>(merged ? drawings : undefined);
   const diagrams = drawings.map(({ drawing, label }, index) => <PathDiagram key={index} drawing={drawing} label={label} />);
   return <div class="ask-paths">
     {graph && <div class="ask-paths-controls">
@@ -119,7 +161,13 @@ function ResultPaths({ paths }: { paths: ReadonlyMap<unknown, QueryPath> }) {
         {tooLarge ? 'Too large for one graph' : merged ? 'Draw each path' : 'Draw as one graph'}
       </button>
     </div>}
-    {merged ? <div class="ask-merged-path" tabIndex={0} role="group" aria-label="Merged path drawing">{diagrams}</div> : diagrams}
+    {/* The graph takes the full width above the table. Where it is still wider than that, as on a
+        phone, a line says so and the box scrolls. */}
+    {merged ? <>
+      <ScrollHint id={`${id}-hint`} over={over} what="the whole graph" />
+      <div ref={box} class="ask-merged-path" tabIndex={0} role="group" aria-label="Merged path drawing"
+        aria-describedby={over ? `${id}-hint` : undefined}>{diagrams}</div>
+    </> : <div class="ask-path-drawings">{diagrams}</div>}
   </div>;
 }
 
@@ -182,6 +230,7 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
     }
     return found;
   }, [result]);
+  const [tableBox, tableOver] = useOverflow<HTMLDivElement>(result);
   // Where the person links open the land, when that isn't the date the query read.
   const linked = result?.kind === 'ask_result'
     && result.rows.some((row) => result.columns.some((column) => typeof row[column] === 'string' && persons.has(row[column] as string)));
@@ -362,7 +411,9 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
       {result?.kind === 'ask_error' && <p class="ask-error" role="alert">{result.message}</p>}
       {result?.kind === 'ask_result' && result.columns.length > 0 && <div class={paths.size ? 'ask-path-results' : undefined}>
         {paths.size > 0 && <ResultPaths paths={paths} />}
-        <div class="ask-table" tabIndex={0} role="group" aria-label="Query result table">
+        <ScrollHint id={`${id}-table-hint`} over={tableOver} what="every column" />
+        <div ref={tableBox} class="ask-table" tabIndex={0} role="group" aria-label="Query result table"
+          aria-describedby={tableOver ? `${id}-table-hint` : undefined}>
           <table class="record-table" aria-label="Results">
             <thead><tr>{result.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
             <tbody>{result.rows.map((row, index) => <tr key={index}>
@@ -372,9 +423,13 @@ export function AskGraph({ defaults, send, scope = '', people = [], family, fami
                 const why = column === 'settled' && value === false && typeof row.id === 'string'
                   ? settledWords?.get(row.id) : undefined;
                 if (why) return <td key={cell} data-settled-why><span class="ask-cell-prose">false. {why}</span></td>;
+                const path = paths.get(value);
+                // A route and its steps wrap in their cells, so the table fits the page's width.
+                if (path) return <td key={cell} class="ask-cell-wrap"><PathText text={path.text} /></td>;
+                if (column === 'steps' && typeof value === 'string') return <td key={cell} class="ask-cell-wrap">{value}</td>;
                 return <td key={cell}>{typeof value === 'string' && persons.has(value)
                   ? <a class="text-target" href={personLink(value, read?.asof, family, years)}>{value}</a>
-                  : paths.get(value)?.text ?? cellText(value)}</td>;
+                  : cellText(value)}</td>;
               })}
             </tr>)}</tbody>
           </table>

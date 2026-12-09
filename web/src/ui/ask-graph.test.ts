@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
-import { askPresets, linkDate, personChoices, personLink, personParameters, presetNotes, queryParameters, splitQuery } from './AskGraph';
+import { askPresets, linkDate, pathPieces, personChoices, personLink, personParameters, presetNotes, queryParameters,
+  splitQuery } from './AskGraph';
 import { mergeQueryPaths, readQueryPath } from './query-path';
 import { layoutPathDiagram } from './share-diamond';
 import { PathDiagram } from './ShareDiamond';
@@ -66,6 +67,14 @@ test('a Reed result gives the table and the shared drawing the same path and sha
     expect(PathDiagram({ drawing })).toMatchObject({ type: 'svg', props: { 'aria-hidden': 'true' } });
   });
 }, 15000);
+
+test('a path breaks only between its boxes and links, and its pieces put back give the same text', () => {
+  const text = '(the premises in dispute, Catoosa County)<-[:HELD 1/1]-(J. J. Reed)-[:PASSED_TO 1/2]->(J. C. Reed)';
+  expect(pathPieces(text)).toEqual(['(the premises in dispute, Catoosa County)', '<-[:HELD 1/1]-', '(J. J. Reed)',
+    '-[:PASSED_TO 1/2]->', '(J. C. Reed)']);
+  expect(pathPieces(text).join('')).toBe(text);
+  expect(pathPieces('(A)-[:CHILD_OF]->(B)<-[:MARRIED]-(C)')).toEqual(['(A)', '-[:CHILD_OF]->', '(B)', '<-[:MARRIED]-', '(C)']);
+});
 
 test('the ten presets use the README table questions and their Cypher file names', () => {
   const engine = readFileSync(new URL('../../../docs/engine.md', import.meta.url), 'utf8');
