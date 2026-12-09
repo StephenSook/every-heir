@@ -1,0 +1,894 @@
+{
+  "note": "Hand-worked examples for the Python engine. These are invented family records for testing the statutes, with no court judgment or real family behind them. Not legal advice.",
+  "examples": [
+    {
+      "id": "ga-fl-shared-child",
+      "basis": "O.C.G.A. § 53-2-1(c)(1): spouse and child share equally. Fla. Stat. § 732.102(2): both have only this child, so the spouse takes the Florida tract.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ga-tract",
+            "tract_name": "GA parcel",
+            "state": "GA",
+            "share": [
+              1,
+              1
+            ]
+          },
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ga-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          }
+        },
+        "fl-tract": {
+          "owners": {
+            "spouse": "1/1"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-only",
+      "basis": "EPTL § 4-1.1(a)(2): spouse and no issue.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "owners": {
+            "spouse": "1/1"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-fl-descendant-lines",
+      "basis": "EPTL §§ 4-1.1(a)(3), 1-2.16: one child takes 1/3. Pool 2/3, then divide by three. Fla. Stat. §§ 732.103(1), 732.104: divide into thirds by child, preserving each branch.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "living-child",
+            "name": "Living Child",
+            "born": "1971",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "branch-a",
+            "name": "Branch A",
+            "born": "1970",
+            "died": "2020"
+          },
+          {
+            "id": "branch-b",
+            "name": "Branch B",
+            "born": "1972",
+            "died": "2021"
+          },
+          {
+            "id": "a-one",
+            "name": "A One",
+            "born": "1999",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "b-one",
+            "name": "B One",
+            "born": "1999",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "b-two",
+            "name": "B Two",
+            "born": "1999",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "living-child",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-a",
+            "parent": "owner"
+          },
+          {
+            "child": "branch-b",
+            "parent": "owner"
+          },
+          {
+            "child": "a-one",
+            "parent": "branch-a"
+          },
+          {
+            "child": "b-one",
+            "parent": "branch-b"
+          },
+          {
+            "child": "b-two",
+            "parent": "branch-b"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          },
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "branch-a",
+          "branch-b",
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "owners": {
+            "living-child": "1/3",
+            "a-one": "2/9",
+            "b-one": "2/9",
+            "b-two": "2/9"
+          }
+        },
+        "fl-tract": {
+          "owners": {
+            "living-child": "1/3",
+            "a-one": "1/3",
+            "b-one": "1/6",
+            "b-two": "1/6"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-and-issue",
+      "basis": "EPTL § 4-1.1(a)(1): the fixed dollar amount and half of the residue require estate value and allocation.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "ny_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "fl-homestead",
+      "basis": "Fla. Stat. § 732.401(1)-(2): homestead can create a life estate or an elected tenancy in common.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ga-tract",
+            "tract_name": "GA parcel",
+            "state": "GA",
+            "share": [
+              1,
+              1
+            ]
+          },
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": true
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ga-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          }
+        },
+        "fl-tract": {
+          "refusal": "fl_homestead"
+        }
+      }
+    },
+    {
+      "id": "fl-homestead-unknown",
+      "basis": "Fla. Stat. § 732.401: homestead status was not supplied.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "refusal": "fl_homestead_unknown"
+        }
+      }
+    },
+    {
+      "id": "fl-spouse-descendants-unknown",
+      "basis": "Fla. Stat. § 732.102(2)-(4): the surviving spouse might have other descendants.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "refusal": "fl_descendants_unconfirmed"
+        }
+      }
+    },
+    {
+      "id": "fl-child-of-decedent-only",
+      "basis": "Fla. Stat. §§ 732.102(3), 732.103(1): complete descendant records establish the child is not the spouse's descendant.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          }
+        }
+      }
+    },
+    {
+      "id": "fl-other-child-of-spouse",
+      "basis": "Fla. Stat. §§ 732.102(4), 732.103(1): the couple share a child and the spouse has another living child.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          },
+          {
+            "id": "other-child",
+            "name": "Other Child",
+            "born": "1982",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "other-child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "child": "1/2"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-parents-outside-scope",
+      "basis": "EPTL § 4-1.1(a)(4): a parent survives, beyond the encoded classes.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1928",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "state_heir_class_unmodeled"
+        }
+      }
+    },
+    {
+      "id": "before-state-eras",
+      "basis": "The dated Florida and New York rules do not cover a death in 1890.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1850",
+            "died": "1890-01-01"
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1852",
+            "alive_on": "1891-01-31"
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          },
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "fl-tract": {
+          "refusal": "state_era_unavailable"
+        },
+        "ny-tract": {
+          "refusal": "state_era_unavailable"
+        }
+      }
+    },
+    {
+      "id": "ga-fl-second-death",
+      "basis": "O.C.G.A. § 53-2-1(c)(1), (3): the spouse keeps one half and the grandchild inherits the child's half. Fla. Stat. § 732.102(2): the spouse took the whole tract at the first death. The child had no Florida share to pass.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "died": "2024-10-01"
+          },
+          {
+            "id": "grandchild",
+            "name": "Grandchild",
+            "born": "2010",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          },
+          {
+            "child": "grandchild",
+            "parent": "child"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ga-tract",
+            "tract_name": "GA parcel",
+            "state": "GA",
+            "share": [
+              1,
+              1
+            ]
+          },
+          {
+            "person": "owner",
+            "tract": "fl-tract",
+            "tract_name": "FL parcel",
+            "state": "FL",
+            "share": [
+              1,
+              1
+            ],
+            "homestead": {
+              "owner": false
+            }
+          }
+        ],
+        "deaths": [
+          "owner",
+          "child"
+        ]
+      },
+      "expected": {
+        "ga-tract": {
+          "owners": {
+            "spouse": "1/2",
+            "grandchild": "1/2"
+          }
+        },
+        "fl-tract": {
+          "owners": {
+            "spouse": "1/1"
+          }
+        }
+      }
+    }
+  ]
+}

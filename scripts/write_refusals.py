@@ -29,7 +29,7 @@ def main() -> int:
         print("usage: write_refusals.py [--check]", file=sys.stderr)
         return 2
     path.write_text(text, encoding="utf-8")
-    print(f"wrote {refusals.OUTPUT} ({len(refusals.table())} codes)")
+    print(f"wrote {refusals.OUTPUT}")
     return 0
 
 

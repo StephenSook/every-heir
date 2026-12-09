@@ -642,13 +642,13 @@
   in: ["docs/mobile-test.md"]
   test: "android/app/src/androidTest/kotlin/com/stephensookra/everyheir/LawSearchTest.kt::matchesEverySearchVectorAndTheStoreMetadata"
   status: WIRED
-- id: phone-android-unpublished
+- id: phone-android-published
   surface: "README.md"
-  says: "The Android APK is not published yet."
+  says: "The signed Android APK is a [GitHub release](https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0), with its SHA-256 beside it."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
-  untested: "A GitHub state: gh release list --repo StephenSook/every-heir printed nothing on 2026-12-04, so no APK is published. The release script that signs it is the proof file. No offline test can read the release list."
+  untested: "A GitHub state: on 2026-12-08 gh release view android-1.5.0 listed every-heir-1.5.0.apk (62,523,355 bytes) and its .sha256, and the downloaded APK hashed to 20a679c290d66c883b97b28657125b52d7b3b5805a2748cfe4e5085543536bb0, the archived release build's hash. The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
 - id: phone-worksheet-questions
   surface: "docs/mobile.md"
