@@ -7073,3 +7073,11 @@ One entry per change: what changed, why, and how it was checked.
 - Why: on the test laptop the longest task is about 0.3 s, but GitHub's shared 4-vCPU runners took 1.1 to 1.3 s for the same family, so the 1 s check failed on CI about half the time (runs 48336341812 and 48349096053 on December 9, 2026) and left a red mark on main. No document claims the 1 s figure. Stephen chose this in chat: keep 1 s locally, 2 s on CI.
 - Checked: the test passes locally on Chromium desktop and phone with the 1 s bound; the CI run on this change is the check of the 2 s bound.
 
+
+## 2026-12-09
+
+### The README and judge guide link the new film
+
+- What: `README.md` and `docs/JUDGES.md` now read "Demo video (1:59): https://youtu.be/9SQATZLBsHo", and `tests/test_readme.py` pins the new line.
+- Why: the film was re-cut (v4: the opening split screen, the eight-state map and the 3D graph walk) and published as a new YouTube video, since YouTube can't replace a file. The old video, h_fBL2ACivw, is now private, so its link would be dead for a judge. The Devpost project and the hackathon entry already point at the new video.
+- Checked: the new video's oEmbed answers 200 and its public watch page lists a manual English caption track and a length of 119 s; the old video's oEmbed answers 403. The README tests pass.

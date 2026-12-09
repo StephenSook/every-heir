@@ -191,7 +191,7 @@ PITCH = (
 
 
 # The demo film, public on YouTube, linked right under the live demo here and in docs/JUDGES.md.
-VIDEO = "Demo video (1:58): https://youtu.be/h_fBL2ACivw"
+VIDEO = "Demo video (1:59): https://youtu.be/9SQATZLBsHo"
 
 
 def test_the_film_link_sits_under_the_live_demo_and_in_the_judges_guide() -> None:
