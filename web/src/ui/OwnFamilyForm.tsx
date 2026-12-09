@@ -31,7 +31,7 @@ import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
   birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
-  withoutAnswers,
+  stateLandAfterEstateStateEdit, withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -110,6 +110,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const gedcomOpener = useRef<HTMLElement | null>(null);
   const election = useRef<HTMLSelectElement>(null);
   const focusedExample = useRef(0);
+  const previousEstateStates = useRef<ReturnType<typeof estateStatesByPerson> | undefined>(undefined);
   // Set when a file opens: its answer is checked against the opened family's widows the first time
   // the first holder's status can be read, and dropped unless they are the widows it names.
   const checkOpenedAnswer = useRef(false);
@@ -134,9 +135,14 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     { id: holderId, name: personName(holderId) },
     ...heirs.filter(({ evidence }) => evidence === 'died').map(({ id }, index) => ({ id, name: personName(id) || `Heir ${index + 1}` })),
   ];
-  const estateStates = estateStatesByPerson(
+  const estateStates = useMemo(() => estateStatesByPerson(
     [{ holder: holderId, state: stateLand.primary.state }, ...stateLand.extra], children, marriages,
-  );
+  ), [stateLand.primary.state, stateLand.extra, children, marriages]);
+  useLayoutEffect(() => {
+    const before = previousEstateStates.current;
+    previousEstateStates.current = estateStates;
+    if (before) setStateLand((land) => stateLandAfterEstateStateEdit(land, before, estateStates));
+  }, [estateStates]);
   const familyLinks = { heirs, children, marriages };
   const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
   const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
@@ -301,7 +307,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   function clearCompleteLists() {
-    setStateLand((land) => ({ ...land, people: land.people.map((row) => withoutAnswers(row, ['complete', 'parents'])) }));
+    setStateLand((land) => ({ ...land, people: land.people.map((row) => withoutAnswers(row, ['complete'])) }));
   }
 
   function clearConsent(person: string) {
@@ -369,6 +375,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     if (problem) return problem;
     const opened = openFamilyValues(values, openedIds());
     const { answer, widows } = opened.election;
+    // The opened answers belong to the opened tracts and links.
+    previousEstateStates.current = undefined;
     setHolder(opened.holder);
     setTract(opened.tract);
     setShare(opened.share);

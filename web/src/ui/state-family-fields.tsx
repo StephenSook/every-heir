@@ -138,6 +138,20 @@ export function estateStatesByPerson(
   return candidates;
 }
 
+export function stateLandAfterEstateStateEdit(
+  fields: StateFields<string>,
+  before: ReadonlyMap<string, ReadonlySet<State>>, after: ReadonlyMap<string, ReadonlySet<State>>,
+): StateFields<string> {
+  const people = fields.people.map((row) => {
+    const previous = before.get(row.person);
+    const current = after.get(row.person);
+    const sameSize = (previous?.size ?? 0) === (current?.size ?? 0);
+    if (sameSize && ![...(previous ?? [])].some((state) => !current?.has(state))) return row;
+    return withoutAnswers(row, ['rights', 'parents', 'survival']);
+  });
+  return people.some((row, index) => row !== fields.people[index]) ? { ...fields, people } : fields;
+}
+
 type FamilyLinks = {
   heirs: readonly { id: string; name: string }[];
   children: readonly { child: string; parent: string }[];

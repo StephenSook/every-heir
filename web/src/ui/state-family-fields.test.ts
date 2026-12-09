@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { alabamaParentNote, estateStatesByPerson, firstLand, stateLandAfterDeathEdit } from './state-family-fields';
+import {
+  alabamaParentNote, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, stateLandAfterEstateStateEdit,
+} from './state-family-fields';
 
 test('shows estate questions for each tract holder and possible heirs in that state', () => {
   const states = estateStatesByPerson(
@@ -17,6 +19,65 @@ test('shows estate questions for each tract holder and possible heirs in that st
     ['owner', new Set(['NC'])], ['child', new Set(['NC', 'AL'])],
     ['grandchild', new Set(['NC', 'AL'])], ['spouse', new Set(['NC', 'AL'])],
   ]));
+});
+
+test('a changed set of estate states removes only the affected answers', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', born: '1940', complete: true, rights: true, parents: false, survival: true },
+    { person: 'spouse', rights: false },
+    { person: 'other-owner', rights: true },
+  ] };
+  const marriages = [{ partner: 'owner', spouse: 'spouse' }];
+  const before = estateStatesByPerson([{ holder: 'owner', state: 'SC' }, { holder: 'other-owner', state: 'AL' }], [], marriages);
+  const after = estateStatesByPerson([{ holder: 'owner', state: 'VA' }, { holder: 'other-owner', state: 'AL' }], [], marriages);
+  expect(stateLandAfterEstateStateEdit(fields, before, after).people).toStrictEqual([
+    { person: 'owner', born: '1940', complete: true }, { person: 'spouse' }, fields.people[2],
+  ]);
+});
+
+test('adding, removing or moving a tract clears answers where it changes the estate states', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', rights: true }, { person: 'other-owner', rights: false },
+  ] };
+  const empty = estateStatesByPerson([], [], []);
+  const held = estateStatesByPerson([{ holder: 'owner', state: 'SC' }], [], []);
+  const moved = estateStatesByPerson([{ holder: 'other-owner', state: 'SC' }], [], []);
+  for (const [before, after] of [[empty, held], [held, empty]]) {
+    expect(stateLandAfterEstateStateEdit(fields, before, after).people).toStrictEqual([
+      { person: 'owner' }, fields.people[1],
+    ]);
+  }
+  expect(stateLandAfterEstateStateEdit(fields, held, moved).people).toStrictEqual([
+    { person: 'owner' }, { person: 'other-owner' },
+  ]);
+});
+
+test('child and marriage edits clear answers for the people who lose a state', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', rights: true }, { person: 'child', rights: true }, { person: 'spouse', rights: true },
+  ] };
+  const holdings = [{ holder: 'owner', state: 'SC' }] as const;
+  const children = [{ child: 'child', parent: 'owner', eligible: 'yes' }];
+  const marriages = [{ partner: 'child', spouse: 'spouse' }];
+  const before = estateStatesByPerson(holdings, children, marriages);
+  const childEdit = estateStatesByPerson(holdings, [{ ...children[0], eligible: 'no' }], marriages);
+  expect(stateLandAfterEstateStateEdit(fields, before, childEdit).people).toStrictEqual([
+    fields.people[0], { person: 'child' }, { person: 'spouse' },
+  ]);
+  const marriageEdit = estateStatesByPerson(holdings, children, []);
+  expect(stateLandAfterEstateStateEdit(fields, before, marriageEdit).people).toStrictEqual([
+    fields.people[0], fields.people[1], { person: 'spouse' },
+  ]);
+});
+
+test('the same estate states in a different order keep the answers', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', rights: true, parents: false, survival: true },
+  ] };
+  const holdings = [{ holder: 'owner', state: 'SC' }, { holder: 'owner', state: 'AL' }] as const;
+  const before = estateStatesByPerson(holdings, [], []);
+  const after = estateStatesByPerson([holdings[1], holdings[0], holdings[1]], [], []);
+  expect(stateLandAfterEstateStateEdit(fields, before, after)).toBe(fields);
 });
 
 test('Alabama names an unlinked heir only after the parent answer is Yes', () => {

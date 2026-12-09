@@ -100,6 +100,66 @@ test('North Carolina names the missing estate answer and then matches the Python
   await expect(complete).toHaveValue('yes');
 });
 
+test('Virginia asks for a new estate answer after a tract moves from South Carolina', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('sc-spouse-only');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const family: FamilyFileValues = {
+    holder: owner.name, tract: example.tractName, share: '1/1', death: owner.died!,
+    heirs: [{ name: spouse.name, evidence: 'alive', day: spouse.alive_on! }],
+    marriages: [{ spouse: 1, sex: 'F' }], children: [], electionAnswer: '',
+    stateLand: {
+      primary: { state: 'SC', homestead: [] }, extra: [],
+      people: [{ person: 0, born: owner.born, complete: true }, { person: 1, born: spouse.born }],
+    },
+  };
+  await form.getByLabel('Open family file').setInputFiles({ name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) });
+  const first = form.getByRole('group', { name: 'Land and first holder' });
+  const state = first.getByRole('combobox', { name: 'State', exact: true });
+  const rights = first.getByLabel(usualShares);
+  const complete = first.getByLabel(/later generations listed/);
+  const workOut = form.getByRole('button', { name: 'Work out shares' });
+  const land = page.locator('.state-land');
+  const tract = land.getByRole('region', { name: example.tractName });
+  const change = land.getByRole('button', { name: 'Change this family' });
+  const spouseShare = tract.getByRole('heading', { name: example.owners[0], exact: true });
+  const refusal = tract.getByText('va_ordinary_shares_unconfirmed', { exact: true });
+
+  await expect(state).toHaveValue('SC');
+  await rights.selectOption('yes');
+  await workOut.click();
+  await expect(tract.getByText('South Carolina', { exact: true })).toBeVisible();
+  await expect(spouseShare).toBeVisible();
+  await change.click();
+  await expect(rights).toHaveValue('yes');
+
+  await state.selectOption('VA');
+  await expect(rights).toHaveValue('');
+  await expect(complete).toHaveValue('yes');
+  await expectPhoneWidth(page);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    form.getByRole('button', { name: 'Save family file' }).click(),
+  ]);
+  const saved = JSON.parse(await readFile(await download.path(), 'utf8')) as FamilyFileValues;
+  expect(saved.stateLand?.primary.state).toBe('VA');
+  expect(saved.stateLand?.people.find(({ person }) => person === 0))
+    .toStrictEqual({ person: 0, born: owner.born, complete: true });
+
+  await workOut.click();
+  await expect(tract.getByText('Virginia', { exact: true })).toBeVisible();
+  await expect(refusal).toBeVisible();
+  await expect(spouseShare).toHaveCount(0);
+  await change.click();
+  await expect(rights).toHaveValue('');
+  await rights.selectOption('yes');
+  await workOut.click();
+  await expect(spouseShare).toBeVisible();
+  await expect(refusal).toHaveCount(0);
+});
+
 test('Alabama needs survival and parent answers on the deceased heir row', async ({ page }) => {
   const form = await openForm(page);
   const example = vector('al-spouse-no-issue-or-parent');
@@ -168,9 +228,10 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
   const contents = await readFile(await download.path());
   await row.getByLabel('Evidence date').fill('2025-06-06');
   for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
-  await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
-  await expect(parentNote).toHaveCount(0);
   await parents.selectOption('yes');
+  await expect(parentNote).toHaveCount(0);
+  await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
+  await expect(parents).toHaveValue('yes');
   await expect(parentNote).toBeVisible();
   await expect(parentNote).toHaveText(`No link to ${owner.name} for ${secondParent.name}. A parent counts only with a child link.`);
   await expectPhoneWidth(page);
