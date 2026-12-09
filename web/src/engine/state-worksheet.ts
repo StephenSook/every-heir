@@ -126,21 +126,26 @@ function readPartition(family: StateFamily, state: State, holdings: StateHolding
     const tracts = [...new Map(holdings.map(({ tract, tract_name }) => [tract, tract_name]))]
       .map(([id, name]) => ({ id, name, state }));
     if (stopped) return tracts.map((tract) => ({ ...tract, codes: stopped.codes, about: people.get(stopped.person)?.name }));
-    // The Python state report withholds the whole partition when a death date is unclear.
-    for (const { id } of tracts) {
+    const outOfRange = (error: unknown) => error instanceof Error && error.message.includes('integer out of range');
+    // As the Python state report does (cli._owner_lines), read the tracts in id order, each one's
+    // owners and then its unclear deaths. The first problem withholds the whole partition: owners
+    // that overflow 64 bits, or a death date that leaves the date unclear.
+    const owners = new Map<string, Holding[]>();
+    for (const { id } of [...tracts].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+      try {
+        owners.set(id, readHoldings(db, id, asof));
+      } catch (error) {
+        if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
+        throw error;
+      }
       const [unclear] = query<{ name: string }>(db, 'holdings_unclear', holdingsParameters(id, asof));
       if (unclear) return tracts.map((tract) => ({ ...tract, codes: ['as_of_unclear'], about: unclear.name }));
     }
     const pathsFor = ownerPathsReader(db, [], true);
     try {
-      return tracts.map((tract) => {
-        const owners = readHoldings(db, tract.id, asof);
-        return { ...tract, owners, paths: pathsFor(tract.id, asof, owners) };
-      });
+      return tracts.map((tract) => ({ ...tract, owners: owners.get(tract.id)!, paths: pathsFor(tract.id, asof, owners.get(tract.id)!) }));
     } catch (error) {
-      if (error instanceof Error && error.message.includes('integer out of range')) {
-        return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
-      }
+      if (outOfRange(error)) return tracts.map((tract) => ({ ...tract, codes: ['share_arithmetic_out_of_range'] }));
       throw error;
     }
   } catch (error) {

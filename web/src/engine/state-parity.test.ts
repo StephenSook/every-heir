@@ -128,3 +128,27 @@ test('a simultaneous death is checked as Python checks it', () => {
   self.simultaneous_deaths = [{ people: ['owner', 'owner'] }];
   expect(summary(readStateWorksheet(self, vector.as_of).tracts)).toEqual({ 'ny-tract': { refusals: ['bad_value'] } });
 });
+
+test('each tract reads its owners, then its dates, in tract order', () => {
+  // Python reads tract a first: its owners overflow 64 bits, so the report gives
+  // share_arithmetic_out_of_range, though tract z's date is unclear.
+  const family: StateFamily = {
+    people: [
+      { id: 'owner', name: 'Owner', born: ['1950-01-01', '1950-12-31'], died: ['2024-06-01', '2024-06-01'], descendants_complete: true },
+      { id: 'c1', name: 'First child', born: ['1980-01-01', '1980-12-31'], alive_on: '2025-01-01' },
+      { id: 'c2', name: 'Second child', born: ['1982-01-01', '1982-12-31'], alive_on: '2025-01-01' },
+      { id: 'p2', name: 'Other holder', born: ['1955-01-01', '1955-12-31'], died: ['2024-06-01', '2024-06-30'], descendants_complete: true },
+      { id: 'c3', name: 'Third child', born: ['1985-01-01', '1985-12-31'], alive_on: '2025-01-01' },
+    ],
+    children: [{ child: 'c1', parent: 'owner' }, { child: 'c2', parent: 'owner' }, { child: 'c3', parent: 'p2' }],
+    marriages: [],
+    holdings: [
+      { person: 'p2', tract: 'z', tract_name: 'Tract Z', state: 'FL', num: 1n, den: 1n, homestead: { p2: false } },
+      { person: 'owner', tract: 'a', tract_name: 'Tract A', state: 'FL', num: 1n, den: 9223372036854775807n, homestead: { owner: false } },
+    ],
+    deaths: ['owner', 'p2'],
+  };
+  expect(summary(readStateWorksheet(family, '2024-06-15').tracts)).toEqual({
+    a: { refusals: ['share_arithmetic_out_of_range'] }, z: { refusals: ['share_arithmetic_out_of_range'] },
+  });
+});
