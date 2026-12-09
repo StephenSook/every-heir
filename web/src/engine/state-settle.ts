@@ -128,16 +128,22 @@ function floridaSpouseQuote(db: RelateDb, x: string, ctx: Context, spouse: Spous
   if (!rows[0]?.spouse_complete) throw unconfirmed();
   let spouseOnly = false;
   let uncertain = false;
+  let spouseLineUncertain = false;
   for (const row of rows) {
     if (row.of_decedent && row.of_spouse) continue;
     const survives = row.born_to && row.born_to < ctx.died_from
       && [row.alive_on, row.died_from].some((day) => day && day > ctx.died_to);
-    if (row.of_decedent && survives) return 'spouse-nonshared-decedent';
-    if (!row.of_decedent && survives) spouseOnly = true;
-    else if (!row.of_decedent || !row.died_to || row.died_to >= ctx.died_from) uncertain = true;
+    if (row.of_decedent) {
+      if (survives) return 'spouse-nonshared-decedent';
+      if (!row.died_to || row.died_to >= ctx.died_from) uncertain = true;
+    } else if (survives) spouseOnly = true;
+    else spouseLineUncertain = true;
   }
   if (uncertain) throw unconfirmed();
-  return spouseOnly ? 'spouse-nonshared-spouse' : 'spouse-and-descendants';
+  // One surviving descendant of the spouse alone meets subsection (4), whatever the others' status.
+  if (spouseOnly) return 'spouse-nonshared-spouse';
+  if (spouseLineUncertain) throw unconfirmed();
+  return 'spouse-and-descendants';
 }
 
 function branches(descendants: Descendant[]) {
