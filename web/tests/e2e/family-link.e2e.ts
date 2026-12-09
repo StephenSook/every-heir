@@ -92,8 +92,15 @@ test('a typed family goes into a link only when Copy link is pressed', async ({ 
     expect(await shares(recipient)).toEqual(original);
     expect(opened.some((request) => request.isNavigationRequest())).toBe(true);
     expectOnlyOwnFiles(opened, new URL(link).origin, [marker, token]);
-    // A family opened from a link is in that tab's address bar, so a reload opens it again.
+    // Opening the link imports the family into the tab and takes the link out of the address bar,
+    // so the recipient's reload clears it too, unless they copy it again.
+    expect(new URL(recipient.url()).hash).toBe('#/');
     await recipient.reload();
+    await expectReady(recipient);
+    await expect(recipient.getByText(name('Child'), { exact: true })).toHaveCount(0);
+    await expect(recipient.getByRole('heading', { level: 1 })).toContainText('8 owners');
+    // The same link opened again gives the same shares.
+    await recipient.goto(link);
     await expect(landRows(recipient).getByText(name('Child'), { exact: true })).toBeVisible();
     expect(await shares(recipient)).toEqual(original);
   } finally {
@@ -130,6 +137,15 @@ test('an edited court family goes into a link only when asked, and the link repl
   await expect(page.getByText(/Reed v\. Norman .* Edited family/).first()).toBeVisible();
   expect(await shares(page)).toEqual(original);
   await expect(page.getByRole('button', { name: 'Copy link', exact: true })).toBeVisible();
+  // The link leaves the address bar once its family is in the tab. Only its date stays, as a land date.
+  expect(new URL(page.url()).hash).toMatch(/^#\/\?asof=\d{4}-\d{2}-\d{2}$/);
+  // An edit after opening is the tab's own. Opening the same link again is a fresh import without it.
+  await addChild(page, 'Third added child');
+  await expect(landRows(page).getByText('Third added child', { exact: true })).toBeVisible();
+  await page.goto(second);
+  await expect(landRows(page).getByText('Second added child', { exact: true })).toBeVisible();
+  await expect(landRows(page).getByText('Third added child', { exact: true })).toHaveCount(0);
+  expect(await shares(page)).toEqual(original);
   await page.goto(first);
   await expect(landRows(page).getByText('First added child', { exact: true })).toBeVisible();
   await expect(landRows(page).getByText('Second added child', { exact: true })).toHaveCount(0);
@@ -139,11 +155,39 @@ test('an edited court family goes into a link only when asked, and the link repl
   await expect(page.getByRole('alert')).toHaveText('This family link could not be opened.');
 });
 
+test('a link opened in a tab never comes back through Back or Forward', async ({ page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  const { name, eligibility } = await fillOwnFamily(page, ' back-9c2e');
+  await eligibility.selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(landRows(page).getByText(name('Child'), { exact: true })).toBeVisible();
+  const link = await copyFamily(page);
+  await page.reload();
+  await expectReady(page);
+  await expect(page.getByText(name('Child'), { exact: true })).toHaveCount(0);
+
+  // Open the link in this tab, then go back to the court family and press the browser's Back.
+  await page.goto(link);
+  await expect(landRows(page).getByText(name('Child'), { exact: true })).toBeVisible();
+  expect(page.url()).not.toContain('share');
+  await page.getByRole('button', { name: 'Back to court family', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('8 owners');
+  for (const step of ['back', 'forward'] as const) {
+    if (step === 'back') await page.goBack();
+    else await page.goForward();
+    expect(page.url(), step).not.toContain('share');
+    await expect(page.getByRole('heading', { level: 1 }), step).toContainText('8 owners');
+    await expect(page.getByText(name('Child'), { exact: true }), step).toHaveCount(0);
+  }
+});
+
 test('a bad, unknown-version or long link shows a refusal and a way back', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', (error) => errors.push(error));
   await page.goto('./#/?share=v1.invalid');
   await expect(page.getByRole('alert')).toHaveText('This family link could not be opened.');
+  expect(new URL(page.url()).hash).toBe('#/');
   await page.goto('./#/?share=v2.abc');
   await expect(page.getByRole('alert')).toHaveText('This family link could not be opened.');
   await page.goto(`./#/?share=v1.${'a'.repeat(16_001)}`);

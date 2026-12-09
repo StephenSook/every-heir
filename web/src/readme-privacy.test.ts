@@ -10,7 +10,8 @@ test('the README names every way a typed family leaves the tab', () => {
   expect(readme).not.toContain('the link in the address bar holds the family');
   expect(readme).toContain('The form, shares, and worksheet stay in this tab. Only a family file you save, '
     + 'a worksheet you print or save, or a link you copy, leaves it. Typing and editing never change the address bar.');
-  expect(readme).toContain('Anyone with that link can open the family.');
+  expect(readme).toContain('Anyone with that link can open the family. Opening a link brings the family into that tab and '
+    + 'takes the link out of the address bar, so a reload clears it there too.');
 });
 
 test('the README claims only what the stubbed print check can see', () => {

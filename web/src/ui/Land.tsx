@@ -19,11 +19,12 @@ import { courtFamilies, courtFiguresAtDate, verdictWord } from './court-families
 import { courtChip, courtChipFor } from './court-chip';
 import { CourtCheckTable } from './CourtCheckTable';
 import { LawSearch } from './LawSearch';
-import { DateSlider, type DateTick } from './DateSlider';
+import { DateSlider } from './DateSlider';
 import { EditSheet } from './EditSheet';
 import { FamilyCards, type PassedStep } from './FamilyCards';
 import { JudgePage } from './JudgePage';
 import { LandBar } from './LandBar';
+import { asofForYear, deathTimeline, replayStart } from './land-dates';
 import { landContext } from './land-context';
 import { LateHeirConfirm, type Eligibility } from './LateHeirConfirm';
 import { LateHeirReplay, lateHeirId } from './LateHeirReplay';
@@ -55,44 +56,6 @@ const REPLAY_START_HOLD = 700;
 const REPLAY_DEATH_HOLD = 1100;
 type Deaths = FamilyExport['deaths'];
 const phoneLayout = '(width < 900px)';
-
-// A typed-in family also marks the death settle_all stopped at, so its year can be read: the share
-// stays with that person, estate not worked out.
-function deathTimeline(facts: Facts, deaths: Deaths, withStopped = false) {
-  const settled = new Set(deaths.filter((death) => withStopped || death.settled).map(({ person }) => person));
-  const dates = facts.people.filter(({ id, died_to }) => died_to && settled.has(id))
-    .sort((a, b) => a.died_to!.localeCompare(b.died_to!));
-  const ticksByYear = new Map<number, DateTick>();
-  // Previous and Next death stop on each death's own last day, so two deaths in one year are two steps.
-  const stepsByDate = new Map<string, DateTick>();
-  for (const { name, died_to } of dates) {
-    const asof = died_to!;
-    const year = Number(asof.slice(0, 4));
-    const previous = ticksByYear.get(year);
-    ticksByYear.set(year, { year, asof, deaths: [...(previous?.deaths ?? []), name] });
-    stepsByDate.set(asof, { year, asof, deaths: [...(stepsByDate.get(asof)?.deaths ?? []), name] });
-  }
-  return { dates, ticksByYear, ticks: [...ticksByYear.values()], steps: [...stepsByDate.values()] };
-}
-
-function asofForYear(year: number, ticks: ReadonlyMap<number, DateTick>) {
-  return ticks.get(year)?.asof ?? `${year}-12-31`;
-}
-
-// The slider's first year is the year before the first death. Its date is the day before any
-// recorded death could have happened, so it shows the first holding: December 31 of that year
-// can fall inside a death range (J. J. Reed died between 1898 and 1899), or before anything the
-// family file records (Frady's first death is April 28, 1971).
-function replayStart(firstYear: number, facts: Facts) {
-  const earliest = facts.people.map(({ died_from }) => died_from).filter((day): day is string => !!day).sort()[0];
-  const yearEnd = `${firstYear}-12-31`;
-  if (!earliest) return yearEnd;
-  // An ISO date string parses as UTC with its four-digit year, so the day before is exact.
-  const before = new Date(`${earliest}T00:00:00Z`);
-  before.setUTCDate(before.getUTCDate() - 1);
-  const dayBefore = before.toISOString().slice(0, 10);
-  return dayBefore < yearEnd ? dayBefore : yearEnd;
-}
 
 // The owner's PASSED_TO steps on every line and tract, each once, at its earliest place on a line.
 function passedSteps(paths: Snapshot['paths'], owner?: string) {

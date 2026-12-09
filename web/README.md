@@ -54,7 +54,9 @@ The form, shares, and worksheet stay in this tab. Only a family file you save,
 a worksheet you print or save, or a link you copy, leaves it. Typing and editing
 never change the address bar. **Copy link** puts the family after the `#` of a
 link, which the browser doesn't send to the server. Anyone with that link can
-open the family.
+open the family. Opening a link brings the family into that tab and takes the
+link out of the address bar, so a reload clears it there too. A browser that
+opens a link can keep it in its history.
 
 Workbox 7.4.1 brings in the deprecated build-time dependency `glob` 11.1.0. The lockfile keeps the warning and omits its upstream contact address to pass the repo's leak guard.
 

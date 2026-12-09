@@ -20,6 +20,7 @@ import {
 } from './marriages';
 import { ownFamilyStatus } from './own-family-status';
 import { PrivacyNotice, privateText } from './PrivacyNotice';
+import { linkedDateFits } from './land-dates';
 import { openingAsOf, runOwnSteps } from './own-family-steps';
 import { refusalCopy } from './refusal-text';
 import { RefusalToast } from './RefusalToast';
@@ -443,9 +444,15 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       const asof = openingAsOf(settledReply.outcome.settled, { id: holderId, died: dates }, heirs);
       const readRefusal = await runOwnSteps(send, [{ call: 'holdings', args: { tract: tractId, as_of: asof } }]);
       if (readRefusal) { setRefusal(readRefusal); return; }
-      const result = await send({ kind: 'own_view', asof: asofFromLink ?? asof, commit: true });
+      const result = await send({ kind: 'own_view', asof, commit: true });
       if (result.kind === 'refused') { setRefusal(result); return; }
       if (result.kind !== 'own_view') throw new Error('View failed.');
+      // A link's date opens the land only inside this family's own dates, the years its slider
+      // reaches. Any other date opens on the latest settled death, as the form does.
+      if (asofFromLink && asofFromLink !== asof && linkedDateFits(result.facts, result.deaths, asofFromLink, true)) {
+        const dated = await send({ kind: 'own_view', asof: asofFromLink });
+        if (dated.kind === 'own_view') { show({ ...result, snapshot: dated.snapshot }, values); return; }
+      }
       show(result, values);
     } catch {
       setError('The family could not be worked out. Your entered facts are still here.');

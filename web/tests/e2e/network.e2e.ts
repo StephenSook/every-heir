@@ -162,7 +162,8 @@ test('private entry and worksheet make no requests or storage changes', async ({
     await expect(notice.getByRole('heading')).toHaveText('Your family stays on this device');
     await expect(notice.locator(':scope > p')).toHaveText('Nothing you type is sent anywhere. Every Heir has no account and stores '
       + 'nothing on a server. What you type stays in this tab and is gone when you close or reload it, unless you save a '
-      + 'family file or print the worksheet. Copy link puts your family into a link. Anyone with that link can open it.');
+      + 'family file or print the worksheet. Copy link puts your family into a link. Anyone with that link can open it. '
+      + 'A browser that opens it can keep it in its history.');
     const why = notice.locator('details');
     await expect(why.locator('p')).toBeHidden();
     // Tall enough to tap, with a closed arrow that turns to an open one, and it opens and closes

@@ -13,7 +13,7 @@ import { FamilyEntry } from './ui/FamilyEntry';
 import { isDate } from './ui/family-file';
 import { badFamilyLink, decodeFamilyLink, type FamilyLink, type FamilyLinkData } from './ui/family-link';
 import { HonestLoader, type LoaderSteps } from './ui/HonestLoader';
-import { familyRoute, readRoute, startHeaderNavigation } from './ui/router';
+import { readRoute, startHeaderNavigation } from './ui/router';
 import { UnknownFamily } from './ui/UnknownFamily';
 
 startHeaderNavigation();
@@ -104,24 +104,41 @@ function setConnection() {
 window.addEventListener('online', setConnection);
 window.addEventListener('offline', setConnection);
 
-// link: the copied family link this load opens. The page never writes one into the address bar:
-// only a link the person copied and opened puts a family there.
+// link: the copied family link this load imports. The page never writes a family into the address
+// bar, and it takes an opened link out of it at once (syncFamily), so the family lives in this tab's
+// memory only.
 type FamilyLoad = { id: string; link?: FamilyLink; downloads: AbortController; engine?: ReturnType<typeof connectWorker> };
 let active: FamilyLoad | undefined;
 
+// The land's address for a court family, with a date for the land to open on (Land checks it
+// against the family's own dates, as it does any linked date).
+function landAddress(id: string, asof?: string) {
+  const params = new URLSearchParams();
+  if (id !== reedFamilyId) params.set('family', id);
+  if (asof) params.set('asof', asof);
+  return `#/${params.size ? `?${params}` : ''}`;
+}
+
 // A link that does not decode, names another family, or whose edits no longer replay shows a plain
-// refusal and a way back to the land, never a half-built family.
-function refuseFamilyLink(load: FamilyLoad, message: string) {
+// refusal and a way back to the land, never a half-built family. So does a link the engine never
+// started for.
+function refuseFamilyLink(load: FamilyLoad, message: string, after?: EngineStatus) {
   if (load !== active) return;
   load.engine?.close();
   active = undefined;
-  status.value = undefined;
+  status.value = after;
   removeLoader();
   const refocus = takeOverLand();
+  const land = landAddress(load.id);
   render(<article class="record-page">
     <h1 tabIndex={-1}>Family link</h1>
     <p role="alert">{message}</p>
-    <p><a class="text-target" href={familyRoute('/', load.id === reedFamilyId ? undefined : load.id)}>Back to land</a></p>
+    {/* The address is already the land's, so following the link would change nothing: load it here. */}
+    <p><a class="text-target" href={land} onClick={(event) => {
+      event.preventDefault();
+      if (location.hash !== land) history.replaceState(history.state, '', land);
+      syncFamily();
+    }}>Back to land</a></p>
   </article>, landRoot);
   refocus();
 }
@@ -188,6 +205,8 @@ async function start(load: FamilyLoad) {
     load.engine = engine;
     const ready = await engine.send({ kind: 'init', wasm });
     if (ready.kind !== 'ready') {
+      if (link) return refuseFamilyLink(load, 'The engine did not start, so this family link could not be opened.',
+        { state: 'did-not-start' });
       status.value = { state: 'did-not-start' };
       removeLoader();
       engine.close();
@@ -231,9 +250,14 @@ async function start(load: FamilyLoad) {
         if (result.kind !== 'edited') throw new Error(badFamilyLink);
         restoredEdit = result;
       }
-      const snapshot = await engine.send({ kind: 'holdings', asof: link.asof });
+      const snapshot = await engine.send({ kind: 'holdings', asof: latest.asof });
       if (snapshot.kind !== 'holdings') throw new Error(badFamilyLink);
       latest = snapshot;
+      // The link's one date goes to the land as a linked date, which it opens only inside this
+      // family's own dates. A second date in the link was dropped with the rest of it.
+      if (load === active && location.hash === landAddress(load.id)) {
+        history.replaceState(history.state, '', landAddress(load.id, link.asof));
+      }
     }
     updateLoader({ shares: latest.rows.length });
     // Load the disclosure font before announcing a quiet, verified tab.
@@ -286,8 +310,12 @@ function syncFamily() {
   const id = link || view === '/' || view === '/worksheet' || view === '/judge' && params.has('family')
     ? params.get('family') ?? reedFamilyId
     : active?.engine ? active.id : reedFamilyId;
-  // Moving between pages keeps the family in the tab. A different link opens its own family.
-  if (id === active?.id && (!link || link.token === active.link?.token && link.asof === active.link.asof)) return;
+  // An opened link is an import, not a place. The address goes back to the land at once, so the
+  // family stays in this tab's memory only: a reload, Back or Forward never opens it again, and
+  // every time a link is opened it is a fresh import of that link alone.
+  if (link) history.replaceState(history.state, '', landAddress(id));
+  // Moving between pages keeps the family in the tab.
+  else if (id === active?.id) return;
   if (active) {
     showIntro = false;
     removeLoader();

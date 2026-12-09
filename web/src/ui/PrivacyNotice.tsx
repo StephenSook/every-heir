@@ -11,7 +11,8 @@ export function PrivacyNotice() {
     <h2>Your family stays on this device</h2>
     <p>Nothing you type is sent anywhere. Every Heir has no account and stores nothing on a server. What you
       type stays in this tab and is gone when you close or reload it, unless you save a family file or print
-      the worksheet. Copy link puts your family into a link. Anyone with that link can open it.</p>
+      the worksheet. Copy link puts your family into a link. Anyone with that link can open it. A browser that
+      opens it can keep it in its history.</p>
     <details>
       <summary>Why this matters</summary>
       <p>Some buyers look for heirs who don't know they own a share, buy it cheaply, and then ask a court to
