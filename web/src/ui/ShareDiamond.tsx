@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Point } from '@dagrejs/dagre';
-import type { PathLine } from '../engine/paths';
+import type { PathLine, PathStep } from '../engine/paths';
 import type { Share } from '../engine/rational';
 import { estimate, layoutDiamond, type Diamond, type Measure } from './share-diamond';
 
@@ -36,10 +36,15 @@ export function useDiagramMeasure() {
   return useMemo(renderedWidth, [fonts]);
 }
 
-export function PathDiagram({ drawing: { width, height, nodes, edges }, label }: { drawing: Diamond; label?: string }) {
+type Highlight = Pick<PathStep, 'from' | 'to'> | 'all';
+
+export function PathDiagram({ drawing: { width, height, nodes, edges }, label, highlight }: {
+  drawing: Diamond; label?: string; highlight?: Highlight;
+}) {
   return <svg class="share-diamond" data-share-diamond viewBox={`0 0 ${width} ${height}`} width={width}
     {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })} focusable="false">
     {edges.map(({ id, from, to, label, held, arrow, points, labelX, labelY, labelWidth }) => <g key={id ?? `${from}>${to}`}
+      data-highlighted={!held && (highlight === 'all' || (highlight?.from === from && highlight.to === to)) ? '' : undefined}
       data-diamond-edge={held ? `held ${to}` : `${from} ${to}`} class={held ? 'diamond-held' : 'diamond-passed'}>
       <polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} />
       {arrow && <polygon points={arrowhead(arrow === 'backward' ? [...points].reverse() : points)} />}
@@ -55,11 +60,11 @@ export function PathDiagram({ drawing: { width, height, nodes, edges }, label }:
 }
 
 // The owner's lists below the drawing give screen readers the same lines, shares and sum.
-export function ShareDiamond({ tract, owner, total, lines, names }: {
-  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>;
+export function ShareDiamond({ tract, owner, total, lines, names, highlight }: {
+  tract: string; owner: string; total: Share; lines: PathLine[]; names: ReadonlyMap<string, string>; highlight?: Highlight;
 }) {
   const measure = useDiagramMeasure();
   const drawing = useMemo(() => layoutDiamond({ tract, owner, total, lines, names, measure }),
     [tract, owner, total, lines, names, measure]);
-  return <PathDiagram drawing={drawing} />;
+  return <PathDiagram drawing={drawing} highlight={highlight} />;
 }
