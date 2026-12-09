@@ -1,11 +1,28 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { isValidElement, toChildArray, type ComponentChildren, type VNode } from 'preact';
+import { expect, test, vi } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { FamilyExport } from '../engine/export-types';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExactJson } from '../engine/rational';
+import { LandBar } from './LandBar';
 import { landWaiting } from './land-waiting';
 import { reasonsQuestion } from './stop-reasons';
+
+// Read LandBar's markup in Node without running its DOM measurement effects.
+vi.mock('preact/hooks', () => ({
+  useId: () => 'land-bar-test',
+  useLayoutEffect: () => {},
+  useRef: (current: unknown) => ({ current }),
+  useState: (initial: unknown) => [initial, () => {}],
+}));
+
+type ElementNode = VNode<Record<string, unknown>>;
+
+function elements(children: ComponentChildren): ElementNode[] {
+  return toChildArray(children).flatMap((child) =>
+    isValidElement(child) ? [child as ElementNode, ...elements(child.props.children)] : []);
+}
 
 const read = (path: string) => parseExactJson(readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8'));
 const court = (id: string) => read(`data/export/${id}.json`) as FamilyExport;
@@ -34,7 +51,7 @@ test("each court family's line names the land it holds in the engine's fractions
   }
 });
 
-test("Jones's waiting line follows the date of the daughter's unsettled holding", async () => {
+test("Jones's waiting line and owner description follow the daughter's unsettled holding", async () => {
   const jones = court('jones-v-alexander');
   const found = jones.to_settle!;
   const source = readFileSync(new URL('../../../data/export/jones-v-alexander.json', import.meta.url), 'utf8');
@@ -49,6 +66,28 @@ test("Jones's waiting line follows the date of the daughter's unsettled holding"
     expect(after.rows.find(({ owner }) => owner === found.death)).toMatchObject({ num: 1n, den: 3n, died_unsettled: true });
     expect(landWaiting(found, jones.facts, before.rows)).toBeUndefined();
     expect(landWaiting(found, jones.facts, after.rows)?.land).toContain('1/3 of the land waits');
+
+    const names = new Map(jones.facts.people.map(({ id, name }) => [id, name]));
+    for (const { rows, asof } of [before, after]) {
+      const waitingOn = new Map(rows.filter(({ owner, died_unsettled }) => owner === found.death && died_unsettled)
+        .map(({ owner }) => [owner, names.get(owner)!]));
+      const tree = elements(LandBar({ rows, asof, names, waitingOn, select: () => {}, family: () => null,
+        path: null, signatures: null, children: null, childLinks: [], lightLines: () => {}, finishCrossing: () => {} }));
+      const owners = tree.filter(({ props }) => props['data-owner'] !== undefined);
+      expect(owners).toHaveLength(3);
+      for (const { props } of owners) {
+        const row = elements(props.children);
+        const button = row.find(({ type }) => type === 'button')!;
+        const describedBy = button.props['aria-describedby'];
+        if (waitingOn.has(String(props['data-owner']))) {
+          expect(describedBy).toEqual(expect.any(String));
+          const note = row.find(({ props }) => props.id === describedBy);
+          expect(note?.props.children).toBe('Waiting on the death of a daughter of Mollie Nunnally (the wife who died in 1950)');
+        } else {
+          expect(describedBy).toBeUndefined();
+        }
+      }
+    }
   });
 }, 15000);
 

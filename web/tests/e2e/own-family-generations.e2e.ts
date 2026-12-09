@@ -151,8 +151,12 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   await expect(page.locator('.land-owners')).toHaveAttribute('data-holdings-asof', after);
   expect(await ownersOnScreen(page)).toEqual(byName(entries, owners[after]));
   const row = page.locator('.land-owners [data-owner]').filter({ hasText: name });
+  const button = row.getByRole('button');
+  const waitedOn = `Waiting on ${death.replace(/^The /, 'the ')}`;
   await expect(row.locator('.land-owner-estate')).toHaveText('estate not worked out');
-  await expect(row.getByRole('button')).toHaveAccessibleName(/, estate not worked out, \d+\/\d+, \d+ lines? of descent$/);
+  await expect(button).toHaveAccessibleName(/, estate not worked out, \d+\/\d+, \d+ lines? of descent$/);
+  await expect(row.getByText(waitedOn, { exact: true })).toBeVisible();
+  await expect(button).toHaveAccessibleDescription(waitedOn);
   // On the bar that share is hatched as waiting, labeled with the death it waits on, its own; every
   // other owner keeps the pattern its place gives it, as its swatch shows.
   // The page gives the people it enters its own ids.
@@ -162,9 +166,9 @@ test('two heirs who died the same day stop that death with the unclear-order ref
   await expect(piece).toHaveAttribute('data-waiting-on', name);
   await expect(row.locator('.land-swatch')).toHaveAttribute('data-pattern', 'waiting');
   // Its label, or the folded label it shares on a narrow bar, names that death on hover.
-  const waitedOn = `Waiting on ${death.replace(/^The /, 'the ')}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedWaiting = waitedOn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await expect(page.locator(`.land-label[data-label-owners*='"${id}"']`))
-    .toHaveAttribute('title', new RegExp(`(^|, )${waitedOn} \\d+/\\d+(,|$)`));
+    .toHaveAttribute('title', new RegExp(`(^|, )${escapedWaiting} \\d+/\\d+(,|$)`));
   for (const other of await page.locator('.land-strip > [data-segment="owner"]').all()) {
     const [owner] = JSON.parse((await other.getAttribute('data-segment-owners'))!) as string[];
     if (owner === id) continue;

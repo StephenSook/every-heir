@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Holding } from '../engine/verify';
 import type { FamilyExport } from '../engine/export-types';
 import { playLandCrossing, type LandCrossing } from '../motion/land-motion';
@@ -64,12 +64,14 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
   const [width, setWidth] = useState(0);
   const [measureLabel, setMeasureLabel] = useState<(text: string) => number>();
   const [openTail, setOpenTail] = useState(false);
+  const waitingId = useId();
   const ordered = orderLandRows(rows);
   const layout = refusal || stoppedLabel ? undefined : layoutLandBar(ordered, width);
   const segments = layout?.segments ?? [];
   // A waiting share is labeled with the death it waits on, where the owner's name would go.
-  const labelNames = waitingOn?.size ? new Map([...names, ...[...waitingOn].map(([owner, death]) =>
-    [owner, `Waiting on ${deathOf(death)}`] as const)]) : names;
+  const waitingLabels = new Map([...(waitingOn ?? [])].map(([owner, death]) =>
+    [owner, `Waiting on ${deathOf(death)}`] as const));
+  const labelNames = waitingLabels.size ? new Map([...names, ...waitingLabels]) : names;
   const labels = layout && measureLabel ? planLandLabels(layout, labelNames, width, measureLabel, newHeir) : [];
   // Every other owner keeps the pattern its place gives it.
   const pieces = segments.map((segment, index) => ({
@@ -188,18 +190,22 @@ export function LandBar({ rows, asof, names, selected, select, family, path, sig
             event.preventDefault();
             buttons[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
           }}>
-          {ordered.filter(({ owner }) => openTail || !small.has(owner)).map((holding) => {
+          {ordered.filter(({ owner }) => openTail || !small.has(owner)).map((holding, index) => {
             const { owner, num, den, paths, died_unsettled: unsettled } = holding;
             const name = names.get(owner) ?? owner;
+            const waitingLabel = waitingLabels.get(owner);
+            const descriptionId = waitingLabel ? `${waitingId}-waiting-${index}` : undefined;
             return <li key={owner} data-owner={owner} data-num={String(num)} data-den={String(den)} data-paths={String(paths)}>
               <button type="button" aria-expanded={selected === owner}
                 aria-label={ownerButtonLabel(name, num, den, paths, !!unsettled)}
+                aria-describedby={descriptionId}
                 onClick={(event) => select(owner, event.currentTarget)}>
                 {/* The spaces keep the visible text readable as words, so it matches the spoken name. */}
                 <span class="land-owner-name"><span class="land-swatch" data-pattern={patterns.get(owner)} aria-hidden="true" />{name}</span>{' '}
                 {unsettled && <><small class="land-owner-estate">estate not worked out</small>{' '}</>}
                 <strong>{num.toString()}/{den.toString()}</strong>
               </button>
+              {waitingLabel && <p class="land-owner-waiting" id={descriptionId}>{waitingLabel}</p>}
               {court?.figures.map((figure, index) => {
                 // One owner's own figure. A figure for several owners together (Reed's 3/8 for the seven
                 // plaintiffs) stays on the Check page, so a row never repeats a shared number.
