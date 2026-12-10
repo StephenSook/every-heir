@@ -303,11 +303,11 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
                         Modifier.fillMaxWidth().testTag("state-born-${person.id}"), singleLine = true,
                         label = { Text("Born (a year or YYYY-MM-DD)") },
                     )
+                    YesNo("Are all of ${person.name}'s children, grandchildren and later generations listed?",
+                        "state-complete-${person.id}", facts.complete[person.id]) {
+                        facts = facts.copy(complete = facts.complete.with(person.id, it))
+                    }
                     if (person.died != null) {
-                        YesNo("Are all of ${person.name}'s children, grandchildren and later generations listed?",
-                            "state-complete-${person.id}", facts.complete[person.id]) {
-                            facts = facts.copy(complete = facts.complete.with(person.id, it))
-                        }
                         if (facts.state in usualShareStates) {
                             YesNo("Does ${person.name}'s estate record show that nothing changes the usual land shares?",
                                 "state-rights-${person.id}", facts.rights[person.id]) {

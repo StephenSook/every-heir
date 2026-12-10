@@ -123,30 +123,37 @@ internal object StateLand {
         val bornProblem: Boolean
             get() = born.values.map { it.trim() }.any { it.isNotEmpty() && !Regex("[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?").matches(it) }
 
-        /** The entered family as the state worksheet takes it, with every holding on land in [state]. */
+        /**
+         * The entered family as the state worksheet takes it, with every holding on land in [state].
+         * Each person carries every answer given for them, living or not, as the web's form sends
+         * them: Florida, Virginia and Alabama read a living spouse's complete-family answer. The
+         * homestead answers are only for people who died, as the web keeps them.
+         */
         fun family(calls: OwnFamilyEntry.Calls): StateFamily {
             val people = mutableListOf<StateFamily.Person>()
             val holdings = mutableListOf<StateFamily.Holding>()
             val marriages = mutableListOf<StateFamily.Link>()
             val children = mutableListOf<StateFamily.Link>()
+            val deceased = calls.entries.filterIsInstance<StoreRunner.Entry.Person>().filter { it.person.died != null }
+                .map { it.person.id }.toSet()
             for (entry in calls.entries) when (entry) {
                 is StoreRunner.Entry.Person -> {
                     val p = entry.person
-                    val died = p.died != null
                     people += StateFamily.Person(
                         p.id, p.name, bornRange(p.id), p.died?.let { it.from.toString() to it.to.toString() },
                         p.aliveOn?.toString(), p.sex, p.spouseElection,
-                        descendantsComplete = complete[p.id].takeIf { died },
-                        specialRightsResolved = rights[p.id].takeIf { died },
-                        alabamaParentsComplete = parents[p.id].takeIf { died && state == "AL" },
-                        alabamaSurvivalConfirmed = survival[p.id].takeIf { died && state == "AL" },
+                        descendantsComplete = complete[p.id],
+                        specialRightsResolved = rights[p.id],
+                        alabamaParentsComplete = parents[p.id],
+                        alabamaSurvivalConfirmed = survival[p.id],
                     )
                 }
                 is StoreRunner.Entry.Holding -> {
                     val h = entry.holding
+                    val answers = homestead.filterKeys { it in deceased }
                     holdings += StateFamily.Holding(
                         h.person, h.tract, h.tractName, BigInteger(h.num), BigInteger(h.den), state,
-                        homestead.takeIf { state == "FL" && it.isNotEmpty() },
+                        answers.takeIf { state == "FL" && it.isNotEmpty() },
                     )
                 }
                 is StoreRunner.Entry.Marriage -> marriages += StateFamily.Link(entry.a, entry.b)
