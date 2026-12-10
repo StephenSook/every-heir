@@ -1,0 +1,21 @@
+# Court checks outside Georgia
+
+Each family here comes from one published appellate opinion about land outside Georgia. The family file holds the facts only: the people, the links between them, the deaths and dates, and the land with its state. Every fact quotes the committed opinion word for word. The court's figures are not in the family file.
+
+The check ran in this order, one commit per step:
+
+1. The facts went in, beside the opinions under `sources/`.
+2. The court's figures were written to a file outside the repo, and its SHA-256 was taken.
+3. The seal: every family was replayed under the state rules in release mode. `sealed.json` records the engine digest, each state's rule digest, each family file's SHA-256, every death's outcome and every tract's owners after each settled death. It went in with `answers.sha256`, the figures file's SHA-256.
+4. The reveal: `answers.json` went in. It is read only when its SHA-256 matches `answers.sha256` and the hash in `sealed.json`. Each figure is answered from the sealed predictions alone, by the same steps the Georgia held-out test uses. `comparison.json` is the result.
+
+The seal shows the engine, the rules and the predictions were fixed before the figures entered the repo. The same session found, read and encoded these opinions, so it doesn't show the facts were encoded without seeing the figures.
+
+A figure's kind follows the Georgia check. `court` is the court's own figure. `claim` is what a party alleged, and `narrative` is a figure stated in the facts. Only `court` and `claim_upheld` count as decided.
+
+```sh
+uv run python scripts/state_courts.py compare    # each figure from the seal
+uv run python scripts/state_courts.py replay     # does today's engine still agree?
+```
+
+`tests/test_state_courts.py` recomputes `comparison.json` from the seal, checks the seal was committed before the answers and never changed, and replays every family on today's engine. This is not legal advice.
