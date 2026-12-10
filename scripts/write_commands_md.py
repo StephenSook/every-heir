@@ -687,8 +687,9 @@ COMMANDS = (
         "Compare the figures that appellate opinions about land outside Georgia state with"
         " predictions sealed before those figures were added to the repo.",
         "Reads `state-courts/` and the opinions its families quote. `seal` writes"
-        " `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once"
-        " `state-courts/answers.json` exists. `compare --write` writes"
+        " `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once a seal"
+        " or `state-courts/answers.json` exists. `compare` refuses a family file that differs"
+        " from the one the seal names, and `compare --write` writes"
         " `state-courts/comparison.json`. `replay` settles the families again on today's engine"
         " and writes nothing.",
         (

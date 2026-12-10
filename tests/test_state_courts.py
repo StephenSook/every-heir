@@ -9,15 +9,21 @@ and check that today's engine still gives the sealed predictions.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
+import os
 import shutil
 import subprocess
+import sys
+from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 
+from everyheir.families import expected_figures
+from everyheir.sealed import share_from_record
 from everyheir.states import court
 
 # This checkout, from the test's own path, not wherever the installed package points.
@@ -94,13 +100,20 @@ def first_commit(path: str) -> str | None:
     return found.stdout.split()[-1]
 
 
+def skip_outside_ci(reason: str) -> NoReturn:
+    # CI checks out the full history, so there the order can always be read: fail, don't skip.
+    if os.environ.get("CI"):
+        pytest.fail(f"{reason}, and CI checks out the full history")
+    pytest.skip(reason)
+
+
 def test_the_seal_was_committed_before_the_answers_and_never_changed() -> None:
     if shutil.which("git") is None or git("rev-parse", "--git-dir").returncode != 0:
-        pytest.skip("needs the git history")
+        skip_outside_ci("needs the git history")
     sealed_at = first_commit(court.SEALED)
     answers_at = first_commit(court.ANSWERS)
     if sealed_at is None or answers_at is None:
-        pytest.skip("the files are not committed yet")
+        skip_outside_ci("the seal and the answers are not both committed")
     assert sealed_at != answers_at
     assert git("merge-base", "--is-ancestor", sealed_at, answers_at).returncode == 0
     # The answers hash went in with the seal, and the answers were absent then.
@@ -126,3 +139,55 @@ def test_answers_that_do_not_match_the_committed_hash_are_refused(tmp_path: Path
     answers.write_bytes(answers.read_bytes() + b"\n")
     with pytest.raises(court.StateCourtError, match="does not match the hash"):
         court.compare(tmp_path)
+
+
+def test_every_owner_a_figure_names_holds_a_share_in_the_seal() -> None:
+    """share_from_record counts an owner the engine gives nothing as 0, so a wrong extra owner
+    could still match. Each owner a figure names must hold a share on its date by itself."""
+    families = court.load_families(ROOT)
+    record = read_json(court.SEALED)
+    answers = read_json(court.ANSWERS)["families"]
+    for family_id, rows in answers.items():
+        for figure in expected_figures(rows):
+            for owner in figure.owners:
+                alone = dataclasses.replace(figure, owners=(owner,))
+                got, codes = share_from_record(
+                    families[family_id], record["families"][family_id], alone
+                )
+                assert got is not None and got > Fraction(0), (family_id, owner, codes)
+
+
+def run_script(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    code = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
+        " import state_courts; sys.exit(state_courts.main(sys.argv[3:], root=Path(sys.argv[2])))"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", code, str(ROOT / "scripts"), str(root), *args],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+def copy_checkout(tmp_path: Path) -> Path:
+    for relative in (court.FOLDER, "sources", "rules", "docs/states"):
+        shutil.copytree(ROOT / relative, tmp_path / relative)
+    return tmp_path
+
+
+def test_the_script_writes_a_seal_once(tmp_path: Path) -> None:
+    root = copy_checkout(tmp_path)
+    (root / court.ANSWERS).unlink()
+    run = run_script(root, "seal", "--answers-sha256", "0" * 64)
+    assert run.returncode == 1 and "a seal is written once" in run.stderr
+    assert (root / court.SEALED).read_bytes() == (ROOT / court.SEALED).read_bytes()
+
+
+def test_the_script_refuses_to_compare_a_changed_family_file(tmp_path: Path) -> None:
+    root = copy_checkout(tmp_path)
+    assert run_script(root, "compare").returncode == 0
+    path = root / court.FAMILIES / "hogan-v-kelly.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    run = run_script(root, "compare")
+    assert run.returncode == 1 and "hogan-v-kelly: the family file changed" in run.stderr
