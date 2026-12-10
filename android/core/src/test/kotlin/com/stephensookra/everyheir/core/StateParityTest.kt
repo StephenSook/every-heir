@@ -196,4 +196,24 @@ class StateParityTest {
         val error = runCatching { sheets.read(StateFamily.fromVector(vector.obj("family")), "1900-01-01") }.exceptionOrNull()
         assertEquals(listOf("as_of_before_record"), (error as StateStop).codes)
     }
+
+    // A share whose statute line is missing is a stop or an error, never an owner with no line (paths.ts throws).
+    @Test
+    fun aMissingStatuteLineIsNeverShownAsAnOriginalHolding() {
+        val vector = example("ga-fl-shared-child")
+        val family = StateFamily.fromVector(vector.obj("family"))
+        val noFloridaLine = StateRuleBook(
+            book.states + ("FL" to book.erasFor("FL").map { era -> era.copy(quotes = era.quotes.filter { it.id != "spouse-and-descendants" }) }),
+            book.georgia,
+        )
+        val fl = StateWorksheets(noFloridaLine).read(family, vector.text("as_of")).tracts.single { it.state == "FL" }
+        assertEquals(listOf("unverified_era"), (fl as StateTract.Stopped).stop.codes)
+        val georgia = book.georgia
+        val noGeorgiaLine = StateRuleBook(
+            book.states,
+            GeorgiaRules(georgia.eras, georgia.titles, georgia.statutes.filterKeys { !it.endsWith("/children-first-degree") }, georgia.survivorship),
+        )
+        val error = runCatching { StateWorksheets(noGeorgiaLine).read(family, vector.text("as_of")) }.exceptionOrNull()
+        assertTrue("a missing Georgia line must fail the read, got $error", error is IllegalStateException)
+    }
 }
