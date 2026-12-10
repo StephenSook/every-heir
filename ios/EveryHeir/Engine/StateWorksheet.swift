@@ -1,6 +1,7 @@
 import EveryHeirCore
 import Foundation
 import Relate
+import os
 
 /// A family's land in each state the worksheet covers, worked out the way the page's
 /// `readStateWorksheet` (web/src/engine/state-worksheet.ts) works it out. Each state's tracts get
@@ -36,6 +37,21 @@ enum StateWorksheet {
         /// A share or method line names a rule era and quote the store does not hold (the page's
         /// "Missing rule or quote", paths.ts). Never shown as an original holding.
         case missingQuote(String)
+    }
+
+    /// The temporary stores live under the app's work folder, which launch clears whole, so a
+    /// store left by a forced quit is gone at the next launch.
+    static var workRoot: URL { FamilySession.defaultWorkRoot.appendingPathComponent("states", isDirectory: true) }
+
+    private static let log = Logger(subsystem: "com.stephensookra.everyheir", category: "state-worksheet")
+
+    /// Removes a temporary store's folder and logs a failure, which launch cleanup retries.
+    static func remove(_ directory: URL) {
+        do {
+            try FileManager.default.removeItem(at: directory)
+        } catch {
+            log.error("A state worksheet store could not be removed: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// The statute lines of these steps, each once, in order. A step whose rule era and quote the
@@ -278,10 +294,9 @@ enum StateWorksheet {
     private static func readPartition(
         _ family: Family, state: String, holdings: [Family.Holding], asOf: String, rules: StateRules
     ) async throws -> (tracts: [Tract], settled: [String]) {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("state-\(state)-\(UUID().uuidString)", isDirectory: true)
+        let directory = workRoot.appendingPathComponent("\(state)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer { remove(directory) }
         let eras = rules.eras(state)
         let db = try await open(state, eras: eras, directory: directory)
         try await db.write { tx in try enter(family, state: state, holdings: holdings, tx) }

@@ -222,10 +222,7 @@ final class FamilySession: ObservableObject {
         workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil,
         removeItem: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
     ) {
-        self.workRoot =
-            workRoot
-            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("working", isDirectory: true)
+        self.workRoot = workRoot ?? Self.defaultWorkRoot
         fallbackWorkRoot = workRoot.map { root in
             root.deletingLastPathComponent().appendingPathComponent("\(root.lastPathComponent)-fallback", isDirectory: true)
         } ?? FileManager.default.temporaryDirectory.appendingPathComponent("every-heir-working", isDirectory: true)
@@ -234,6 +231,13 @@ final class FamilySession: ObservableObject {
         self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
         self.removeItem = removeItem
         refusals = try? Refusals.load()
+    }
+
+    /// Where entered facts are worked on. Launch clears the whole folder (`open()`), so the state
+    /// worksheet keeps its temporary stores under it too (StateWorksheet.workRoot).
+    nonisolated static var defaultWorkRoot: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("working", isDirectory: true)
     }
 
     static let pdfPrefix = "Every Heir worksheet "
