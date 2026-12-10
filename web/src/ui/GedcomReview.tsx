@@ -1,11 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { completeGedcomFamily, type GedcomAnswers, type GedcomDraft, type GedcomQuestion } from '../gedcom/parse';
+import { completeGedcomFamily, refusalText, type GedcomAnswers, type GedcomDraft, type GedcomQuestion } from '../gedcom/parse';
 import { familyFieldLimits, type FamilyFileValues } from './family-file';
 import { privateText } from './PrivacyNotice';
 
-export function GedcomReview({ draft, questions, notes, add, close }: {
+const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+export function GedcomReview({ draft, questions, missing, notes, add, close }: {
   draft: GedcomDraft;
   questions: GedcomQuestion[];
+  // What the file did not say, each with where it is asked, and what the import left out.
+  missing: string[];
   notes: string[];
   // Opens the family in the form, or says in words why it can't (family-limits.ts).
   add: (family: FamilyFileValues) => string | undefined;
@@ -39,7 +43,7 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
     };
     const result = completeGedcomFamily(draft, answers);
     if ('refused' in result) {
-      setError(result.refused[0].reason);
+      setError(refusalText(result.refused[0]));
       return;
     }
     const problem = add(result.family);
@@ -57,6 +61,10 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
     dismiss();
   }}>
     <h2 id={titleId} ref={heading} tabIndex={-1}>Review GEDCOM draft</h2>
+    <p>{`This file has ${count(draft.people.length, 'person', 'people')}, ${count(draft.marriages.length, 'marriage')}, `
+      + `${count(draft.children.length, 'child link')} and ${count(draft.people.filter(({ died }) => died).length, 'death')}.`}</p>
+    <h3>What the file did not say</h3>
+    <ul class="gedcom-missing">{missing.map((line) => <li key={line}>{line}</li>)}</ul>
     <div class="own-fields gedcom-records">
       <div>
         <h3>People</h3>
@@ -72,7 +80,7 @@ export function GedcomReview({ draft, questions, notes, add, close }: {
       </div>
     </div>
     {notes.length > 0 && <details>
-      <summary>Import notes</summary>
+      <summary>What was left out</summary>
       <ul>{notes.map((note) => <li key={note}>{note}</li>)}</ul>
     </details>}
     <form autoComplete="off" onInput={() => setError('')} onSubmit={submit}>

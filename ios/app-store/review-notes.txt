@@ -4,7 +4,7 @@ The family the app opens on comes from a published 1924 Georgia court opinion, R
 
 For guideline 5.1.1(viii), the app collects no data and sends no facts to a server. The only names it ships come from that public court record, about people of the early 1900s.
 
-The app covers Georgia law only. Every worksheet says "A worksheet to bring to a lawyer. Not legal advice."
+The app covers Georgia law, and Land in another state covers seven more states. Every worksheet says "A worksheet to bring to a lawyer. Not legal advice."
 
 1. Open the app and wait for the line that ends with "VERIFIED ON THIS PHONE".
 
@@ -25,3 +25,5 @@ The app covers Georgia law only. Every worksheet says "A worksheet to bring to a
 9. Tap "Court families" and choose "Bell v. Carter (Ga. 1912)". The court record leaves its death unclear, so the first screen reads "Shares are not worked out." and a card names survivorship_unclear. Open "Court families" again and choose "Reed v. Norman (Ga. 1924)" to come back.
 
 10. Return to the first screen and tap "About". Tap "Privacy policy".
+
+11. On the first screen, scroll to the end and tap "Land in another state", then "Georgia and Florida worked example". The Georgia tract splits 1/2 and 1/2 between the spouse and the child, and the Florida tract goes 1/1 to the spouse. Each share shows its statute line.
