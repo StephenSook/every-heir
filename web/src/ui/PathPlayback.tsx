@@ -2,14 +2,17 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { PathLine } from '../engine/paths';
 import type { Holding } from '../engine/verify';
 import { opinionPage } from './court-families';
-import type { PlaybackFrame } from './path-playback';
+import type { PlaybackFrame, PlanRole } from './path-playback';
 import { ShareDiamond } from './ShareDiamond';
 
 const hopDuration = 900;
 const lessMotion = '(prefers-reduced-motion: reduce)';
 
-export function PathPlayback({ holding, lines, names, tract, frames }: {
+export function PathPlayback({ holding, lines, names, tract, frames, plan }: {
   holding: Holding; lines: PathLine[]; names: ReadonlyMap<string, string>; tract: string; frames: PlaybackFrame[];
+  // Relate's PROFILE plan of the holdings query for this tract and date (path-playback.ts playbackPlan),
+  // where the worker read one.
+  plan?: { lines: string[]; roles: (PlanRole | undefined)[] };
 }) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -77,5 +80,12 @@ export function PathPlayback({ holding, lines, names, tract, frames }: {
       <a href={opinionPage(url)} target="_blank" rel="noreferrer">{cite}</a>
       <blockquote cite={url}>{reading_text}</blockquote>
     </div>)}
+    {/* The plan row that did the step on screen. Each row's counts are for every owner of the tract. */}
+    {plan && <div class="path-playback-plan" data-playback-plan>
+      <p>Relate's PROFILE of this read, for every owner of the tract. The lit row did this step: the HELD lookup
+        to start, the PASSED_TO walk for each transfer, and the aggregation that gathers the lines for the sum.</p>
+      <pre tabIndex={0}>{plan.lines.map((line, index) => <span key={index} data-plan-role={plan.roles[index]}
+        data-highlighted={plan.roles[index] && plan.roles[index] === frame.role ? '' : undefined}>{line}</span>)}</pre>
+    </div>}
   </div>;
 }

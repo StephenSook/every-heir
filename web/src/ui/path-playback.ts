@@ -1,8 +1,13 @@
 import type { PathLine, PathStep } from '../engine/paths';
+import { planTable } from '../engine/plan-table';
+import type { HoodOperator } from '../engine/protocol';
 import type { Holding } from '../engine/verify';
 import { deathDateText, fraction } from './path-text';
 
-export type PlaybackFrame = { description: string; equation?: string; hop?: PathStep };
+// The part of the holdings query each frame shows: the HELD lookup that starts every line, the
+// PASSED_TO walk that makes each transfer, and the aggregation that gathers an owner's lines.
+export type PlanRole = 'start' | 'hop' | 'sum';
+export type PlaybackFrame = { description: string; equation?: string; hop?: PathStep; role: PlanRole };
 
 export function playbackFrames(holding: Holding, lines: PathLine[], names: ReadonlyMap<string, string>): PlaybackFrame[] {
   if (BigInt(lines.length) !== holding.paths || !lines.some(({ steps }) => steps.length)) return [];
@@ -12,7 +17,7 @@ export function playbackFrames(holding: Holding, lines: PathLine[], names: Reado
       from !== (steps[index - 1]?.to ?? start) || !death?.from || !death.to || !running || !share || !statute?.reading_text))) return [];
 
   const name = (id: string) => names.get(id) ?? id;
-  const frames: PlaybackFrame[] = [{ description: 'Follow the share along each line.' }];
+  const frames: PlaybackFrame[] = [{ description: 'Follow the share along each line.', role: 'start' }];
   for (const [lineIndex, { initial, steps }] of lines.entries()) {
     const start = fraction(initial);
     const factors = [start === '1/1' ? '1' : start];
@@ -25,6 +30,7 @@ export function playbackFrames(holding: Holding, lines: PathLine[], names: Reado
       const date = death.from === `${year}-01-01` && death.to === `${year}-12-31` ? `in ${year}` : deathDateText(death);
       frames.push({
         hop,
+        role: 'hop',
         description: `Line ${lineIndex + 1}. ${name(from)} died ${date}. ${name(to)} took ${passed} of that share. Running total ${part}.`,
         equation: `${factors.join(' × ')} = ${part}`,
       });
@@ -35,6 +41,35 @@ export function playbackFrames(holding: Holding, lines: PathLine[], names: Reado
   frames.push({
     description: parts.length > 1 ? `${parts.join(' plus ')} equals ${total}.` : `${name(holding.owner)} holds ${total}.`,
     equation: parts.length > 1 ? `${parts.join(' + ')} = ${total}` : total,
+    role: 'sum',
   });
   return frames;
+}
+
+function operators(node: HoodOperator): HoodOperator[] {
+  return [node, ...(node.children ?? []).flatMap(operators)];
+}
+
+function planRole({ operator, details, fused_into: fused }: HoodOperator): PlanRole | undefined {
+  if (fused !== null && fused !== undefined) return undefined;
+  if (operator === 'Expand' && details?.includes(':PASSED_TO')) return 'hop';
+  if (operator === 'EagerAggregation') return 'sum';
+  return details?.includes(':HELD') ? 'start' : undefined;
+}
+
+/** Relate's PROFILE plan of the holdings query, as `everyheir explain` prints it (planTable), with the
+ * frame role each row did, index for index with the lines: the header and the total line have none.
+ * None unless each role names exactly one row, so a plan of another shape lights nothing rather than
+ * the wrong row. */
+export function playbackPlan(root: HoodOperator, elapsedMs: number): { lines: string[]; roles: (PlanRole | undefined)[] } | undefined {
+  let lines: string[];
+  try {
+    lines = planTable(root, elapsedMs);
+  } catch {
+    return undefined;
+  }
+  const roles = [undefined, ...operators(root).map(planRole), undefined];
+  if (roles.length !== lines.length) return undefined;
+  const once = (['start', 'hop', 'sum'] as const).every((role) => roles.filter((found) => found === role).length === 1);
+  return once ? { lines, roles } : undefined;
 }
