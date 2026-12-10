@@ -235,7 +235,9 @@ function dateSpan(at: Line, knownFrom?: string): Span {
   if (kind === 'AFT' || kind === 'FROM') return { from, to: MAX, open: true };
   if (kind !== 'BEF' && kind !== 'TO') return { from: MIN, to: MAX, open: true };
   if (!knownFrom) return { from: MIN, to, open: true };
-  if (knownFrom > to) refuse('conflicting_dates', at);
+  // A 5.5.1 BEF ends the day before its date, so a known first day on or after that date
+  // contradicts one reading and narrows the other to a guess.
+  if (knownFrom > to || (kind === 'BEF' && knownFrom >= from)) refuse('conflicting_dates', at);
   return { from: knownFrom, to };
 }
 
@@ -247,9 +249,11 @@ function dated(line?: Line) {
 function readPerson(record: Line, id: string, notes: Set<string>, skipped: Set<string>): Person {
   checkFields(record, ['NAME', 'SEX', 'BIRT', 'DEAT', 'BURI', 'CREM', 'FAMC', 'FAMS', 'EVEN', 'FACT'], skipped);
   // A stillborn child never inherits, and the form can't say so, wherever the file records it.
-  const stillborn = (line: Line): Line | undefined => /stillb/i.test(line.value) ? line : line.children.map(stillborn).find(Boolean);
-  const still = stillborn(record);
-  if (still) refuse('stillborn', still);
+  for (const lines = [record]; lines.length;) {
+    const line = lines.pop()!;
+    if (/stillb/i.test(line.value)) refuse('stillborn', line);
+    for (const child of line.children) lines.push(child);
+  }
   const names = record.children.filter(({ tag }) => tag === 'NAME');
   for (const entry of names) {
     checkFields(entry, ['TYPE', 'NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX', 'TRAN', 'ROMN', 'FONE', '_MARNM']);

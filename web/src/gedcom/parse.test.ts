@@ -603,3 +603,16 @@ test('a child born no later than the year the holder died may have been born aft
     { ...answers, known_alive: { '@C@': '2020-01-01' } })).toMatchObject({ code: 'born_after_death', record: '0 @C@ INDI' });
 });
 
+test('a 5.5.1 death before a day stops when the person was known alive on that day', () => {
+  // Before 1 June ends on 31 May in 5.5.1, so June 1 alive contradicts it; no exact day is guessed.
+  const source = gedcom(person('A', '1 EVEN\n2 TYPE Known alive\n2 DATE 1 JUN 1920\n1 DEAT\n2 DATE BEF 1 JUN 1920'));
+  expect(parseGedcom(source)).toMatchObject({ refused: [{ code: 'conflicting_dates', line: 10 }] });
+  // Known alive in May leaves a range that both readings allow.
+  expect(imported(source.replace('1 JUN 1920\n1 DEAT', '1 MAY 1920\n1 DEAT')).family.death).toBe('1920-05-01 to 1920-06-01');
+});
+
+test('a deeply nested line refuses or parses without throwing', () => {
+  const deep = Array.from({ length: 20_000 }, (_, index) => `${index + 2} _X x`).join('\n');
+  expect(() => parseGedcom(gedcom(holder + '\n1 NOTE x\n' + deep))).not.toThrow();
+});
+
