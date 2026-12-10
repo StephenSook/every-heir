@@ -83,6 +83,10 @@ test('a date that answers a stop settles the death on save', async ({ page }) =>
   await sheet.getByRole('button', { name: 'Save and replay' }).click();
   await expect(page.getByText(/· Edited family/).first()).toBeVisible();
   await expect(card).toHaveCount(0);
-  await expect(page.locator('[data-stopped-death]')).toHaveCount(0);
+  // Rena Payton now holds a share, so her 1950 death is tried. Her heirs aren't covered, so it
+  // stops with its own reason, and Payton, Jr.'s 1970 death after it is not replayed.
+  await expect(page.locator('[data-stopped-death]')).toHaveCount(2);
+  await expect(page.locator('[data-stopped-death="rena-payton"] code')).toHaveText(['no_heirs_in_scope']);
+  await expect(page.locator('[data-stopped-death="payton-jr"] code')).toHaveText(['earlier_death_refused']);
   await expect.poll(() => landOwners(page)).toEqual(owners('payton-the-other-child-known-alive-settles-james-payton-sr'));
 });
