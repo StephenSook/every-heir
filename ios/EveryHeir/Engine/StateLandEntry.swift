@@ -160,19 +160,26 @@ extension StateLandEntry {
     }
 
     /// What a person's estate answers were given against (`estateFactsByPerson`): every recorded
-    /// death and day known alive, and their own marriages.
+    /// death and day known alive, their own marriages, and their own child links.
     struct EstateFacts: Equatable, Sendable {
         let lives: [[String]]
         let marriages: [String]
+        let links: [String]
     }
 
     static func estateFacts(_ entry: OwnFamilyEntry, person: String) -> EstateFacts {
         let lives =
             [[OwnFamilyEntry.holderID, "died", entry.death, ""]]
             + entry.heirs.map { [$0.id, $0.evidence?.rawValue ?? "", $0.day, $0.diedTo ?? ""] }
-        let marriages = entry.marriages.filter { $0.partner == person || $0.spouse == person }
+        let marriages = entry.marriages
+            .filter { $0.partner == person || $0.spouse == person }
             .map { "\($0.partner) \($0.spouse) \($0.sex)" }.sorted()
-        return EstateFacts(lives: lives, marriages: marriages)
+        // A person's own child links, as child and as parent: the Alabama parents answer is about
+        // the links up to the person's parents.
+        let links = entry.children
+            .filter { !$0.child.isEmpty && !$0.parent.isEmpty && ($0.child == person || $0.parent == person) }
+            .map { "\($0.child) \($0.parent) \($0.eligible.map { $0 ? "yes" : "no" } ?? "")" }.sorted()
+        return EstateFacts(lives: lives, marriages: marriages, links: links)
     }
 
     /// `stateLandAfterEstateFactsEdit`: a person whose estate facts changed loses their estate

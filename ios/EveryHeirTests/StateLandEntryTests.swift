@@ -75,8 +75,11 @@ final class StateLandEntryTests: XCTestCase {
         XCTAssertTrue(StateFamilySheet.childOptions(entry).contains { $0.0 == holder && $0.1 == "Holder" })
     }
 
-    /// Python gives al_estate_value_required for this family, since a parent survives, and
-    /// heir-1 1/1 without the link to the parent.
+    /// Python gives al_estate_value_required for this family, since a parent survives. Removing the
+    /// link to the parent takes the holder's estate answers, the parents answer among them, so the
+    /// spouse can't take the tract on an answer given about the linked parent: Python then stops on
+    /// state_survivorship_unconfirmed, and on al_parents_unconfirmed once only the rights and
+    /// survival answers are given again.
     func testAnAlabamaHolderWithALivingParentStopsOnTheEstateValue() async throws {
         var entry = holderEntry(died: "2026-01-01")
         let spouse = addHeir("Spouse", alive: "2026-12-01", to: &entry)
@@ -93,14 +96,22 @@ final class StateLandEntryTests: XCTestCase {
         let linked = try await workOut(entry, land)
         XCTAssertEqual(codes(linked), ["al_estate_value_required"])
 
-        // Without the link, as the sheet's Child picker left it before the fix. Removing the link
-        // takes every complete-list answer, so the holder's is given again.
+        // Remove the link. It takes every complete-list answer and the holder's estate answers;
+        // the complete list is given again, and nothing else.
         let old = entry
         land.removeChildLink(entry.children[0].id, in: &entry)
         land.follow(from: old, to: entry)
+        XCTAssertNil(land.parents[holder])
+        XCTAssertNil(land.rights[holder])
+        XCTAssertNil(land.survival[holder])
         land.complete[holder] = true
         let unlinked = try await workOut(entry, land)
-        XCTAssertEqual(shares(unlinked), [spouse: "1/1"])
+        XCTAssertEqual(codes(unlinked), ["state_survivorship_unconfirmed"])
+
+        land.rights[holder] = true
+        land.survival[holder] = true
+        let unanswered = try await workOut(entry, land)
+        XCTAssertEqual(codes(unanswered), ["al_parents_unconfirmed"])
     }
 
     // MARK: - Answers a change takes away (Codex review, finding 2)
