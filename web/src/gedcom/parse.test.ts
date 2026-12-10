@@ -616,3 +616,26 @@ test('a deeply nested line refuses or parses without throwing', () => {
   expect(() => parseGedcom(gedcom(holder + '\n1 NOTE x\n' + deep))).not.toThrow();
 });
 
+
+// The form keeps no marriage dates, so a marriage that began after every day a death could be must
+// stop here: entered later with a date inside that range, the spouse would read as married at it.
+test.each([
+  ['an open death with a last possible day', '1 DEAT\n2 DATE BEF 1 JAN 2000', '1 JAN 2001'],
+  ['a death range', '1 DEAT\n2 DATE BET 1998 AND 1999', '1 JAN 2001'],
+  ['an open death, against a marriage with no last possible day', '1 DEAT\n2 DATE BEF 1 JAN 2000', 'AFT 1 JAN 2001'],
+])('stops on a marriage that began after %s', (_, death, married) => {
+  const source = gedcom([person('A', death), spouse, `${marriage}\n2 DATE ${married}`].join('\n'));
+  expect(parseGedcom(source)).toMatchObject({ refused: [{ code: 'unsupported_marriage', line: 17,
+    reason: 'The family form cannot show when this marriage was in effect.' }] });
+});
+
+test('a marriage an open death could follow still imports, with the date left for the form', () => {
+  // BEF 1 JAN 2000 could be any day up to 1 January 2000, so a 1990 marriage could come first.
+  const { family } = imported(gedcom([person('A', '1 DEAT\n2 DATE BEF 1 JAN 2000'), spouse,
+    `${marriage}\n2 DATE 1 JAN 1990`].join('\n')), aliveIn1950('@B@'));
+  expect(family.death).toBe('');
+  expect(family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+  // A death with no last possible day says nothing about when a marriage began.
+  expect(imported(gedcom([person('A', '1 DEAT\n2 DATE ABT 2000'), spouse, `${marriage}\n2 DATE 1 JAN 2001`].join('\n')),
+    aliveIn1950('@B@')).family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+});

@@ -1,16 +1,16 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android
-app to 1.5.0 (3). The run records below apply to the builds and commits named in each record.
+`ios/project.yml` sets the iPhone app to 1.6 (15). `android/app/build.gradle.kts` sets the Android
+app to 1.6.0 (4). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 152 |
-| `ios/EveryHeirUITests` | 19 |
-| `android/app/src/androidTest` | 153 |
-| `android/core/src/test` | 34 |
+| `ios/EveryHeirTests` | 169 |
+| `ios/EveryHeirUITests` | 21 |
+| `android/app/src/androidTest` | 161 |
+| `android/core/src/test` | 49 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
 Sum the file counts for each directory from these searches.
@@ -19,7 +19,7 @@ Sum the file counts for each directory from these searches.
     rg --count-matches -g '*.kt' '^[[:space:]]*@Test\b' android/app/src/androidTest android/core/src/test
 
 These are source counts. XCTest can run inherited contract tests in both test classes.
-One of the 19 iPhone UI functions captures store screenshots and requires a capture path.
+One of the 21 iPhone UI functions captures store screenshots and requires a capture path.
 Each device record below lists the tests run on that build.
 
 ## iPhone submit gate (NG2)
@@ -237,8 +237,9 @@ advice"), the screenshots' format, and the privacy manifest against "Data Not Co
 `STORE-TEXT.md` and `review-notes.txt` are written from the JSON (`--write`), and the check
 fails when they are not current. The local gate runs the check and its controls.
 
-The About sheet says "It covers Georgia law only." The app ships the Georgia rules and the
-Reed v. Norman family. See `rules/georgia.json` and `data/export/reed-v-norman.json`.
+The About sheet says "Its court families follow Georgia law." and "Only Georgia is checked against
+court cases." The app ships the Georgia rules, the Reed v. Norman family and the other states'
+rules. See `rules/georgia.json`, `data/export/reed-v-norman.json` and `web/src/engine/state-checks.json`.
 
 ## Screenshots
 
