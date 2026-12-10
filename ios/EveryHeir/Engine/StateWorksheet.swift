@@ -33,6 +33,22 @@ enum StateWorksheet {
         case missing(String)
         /// A one-row read returned no row.
         case noRow(String)
+        /// A share or method line names a rule era and quote the store does not hold (the page's
+        /// "Missing rule or quote", paths.ts). Never shown as an original holding.
+        case missingQuote(String)
+    }
+
+    /// The statute lines of these steps, each once, in order. A step whose rule era and quote the
+    /// store does not hold stops the read, as the page's path reader does.
+    static func statuteLines(
+        _ refs: [(era: String, quote: String)], lookup: (String, String) throws -> Statute?
+    ) throws -> [Statute] {
+        var lines: [Statute] = []
+        for ref in refs {
+            guard let found = try lookup(ref.era, ref.quote) else { throw Failure.missingQuote("\(ref.era)/\(ref.quote)") }
+            if !lines.contains(found) { lines.append(found) }
+        }
+        return lines
     }
 
     // MARK: - The family
@@ -656,20 +672,14 @@ enum StateWorksheet {
                     }
                 }
                 deaths.formUnion(steps.map(\.from))
-                var lines: [Statute] = []
-                for step in steps {
-                    if let found = try statute(step.era, step.quote), !lines.contains(found) { lines.append(found) }
-                }
+                let lines = try statuteLines(steps.map { ($0.era, $0.quote) }, lookup: statute)
                 shown.append(Owner(id: row.owner, name: row.name, num: row.num, den: row.den, steps: steps, statutes: lines))
             }
             // A tract shows the method lines only of deaths on its owners' paths on the date.
-            var methods: [Statute] = []
-            for death in written where deaths.contains(death.person) {
-                guard let era = death.era else { continue }
-                for quote in death.methods {
-                    if let found = try statute(era, quote), !methods.contains(found) { methods.append(found) }
-                }
+            let methodRefs = written.filter { deaths.contains($0.person) }.flatMap { death in
+                death.methods.map { (era: death.era ?? "", quote: $0) }
             }
+            let methods = try statuteLines(methodRefs, lookup: statute)
             return Tract(id: id, name: name, state: state, result: .owners(shown, methods: methods, later: later))
         }
     }

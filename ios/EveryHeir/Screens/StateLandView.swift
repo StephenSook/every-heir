@@ -151,7 +151,7 @@ struct StateLandView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(owner.share)
             .accessibilityIdentifier("state-owner-\(tract)-\(owner.id)")
-            if owner.statutes.isEmpty {
+            if owner.steps.isEmpty {
                 Text("Original holding.").font(Typeface.body(14, relativeTo: .footnote)).foregroundStyle(Palette.quiet)
             }
             ForEach(owner.statutes, id: \.key) { statuteView($0) }
