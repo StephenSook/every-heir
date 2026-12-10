@@ -12,7 +12,7 @@ struct AboutSheet: View {
 
     /// The sheet's words, in order, each with its identifier.
     static let lines: [(id: String, text: String)] = [
-        ("about-georgia", "Every Heir shows how Georgia law splits a family's land after each death. It covers Georgia law only."),
+        ("about-georgia", "Every Heir shows how the law splits a family's land after each death. Its court families follow Georgia law. Land in another state also works out land in Alabama, Florida, New York, North Carolina, South Carolina, Texas and Virginia, under each state's statute. Only Georgia is checked against court cases."),
         ("about-court", "It opens on a real family from a 1924 Georgia court case. You can add a relative the record left out and see every share change."),
         ("about-cleared", retention),
         ("about-export", "It leaves the phone only if you share or print the worksheet."),

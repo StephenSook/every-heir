@@ -20,7 +20,7 @@ The iPhone app ran on an iPhone 17 Pro, and the Android app on a Pixel 10 and a 
 
 ## Pinned parts
 
-`ios/project.yml` sets the iPhone app to 1.5 (14). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.6 (15). `android/app/build.gradle.kts` sets the Android
 app to 1.5.0 (3). See [the phone test record](mobile-test.md) for the source tested in each run.
 
 | Part | Version | Where it is pinned | How to check |
