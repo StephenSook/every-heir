@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Phone apps
 
-| Feature | Web page | iPhone (App Store 1.5) | Android ([APK 1.6.0](https://github.com/StephenSook/every-heir/releases/tag/android-1.6.0)) |
+| Feature | Web page | iPhone (App Store 1.6) | Android ([APK 1.6.0](https://github.com/StephenSook/every-heir/releases/tag/android-1.6.0)) |
 | --- | --- | --- | --- |
 | Reed v. Norman, the court family | Yes | Yes | Yes |
 | A family you enter yourself | Yes | Yes | Yes |
@@ -13,6 +13,8 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 | Search the law by its own words | Yes | Yes | Yes |
 | The will notice on the family form | Yes | Yes | Yes |
 | The worksheet's questions for a lawyer | Yes | Yes | Yes |
+
+Both phone apps, iPhone 1.6 and Android 1.6.0, cover land in the eight states the page covers.
 
 Both phone apps open all nine court families, as the page does, search the law by its own words through Relate's full-text index, and show the will notice on the own-family form. The web worksheet and the phone worksheets end with the same questions for a lawyer. App Store version 1.3 (12), which Apple approved on December 5, 2026, was the first with the lawyer questions, and 1.4 (13) was the first with all nine court families, Search the law and the will notice.
 
@@ -615,6 +617,7 @@ These are the builds recorded on December 2, 2026.
 | 1.3 | 12 | 2026-12-05. Source `82acbf03` (main `c140c43d` with the 1.3 (12) bump, What's New and the retaken screenshots). Remote heirs and after-born children for a death from 1998 on, the worksheet's questions for a lawyer, and a tap on an owner or the land bar opening the worksheet at that owner. `upload-ios.sh` matched the archive UUID `51BFE7D2` and checked the IPA it sent, SHA-256 `8af8c9a5390d0bb3da6c11f3bbadec964d0cfc07ee77bec6f8379501ddee9e50`. The binary check passed. See [the build 12 audit](mobile-test.md#build-12-13-pre-submission-audit). | `processingState` VALID |
 | 1.4 | 13 | 2026-12-05. Source `528ac7cc` (main with #132). The nine court families, Search the law and the will notice. `upload-ios.sh` matched the archive UUID `E2ABFE4F` and checked the IPA it sent, SHA-256 `dc7fadab3e06832a0d730dd677dfd01e8483a8773995c8a77671c901c23701b7`. The binary check passed. See [the build 13 audit](mobile-test.md#build-13-14-pre-submission-audit). | `processingState` VALID |
 | 1.5 | 14 | 2026-12-06. Source `77c26704` (main with #199). An entered family opens on the latest last day among its settled deaths, as the page does, and an owner who may have been born after the date reads "Living status unknown". `upload-ios.sh` matched the archive UUID `BD2980AB` and checked the IPA it sent, SHA-256 `bf19ae3285374faa510619a77866038ca1f0619b74a0a9838fab9831033dc2ba`. The binary check passed. See [the build 14 audit](mobile-test.md#build-14-15-pre-submission-audit). | `processingState` VALID |
+| 1.6 | 15 | 2026-12-10. Source `eab869b4` (main with #237). The eight-state worksheet. `upload-ios.sh` matched the archive UUID `B3AFDA7C` and checked the IPA it sent, SHA-256 `5bd9ff0e7775eba8c7b6f47776e288c19f51823e135e2fa5247e0b94b769d799`. `check-ipa.sh` passed. | `processingState` VALID |
 
 Build 6, the build Apple approved, came from `85fd9cc` with engine `7b49e1c`.
 The archive was created at 08:52:40 EST. The next commit, `bafa4b4`, was at 08:54:36 EST.
@@ -657,6 +660,9 @@ On 2026-12-10, [Apple's public lookup](https://itunes.apple.com/lookup?bundleId=
 Build 15, version 1.6 with the eight states, was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c), set for manual release.
 App Store Connect read back on December 10, 2026 at 01:14 EST: App Store version 1.6, with build 15 attached,
 waiting for review (`WAITING_FOR_REVIEW`), release type `MANUAL`.
+Apple approved build 15 on December 10, 2026, and the manual release was requested that afternoon.
+Version 1.6 (build 15) was released on December 10, 2026 at about 4:26 PM ET, on Stephen's go, with manual release.
+At 16:28 EST the same day, a read-only `asc_version.py survey` read version 1.6 as `READY_FOR_DISTRIBUTION`.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
