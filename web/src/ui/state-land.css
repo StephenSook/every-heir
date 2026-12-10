@@ -37,7 +37,8 @@
 .state-map { margin-block-start: var(--s-7); border-block-start: 1px solid var(--rule); padding-block-start: var(--s-5); }
 .state-map h2 { margin-block: 0 var(--s-3); font: 700 var(--fs-d3) / 1.1 var(--display); }
 .state-map > p { margin-block: 0; color: var(--quiet); }
-.state-map-key { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); }
+/* The gap above the list holds with or without the map; it meets the map's own margin. */
+.state-map-key { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); margin-block-start: var(--s-4); }
 .state-map-key h3 {
   display: flex;
   align-items: center;
