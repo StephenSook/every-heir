@@ -1793,11 +1793,12 @@ Compare the figures that appellate opinions about land outside Georgia state wit
 uv run --frozen python -I -B scripts/state_courts.py seal --answers-sha256 HEX | compare [--write] | replay
 ```
 
-Reads `state-courts/` and the opinions its families quote. `seal` writes `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once a seal or `state-courts/answers.json` exists. `compare` refuses a family file that differs from the one the seal names, and `compare --write` writes `state-courts/comparison.json`. `replay` settles the families again on today's engine and writes nothing.
+Reads `state-courts/` and the opinions its families quote. `seal` writes `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once a seal or `state-courts/answers.json` exists. `compare` and `replay` refuse a family file that differs from the one the seal names, or that the seal doesn't list. `compare --write` writes `state-courts/comparison.json`. `replay` settles the families again on today's engine and writes nothing.
 
-- Exit `0` means the step finished, and `replay` found that today's engine gives the sealed predictions.
-- Exit `1` means a family, the seal or the answers can't be used, or `replay` found a different prediction.
+- Exit `0` means the step finished, and `replay` found nothing that differs from the seal.
+- Exit `1` means a family, the seal or the answers can't be used, or `replay` found a family file or a prediction that differs from the seal.
 - Exit `2` means the arguments are invalid.
+- Exit `3` means `replay` found every sealed prediction again, but the engine or rules digest differs from the seal, so it's a rerun, not the sealed run.
 
 Help from `uv run --frozen python -I -B scripts/state_courts.py --help`.
 

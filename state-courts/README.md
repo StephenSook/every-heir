@@ -18,4 +18,10 @@ uv run python scripts/state_courts.py compare    # each figure from the seal
 uv run python scripts/state_courts.py replay     # does today's engine still agree?
 ```
 
+`compare` and `replay` both refuse a family file that isn't the one the seal names, including one the seal doesn't list, because the answers read each family's death dates from its file.
+
+`replay` exits 0 when nothing differs from the seal. It exits 1 when a family file or a prediction differs. It exits 3 when every sealed prediction comes out again but the engine or rules digest has changed. That makes it a rerun, not the sealed run.
+
+The engine digest covers every file under `src/everyheir/states/`, this check's own code included. Two later commits changed it, and neither changed a prediction. The merge of main brought another lane's change to `states/engine.py`. The commit that adds this paragraph made `compare` and `replay` check the family files. Since then `replay` exits 3.
+
 `tests/test_state_courts.py` recomputes `comparison.json` from the seal, checks the seal was committed before the answers and never changed, and replays every family on today's engine. This is not legal advice.

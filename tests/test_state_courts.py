@@ -89,7 +89,7 @@ def test_todays_engine_gives_the_sealed_predictions() -> None:
     """A later engine may differ in its digest; it must still predict the same for these
     families, or the sealed comparison no longer describes it."""
     problems = court.replay_problems(ROOT)
-    assert not [p for p in problems if "differs" in p or "no longer" in p or "file" in p]
+    assert set(problems) <= court.DIGEST_PROBLEMS, problems
 
 
 def first_commit(path: str) -> str | None:
@@ -184,3 +184,69 @@ def test_the_script_refuses_to_compare_a_changed_family_file(tmp_path: Path) -> 
     path.write_bytes(path.read_bytes() + b"\n")
     run = run_script(root, "compare")
     assert run.returncode == 1 and "hogan-v-kelly: the family file changed" in run.stderr
+
+
+def change_a_family_file(root: Path) -> None:
+    path = root / court.FAMILIES / "hogan-v-kelly.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+
+
+def add_an_unsealed_family(root: Path) -> None:
+    raw = json.loads((root / court.FAMILIES / "hogan-v-kelly.json").read_text(encoding="utf-8"))
+    raw["id"] = "hogan-v-kelly-copy"
+    path = root / court.FAMILIES / "hogan-v-kelly-copy.json"
+    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8")
+
+
+def edit_the_seal(root: Path, change: str) -> None:
+    path = root / court.SEALED
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if change == "engine":
+        record["engine_sha256"] = "0" * 64
+    elif change == "rules":
+        record["rules_sha256"] = {"NY": "0" * 64}
+    else:
+        record["families"]["hogan-v-kelly"]["deaths"][0]["codes"] = ["planted"]
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
+def test_compare_refuses_a_family_file_that_differs_from_the_seal(tmp_path: Path) -> None:
+    """share_from_record reads each family's death dates from its file, so compare must refuse
+    a file that is not the one sealed, not only the script."""
+    root = copy_checkout(tmp_path)
+    change_a_family_file(root)
+    for check in (court.compare, court.comparison_json):
+        with pytest.raises(court.StateCourtError, match="hogan-v-kelly: the family file changed"):
+            check(root)
+
+
+def test_compare_refuses_a_family_file_the_seal_does_not_list(tmp_path: Path) -> None:
+    root = copy_checkout(tmp_path)
+    add_an_unsealed_family(root)
+    with pytest.raises(court.StateCourtError, match="hogan-v-kelly-copy: a family file the seal"):
+        court.compare(root)
+
+
+def test_replay_reports_a_family_file_the_seal_does_not_list(tmp_path: Path) -> None:
+    root = copy_checkout(tmp_path)
+    add_an_unsealed_family(root)
+    problems = court.replay_problems(root)
+    assert "hogan-v-kelly-copy: a family file the seal does not list" in problems
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [("family file", 1), ("unsealed family", 1), ("prediction", 1), ("engine", 3), ("rules", 3)],
+)
+def test_replay_exits_nonzero_for_every_problem(tmp_path: Path, change: str, code: int) -> None:
+    """1 for a family file or a prediction that differs, 3 when every prediction comes out
+    again but a digest differs. Nothing that differs from the seal exits 0."""
+    root = copy_checkout(tmp_path)
+    if change == "family file":
+        change_a_family_file(root)
+    elif change == "unsealed family":
+        add_an_unsealed_family(root)
+    else:
+        edit_the_seal(root, change)
+    run = run_script(root, "replay")
+    assert run.returncode == code, run.stdout + run.stderr

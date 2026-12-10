@@ -275,10 +275,44 @@ def load_answers(root: Path, families: dict[str, dict[str, Any]]) -> dict[str, A
     return answers
 
 
+ENGINE_CHANGED = "the engine changed since the seal"
+RULES_CHANGED = "the rules changed since the seal"
+# A replay that finds only these still gives every sealed prediction: a rerun on a changed
+# engine or rule book, not the sealed run.
+DIGEST_PROBLEMS = frozenset({ENGINE_CHANGED, RULES_CHANGED})
+
+
+def family_file_problems(root: Path, record: dict[str, Any]) -> list[str]:
+    """Each way the family files differ from the ones the seal names: a file the seal doesn't
+    list, a listed file that is missing, or a file whose bytes changed. share_from_record reads
+    each family's death dates and first holders from its file, so a changed file changes the
+    answers even though the predictions it reads are sealed."""
+    paths = {path.stem: path for path in family_paths(root)}
+    sealed = record["families"]
+    problems = [
+        f"{f}: a family file the seal does not list" for f in sorted(set(paths) - set(sealed))
+    ]
+    problems += [
+        f"{f}: the seal lists a family file that is missing"
+        for f in sorted(set(sealed) - set(paths))
+    ]
+    for family_id, path in sorted(paths.items()):
+        entry = sealed.get(family_id)
+        if (
+            entry is not None
+            and entry["file_sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()
+        ):
+            problems.append(f"{family_id}: the family file changed since the seal")
+    return problems
+
+
 def compare(root: Path = REPO_ROOT) -> list[Figure]:
-    """Every revealed figure answered from the sealed predictions alone."""
-    families = load_families(root)
+    """Every revealed figure answered from the sealed predictions alone. Refused unless every
+    family file is the one the seal names."""
     record = load_sealed(root)
+    if problems := family_file_problems(root, record):
+        raise StateCourtError("; ".join(problems))
+    families = load_families(root)
     answers = load_answers(root, families)
     out: list[Figure] = []
     for family_id, raw in sorted(families.items()):
@@ -310,21 +344,19 @@ def compare(root: Path = REPO_ROOT) -> list[Figure]:
 
 def replay_problems(root: Path = REPO_ROOT, code_root: Path = REPO_ROOT) -> list[str]:
     """How a fresh replay differs from the seal. The comparison never uses the fresh replay;
-    this only tells a reader whether today's engine would still give the sealed predictions."""
+    this only tells a reader whether today's engine would still give the sealed predictions.
+    Every family file is checked against the seal, including one the seal doesn't list."""
     record = load_sealed(root)
+    problems = family_file_problems(root, record)
     fresh = predictions(root, record.get("development", False), code_root)
-    problems = []
     if fresh["engine_sha256"] != record["engine_sha256"]:
-        problems.append("the engine changed since the seal")
+        problems.append(ENGINE_CHANGED)
     if fresh["rules_sha256"] != record["rules_sha256"]:
-        problems.append("the rules changed since the seal")
+        problems.append(RULES_CHANGED)
     for family_id, sealed in sorted(record["families"].items()):
         now = fresh["families"].get(family_id)
         if now is None:
-            problems.append(f"{family_id}: no longer loads as a state court family")
             continue
-        if now["file_sha256"] != sealed["file_sha256"]:
-            problems.append(f"{family_id}: the family file changed since the seal")
         for key in PREDICTION_KEYS:
             if now[key] != sealed[key]:
                 problems.append(f"{family_id}: the replay's {key} differs from the seal")

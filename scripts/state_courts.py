@@ -10,17 +10,19 @@ state-courts/sealed.json and state-courts/answers.sha256. It refuses once a seal
 state-courts/answers.json exists. compare answers each figure in state-courts/answers.json from
 the sealed predictions alone and prints one line per figure. It refuses a family file that
 differs from the one the seal names. --write records the result in state-courts/comparison.json.
-replay runs the families again on today's engine and says whether it still gives the sealed
-predictions. Not legal advice.
+replay checks every family file against the seal, including one the seal doesn't list, runs
+the families again on today's engine and says whether it still gives the sealed predictions.
+Not legal advice.
 
-Exit codes: 0 done, 1 a family, the seal or the answers can't be used (or replay differs),
-2 usage.
+Exit codes: 0 done, and for replay nothing differs from the seal. 1 a family, the seal or the
+answers can't be used, or replay found a family file or a prediction that differs. 2 usage.
+3 replay found every sealed prediction again, but the engine or rules digest differs from the
+seal, so it is a rerun, not the sealed run.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -31,22 +33,6 @@ from everyheir.states import court
 
 def write_json(path: Path, data: object) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
-def family_problems(root: Path) -> list[str]:
-    """Each way the family files differ from the ones the seal names: compare answers from
-    the sealed predictions but reads each family's dates and first holders from its file."""
-    record = court.load_sealed(root)
-    paths = {path.stem: path for path in court.family_paths(root)}
-    problems = [
-        f"{family_id}: in only one of {court.FAMILIES} and {court.SEALED}"
-        for family_id in sorted(set(paths) ^ set(record["families"]))
-    ]
-    for family_id, path in sorted(paths.items()):
-        sealed = record["families"].get(family_id)
-        if sealed and sealed["file_sha256"] != hashlib.sha256(path.read_bytes()).hexdigest():
-            problems.append(f"{family_id}: the family file changed since the seal")
-    return problems
 
 
 def main(argv: list[str] | None = None, root: Path = REPO_ROOT) -> int:
@@ -81,9 +67,11 @@ def main(argv: list[str] | None = None, root: Path = REPO_ROOT) -> int:
                 print(line)
             if not problems:
                 print("today's engine gives the sealed predictions for every family")
-            return 1 if any("differs" in p or "no longer" in p for p in problems) else 0
-        if problems := family_problems(root):
-            raise court.StateCourtError("; ".join(problems))
+                return 0
+            if set(problems) <= court.DIGEST_PROBLEMS:
+                print("every sealed prediction came out again: a rerun, not the sealed run")
+                return 3
+            return 1
         result = court.comparison_json(root)
     except court.StateCourtError as error:
         print(f"state court check refused: {error}", file=sys.stderr)
