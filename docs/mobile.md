@@ -279,8 +279,10 @@ opens that owner's path screen, which its owner rows already open. **Previous de
 **Next death** is the green action. The limit line reads "Owners under the facts entered here.
 A lawyer confirms who must sign."
 
-**About** says the app covers Georgia law, opens on a family from a 1924 Georgia court case,
-and collects no data. It says "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
+**About** says the app's court families follow Georgia law, that Land in another state works out
+land in seven more states under each state's statute, and that only Georgia is checked against
+court cases (the iPhone 1.6 (15) text, written before the New York check). It also says the app
+opens on a family from a 1924 Georgia court case and collects no data. It says "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
 It shows "A worksheet to bring to a lawyer. Not legal advice." and a **Privacy policy** link.
 `check_listing.py` checks the URL. A third-party keyboard with Full Access on iPhone can see
 what you type, and the app cannot prevent that.
