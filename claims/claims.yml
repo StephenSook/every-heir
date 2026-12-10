@@ -1258,3 +1258,179 @@
   in: ["web/src/ui/SignatureList.tsx"]
   test: "web/tests/e2e/land.e2e.ts::signature_list_shows_its_limit_line"
   status: WIRED
+- id: states-eight-cli
+  surface: "README.md"
+  says: "The web page and the command line cover land in eight states"
+  technology: "State rules for land, Python engine and CLI"
+  proof: "\"Alabama\": \"AL\","
+  in: ["src/everyheir/states/rules.py"]
+  test: "tests/test_situs.py::test_hand_worked_state_holdings"
+  status: WIRED
+- id: states-eight-web
+  surface: "README.md"
+  says: "The web page and the command line cover land in eight states"
+  technology: "State rules for land, web page"
+  proof: "VA: 'Virginia', AL: 'Alabama',"
+  in: ["web/src/engine/state-names.ts"]
+  test: "web/tests/e2e/state-form.e2e.ts::each tract starts in Georgia and shows the facts its state needs"
+  status: WIRED
+- id: states-situs
+  surface: "README.md"
+  says: "Land follows the law of the state it sits in."
+  technology: "Tracts grouped by their state"
+  proof: "groups[holding.get(\"state\", \"GA\")].append(holding)"
+  in: ["src/everyheir/states/families.py"]
+  test: "tests/test_situs.py::test_hand_worked_state_holdings"
+  status: WIRED
+- id: states-family-file
+  surface: "README.md"
+  says: "A family file can give each tract its state: Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia or Alabama."
+  technology: "Family file state field"
+  proof: "STATES = {code: name for name, code in STATE_CODES.items()}"
+  in: ["src/everyheir/states/families.py"]
+  test: "tests/test_state_claims.py::test_the_pages_name_the_states_the_code_takes"
+  status: WIRED
+- id: states-own-graph
+  surface: "README.md"
+  says: "Each state gets its own Relate graph, with the family and only that state's land, and the same [cypher/holdings.cypher](cypher/holdings.cypher) reads each one."
+  technology: "One Relate graph per state"
+  proof: "graph = StateGraph.new_for_state(state, book, development=development)"
+  in: ["src/everyheir/states/families.py"]
+  test: "tests/test_situs.py::test_hand_worked_state_holdings"
+  status: WIRED
+- id: states-refusal-stays-in-its-state
+  surface: "README.md"
+  says: "A refusal in one state leaves the shares in the others."
+  technology: "Each state settled on its own"
+  proof: "statuses.add(_partition_report(graph, partition, as_of, state))"
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_situs.py::test_refusal_in_florida_preserves_georgia_cli_answer"
+  status: WIRED
+- id: states-web-form
+  surface: "README.md"
+  says: "The web page's form gives each tract a state too, asks the estate record questions a state needs"
+  technology: "Web family form state picker"
+  proof: "<label>State <select value={value.state}"
+  in: ["web/src/ui/state-family-fields.tsx"]
+  test: "web/tests/e2e/state-form.e2e.ts::each tract starts in Georgia and shows the facts its state needs"
+  status: WIRED
+- id: states-judges-page-example
+  surface: "README.md"
+  says: "and its For judges page opens this worked example."
+  technology: "Judges page link to the worked example"
+  proof: "href=\"#/?example=ga-fl-shared-child\""
+  in: ["web/src/ui/JudgePage.tsx"]
+  test: "web/tests/e2e/state-worksheet-land.e2e.ts::the judge opens a worked example and the state rules give different shares"
+  status: WIRED
+- id: states-worked-example-georgia
+  surface: "README.md"
+  says: "One death splits two tracts two ways. The Georgia land goes 1/2 to the spouse and 1/2 to the child under O.C.G.A. § 53-2-1."
+  technology: "Worked example ga-fl-shared-child"
+  proof: "O.C.G.A. § 53-2-1(c)(1): spouse and child share equally."
+  in: ["vectors/states.json"]
+  test: "tests/test_state_claims.py::test_the_readme_worked_example_prints_the_split_it_describes"
+  status: WIRED
+- id: states-worked-example-florida
+  surface: "README.md"
+  says: "The Florida land goes all to the spouse under Fla. Stat. § 732.102(2), since the child is both of theirs."
+  technology: "Worked example ga-fl-shared-child"
+  proof: "Fla. Stat. § 732.102(2): both have only this child, so the spouse takes the Florida tract."
+  in: ["vectors/states.json"]
+  test: "tests/test_state_claims.py::test_the_readme_worked_example_prints_the_split_it_describes"
+  status: WIRED
+- id: states-worked-example-statute-lines
+  surface: "README.md"
+  says: "Each share prints with the statute line it rests on."
+  technology: "CLI statute line per share"
+  proof: "shares of this estate, with the statute line each rests on:"
+  in: ["src/everyheir/cli.py"]
+  test: "tests/test_state_claims.py::test_the_readme_worked_example_prints_the_split_it_describes"
+  status: WIRED
+- id: states-verbatim
+  surface: "README.md"
+  says: "The seven new states quote their official codes word for word"
+  technology: "Verbatim quote check against the saved official pages"
+  proof: "quote not found verbatim in"
+  in: ["src/everyheir/quotes.py"]
+  test: "tests/test_state_rules.py::test_state_source_and_release_gate"
+  status: WIRED
+- id: states-line-count
+  surface: "README.md"
+  says: "98 lines in all"
+  technology: "State statute quotes in rules/*.json"
+  proof: "def test_the_seven_new_states_quote_the_lines_the_readme_counts"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_seven_new_states_quote_the_lines_the_readme_counts"
+  status: WIRED
+- id: states-release-needs-the-check
+  surface: "README.md"
+  says: "a state's rule settles a death only after that check is recorded beside it."
+  technology: "Release gate on a recorded check"
+  proof: "if not rule.person_checked and not self.development:"
+  in: ["src/everyheir/engine.py"]
+  test: "tests/test_situs.py::test_machine_check_alone_keeps_release_closed"
+  status: WIRED
+- id: states-only-georgia-court-checked
+  surface: "README.md"
+  says: "Only Georgia is checked against court cases."
+  technology: "State land court-check line"
+  proof: "Statute-checked. No court cases yet."
+  in: ["web/src/ui/StateLand.tsx"]
+  test: "web/tests/e2e/state-worksheet-land.e2e.ts::the judge opens a worked example and the state rules give different shares"
+  status: WIRED
+- id: states-statutes-page
+  surface: "README.md"
+  says: "every line with its source is in [docs/states/STATUTES.md](docs/states/STATUTES.md)."
+  technology: "State statute extracts page"
+  proof: "def test_statutes_md_holds_every_state_line_with_its_source"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_statutes_md_holds_every_state_line_with_its_source"
+  status: WIRED
+- id: judges-eight-states
+  surface: "docs/JUDGES.md"
+  says: "The page covers land in Georgia, Florida, New York, North Carolina, South Carolina, Texas, Virginia and Alabama."
+  technology: "Web state picker and state rules"
+  proof: "VA: 'Virginia', AL: 'Alabama',"
+  in: ["web/src/engine/state-names.ts"]
+  test: "web/tests/e2e/state-form.e2e.ts::each tract starts in Georgia and shows the facts its state needs"
+  status: WIRED
+- id: judges-ga-fl-route
+  surface: "docs/JUDGES.md"
+  says: "[the Georgia and Florida worked example](https://every-heir.vercel.app/#/?example=ga-fl-shared-child)"
+  technology: "page route"
+  proof: "'#/?example=ga-fl-shared-child'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-ga-fl-shares
+  surface: "docs/JUDGES.md"
+  says: "After one death, the spouse and the child each take half of the Georgia tract and the spouse takes all of the Florida tract, each under its own state's law, with the statute line beside each share."
+  technology: "Worked example on the page"
+  proof: "Fla. Stat. § 732.102(2): both have only this child, so the spouse takes the Florida tract."
+  in: ["web/src/engine/state-worked-example.json"]
+  test: "web/tests/e2e/state-worksheet-land.e2e.ts::the judge opens a worked example and the state rules give different shares"
+  status: WIRED
+- id: judges-both-answers-route
+  surface: "docs/JUDGES.md"
+  says: "[a case the record can't settle](https://every-heir.vercel.app/#/?family=brittain-bros-v-davis)"
+  technology: "page route"
+  proof: "'#/?family=brittain-bros-v-davis'"
+  in: ["web/tests/e2e/judge.e2e.ts"]
+  test: "web/tests/e2e/judge.e2e.ts::every_deep_link_resolves"
+  status: WIRED
+- id: judges-both-answers
+  surface: "docs/JUDGES.md"
+  says: "It stops at J. W. Davis's death, names the fact the record is missing, his widow's choice, and shows the shares under each answer."
+  technology: "Both answers at a stop"
+  proof: "<h2>Both answers</h2>"
+  in: ["web/src/ui/BothWays.tsx"]
+  test: "web/src/engine/both-ways.test.ts::both ways on every court family: the same deaths get two answers, each worked out as the engine does"
+  status: WIRED
+- id: privacy-copy-link
+  surface: "README.md"
+  says: "A family you type into the page stays in the browser tab until you press Copy link, which puts it after the `#` of a link that the browser doesn't send to the server."
+  technology: "Family link after the #"
+  proof: "url.hash = familyLinkHash({ token: await encodeFamilyLink(data), asof }, familyId);"
+  in: ["web/src/ui/CopyFamilyLink.tsx"]
+  test: "web/tests/e2e/family-link.e2e.ts::a typed family goes into a link only when Copy link is pressed"
+  status: WIRED
