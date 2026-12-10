@@ -12,13 +12,12 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
 
 import pytest
 
@@ -100,20 +99,14 @@ def first_commit(path: str) -> str | None:
     return found.stdout.split()[-1]
 
 
-def skip_outside_ci(reason: str) -> NoReturn:
-    # CI checks out the full history, so there the order can always be read: fail, don't skip.
-    if os.environ.get("CI"):
-        pytest.fail(f"{reason}, and CI checks out the full history")
-    pytest.skip(reason)
-
-
 def test_the_seal_was_committed_before_the_answers_and_never_changed() -> None:
+    # tests/conftest.py turns a skip under CI into a failure, and CI checks out the full history.
     if shutil.which("git") is None or git("rev-parse", "--git-dir").returncode != 0:
-        skip_outside_ci("needs the git history")
+        pytest.skip("needs git and the repo's history")
     sealed_at = first_commit(court.SEALED)
     answers_at = first_commit(court.ANSWERS)
     if sealed_at is None or answers_at is None:
-        skip_outside_ci("the seal and the answers are not both committed")
+        pytest.skip("the seal and the answers are not both committed")
     assert sealed_at != answers_at
     assert git("merge-base", "--is-ancestor", sealed_at, answers_at).returncode == 0
     # The answers hash went in with the seal, and the answers were absent then.
