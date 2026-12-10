@@ -1,0 +1,114 @@
+{
+  "id": "hogan-v-kelly",
+  "title": "Hogan v. Kelly (N.Y. App. Div. 2011)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc",
+  "encoded_by": "court lane session, which read each whole opinion, the court's figures included",
+  "opinion": {
+    "source": "cap-ad3d-86-590",
+    "cite": "Hogan v. Kelly, 86 A.D.3d 590 (2d Dep't 2011)"
+  },
+  "people": [
+    {
+      "id": "hogan-decedent",
+      "name": "the decedent (former title owner of the premises)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": "1995-03-26",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "after the decedent became a widower in September 1992"
+        ],
+        "died": [
+          "The decedent died intestate on March 26, 1995, survived by one child, a daughter,"
+        ],
+        "descendants_complete": [
+          "was the decedent’s sole heir at law"
+        ]
+      },
+      "descendants_complete": true,
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion."
+    },
+    {
+      "id": "hogan-wife",
+      "name": "the decedent's wife",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": "1992-09",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "after the decedent became a widower in September 1992"
+        ],
+        "died": [
+          "after the decedent became a widower in September 1992"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. She died before him and held no share of the premises in the record, so her death is not settled; she is entered so the record shows no surviving spouse."
+    },
+    {
+      "id": "hogan-daughter",
+      "name": "the decedent's daughter (his one child)",
+      "named": false,
+      "sex": "F",
+      "born": {
+        "before": "1995-03-26"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2008-06-01",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "survived by one child, a daughter,"
+        ],
+        "born": [
+          "The decedent died intestate on March 26, 1995, survived by one child, a daughter,"
+        ],
+        "alive_on": [
+          "visited the United States for the first time in the summer of 2008"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before his death: she survived him. Alive in the summer of 2008, so entered as alive on June 1, 2008, a day no later than that summer; the opinion gives the visit as part of what she allegedly did not know before it."
+    }
+  ],
+  "children": [
+    {
+      "child": "hogan-daughter",
+      "parent": "hogan-decedent",
+      "quote": "survived by one child, a daughter,"
+    }
+  ],
+  "marriages": [
+    {
+      "a": "hogan-decedent",
+      "b": "hogan-wife",
+      "quote": "after the decedent became a widower in September 1992"
+    }
+  ],
+  "holdings": [
+    {
+      "person": "hogan-decedent",
+      "tract": "hogan-brooklyn-premises",
+      "tract_name": "residential property on 8th Street in Brooklyn (the premises)",
+      "state": "NY",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "(hereinafter the decedent) was the former title owner of the property."
+    }
+  ],
+  "deaths": [
+    "hogan-decedent"
+  ],
+  "note": "Later events are not entered: the decedent's brother's 1996 deed, which the opinion says purported to convey title, and the defendants' adverse possession claim, on which the court found a triable issue of fact. The location is in the opinion: \"residential property located at 1911/2 8th Street in Brooklyn\"."
+}

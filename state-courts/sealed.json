@@ -1,0 +1,202 @@
+{
+  "engine_sha256": "a9f890462b8c75926bdc8da38c9300f63c9dd8fa93c846eb9b53db488313597d",
+  "rules_sha256": {
+    "NY": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc"
+  },
+  "development": false,
+  "families": {
+    "39e67th-v-bivins": {
+      "file_sha256": "516de7be94ecb57e6d777ade890e8674431cdb9be2056fd89e70f0b6865037df",
+      "cite": "39E67th LLC v. Bivins, 157 A.D.3d 588 (1st Dep't 2018)",
+      "state": "NY",
+      "deaths": [
+        {
+          "person": "bivins-mother",
+          "settled": true,
+          "era": "ny-1992",
+          "person_checked": true,
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "holdings_after_each_death": [
+        {
+          "death": "bivins-mother",
+          "as_of": "2011-02-28",
+          "tracts": {
+            "bivins-lexington-interest": [
+              [
+                "bivins-son",
+                "1/1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "hogan-v-kelly": {
+      "file_sha256": "7332f18375bf8d6e5aa93278e19f2e89f5f3d346c0bfc8658711de6d37f19b78",
+      "cite": "Hogan v. Kelly, 86 A.D.3d 590 (2d Dep't 2011)",
+      "state": "NY",
+      "deaths": [
+        {
+          "person": "hogan-decedent",
+          "settled": true,
+          "era": "ny-1992",
+          "person_checked": true,
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "holdings_after_each_death": [
+        {
+          "death": "hogan-decedent",
+          "as_of": "1995-03-26",
+          "tracts": {
+            "hogan-brooklyn-premises": [
+              [
+                "hogan-daughter",
+                "1/1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "lcd-holding-v-powell-allen": {
+      "file_sha256": "c816adfb273a3b7694a1213e0e0a3e48d04f89c13addab3e214d74f8378221a6",
+      "cite": "LCD Holding Corp. v. Powell-Allen, 203 A.D.3d 811 (2d Dep't 2022)",
+      "state": "NY",
+      "deaths": [
+        {
+          "person": "lcd-decedent",
+          "settled": true,
+          "era": "ny-1992",
+          "person_checked": true,
+          "codes": [],
+          "messages": []
+        },
+        {
+          "person": "lcd-son-2007",
+          "settled": true,
+          "era": "ny-1992",
+          "person_checked": true,
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "holdings_after_each_death": [
+        {
+          "death": "lcd-decedent",
+          "as_of": "2000-10-16",
+          "tracts": {
+            "lcd-sterling-place": [
+              [
+                "lcd-child-deed",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-1",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-2",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-3",
+                "1/6"
+              ],
+              [
+                "lcd-grandson",
+                "1/6"
+              ],
+              [
+                "lcd-son-2007",
+                "1/6"
+              ]
+            ]
+          }
+        },
+        {
+          "death": "lcd-son-2007",
+          "as_of": "2007-10-06",
+          "tracts": {
+            "lcd-sterling-place": [
+              [
+                "lcd-child-deed",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-1",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-2",
+                "1/6"
+              ],
+              [
+                "lcd-defendant-3",
+                "1/6"
+              ],
+              [
+                "lcd-grandson",
+                "1/6"
+              ],
+              [
+                "lcd-grandson-2007",
+                "1/6"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "matter-of-woodson": {
+      "file_sha256": "287ac10f1d1adbb0739a90d66a27e1387d1527256355e5e95e8bb018eb8393ee",
+      "cite": "Matter of Woodson, 136 A.D.3d 691 (2d Dep't 2016)",
+      "state": "NY",
+      "deaths": [
+        {
+          "person": "woodson-decedent",
+          "settled": true,
+          "era": "ny-1992",
+          "person_checked": true,
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "holdings_after_each_death": [
+        {
+          "death": "woodson-decedent",
+          "as_of": "1996-08-03",
+          "tracts": {
+            "woodson-strauss-street": [
+              [
+                "woodson-child-1",
+                "1/5"
+              ],
+              [
+                "woodson-child-2",
+                "1/5"
+              ],
+              [
+                "woodson-child-3",
+                "1/5"
+              ],
+              [
+                "woodson-child-4",
+                "1/5"
+              ],
+              [
+                "woodson-child-5",
+                "1/5"
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "answers_sha256": "8d1468356d877738f057120ec1d7cadd8975e3f868c387195a6ce9c59b3016a7"
+}
