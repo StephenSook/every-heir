@@ -237,8 +237,9 @@ advice"), the screenshots' format, and the privacy manifest against "Data Not Co
 `STORE-TEXT.md` and `review-notes.txt` are written from the JSON (`--write`), and the check
 fails when they are not current. The local gate runs the check and its controls.
 
-The About sheet says "It covers Georgia law only." The app ships the Georgia rules and the
-Reed v. Norman family. See `rules/georgia.json` and `data/export/reed-v-norman.json`.
+The About sheet says "Its court families follow Georgia law." and "Only Georgia is checked against
+court cases." The app ships the Georgia rules, the Reed v. Norman family and the other states'
+rules. See `rules/georgia.json`, `data/export/reed-v-norman.json` and `web/src/engine/state-checks.json`.
 
 ## Screenshots
 
