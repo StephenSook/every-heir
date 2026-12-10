@@ -59,19 +59,21 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   const title = useRef<HTMLHeadingElement>(null);
   const [openDate, setOpenDate] = useState<string>();
   const showPlayback = openDate === asof;
-  // Read once the playback opens, and kept only for the snapshot it was read for, so a plan never
-  // lights rows of an older graph or date. The reader is a ref, so a new callback doesn't read again.
+  // Read each time the playback opens, and kept only for that opening and the snapshot it was read
+  // for, so a plan never lights rows of an older graph, date or opening while a new read is pending.
+  // The reader is a ref, so a new callback doesn't read again.
   const reader = useRef(readPlan);
   reader.current = readPlan;
-  const [planRead, setPlanRead] = useState<{ snapshot: Snapshot; read?: HoodRead }>();
+  const [opening, setOpening] = useState(0);
+  const [planRead, setPlanRead] = useState<{ opening: number; snapshot: Snapshot; read?: HoodRead }>();
   useEffect(() => {
     if (!showPlayback || !reader.current) return;
     let live = true;
-    const done = (read?: HoodRead) => { if (live) setPlanRead({ snapshot, read }); };
+    const done = (read?: HoodRead) => { if (live) setPlanRead({ opening, snapshot, read }); };
     void reader.current(snapshot.asof).then(done, () => done());
     return () => { live = false; };
-  }, [showPlayback, snapshot]);
-  const plans = planRead?.snapshot === snapshot ? planRead.read?.plans : undefined;
+  }, [showPlayback, snapshot, opening]);
+  const plans = planRead?.opening === opening && planRead.snapshot === snapshot ? planRead.read?.plans : undefined;
   const holdings = useMemo(() => rows.filter((row) => row.owner === owner).map((holding) => {
     const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)?.lines ?? [];
     const tract = tracts.find(({ id }) => id === holding.tract)?.name ?? holding.tract;
@@ -112,7 +114,11 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   // The query, its parameters and every path in the graph's notation. It sits right under the
   // first share's sum, the line it explains; keyed by date, so a new date opens it closed.
   const howItWorked = <details class="record-disclosure path-query" key={asof}
-    onToggle={(event) => setOpenDate(event.currentTarget.open ? asof : undefined)}>
+    onToggle={(event) => {
+      const { open } = event.currentTarget;
+      if (open) setOpening((count) => count + 1);
+      setOpenDate(open ? asof : undefined);
+    }}>
     <summary>How the graph worked this out</summary>
     {showPlayback && holdings.map(({ holding, tract, lines, frames, plan }) => frames.length > 0
       && <PathPlayback key={holding.tract} holding={holding} tract={tract} lines={lines} names={names} frames={frames}
