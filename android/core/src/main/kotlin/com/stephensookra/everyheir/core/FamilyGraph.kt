@@ -114,7 +114,7 @@ internal class FamilyGraph(val rules: PartitionRules) {
     private fun childrenOf(parent: String): List<String> = childOf.filter { it.second == parent }.map { it.first }
     private fun parentsOf(child: String): List<String> = childOf.filter { it.first == child }.map { it.second }
 
-    /** EXISTS { MATCH ANY SHORTEST (k)-[:CHILD_OF]->{1,30}(d) }. */
+    /** Whether [k] descends from [d] within 30 generations, the reachability test the state statements use. */
     fun descendsFrom(k: String, d: String, bound: Int = 30): Boolean {
         var frontier = setOf(k)
         val seen = mutableSetOf<String>()
