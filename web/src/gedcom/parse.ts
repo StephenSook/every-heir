@@ -369,12 +369,19 @@ function readLinks(people: Map<Line, Person>, families: Line[], records: Map<str
       const date = dated(single(event, 'DATE'));
       const span = date && dateSpan(date);
       // A marriage date with no last possible day can't show the marriage began before a death, so
-      // it counts as no date, though one that must begin after a death still stops. A death the form
-      // will ask for stops only a marriage that began after every day the death could be (the form
-      // keeps no marriage dates, so a death entered later inside that range would read as married).
+      // it counts as no date, though one that must begin after a death still stops.
       const start = span && !(span.open && span.to === MAX) ? span : undefined;
       if (span && [left, right].some(({ died }) => died && (died.open || !start ? span.from > died.to : start.to > died.from))) {
         refuse('unsupported_marriage', date);
+      }
+      // The form asks for a death the file gives no date or range for, and keeps no marriage dates,
+      // so a death entered there before the marriage would still read as married. A marriage date
+      // with a first possible day stops it; one with none (ABT, BEF) sets no day the death must follow.
+      const undated = span && span.from > MIN ? [left, right].find(({ died }) => died?.open) : undefined;
+      if (undated) {
+        refuse('unsupported_marriage', date, `The file does not give ${undated.name}'s death as a date or range, but it dates `
+          + 'this marriage. The family form keeps no marriage dates, so a death entered there before the marriage would '
+          + `still count the spouse as married. Add ${undated.name}'s death date to the file.`);
       }
       if (span && !start) notes.add('Marriage dates with no last possible day were not used.');
       else if (date) notes.add('Marriage dates were checked. The family file does not keep them.');

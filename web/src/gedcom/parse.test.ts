@@ -629,13 +629,32 @@ test.each([
     reason: 'The family form cannot show when this marriage was in effect.' }] });
 });
 
-test('a marriage an open death could follow still imports, with the date left for the form', () => {
-  // BEF 1 JAN 2000 could be any day up to 1 January 2000, so a 1990 marriage could come first.
-  const { family } = imported(gedcom([person('A', '1 DEAT\n2 DATE BEF 1 JAN 2000'), spouse,
-    `${marriage}\n2 DATE 1 JAN 1990`].join('\n')), aliveIn1950('@B@'));
+// The form asks for a death the file gives no date or range for, and keeps no marriage dates, so a
+// death entered there before a dated marriage began would still count the spouse as married. Found
+// by a second-model review: DEAT Y with MARR DATE 1 JAN 2021 imported, and a 2020 death entered in
+// the form gave the spouse and the child half each, where the child takes it all.
+test('a dated marriage of a holder with no death date stops the import', () => {
+  const source = gedcom([person('A', '1 SEX M\n1 DEAT Y'), spouse, child,
+    `${marriage}\n2 DATE 1 JAN 2021\n1 CHIL @C@`].join('\n'));
+  expect(parseGedcom(source)).toMatchObject({ refused: [{ code: 'unsupported_marriage', line: 21,
+    reason: "The file does not give Test A's death as a date or range, but it dates this marriage. The family form keeps "
+      + 'no marriage dates, so a death entered there before the marriage would still count the spouse as married. '
+      + "Add Test A's death date to the file." }] });
+});
+
+test.each([
+  ['a last possible day after the marriage', '1 DEAT\n2 DATE BEF 1 JAN 2000', '1 JAN 1990'],
+  ['an approximate date', '1 DEAT\n2 DATE ABT 2000', '1 JAN 2001'],
+  ['no date, against a marriage with no last possible day', '1 DEAT Y', 'AFT 1 JAN 2021'],
+])('a dated marriage stops the import when the death has %s', (_, death, married) => {
+  expect(parseGedcom(gedcom([person('A', death), spouse, `${marriage}\n2 DATE ${married}`].join('\n'))))
+    .toMatchObject({ refused: [{ code: 'unsupported_marriage', reason: expect.stringMatching(/^The file does not give Test A's death/) }] });
+});
+
+// A marriage date with no first possible day sets no day the death must follow, so nothing entered
+// in the form can come before it.
+test.each(['', '\n2 DATE ABT 2021', '\n2 DATE BEF 2021'])('a marriage %j imports with a death left for the form', (date) => {
+  const { family } = imported(gedcom([person('A', '1 DEAT Y'), spouse, marriage + date].join('\n')), aliveIn1950('@B@'));
   expect(family.death).toBe('');
   expect(family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
-  // A death with no last possible day says nothing about when a marriage began.
-  expect(imported(gedcom([person('A', '1 DEAT\n2 DATE ABT 2000'), spouse, `${marriage}\n2 DATE 1 JAN 2001`].join('\n')),
-    aliveIn1950('@B@')).family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
 });
