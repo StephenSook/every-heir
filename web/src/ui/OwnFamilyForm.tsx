@@ -105,7 +105,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
   const [gedcomFileError, setGedcomFileError] = useState('');
-  const [gedcom, setGedcom] = useState<{ ui: GedcomUi; result: Exclude<ReturnType<GedcomUi['parseGedcom']>, { refused: unknown }> }>();
+  // sample: the built-in Reed v. Norman file, a Georgia case.
+  const [gedcom, setGedcom] = useState<{ ui: GedcomUi; result: Exclude<ReturnType<GedcomUi['parseGedcom']>, { refused: unknown }>; sample: boolean }>();
   // Set by a submit that found problems: from then on each problem shows beside its fields and
   // goes as soon as the field is fixed. attempts moves focus to the first marked field.
   const [checked, setChecked] = useState(false);
@@ -403,7 +404,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
 
   // Opens a family from a file, a GEDCOM file or a link, or says in words why it can't. A family
   // file or link with no state land is a Georgia family. A GEDCOM file names no state, so its family
-  // is given landState: the state the land was in before the import.
+  // is given landState: the state the land was in before the import. The sample is given none, as
+  // the Georgia case it is.
   function loadFamilyFile(values: FamilyFileValues, landState?: State): string | undefined {
     const problem = familyValuesProblem(values);
     if (problem) return problem;
@@ -457,7 +459,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
   }
 
   // Opens a picked file, or the sample, in the review. alive is in the form while the form is open.
-  async function openGedcom(alive: Element, text: (ui: GedcomUi) => string | Promise<string>) {
+  async function openGedcom(alive: Element, text: (ui: GedcomUi) => string | Promise<string>, sample = false) {
     if (busy || gedcom || gedcomLoading) return;
     setGedcomLoading(true);
     setGedcomFileError('');
@@ -469,7 +471,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
       const result = ui.parseGedcom(await text(ui));
       if (!alive.isConnected) return;
       if (!('refused' in result)) {
-        setGedcom({ ui, result });
+        setGedcom({ ui, result, sample });
         return;
       }
       problem = ui.refusalText(result.refused[0]);
@@ -703,7 +705,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
         {/* The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py). */}
         <button type="button" disabled={busy} onClick={(event) => {
           gedcomOpener.current = event.currentTarget;
-          void openGedcom(event.currentTarget, (ui) => ui.sampleGedcom);
+          void openGedcom(event.currentTarget, (ui) => ui.sampleGedcom, true);
         }}>
           {sampleGedcomLabel}
         </button>
@@ -925,7 +927,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
     </form>
     <input ref={gedcomInput} type="file" accept=".ged" aria-label={importGedcomLabel} hidden
       onChange={(event) => openGedcomFile(event.currentTarget)} />
-    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result} add={(family) => loadFamilyFile(family, stateLand.primary.state)}
-      close={closeGedcomReview} />}
+    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result}
+      add={(family) => loadFamilyFile(family, gedcom.sample ? undefined : stateLand.primary.state)} close={closeGedcomReview} />}
   </article>;
 }
