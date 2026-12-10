@@ -5,8 +5,13 @@ import type { Holding } from '../engine/verify';
 import { deathDateText, fraction } from './path-text';
 
 // The part of the holdings query each frame shows: the HELD lookup that starts every line, the
-// PASSED_TO walk that makes each transfer, and the aggregation that gathers an owner's lines.
+// PASSED_TO walk that makes each transfer, and the projection that adds an owner's lines.
 export type PlanRole = 'start' | 'hop' | 'sum';
+export const planRoleWords: Record<PlanRole, string> = {
+  start: 'the HELD lookup',
+  hop: 'the PASSED_TO walk',
+  sum: "the step that adds the owner's lines",
+};
 export type PlaybackFrame = { description: string; equation?: string; hop?: PathStep; role: PlanRole };
 
 export function playbackFrames(holding: Holding, lines: PathLine[], names: ReadonlyMap<string, string>): PlaybackFrame[] {
@@ -46,30 +51,41 @@ export function playbackFrames(holding: Holding, lines: PathLine[], names: Reado
   return frames;
 }
 
+// The relationship patterns of cypher/holdings.cypher as Relate's plan prints them. Only these
+// match: the outgoing PASSED_TO check and any filter that names HELD are other rows.
+const heldPattern = '(t:Tract)<-[h:HELD]-(g:Person)';
+const walkPattern = 'p = (g)-[:PASSED_TO*0..30]->(o:Person)';
+
 function operators(node: HoodOperator): HoodOperator[] {
   return [node, ...(node.children ?? []).flatMap(operators)];
 }
 
-function planRole({ operator, details, fused_into: fused }: HoodOperator): PlanRole | undefined {
-  if (fused !== null && fused !== undefined) return undefined;
-  if (operator === 'Expand' && details?.includes(':PASSED_TO')) return 'hop';
-  if (operator === 'EagerAggregation') return 'sum';
-  return details?.includes(':HELD') ? 'start' : undefined;
+function planRole(node: HoodOperator): PlanRole | undefined {
+  const { operator, details, fused_into: fused } = node;
+  if ((fused !== null && fused !== undefined) || typeof details !== 'string') return undefined;
+  if (operator === 'Expand' && details.startsWith(walkPattern)) return 'hop';
+  if ((operator === 'Expand' && details.startsWith(heldPattern))
+    || (operator === 'NodeIndexSeek' && details.includes(`, ${heldPattern},`))) return 'start';
+  // The sum: `WITH o, size(parts) AS paths, reduce(...) AS total` adds the lines that
+  // `collect(part)` grouped, so it is the projection right above the aggregation.
+  const [child] = node.children ?? [];
+  if (operator === 'Projection' && node.children?.length === 1 && child.operator === 'EagerAggregation'
+    && (child.fused_into === null || child.fused_into === undefined)) return 'sum';
+  return undefined;
 }
 
 /** Relate's PROFILE plan of the holdings query, as `everyheir explain` prints it (planTable), with the
  * frame role each row did, index for index with the lines: the header and the total line have none.
- * None unless each role names exactly one row, so a plan of another shape lights nothing rather than
- * the wrong row. */
+ * None unless each role names exactly one row, so a plan of another shape, or one that can't be read,
+ * lights nothing rather than the wrong row. */
 export function playbackPlan(root: HoodOperator, elapsedMs: number): { lines: string[]; roles: (PlanRole | undefined)[] } | undefined {
-  let lines: string[];
   try {
-    lines = planTable(root, elapsedMs);
+    const lines = planTable(root, elapsedMs);
+    const roles = [undefined, ...operators(root).map(planRole), undefined];
+    if (roles.length !== lines.length) return undefined;
+    const once = (['start', 'hop', 'sum'] as const).every((role) => roles.filter((found) => found === role).length === 1);
+    return once ? { lines, roles } : undefined;
   } catch {
     return undefined;
   }
-  const roles = [undefined, ...operators(root).map(planRole), undefined];
-  if (roles.length !== lines.length) return undefined;
-  const once = (['start', 'hop', 'sum'] as const).every((role) => roles.filter((found) => found === role).length === 1);
-  return once ? { lines, roles } : undefined;
 }

@@ -60,12 +60,40 @@ test('lights one PROFILE row per frame: the HELD lookup, the PASSED_TO walk for 
   // explain starts with a NodeIndexSeek. Either way it is the one row that reads HELD.
   expect(lit('start')).toEqual([expect.stringMatching(/^(?:Expand|NodeIndexSeek) .*\(t:Tract\)<-\[h:HELD\]-\(g:Person\)/)]);
   expect(lit('hop')).toEqual([expect.stringMatching(/^Expand .*\[:PASSED_TO\*0\.\.30\]/)]);
-  expect(lit('sum')).toEqual([expect.stringMatching(/^EagerAggregation /)]);
+  // The sum is the projection right above the aggregation: collect(part) groups the lines, and the
+  // next WITH's reduce adds them.
+  expect(lit('sum')).toEqual([expect.stringMatching(/^Projection /)]);
+  const sumAt = read.roles.indexOf('sum');
+  expect(read.lines[sumAt + 1].trim()).toMatch(/^EagerAggregation /);
   // Each lit row carries its own PROFILE counts.
   for (const role of ['start', 'hop', 'sum']) expect(lit(role)[0]).toMatch(/^\S+\s+\d+\s+\d+\s+\d+\.\d{3}/);
 });
 
-test('lights nothing for a plan of another shape', () => {
+// Test fixtures, not plans Relate printed: the real plan's shape with one row changed at a time.
+const op = (operator: string, details: unknown, children: HoodOperator[] = []): HoodOperator =>
+  ({ operator, details: details as string, fused_into: null, actual: { rows: 1, db_hits: 1, time_ms: 1 }, children });
+const walk = 'p = (g)-[:PASSED_TO*0..30]->(o:Person), WHERE filter, strategy: FrontierNfa';
+const held = '(t:Tract)<-[h:HELD]-(g:Person), strategy: MorselPipeline';
+const shaped = (inner: HoodOperator) => op('ProduceResults', '6 item(s), ordered', [op('Projection', '3 item(s)',
+  [op('EagerAggregation', '2 item(s), keys: o, aggregation', [op('Projection', '2 item(s)', [inner])])])]);
+const roleOf = (root: HoodOperator) => {
+  const read = playbackPlan(root, 1);
+  return read && read.lines.flatMap((line, index) => read.roles[index] ? [`${read.roles[index]} ${line.trim().split(/\s+/)[0]}`] : []);
+};
+
+test('lights only the walk, the HELD lookup and the adding projection, never a row that only names them', () => {
+  expect(roleOf(shaped(op('Expand', walk, [op('Expand', held)])))).toEqual(['sum Projection', 'hop Expand', 'start Expand']);
+  // The outgoing PASSED_TO check is not the walk, beside it or in its place.
+  expect(roleOf(shaped(op('Expand', walk, [op('Expand', '(o)-[e2:PASSED_TO]->()', [op('Expand', held)])]))))
+    .toEqual(['sum Projection', 'hop Expand', 'start Expand']);
+  expect(roleOf(shaped(op('Expand', '(o)-[e2:PASSED_TO]->()', [op('Expand', held)])))).toBeUndefined();
+  // A filter that names HELD is not the lookup.
+  expect(roleOf(shaped(op('Expand', walk, [op('Filter', 'type(h) = :HELD')])))).toBeUndefined();
+  // Two walks: no one row did the step, so nothing lights.
+  expect(roleOf(shaped(op('Expand', walk, [op('Expand', walk, [op('Expand', held)])])))).toBeUndefined();
+});
+
+test('lights nothing for a plan that cannot be read, and does not throw', () => {
   const root = structuredClone(plan.plan.root!);
   const strip = (node: HoodOperator) => {
     if (node.details?.includes(':PASSED_TO')) node.details = node.details.replace(':PASSED_TO', ':OTHER');
@@ -73,7 +101,9 @@ test('lights nothing for a plan of another shape', () => {
   };
   strip(root);
   expect(playbackPlan(root, plan.elapsedMs)).toBeUndefined();
-  // A plan without PROFILE figures is not read either.
+  // Details that are not text, children that are not a list, or no PROFILE figures.
+  expect(roleOf(shaped(op('Expand', { pattern: walk }, [op('Expand', held)])))).toBeUndefined();
+  expect(playbackPlan({ ...op('ProduceResults', 'x'), children: {} as HoodOperator[] }, 1)).toBeUndefined();
   expect(playbackPlan({ operator: 'ProduceResults', children: [] }, 0)).toBeUndefined();
 });
 
