@@ -401,8 +401,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
     }
   }
 
-  // Opens a family from a file, a GEDCOM file or a link, or says in words why it can't.
-  function loadFamilyFile(values: FamilyFileValues): string | undefined {
+  // Opens a family from a file, a GEDCOM file or a link, or says in words why it can't. A family
+  // file or link with no state land is a Georgia family. A GEDCOM file names no state, so its family
+  // is given landState: the state the land was in before the import.
+  function loadFamilyFile(values: FamilyFileValues, landState?: State): string | undefined {
     const problem = familyValuesProblem(values);
     if (problem) return problem;
     const opened = openFamilyValues(values, openedIds());
@@ -420,7 +422,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
     setHeirs(opened.heirs);
     setMarriages(opened.marriages);
     setChildren(opened.children);
-    setStateLand(opened.stateLand ?? { primary: firstLand, extra: [], people: [] });
+    setStateLand(opened.stateLand ?? { primary: landState ? { state: landState, homestead: [] } : firstLand, extra: [], people: [] });
     setElectionChoice({ answer, widows: widows.length ? JSON.stringify(widows) : '' });
     checkOpenedAnswer.current = widows.length > 0;
     focusedExample.current = 0;
@@ -923,6 +925,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, initialState, restore
     </form>
     <input ref={gedcomInput} type="file" accept=".ged" aria-label={importGedcomLabel} hidden
       onChange={(event) => openGedcomFile(event.currentTarget)} />
-    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result} add={loadFamilyFile} close={closeGedcomReview} />}
+    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result} add={(family) => loadFamilyFile(family, stateLand.primary.state)}
+      close={closeGedcomReview} />}
   </article>;
 }
