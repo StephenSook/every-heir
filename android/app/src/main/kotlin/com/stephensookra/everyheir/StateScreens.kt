@@ -275,12 +275,13 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         return
     }
     val people = calls.entries.filterIsInstance<com.stephensookra.everyheir.engine.StoreRunner.Entry.Person>().map { it.person }
-    val tractName = calls.entries.filterIsInstance<com.stephensookra.everyheir.engine.StoreRunner.Entry.Holding>()
-        .firstOrNull()?.holding?.tractName.orEmpty()
     val shown = asked
     if (shown != null) {
         Column {
-            Action("Change the answers", { asked = null }, Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("state-change"))
+            Action(
+                "Change the answers", { asked = null },
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().testTag("state-change"),
+            )
             StateWorksheetView(ownTitle, shown.first, shown.second, catalog)
         }
         return
@@ -325,7 +326,7 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
                             ) { facts = facts.copy(survival = facts.survival.with(person.id, it)) }
                         }
                         if (facts.state == "FL") {
-                            YesNo("Was $tractName ${person.name}'s homestead at death?", "state-homestead-${person.id}",
+                            YesNo("Was this tract ${person.name}'s homestead at death?", "state-homestead-${person.id}",
                                 facts.homestead[person.id]) { facts = facts.copy(homestead = facts.homestead.with(person.id, it)) }
                         }
                     }
