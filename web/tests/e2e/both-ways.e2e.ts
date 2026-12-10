@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { parseExport } from '../../src/engine/verify';
 import { landRows } from './edit-fixture';
 import { expectAccessibleFromTop, expectReady } from './privacy';
@@ -31,8 +31,10 @@ const cases = [
     + "who outlived whom, such as the date one of them died or a day one was alive after the other's death." },
 ] as const;
 
-for (const { id, death, title, headings, undecided } of cases) {
-  test(`${id}'s stop card shows both answers side by side, each with its owners and statute lines`, async ({ page }, testInfo) => {
+// One check for each case's stop card. Each case's test is written out by name below, so the claims
+// ledger can name the Brittain one.
+async function stopCardShowsBothAnswers(page: Page, testInfo: TestInfo,
+  { id, death, title, headings, undecided }: (typeof cases)[number]) {
     const { facts } = family(id);
     const names = new Map(facts.people.map((person) => [person.id, person.name]));
     await page.goto(`./#/?family=${id}`);
@@ -71,8 +73,13 @@ for (const { id, death, title, headings, undecided } of cases) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${width}px` }).toBe(width);
     }
     await expectAccessibleFromTop(page, testInfo);
-  });
 }
+
+test("brittain-bros-v-davis's stop card shows both answers side by side, each with its owners and statute lines",
+  async ({ page }, testInfo) => stopCardShowsBothAnswers(page, testInfo, cases[0]));
+
+test("payton-v-johnson's stop card shows both answers side by side, each with its owners and statute lines",
+  async ({ page }, testInfo) => stopCardShowsBothAnswers(page, testInfo, cases[1]));
 
 test("dower names the widow's life interest, and an answer about who died first doesn't restate it", async ({ page }) => {
   await page.goto('./#/?family=brittain-bros-v-davis');

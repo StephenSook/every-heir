@@ -9,10 +9,11 @@
   },
   "promotional_text": [
     {
-      "text": "See who owns a family's land after each death, under Georgia law.",
+      "text": "See who owns a family's land after each death, under Georgia law and seven more states.",
       "evidence": [
         {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
-        {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+        {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Its court families follow Georgia law."},
+        {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Land in another state also works out land in Alabama, Florida, New York, North Carolina, South Carolina, Texas and Virginia, under each state's statute."}
       ]
     },
     {
@@ -26,11 +27,10 @@
   "description": [
     [
       {
-        "text": "See who owns a family's land after each death, under Georgia law, and how each share got there.",
+        "text": "See who owns a family's land after each death, and how each share got there.",
         "evidence": [
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "after \\(moment.name) died"},
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."},
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}
+          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "passed \\(share) to \\(to) under \\(rule)."}
         ]
       },
       {
@@ -68,6 +68,37 @@
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Court families\")"},
           {"file": "ios/EveryHeir/Engine/CourtFamilies.swift", "has": "\"jones-v-alexander\", \"payton-v-johnson\", \"reed-v-norman\", \"roach-v-roach\","},
           {"file": "ios/EveryHeir/Screens/LandView.swift", "has": "ArrowLabel(\"Search the law\")"}
+        ]
+      }
+    ],
+    [
+      {
+        "text": "Land in another state works out a family's land in Alabama, Florida, New York, North Carolina, South Carolina, Texas or Virginia, with the statute line behind each share.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "static let title = \"Land in another state\""},
+          {"file": "ios/EveryHeir/Engine/StateWorksheet.swift", "has": "(\"GA\", \"Georgia\"), (\"FL\", \"Florida\"), (\"NY\", \"New York\"), (\"NC\", \"North Carolina\"),"},
+          {"file": "ios/EveryHeir/Engine/StateWorksheet.swift", "has": "(\"SC\", \"South Carolina\"), (\"TX\", \"Texas\"), (\"VA\", \"Virginia\"), (\"AL\", \"Alabama\"),"},
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": ".accessibilityIdentifier(\"state-cite-\\(statute.key)\")"},
+          {"file": "ios/EveryHeirTests/StateParityTests.swift", "has": "func testEachShareShowsItsStatuteLineFromTheBundledRules()"}
+        ]
+      },
+      {
+        "text": "Those states' rules are checked against each statute, with no court cases yet.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": "\"Statute-checked. No court cases yet.\""}
+        ]
+      },
+      {
+        "text": "When a fact is missing, the app stops and names it.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": "\"Check that the list includes all their children, grandchildren and later generations.\""},
+          {"file": "ios/EveryHeirUITests/StateLandUITests.swift", "has": "XCTAssertTrue(stop.label.contains(\"state_descendants_incomplete\"), stop.label)"}
+        ]
+      },
+      {
+        "text": "A Georgia and Florida worked example shows how.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "static let workedButton = \"Georgia and Florida worked example\""}
         ]
       }
     ],
@@ -161,9 +192,10 @@
     ],
     [
       {
-        "text": "Georgia law only.",
+        "text": "Georgia law, and seven more states under Land in another state.",
         "evidence": [
-          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Its court families follow Georgia law."},
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Land in another state also works out land in Alabama, Florida, New York, North Carolina, South Carolina, Texas and Virginia, under each state's statute."},
           {"file": "data/export/reed-v-norman.json", "has": "rules/georgia.json"}
         ]
       },
@@ -282,8 +314,8 @@
     ],
     [
       {
-        "text": "The app covers Georgia law only.",
-        "evidence": [{"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "It covers Georgia law only."}]
+        "text": "The app covers Georgia law, and Land in another state covers seven more states.",
+        "evidence": [{"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Its court families follow Georgia law."}, {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Land in another state also works out land in Alabama, Florida, New York, North Carolina, South Carolina, Texas and Virginia, under each state's statute."}]
       },
       {
         "text": "Every worksheet says \"A worksheet to bring to a lawyer. Not legal advice.\"",
@@ -666,31 +698,72 @@
           {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Link(\"Privacy policy\", destination: Self.privacyPolicy)"}
         ]
       }
+    ],
+    [
+      {
+        "text": "11. On the first screen, scroll to the end and tap \"Land in another state\", then \"Georgia and Florida worked example\".",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/LandView.swift", "has": ".accessibilityIdentifier(\"land-in-other-states\")"},
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "static let workedButton = \"Georgia and Florida worked example\""}
+        ]
+      },
+      {
+        "text": "The Georgia tract splits 1/2 and 1/2 between the spouse and the child, and the Florida tract goes 1/1 to the spouse.",
+        "evidence": [
+          {"file": "ios/EveryHeirUITests/StateLandUITests.swift", "has": "(\"state-owner-ga-tract-spouse\", \"1/2\"), (\"state-owner-ga-tract-child\", \"1/2\"),"},
+          {"file": "ios/EveryHeirUITests/StateLandUITests.swift", "has": "(\"state-owner-fl-tract-spouse\", \"1/1\"),"}
+        ]
+      },
+      {
+        "text": "Each share shows its statute line.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": ".accessibilityIdentifier(\"state-cite-\\(statute.key)\")"},
+          {"file": "ios/EveryHeirUITests/StateLandUITests.swift", "has": "XCTAssertTrue(cite.label.contains(\"732.102\"), cite.label)"}
+        ]
+      }
     ]
   ],
   "whats_new": [
     [
       {
-        "text": "A family you enter now opens on the same date the web page shows.",
+        "text": "New: Land in another state.",
         "evidence": [
-          {"file": "ios/EveryHeir/Engine/FamilySession.swift", "has": "selected = Self.openingIndex(opened.snapshot)"},
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Opening.swift", "has": "public static func index(_ deaths: [Death], holders: Set<String>) -> Int?"}
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "static let title = \"Land in another state\""}
         ]
       },
       {
-        "text": "When one death's dates run past a later death's, it opens on the last of those dates, where the owners can be read.",
+        "text": "Choose where the land is: Georgia, Alabama, Florida, New York, North Carolina, South Carolina, Texas or Virginia.",
         "evidence": [
-          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "XCTAssertEqual(session.moment?.asOf.description, \"1920-12-31\")"},
-          {"file": "ios/EveryHeirTests/OwnFamilyTests.swift", "has": "XCTAssertEqual(session.moment?.unclearRanges, [])"}
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "\"State\", \"state-picker\","},
+          {"file": "ios/EveryHeir/Engine/StateWorksheet.swift", "has": "(\"GA\", \"Georgia\"), (\"FL\", \"Florida\"), (\"NY\", \"New York\"), (\"NC\", \"North Carolina\"),"},
+          {"file": "ios/EveryHeir/Engine/StateWorksheet.swift", "has": "(\"SC\", \"South Carolina\"), (\"TX\", \"Texas\"), (\"VA\", \"Virginia\"), (\"AL\", \"Alabama\"),"}
         ]
-      }
-    ],
-    [
+      },
       {
-        "text": "An owner who may have been born after the date now shows \"Living status unknown\", as the web page does.",
+        "text": "Enter the family, and the app works out each share under that state's law, with the statute line it rests on.",
         "evidence": [
-          {"file": "ios/EveryHeirCore/Sources/EveryHeirCore/Opening.swift", "has": "return bornTo <= asOf || aliveOn == asOf"},
-          {"file": "ios/EveryHeir/Engine/Worksheet.swift", "has": "case livingStatusUnknown = \"Living status unknown\""}
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": ".accessibilityIdentifier(\"state-cite-\\(statute.key)\")"},
+          {"file": "ios/EveryHeirTests/StateParityTests.swift", "has": "func testEveryStateVectorMatchesTheEngine()"}
+        ]
+      },
+      {
+        "text": "When a fact is missing or the rules don't cover a death, it stops and says why.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": "\"The state rules here do not cover those death dates.\""},
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": "\"Check that the list includes all their children, grandchildren and later generations.\""}
+        ]
+      },
+      {
+        "text": "A Georgia and Florida worked example shows how.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/StateFamilySheet.swift", "has": "static let workedButton = \"Georgia and Florida worked example\""}
+        ]
+      },
+      {
+        "text": "Only Georgia is checked against court cases.",
+        "evidence": [
+          {"file": "ios/EveryHeir/Screens/AboutSheet.swift", "has": "Only Georgia is checked against court cases."},
+          {"file": "ios/EveryHeir/Screens/StateLandView.swift", "has": "\"Statute-checked. No court cases yet.\""}
         ]
       }
     ]

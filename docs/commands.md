@@ -3288,6 +3288,40 @@ Stdout
 }
 ```
 
+## `web/scripts/reed-gedcom.py`
+
+Write the web page's sample GEDCOM file from the Reed v. Norman export.
+
+```bash
+uv run --frozen python -I -B web/scripts/reed-gedcom.py [--check]
+```
+
+Writes `web/src/gedcom/sample/reed-v-norman.ged`. With `--check`, it compares the file.
+
+- Exit `0` means the file was written or matched.
+- Exit `1` means the file is stale.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B web/scripts/reed-gedcom.py --help`.
+
+```text
+usage: reed-gedcom.py [-h] [--check]
+
+The web page's sample GEDCOM file, made from the Reed v. Norman court family.
+
+options:
+  -h, --help  show this help message and exit
+  --check     fail if the committed file differs
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B web/scripts/reed-gedcom.py --check
+```
+
+Stdout was empty.
+
 ## `web/scripts/size-check.mjs`
 
 Check the built web app's size against its download budget.

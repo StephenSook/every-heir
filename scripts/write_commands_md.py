@@ -917,6 +917,15 @@ COMMANDS = (
         ((0, "The evidence was printed."), (1, "A required fact was missing."), BAD_ARGS),
         example="",
     ),
+    python_script(
+        "web/scripts/reed-gedcom.py",
+        "[--check]",
+        "Write the web page's sample GEDCOM file from the Reed v. Norman export.",
+        "Writes `web/src/gedcom/sample/reed-v-norman.ged`. With `--check`, it compares the file.",
+        ((0, "The file was written or matched."), (1, "The file is stale."), BAD_ARGS),
+        example="--check",
+        has_help=True,
+    ),
     Command(
         "web/scripts/size-check.mjs",
         "node web/scripts/size-check.mjs [DIST]",
