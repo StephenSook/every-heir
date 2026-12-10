@@ -60,6 +60,7 @@
 .own-eligibility select { max-inline-size: 13rem; }
 .own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .own-open-files { align-items: end; }
+.own-status { margin: 0; }
 .own-open-files label { max-inline-size: 100%; }
 .own-family .own-actions .action-block {
   --action-wipe: var(--forest);
@@ -91,7 +92,8 @@ main p.land-next-step {
 .gedcom-review::backdrop { background: rgb(15 21 19 / 60%); }
 .gedcom-review h2 { margin-block: 0 var(--s-3); font: 700 var(--fs-d3) / 1.1 var(--display); }
 .gedcom-review h3 { margin: 0; font-size: var(--fs-body); }
-.gedcom-records :is(ul, p), .gedcom-review details ul { margin-block: var(--s-2) var(--s-3); }
+.gedcom-review > p { margin-block: 0 var(--s-3); }
+.gedcom-records :is(ul, p), .gedcom-review details ul, .gedcom-missing { margin-block: var(--s-2) var(--s-3); }
 .gedcom-review summary { min-block-size: var(--tap); align-content: center; cursor: pointer; }
 .gedcom-review form { margin-block-start: var(--s-3); }
 
