@@ -3,7 +3,7 @@ import type { EditChange } from '../engine/edit-facts';
 import type { FamilyExport } from '../engine/export-types';
 import type { Snapshot, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
-import { worksheetStates } from '../engine/state-names';
+import { worksheetStates, type State } from '../engine/state-names';
 import { reedFamilyId } from '../engine/verify';
 import type { FamilyFileValues } from './family-file';
 import { restoreFocusLater } from './focus';
@@ -31,8 +31,12 @@ export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit,
   const routeFamilyId = family.family_id === reedFamilyId ? undefined : family.family_id;
   const landHref = familyRoute('/', routeFamilyId);
   const startFromLink = path === '/' && params.get('start') === 'own';
+  // A state on the worked example's map opens the form with that state's land chosen.
+  const linkState = worksheetStates.find((state) => state === params.get('state'));
   const exampleVisible = path === '/' && params.get('example') === 'ga-fl-shared-child' && worksheetStates.includes('FL');
-  const [entering, setEntering] = useState<{ from: 'manual' | 'link' | 'shared'; initialValues?: FamilyFileValues; asof?: string } | undefined>(
+  const [entering, setEntering] = useState<{
+    from: 'manual' | 'link' | 'shared'; initialValues?: FamilyFileValues; asof?: string; state?: State;
+  } | undefined>(
     () => sharedOwn ? { from: 'shared', initialValues: sharedOwn.values, asof: sharedOwn.asof } : undefined);
   const [own, setOwn] = useState<{ revision: number; result: OwnView; values: FamilyFileValues }>();
   const [stateOwn, setStateOwn] = useState<{ result: StateWorksheet; family: StateFamily; values: FamilyFileValues }>();
@@ -73,7 +77,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit,
       if (entering) document.querySelector<HTMLElement>('#land .own-family > h1')?.focus();
       else {
         if (own || stateOwn) clearOwn();
-        setEntering({ from: 'link' });
+        setEntering({ from: 'link', state: linkState });
       }
       history.replaceState(history.state, '', landHref);
       // replaceState does not fire the event our hash router listens for.
@@ -82,7 +86,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit,
       setEntering(undefined);
       void send({ kind: 'own_discard' }).catch(onError);
     }
-  }, [startFromLink, entering, view, landHref, send, onError, own, stateOwn, clearOwn]);
+  }, [startFromLink, linkState, entering, view, landHref, send, onError, own, stateOwn, clearOwn]);
 
   function openEntry(initialValues?: FamilyFileValues) {
     if (own || stateOwn) clearOwn();
@@ -148,7 +152,7 @@ export function FamilyEntry({ family, exportSha256, initial, send, restoredEdit,
       restoredEdit={restoredEdit} />
     {entering && <div hidden={!formVisible}>
       <OwnFamilyForm courtFacts={routeFamilyId ? undefined : family.facts}
-        initialValues={entering.initialValues} restoreAsOf={entering.asof} send={send} cancel={court}
+        initialValues={entering.initialValues} initialState={entering.state} restoreAsOf={entering.asof} send={send} cancel={court}
         onDraftInput={entering.from === 'link' ? () => setEntering({ from: 'manual' }) : undefined}
         showStates={(result, family, values) => {
           setStateOwn({ result, family, values });

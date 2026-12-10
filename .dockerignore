@@ -21,6 +21,7 @@ web/public/**
 !web/public/brand/wordmark.svg
 !web/public/manifest.webmanifest
 !web/public/og.png
+!web/public/us-states.json
 families/**
 !families/bell-v-carter.json
 !families/brittain-bros-v-davis.json

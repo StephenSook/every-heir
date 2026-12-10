@@ -917,6 +917,19 @@ COMMANDS = (
         example="--check",
     ),
     python_script(
+        "web/scripts/generate-us-map.py",
+        "[--check] [--input FILE]",
+        "Build the worked example's state map from the Census state boundaries.",
+        "Downloads us-atlas 3.0.1, or reads it from `FILE`, and checks its SHA-256. Writes "
+        "`web/public/us-states.json`. With `--check`, it compares the file.",
+        (
+            (0, "The file was written or matched."),
+            (1, "The file is stale, or the package couldn't be read or failed its SHA-256 check."),
+            BAD_ARGS,
+        ),
+        skip="it downloads the us-atlas package from the npm registry.",
+    ),
+    python_script(
         "web/scripts/left-out-lines.py",
         "[--check]",
         "Print the CLI's took-nothing lines for each settled court death, for the web's test.",

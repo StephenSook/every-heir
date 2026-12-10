@@ -3134,6 +3134,22 @@ uv run --frozen python -I -B web/scripts/generate-state-checks.py --check
 
 Stdout was empty.
 
+## `web/scripts/generate-us-map.py`
+
+Build the worked example's state map from the Census state boundaries.
+
+```bash
+uv run --frozen python -I -B web/scripts/generate-us-map.py [--check] [--input FILE]
+```
+
+Downloads us-atlas 3.0.1, or reads it from `FILE`, and checks its SHA-256. Writes `web/public/us-states.json`. With `--check`, it compares the file.
+
+- Exit `0` means the file was written or matched.
+- Exit `1` means the file is stale, or the package couldn't be read or failed its SHA-256 check.
+- Exit `2` means the arguments are invalid.
+
+Not run for this page: it downloads the us-atlas package from the npm registry.
+
 ## `web/scripts/left-out-lines.py`
 
 Print the CLI's took-nothing lines for each settled court death, for the web's test.

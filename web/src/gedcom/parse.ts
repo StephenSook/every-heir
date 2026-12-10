@@ -370,9 +370,10 @@ function readLinks(people: Map<Line, Person>, families: Line[], records: Map<str
       const span = date && dateSpan(date);
       // A marriage date with no last possible day can't show the marriage began before a death, so
       // it counts as no date, though one that must begin after a death still stops. A death the form
-      // will ask for has no date here to check the marriage against.
+      // will ask for stops only a marriage that began after every day the death could be (the form
+      // keeps no marriage dates, so a death entered later inside that range would read as married).
       const start = span && !(span.open && span.to === MAX) ? span : undefined;
-      if (span && [left, right].some(({ died }) => died && !died.open && (start ? start.to > died.from : span.from > died.to))) {
+      if (span && [left, right].some(({ died }) => died && (died.open || !start ? span.from > died.to : start.to > died.from))) {
         refuse('unsupported_marriage', date);
       }
       if (span && !start) notes.add('Marriage dates with no last possible day were not used.');

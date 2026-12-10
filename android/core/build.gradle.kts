@@ -27,6 +27,10 @@ tasks.test {
         repo.resolve("vectors/random.json"),
         repo.resolve("vectors/search-terms.json"),
         repo.resolve("vectors/opening-and-status.json"),
+        repo.resolve("vectors/states.json"),
+        repo.resolve("web/src/engine/state-checks.json"),
+        repo.resolve("web/src/engine/state-release.json"),
+        repo.resolve("web/src/engine/state-worked-example.json"),
         repo.resolve("data/export"),
         repo.resolve("docs/refusals.json"),
     )

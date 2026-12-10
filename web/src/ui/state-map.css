@@ -1,0 +1,15 @@
+/* The worked example's map, loaded on demand with StateMap.tsx. Each covered state is filled and is
+   a link; Georgia, checked against court cases, is lime with an ink edge (lime alone is 1.33:1 on
+   paper). The other states are decoration in the quiet card fill. */
+.state-map-shapes { display: block; inline-size: 100%; max-inline-size: 56rem; block-size: auto; margin-block: var(--s-4); }
+.state-map-shapes path {
+  fill: var(--soft);
+  stroke: var(--hair);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.state-map-shapes a path { fill: var(--forest); stroke: var(--paper); transition: fill var(--t-micro) var(--ease-soft); }
+.state-map-shapes a.court path { fill: var(--lime); stroke: var(--ink); stroke-width: 1.5; }
+.state-map-shapes a:hover path { fill: var(--slate); }
+.state-map-shapes a.court:hover path { fill: var(--lime); stroke-width: 3; }

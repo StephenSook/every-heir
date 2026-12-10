@@ -53,7 +53,7 @@ struct LawSearchSheet: View {
                     ForEach(result?.found ?? []) { match in
                         LawMatchView(match: match)
                     }
-                    Text(Worksheet.landLegal)
+                    Text(Worksheet.searchLegal)
                         .font(Typeface.body(14, relativeTo: .footnote))
                         .foregroundStyle(Palette.quiet)
                         .accessibilityIdentifier("law-legal-line")

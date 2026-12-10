@@ -222,10 +222,7 @@ final class FamilySession: ObservableObject {
         workRoot: URL? = nil, pdfRoot: URL? = nil, legacyPDFRoot: URL? = nil,
         removeItem: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
     ) {
-        self.workRoot =
-            workRoot
-            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("working", isDirectory: true)
+        self.workRoot = workRoot ?? Self.defaultWorkRoot
         fallbackWorkRoot = workRoot.map { root in
             root.deletingLastPathComponent().appendingPathComponent("\(root.lastPathComponent)-fallback", isDirectory: true)
         } ?? FileManager.default.temporaryDirectory.appendingPathComponent("every-heir-working", isDirectory: true)
@@ -234,6 +231,13 @@ final class FamilySession: ObservableObject {
         self.legacyPDFRoot = legacyPDFRoot ?? FileManager.default.temporaryDirectory
         self.removeItem = removeItem
         refusals = try? Refusals.load()
+    }
+
+    /// Where entered facts are worked on. Launch clears the whole folder (`open()`), so the state
+    /// worksheet keeps its temporary stores under it too (StateWorksheet.workRoot).
+    nonisolated static var defaultWorkRoot: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("working", isDirectory: true)
     }
 
     static let pdfPrefix = "Every Heir worksheet "
@@ -288,6 +292,23 @@ final class FamilySession: ObservableObject {
         return cleared
     }
 
+    /// Clear the state worksheet stores that builds before the review fixes of 1.5 (15) left in
+    /// the temporary directory, each named state-<state>-<UUID>. Nothing else there is touched.
+    private func clearLegacyStateStores() -> Bool {
+        let left: [URL]
+        do {
+            left = try FileManager.default.contentsOfDirectory(at: legacyPDFRoot, includingPropertiesForKeys: nil)
+        } catch {
+            return isMissing(error)
+        }
+        var cleared = true
+        let name = #"^state-[A-Z]{2}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"#
+        for folder in left where folder.lastPathComponent.range(of: name, options: .regularExpression) != nil {
+            if !clearAtLaunch(folder) { cleared = false }
+        }
+        return cleared
+    }
+
     var verified: Bool { stage == .ready(.verified) }
     var isOwn: Bool { ownLinks != nil }
     /// The shown court family's title, "Reed v. Norman (Ga. 1924)". Nil for an entered family.
@@ -322,8 +343,9 @@ final class FamilySession: ObservableObject {
         defer { busy = false }
         let factsCleared = clearAtLaunch(workRoot)
         let fallbackFactsCleared = clearAtLaunch(fallbackWorkRoot)
+        let legacyStatesCleared = clearLegacyStateStores()
         let pdfsCleared = clearPDFs()
-        cleanupNotice = switch (factsCleared && fallbackFactsCleared, pdfsCleared) {
+        cleanupNotice = switch (factsCleared && fallbackFactsCleared && legacyStatesCleared, pdfsCleared) {
         case (true, true): nil
         case (false, true): "Facts entered last time could not be cleared from this phone."
         case (true, false): "A worksheet PDF saved last time could not be cleared from this phone."
