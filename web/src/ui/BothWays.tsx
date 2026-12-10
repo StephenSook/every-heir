@@ -86,14 +86,34 @@ function Branch({ ways, branch, person, name }: { ways: Ways; branch: BothWaysBr
   </div>;
 }
 
+/** The section's title: who died first has two orders of death, an election two answers. */
+export function bothWaysTitle(ways: Pick<Ways, 'question'>) {
+  return ways.question === 'survivorship' ? 'Both orders of death' : 'Both answers';
+}
+
+/** Says plainly that the record decides neither answer, and what would. Survival: a court, or a paper
+ * that shows who outlived whom (a date alone may not, if the days overlap). An election: a record of
+ * it, without claiming one exists. */
+export function undecidedText(ways: Pick<Ways, 'question' | 'about'>, person: string, name: (id: string) => string) {
+  if (ways.question === 'survivorship') {
+    return `No date in the record shows whether ${name(ways.about)} outlived ${name(person)}, so the record decides `
+      + 'neither order. A court could decide it, or a paper that shows who outlived whom, such as the date one of them '
+      + "died or a day one was alive after the other's death.";
+  }
+  return `The record does not show whether ${name(ways.about)} took a child's part or dower, so it decides neither `
+    + 'answer. A record of that election, if there is one, would settle it.';
+}
+
 // Under a stop card whose death stops on one question with two answers: each answer, side by side,
 // worked out by the page's own edit on a copy (both-ways.ts). The record is unchanged.
 // aria-label, not aria-labelledby to a useId heading: the axe check crashed Playwright's Firefox on
 // the labelled version once an answer was added (a test-tool crash, as in Ask the graph).
 export function BothWays({ ways, person, names }: { ways: Ways; person: string; names: ReadonlyMap<string, string> }) {
   const name = (who: string) => names.get(who) ?? who;
-  return <section class="both-ways" aria-label="Both answers" data-both-ways={person}>
-    <h2>Both answers</h2>
+  const title = bothWaysTitle(ways);
+  return <section class="both-ways" aria-label={title} data-both-ways={person}>
+    <h2>{title}</h2>
+    <p data-both-ways-undecided>{undecidedText(ways, person, name)}</p>
     <p class="both-ways-note">These are what-ifs, not the record. Each one adds that answer and works the family out again.</p>
     <div class="both-ways-branches">
       {ways.branches.map((branch) => <Branch key={branch.answer} ways={ways} branch={branch} person={person} name={name} />)}
