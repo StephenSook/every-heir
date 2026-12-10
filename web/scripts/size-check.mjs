@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const budget = 300_000;
 // Deployed but never precached: a file name, or a pattern for hashed names.
-const onDemand = ['source-pages.json', 'og.png', /^assets\/[^/]+\.woff$/];
+const onDemand = ['source-pages.json', 'og.png', 'us-states.json', /^assets\/[^/]+\.woff$/];
 // The court check's downloads: deployed, never precached, and only fetched when someone saves one.
 const downloads = /^downloads[/\\]/;
 const onDemandMatch = (path) => downloads.test(path)

@@ -76,8 +76,9 @@ export default defineConfig(({ command }) => ({
         globPatterns: ['**/*.{js,css,html,wasm,woff2,json,png,rl,svg,webmanifest}'],
         // On demand, never precached: source-pages.json is read when a quote is shown, and og.png
         // is for link-preview crawlers, which fetch it from the server; the page never does.
-        // The court check's downloads (downloads/) are fetched only when someone saves them.
-        globIgnores: ['**/node_modules/**/*', 'source-pages.json', 'og.png', 'downloads/**'],
+        // The court check's downloads (downloads/) are fetched only when someone saves them, and
+        // us-states.json only when the worked example draws its map.
+        globIgnores: ['**/node_modules/**/*', 'source-pages.json', 'og.png', 'us-states.json', 'downloads/**'],
         // Serve the shell from the same precache as its receipt and assets.
         // Navigation misses, including bare queries, use that cached shell too.
         navigateFallback: 'index.html',

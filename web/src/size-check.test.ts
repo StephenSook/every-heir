@@ -32,6 +32,11 @@ test('caps the app separately from on-demand files and checks the precache', asy
     expect(noPreview.stderr).toContain('Missing on-demand file: og.png');
     const preview = randomBytes(40_000);
     await writeFile(join(build, 'og.png'), preview);
+    const noMap = check();
+    expect(noMap.status).toBe(1);
+    expect(noMap.stderr).toContain('Missing on-demand file: us-states.json');
+    const map = randomBytes(30_000);
+    await writeFile(join(build, 'us-states.json'), map);
     const noWoff = check();
     expect(noWoff.status).toBe(1);
     expect(noWoff.stderr).toContain('Missing on-demand file: /^assets\\/[^/]+\\.woff$/');
@@ -43,7 +48,7 @@ test('caps the app separately from on-demand files and checks the precache', asy
     const appBytes = Buffer.byteLength('<h1>Test fixture</h1>') + gzipSync(shell).length
       + Math.min(Buffer.byteLength(worker), gzipSync(worker).length);
     expect(passing.stdout).toContain(`App: ${appBytes} bytes across 3 files (budget 300000)`);
-    expect(passing.stdout).toContain(`On demand: ${onDemand.length + preview.length + woff.length} bytes across 3 files (not precached, not capped)`);
+    expect(passing.stdout).toContain(`On demand: ${onDemand.length + preview.length + map.length + woff.length} bytes across 4 files (not precached, not capped)`);
 
     await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"./source-pages.json",revision:"test"}])'));
     const precached = check();
@@ -54,6 +59,11 @@ test('caps the app separately from on-demand files and checks the precache', asy
     const previewPrecached = check();
     expect(previewPrecached.status).toBe(1);
     expect(previewPrecached.stderr).toContain('On-demand file is precached: og.png');
+
+    await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"us-states.json",revision:"test"}])'));
+    const mapPrecached = check();
+    expect(mapPrecached.status).toBe(1);
+    expect(mapPrecached.stderr).toContain('On-demand file is precached: us-states.json');
 
     await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"assets/font-fixture.woff",revision:"test"}])'));
     const woffPrecached = check();
