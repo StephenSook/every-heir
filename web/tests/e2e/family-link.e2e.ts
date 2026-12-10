@@ -109,6 +109,25 @@ test('a typed family goes into a link only when Copy link is pressed', async ({ 
   }
 });
 
+// Copy link appears with the first edit. A press the moment it appears, before the page has run
+// its effects, still copies: here a script presses it as soon as it is in the page.
+test('Copy link pressed the moment it appears after an edit copies the link', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const button = document.querySelector('.family-link-panel button');
+      if (!(button instanceof HTMLButtonElement)) return;
+      observer.disconnect();
+      button.click();
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await page.goto('./');
+  await expectReady(page);
+  await addChild(page, 'First added child');
+  await expect(page.locator('.family-link-panel').getByRole('status'))
+    .toHaveText('Link copied. Anyone with the link can open this family.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/share=v1\./);
+});
+
 test('an edited court family goes into a link only when asked, and the link replays its edits', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
