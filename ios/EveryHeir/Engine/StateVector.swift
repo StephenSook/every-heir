@@ -62,16 +62,22 @@ extension StateWorksheet.Family {
         return day
     }
 
-    /// state-vector.ts `dateEdge`: a year or a month as its first or last day.
+    /// state-vector.ts `dateEdge`: a year or a month as its first or last day. December 9999 ends
+    /// on 9999-12-31, as the page gives it, with no day after it needed.
     private static func edge(_ value: String, last: Bool) throws -> CivilDate {
         if value.count == 4, let year = Int(value) {
-            return CivilDate(year: year, month: last ? 12 : 1, day: last ? 31 : 1)!
+            guard let day = CivilDate(year: year, month: last ? 12 : 1, day: last ? 31 : 1) else {
+                throw VectorFailure.shape(value)
+            }
+            return day
         }
         if value.count == 7 {
             let first = try day(value + "-01")
             guard last else { return first }
-            let next = first.adding(months: 1)!
-            return CivilDate(dayNumberBefore: next)
+            for end in stride(from: 31, through: 28, by: -1) {
+                if let day = CivilDate(year: first.year, month: first.month, day: end) { return day }
+            }
+            throw VectorFailure.shape(value)
         }
         return try day(value)
     }
@@ -87,22 +93,5 @@ extension StateWorksheet.Family {
             throw VectorFailure.shape("date range")
         }
         return Edit.DateRange(from: try edge(first, last: false), to: try edge(last, last: true))
-    }
-}
-
-extension CivilDate {
-    /// The day before `day`.
-    fileprivate init(dayNumberBefore day: CivilDate) {
-        var probe = CivilDate(year: day.year, month: day.month, day: 1)!
-        if day.day > 1 {
-            probe = CivilDate(year: day.year, month: day.month, day: day.day - 1)!
-        } else {
-            let month = day.month == 1 ? 12 : day.month - 1
-            let year = day.month == 1 ? day.year - 1 : day.year
-            var last = 31
-            while CivilDate(year: year, month: month, day: last) == nil { last -= 1 }
-            probe = CivilDate(year: year, month: month, day: last)!
-        }
-        self = probe
     }
 }
