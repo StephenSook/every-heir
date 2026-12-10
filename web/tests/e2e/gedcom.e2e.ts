@@ -300,6 +300,31 @@ test.describe('while the reader loads', () => {
     await expect(failed).toBeVisible();
     await expect(sample).toBeFocused();
   });
+
+  test('an import still loading holds Work out shares, so the review that opens is not lost', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/assets\/gedcom-import-[\w-]+\.js$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const form = await startFamily(page);
+    // A family that would settle: the 1899 court death with the widow's recorded choice.
+    await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
+    await form.getByLabel("Widow's election").selectOption('child_part');
+    await page.getByRole('button', { name: 'Try a sample GEDCOM file', exact: true }).click();
+    await expect(form.getByRole('status').filter({ hasText: 'Loading the family tree reader' })).toBeVisible();
+    const workOut = page.getByRole('button', { name: 'Work out shares', exact: true });
+    await expect(workOut).toBeDisabled();
+    // Enter in a field doesn't start working out shares either.
+    await form.getByLabel('Tract name').press('Enter');
+    release();
+    const review = page.getByRole('dialog', { name: reviewTitle });
+    await review.getByLabel('What is the name of the land?').fill('Kept while nothing settles');
+    await page.waitForTimeout(1500);
+    await expect(review.getByLabel('What is the name of the land?')).toHaveValue('Kept while nothing settles');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/start your own family/i);
+  });
 });
 
 // The privacy check itself fails a request for the reader's exact URL that carries data in a header.

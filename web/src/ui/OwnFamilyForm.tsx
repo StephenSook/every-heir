@@ -493,7 +493,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   async function workOutShares(asofFromLink?: string) {
-    if (busy || !electionEras) return;
+    // An import still loading would open its review over the settling family, and then be lost.
+    if (busy || !electionEras || gedcomLoading) return;
     setFileError('');
     setRefusal(undefined);
     setError('');
@@ -887,7 +888,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       {!fileError && submitError && <p role="alert">{submitError}</p>}
       {!fileError && checked && hasProblems && <p class="own-error"><span aria-hidden="true">! </span>Fix the marked fields above.</p>}
       <div class="own-actions">
-        <ActionBlock type="submit" disabled={busy || !electionEras}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
+        <ActionBlock type="submit" disabled={busy || !electionEras || gedcomLoading}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
         <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
       </div>
     </form>
