@@ -151,7 +151,8 @@ final class StateParityTests: XCTestCase {
             _ = try await StateWorksheet.read(example.family, asOf: "1800-01-01")
             XCTFail("a date before the record was accepted")
         } catch let refused as StateWorksheet.Refused {
-            XCTAssertEqual(refused.code, "as_of_before_record")
+            XCTAssertEqual(refused.kind, .beforeRecord)
+            XCTAssertEqual(refused.message, "Use 1950-01-01 or a later date.")
         }
         let sheet = try await StateWorksheet.read(example.family, asOf: example.asOf)
         guard case .stopped(let stop, let entry) = try XCTUnwrap(sheet.tracts.first).result else {

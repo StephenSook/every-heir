@@ -170,7 +170,7 @@ struct StateFamilySheet: View {
                         shown = Shown(family: family, sheet: sheet, worked: nil)
                         showing = true
                     } catch let refused as StateWorksheet.Refused {
-                        card = StopCard(catalogued: refused.code, refusals: Self.refusals)
+                        message = refused.message
                     } catch {
                         message = OwnFamilyEntry.failedMessage
                     }

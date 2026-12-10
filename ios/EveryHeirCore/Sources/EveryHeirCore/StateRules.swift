@@ -15,7 +15,7 @@ public struct StateRules: Decodable, Equatable, Sendable {
     public func eras(_ state: String) -> [StateEra] { states[state] ?? [] }
 
     /// The states whose rules the release gate lets the worksheet offer: an era that is verified,
-    /// person-checked and not a gap (state-rules.ts `releasedEra`).
+    /// has a recorded check and is not a gap (state-rules.ts `releasedEra`).
     public var released: [String] {
         states.keys.filter { state in eras(state).contains(where: \.released) }.sorted()
     }

@@ -155,10 +155,17 @@ enum StateWorksheet {
         func name(_ id: String) -> String { people.first { $0.id == id }?.name ?? id }
     }
 
-    /// A refusal for the whole worksheet: a bad date, a date before the record, or tracts whose
-    /// holdings give different states.
+    /// A refusal for the whole worksheet, shown by its sentence, as the page shows a state read
+    /// it refuses: a bad date, a date before the record, or tracts whose holdings give different
+    /// states.
     struct Refused: Error, Equatable {
-        let code: String
+        enum Kind: Equatable, Sendable {
+            case badDate
+            case beforeRecord
+            case tractStates
+        }
+
+        let kind: Kind
         let message: String
     }
 
@@ -175,11 +182,11 @@ enum StateWorksheet {
     /// Every tract's owners on `asOf`, or why a tract shows none.
     static func read(_ family: Family, asOf: String, in bundle: Bundle = .main) async throws -> Sheet {
         guard let day = OwnFamilyEntry.day(asOf) else {
-            throw Refused(code: "bad_value", message: "Enter the date as YYYY-MM-DD.")
+            throw Refused(kind: .badDate, message: "Enter the date as YYYY-MM-DD.")
         }
         let first = family.people.flatMap { [$0.born?.from, $0.died?.from, $0.aliveOn].compactMap { $0 } }.min()
         if let first, day < first {
-            throw Refused(code: "as_of_before_record", message: "Use \(first) or a later date.")
+            throw Refused(kind: .beforeRecord, message: "Use \(first) or a later date.")
         }
         var order: [String] = []
         var byState: [String: [Family.Holding]] = [:]
@@ -187,7 +194,7 @@ enum StateWorksheet {
         var tractOrder: [String] = []
         for holding in family.holdings {
             if let known = tractState[holding.tract], known != holding.state {
-                throw Refused(code: "bad_value", message: "all holdings of a tract need the same state")
+                throw Refused(kind: .tractStates, message: "All holdings of a tract need the same state.")
             }
             if tractState[holding.tract] == nil { tractOrder.append(holding.tract) }
             tractState[holding.tract] = holding.state
