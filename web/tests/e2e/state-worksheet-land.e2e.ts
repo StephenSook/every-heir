@@ -86,9 +86,11 @@ test('New York gives the spouse the tract only after the estate record rules out
   await expectPhoneWidth(page);
 
   await page.getByRole('button', { name: 'Change this family' }).click();
+  // No: the spouse is not a surviving spouse, and with no descendant this worksheet's classes end.
   await rights.selectOption('no');
   await form.getByRole('button', { name: 'Work out shares' }).click();
-  await expect(ny.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await expect(ny.getByText('state_heir_class_unmodeled', { exact: true })).toBeVisible();
+  await expect(ny.getByRole('heading', { name: 'Spouse 1/1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Change this family' }).click();
   await rights.selectOption('yes');
   await form.getByRole('button', { name: 'Work out shares' }).click();

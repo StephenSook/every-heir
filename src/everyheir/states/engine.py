@@ -364,17 +364,21 @@ class StateGraph(Graph):
             return self._va_plan(context, spouse, descendants)
         if self.jurisdiction == "AL":
             return self._al_plan(context, spouse, descendants)
-        if not any(k.status == "survives" for k in descendants):
-            if spouse is None:
-                return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")
+        if self.jurisdiction == "NY" and spouse is not None:
             # EPTL 5-1.2 can bar a spouse, for example after a divorce, a final separation
-            # judgment against them, abandonment or a failure to support. The whole tract goes
-            # to the spouse only when the estate record shows that nothing changes the usual shares.
-            if self.jurisdiction == "NY" and context["special_rights_resolved"] is not True:
+            # judgment against them, abandonment or a failure to support. Unanswered, the record
+            # doesn't say who takes. A No (something changes the usual shares) leaves no surviving
+            # spouse under 4-1.1, so the estate passes as if none survived.
+            if context["special_rights_resolved"] is None:
                 return Reason(
                     "state_special_rights_unresolved",
                     "New York spousal disqualification (EPTL 5-1.2)",
                 )
+            if context["special_rights_resolved"] is False:
+                spouse = None
+        if not any(k.status == "survives" for k in descendants):
+            if spouse is None:
+                return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")
             return [PlannedShare(spouse.id, Fraction(1), SPOUSE_ALONE)]
         if self.jurisdiction == "NY":
             if spouse:

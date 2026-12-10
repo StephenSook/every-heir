@@ -192,7 +192,7 @@
     },
     {
       "id": "ny-spouse-disqualified-parent",
-      "basis": "EPTL §§ 5-1.2(a)(4), 4-1.1(a)(4): the estate record shows something changes the usual shares, such as a final separation judgment against the spouse, which would leave the parent the estate. Parent shares are beyond the encoded classes.",
+      "basis": "EPTL §§ 5-1.2(a)(4), 4-1.1(a)(4): the estate record shows something changes the usual shares, such as a final separation judgment against the spouse, so the spouse is not a surviving spouse and the parent takes. Parent shares are beyond the encoded classes.",
       "as_of": "2024-12-31",
       "family": {
         "people": [
@@ -248,7 +248,7 @@
       },
       "expected": {
         "ny-tract": {
-          "refusal": "state_special_rights_unresolved"
+          "refusal": "state_heir_class_unmodeled"
         }
       }
     },
@@ -381,7 +381,73 @@
     },
     {
       "id": "ny-spouse-and-issue",
-      "basis": "EPTL § 4-1.1(a)(1): the fixed dollar amount and half of the residue require estate value and allocation.",
+      "basis": "EPTL § 4-1.1(a)(1): the fixed dollar amount and half of the residue require estate value and allocation. The estate record confirms that nothing changes the usual shares, so EPTL § 5-1.2 does not bar the spouse.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "ny_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-and-issue-unconfirmed",
+      "basis": "EPTL § 5-1.2(a): the record does not confirm that nothing changes the usual shares, so it does not establish whether the spouse is a surviving spouse.",
       "as_of": "2024-12-31",
       "family": {
         "people": [
@@ -440,7 +506,78 @@
       },
       "expected": {
         "ny-tract": {
-          "refusal": "ny_estate_value_required"
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-disqualified-issue",
+      "basis": "EPTL §§ 5-1.2(a)(4), 4-1.1(a)(3): the estate record shows something changes the usual shares, such as a final separation judgment against the spouse, so the spouse is not a surviving spouse and the issue take the whole by representation.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "owners": {
+            "child": "1/1"
+          },
+          "quote_ids": {
+            "child": "children-first-degree"
+          }
         }
       }
     },

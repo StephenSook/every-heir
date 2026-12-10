@@ -320,14 +320,19 @@ function alabama(db: RelateDb, x: string, ctx: Facts, spouse: Spouse | undefined
     ...byBranchRepresentation(x, branches(descendants), half)];
 }
 
-function floridaOrNewYork(db: RelateDb, state: 'FL' | 'NY', x: string, ctx: Facts, spouse: Spouse | undefined,
+function floridaOrNewYork(db: RelateDb, state: 'FL' | 'NY', x: string, ctx: Facts, surviving: Spouse | undefined,
   descendants: Descendant[]): Planned[] {
-  if (!descendants.some(({ status }) => status === 'survives')) {
-    if (!spouse) throw refusal(x, 'state_heir_class_unmodeled', 'no spouse or descendant survived');
-    // EPTL 5-1.2 can bar the spouse (engine.py checks the same answer).
-    if (state === 'NY' && ctx.special_rights_resolved !== true) {
+  let spouse = surviving;
+  // EPTL 5-1.2 can bar the spouse (engine.py reads the same answer). Unanswered, the record doesn't
+  // say who takes. A No leaves no surviving spouse under 4-1.1.
+  if (state === 'NY' && spouse) {
+    if (ctx.special_rights_resolved === null || ctx.special_rights_resolved === undefined) {
       throw refusal(x, 'state_special_rights_unresolved', 'New York spousal disqualification (EPTL 5-1.2)');
     }
+    if (ctx.special_rights_resolved === false) spouse = undefined;
+  }
+  if (!descendants.some(({ status }) => status === 'survives')) {
+    if (!spouse) throw refusal(x, 'state_heir_class_unmodeled', 'no spouse or descendant survived');
     return [{ heir: spouse.id, share: one, quote: SPOUSE_ALONE }];
   }
   const children = branches(descendants);
