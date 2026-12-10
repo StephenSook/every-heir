@@ -1466,3 +1466,27 @@
   in: ["web/src/ui/CopyFamilyLink.tsx"]
   test: "web/tests/e2e/family-link.e2e.ts::a typed family goes into a link only when Copy link is pressed"
   status: WIRED
+- id: intro-relate-holds-family-and-shares
+  surface: "README.md"
+  says: "the family and every share passed at a death live in a Relate graph"
+  technology: "Relate graph: PASSED_TO share edges"
+  proof: "CREATE (x)-[:PASSED_TO {num: s.num, den: s.den, rule: r.id, quote: s.quote,"
+  in: ["cypher/write_shares.cypher"]
+  test: "tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one"
+  status: WIRED
+- id: intro-one-query-adds-the-lines
+  surface: "README.md"
+  says: "one Cypher query adds up each owner's lines of descent."
+  technology: "Relate holdings query"
+  proof: "MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_relate_works_out_j_c_reeds_five_eighths_from_two_lines"
+  status: WIRED
+- id: intro-court-check-figures
+  surface: "README.md"
+  says: "On 8 Georgia court cases, the engine matched 3 of the 7 court figures, refused the other 4 and named the missing fact, and gave no wrong answer."
+  technology: "sealed held-out court check, figures from facts/FACTS.json"
+  proof: "def test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check"
+  in: ["tests/test_readme.py"]
+  test: "tests/test_readme.py::test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check"
+  status: WIRED
