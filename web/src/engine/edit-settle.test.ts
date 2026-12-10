@@ -27,10 +27,10 @@ function byHeir(deaths: readonly Death[]): Death[] {
 
 test('the page edit settles the stopped deaths again as the engine does, for every vector', async () => {
   expect(fixture.note).toMatch(/^Test fixtures, not evidence/);
-  expect(fixture.vectors.length).toBe(5);
+  expect(fixture.vectors.length).toBe(6);
   // The cases the page's stop cards and Edit family lean on are all here.
   expect(fixture.vectors.map(({ family }) => family)).toEqual(
-    ['payton-v-johnson', 'brittain-bros-v-davis', 'bell-v-carter', 'reed-v-norman', 'brittain-bros-v-davis']);
+    ['payton-v-johnson', 'brittain-bros-v-davis', 'bell-v-carter', 'reed-v-norman', 'brittain-bros-v-davis', 'reed-v-norman']);
   let matched = 0;
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });

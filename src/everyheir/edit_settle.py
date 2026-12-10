@@ -3,10 +3,12 @@ person adds the fact a stopped death needs.
 
 Graph.edit keeps its contract: it replays only the deaths settled before it, commits, and leaves
 the rest as they were. This step comes after it. A death the edit's replay settled is reported
-with that settlement, wherever it falls in the file, since it is committed. The deaths the edit
-left unsettled settle in the file's order under court_check.settle_listed's rules: a death whose
-person holds nothing yet waits, and the first refusal among them stops the unsettled deaths after
-it (None, never replayed).
+with that settlement, since it is committed. The deaths the edit left unsettled settle in date
+order under court_check.settle_listed's rules: a death whose person holds nothing yet waits, and
+the first refusal among them stops the unsettled deaths after it (None, never replayed). That
+includes a recorded death the file never listed because the person held nothing when they died
+in the record: an edit can make them an heir, and then their death settles like any other. A
+death the file leaves out although the person held a share in the record stays out, as before.
 
     uv run python -m everyheir.edit_settle --write    # write vectors/edit-settle.json
     uv run python -m everyheir.edit_settle --check    # exit 1 unless it's current
@@ -25,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from everyheir import court_check as cc
+from everyheir.cypher import query
 from everyheir.engine import EditResult, Graph, Refusal, Settlement
 from everyheir.export import deaths_of
 from everyheir.families import load_family
@@ -42,8 +45,28 @@ class EditSettled:
     results: tuple[tuple[str, Settlement | Refusal | None], ...]
 
 
+# Every share the settled deaths passed, before an edit clears them.
+PASSED = "MATCH (d:Person)-[:PASSED_TO]->(h:Person) RETURN d.id AS decedent, h.id AS heir"
+
+
+def _holders(first: set[str], passed: list[tuple[str, str]]) -> set[str]:
+    """The first holders, then each heir of a decedent who holds a share, until none is added."""
+    holders = set(first)
+    grew = True
+    while grew:
+        grew = False
+        for decedent, heir in passed:
+            if decedent in holders and heir not in holders:
+                holders.add(heir)
+                grew = True
+    return holders
+
+
 def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) -> EditSettled:
-    """Apply one edit; if it commits, settle the listed deaths it left unsettled, in order."""
+    """Apply one edit; if it commits, settle the recorded deaths it left unsettled, in order."""
+    held_before = _holders(
+        cc.first_holders(raw), [(row["decedent"], row["heir"]) for row in graph.query(PASSED)]
+    )
     edit = graph.edit(change)
     if not edit.committed:
         return EditSettled(edit, ())
@@ -56,18 +79,20 @@ def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) 
     # heirs only where that decedent holds a share. A death the edit left holding nothing still
     # replays, and its heirs get no land from it. The passes repeat until nothing is added, so a
     # child replayed before the parent who passes it land still passes it on.
-    holders = cc.first_holders(raw)
-    grew = True
-    while grew:
-        grew = False
-        for settled in edit.settlements:
-            heirs = {share.heir for share in settled.shares}
-            if settled.decedent in holders and not heirs <= holders:
-                holders |= heirs
-                grew = True
+    holders = _holders(
+        cc.first_holders(raw),
+        [(s.decedent, share.heir) for s in edit.settlements for share in s.shares],
+    )
     out: list[tuple[str, Settlement | Refusal | None]] = []
     waiting: list[str] = []
     blocked = False
+    listed = set(raw["deaths"])
+    # Every recorded death in date order (deaths.cypher, the order the edit replayed in), less
+    # an unlisted one whose person held a share before the edit, then any listed death the edit
+    # left without a date, which refuses as before.
+    dated = [row["id"] for row in graph.query(query("deaths"))]
+    walk = [p for p in dated if p in listed or p in replayed or p not in held_before]
+    walk += [p for p in raw["deaths"] if p not in dated]
 
     def settle_one(person: str) -> None:
         nonlocal blocked
@@ -78,12 +103,14 @@ def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) 
         else:
             holders.update(share.heir for share in result.shares)
 
-    for person in raw["deaths"]:
+    for person in walk:
         if person in replayed:
             out.append((person, replayed[person]))
             continue
         if blocked:
-            out.append((person, None))
+            # An unlisted death of someone who holds nothing had nothing to settle.
+            if person in listed or person in holders:
+                out.append((person, None))
             continue
         if person not in holders:
             waiting.append(person)
@@ -127,6 +154,16 @@ CASES: tuple[dict[str, Any], ...] = (
         "family": "brittain-bros-v-davis",
         "change": {"kind": "record_election", "id": "jw-davis", "election": "none"},
         "as_of": "1930-01-01",
+    },
+    {
+        "id": "reed-an-unlisted-death-the-edit-makes-an-heir-settles",
+        "family": "reed-v-norman",
+        "change": {
+            "kind": "move_dates",
+            "id": "rachel-norman-reed",
+            "died": ["1900-01-01", "1900-01-01"],
+        },
+        "as_of": "1920-12-31",
     },
 )
 

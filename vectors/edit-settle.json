@@ -46,6 +46,32 @@
               "a son of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
               "the other adult child of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
             ]
+          },
+          {
+            "person": "rena-payton",
+            "settled": false,
+            "era": null,
+            "person_checked": false,
+            "codes": [
+              "no_heirs_in_scope"
+            ],
+            "shares": [],
+            "messages": [
+              "no spouse or descendant survived Rena Payton; other relatives are not covered"
+            ],
+            "fixes": [
+              "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
+            ]
+          },
+          {
+            "person": "payton-jr",
+            "settled": false,
+            "era": null,
+            "person_checked": false,
+            "codes": [
+              "earlier_death_refused"
+            ],
+            "shares": []
           }
         ],
         "holdings": {
@@ -438,6 +464,194 @@
               "num": "1",
               "den": "1",
               "died_unsettled": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "reed-an-unlisted-death-the-edit-makes-an-heir-settles",
+      "family": "reed-v-norman",
+      "change": {
+        "kind": "move_dates",
+        "id": "rachel-norman-reed",
+        "died": [
+          "1900-01-01",
+          "1900-01-01"
+        ]
+      },
+      "as_of": "1920-12-31",
+      "expect": {
+        "committed": true,
+        "deaths": [
+          {
+            "person": "jj-reed",
+            "settled": true,
+            "era": "ga-1863-widow-elects",
+            "person_checked": true,
+            "codes": [],
+            "shares": [
+              {
+                "heir": "rachel-norman-reed",
+                "num": "1",
+                "den": "2",
+                "quote_id": "spouse-and-descendants"
+              },
+              {
+                "heir": "jc-reed",
+                "num": "1",
+                "den": "2",
+                "quote_id": "children-first-degree"
+              }
+            ],
+            "assumptions": [
+              "Rachel Norman Reed is treated as married to J. J. Reed at the death, as entered",
+              "J. C. Reed is treated as a birth child able to inherit from J. J. Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+            ]
+          },
+          {
+            "person": "rachel-norman-reed",
+            "settled": true,
+            "era": "ga-1863-widow-elects",
+            "person_checked": true,
+            "codes": [],
+            "shares": [
+              {
+                "heir": "dj-norman",
+                "num": "1",
+                "den": "4",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "elizabeth-norman-reed",
+                "num": "1",
+                "den": "4",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "jb-norman",
+                "num": "1",
+                "den": "4",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "jc-reed",
+                "num": "1",
+                "den": "4",
+                "quote_id": "children-first-degree"
+              }
+            ],
+            "assumptions": [
+              "a son of Rachel Norman Reed by her first marriage's birth date is not recorded; treated as born before Rachel Norman Reed died",
+              "Elizabeth Norman Reed's birth date is not recorded; treated as born before Rachel Norman Reed died",
+              "J. B. Norman's birth date is not recorded; treated as born before Rachel Norman Reed died",
+              "a son of Rachel Norman Reed by her first marriage is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "Elizabeth Norman Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "J. B. Norman is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "J. C. Reed is treated as a birth child able to inherit from Rachel Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+            ]
+          },
+          {
+            "person": "elizabeth-norman-reed",
+            "settled": true,
+            "era": "ga-1863-widow-elects",
+            "person_checked": true,
+            "codes": [],
+            "shares": [
+              {
+                "heir": "grandchild-1",
+                "num": "1",
+                "den": "5",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "grandchild-2",
+                "num": "1",
+                "den": "5",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "grandchild-3",
+                "num": "1",
+                "den": "5",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "grandchild-4",
+                "num": "1",
+                "den": "5",
+                "quote_id": "children-first-degree"
+              },
+              {
+                "heir": "grandchild-5",
+                "num": "1",
+                "den": "5",
+                "quote_id": "children-first-degree"
+              }
+            ],
+            "assumptions": [
+              "Pranthia Robinson's birth date is not recorded; treated as born before Elizabeth Norman Reed died",
+              "Fannie Middleton's birth date is not recorded; treated as born before Elizabeth Norman Reed died",
+              "Ruth Davis's birth date is not recorded; treated as born before Elizabeth Norman Reed died",
+              "Roland Reed's birth date is not recorded; treated as born before Elizabeth Norman Reed died",
+              "Norman Reed's birth date is not recorded; treated as born before Elizabeth Norman Reed died",
+              "Pranthia Robinson is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "Fannie Middleton is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "Ruth Davis is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "Roland Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+              "Norman Reed is treated as a birth child able to inherit from Elizabeth Norman Reed: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+            ]
+          }
+        ],
+        "holdings": {
+          "reed-premises": [
+            {
+              "owner": "dj-norman",
+              "num": "1",
+              "den": "8",
+              "died_unsettled": false
+            },
+            {
+              "owner": "grandchild-1",
+              "num": "1",
+              "den": "40",
+              "died_unsettled": false
+            },
+            {
+              "owner": "grandchild-2",
+              "num": "1",
+              "den": "40",
+              "died_unsettled": false
+            },
+            {
+              "owner": "grandchild-3",
+              "num": "1",
+              "den": "40",
+              "died_unsettled": false
+            },
+            {
+              "owner": "grandchild-4",
+              "num": "1",
+              "den": "40",
+              "died_unsettled": false
+            },
+            {
+              "owner": "grandchild-5",
+              "num": "1",
+              "den": "40",
+              "died_unsettled": false
+            },
+            {
+              "owner": "jb-norman",
+              "num": "1",
+              "den": "8",
+              "died_unsettled": false
+            },
+            {
+              "owner": "jc-reed",
+              "num": "5",
+              "den": "8",
+              "died_unsettled": false
             }
           ]
         }

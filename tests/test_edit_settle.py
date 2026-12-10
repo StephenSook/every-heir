@@ -94,6 +94,49 @@ def test_a_death_already_settled_keeps_its_settlement(monkeypatch: pytest.Monkey
         graph.close()
 
 
+def test_a_recorded_death_the_edit_gives_a_share_settles_too() -> None:
+    """Moving Rachel Norman Reed's death to 1900 makes her daughter Elizabeth, who died in 1902,
+    an heir. Elizabeth's death is recorded but the file never listed it, since in the record she
+    died holding nothing. After the edit it settles in date order, so her share passes to her
+    five children instead of staying in her unsettled estate."""
+    graph, raw = replayed("reed-v-norman")
+    try:
+        done = edit_settle.edit_then_settle(
+            graph,
+            raw,
+            {
+                "kind": "move_dates",
+                "id": "rachel-norman-reed",
+                "died": ["1900-01-01", "1900-01-01"],
+            },
+        )
+        assert done.edit.committed
+        assert [p for p, _ in done.results] == [*raw["deaths"], "elizabeth-norman-reed"]
+        assert all(isinstance(r, Settlement) for _, r in done.results)
+        (owners,) = edit_settle._holdings(graph, raw, date(1920, 12, 31)).values()
+    finally:
+        graph.close()
+    shares = {o["owner"]: f"{o['num']}/{o['den']}" for o in owners}
+    assert "elizabeth-norman-reed" not in shares
+    assert not any(o["died_unsettled"] for o in owners)
+    assert [shares[f"grandchild-{n}"] for n in range(1, 6)] == ["1/40"] * 5
+
+
+def test_a_death_the_file_leaves_out_while_the_person_held_a_share_stays_out() -> None:
+    """Gigger's husband held a share in the record, and the file lists no settlement of his 1994
+    death. An edit that gives him nothing new leaves his death as the record leaves it."""
+    graph, raw = replayed("gigger-v-white")
+    try:
+        done = edit_settle.edit_then_settle(
+            graph, raw, {"kind": "move_dates", "id": "gigger-son", "alive_on": "2002-01-01"}
+        )
+    finally:
+        graph.close()
+    assert done.edit.committed
+    assert [p for p, _ in done.results] == raw["deaths"]
+    assert "gigger-husband" in done.edit.unsettled
+
+
 def test_the_first_refusal_stops_the_deaths_after_it() -> None:
     """settle_listed's rule holds after an edit too: a death listed after a refused one isn't
     replayed."""
@@ -131,6 +174,10 @@ class StandIn:
     def settle(self, person: str) -> Settlement | Refusal:
         self.settled.append(person)
         return Refusal(person, (Reason("survivorship_unclear", "unclear"),))
+
+    def query(self, cypher: str, **params: Any) -> list[dict[str, Any]]:
+        # No store records any dates, so the step walks the file's listed deaths in order.
+        return []
 
 
 def test_a_death_the_edit_settled_is_reported_settled_after_a_refusal() -> None:

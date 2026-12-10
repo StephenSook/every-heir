@@ -71,6 +71,48 @@ test('a what-if tries one death change on a copy and leaves the family graph as 
   });
 }, 20000);
 
+// Moving Rachel Norman Reed's death to 1900 makes her daughter Elizabeth, who died in 1902, one of
+// her heirs. The record never listed Elizabeth's death, since there she died holding nothing. Edit
+// family and What if both settle it in date order, so her share passes to her five children.
+test('a recorded death an edit or what-if gives a share settles too', async () => {
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    await send({ kind: 'init' });
+    await send({ kind: 'load_family', export: source });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const died: [string, string] = ['1900-01-01', '1900-01-01'];
+    const grandchildren = [1, 2, 3, 4, 5].map((n) => `grandchild-${n}`);
+    const check = (rows: { owner: string; num: bigint; den: bigint; died_unsettled: boolean }[]) => {
+      expect(rows.some(({ owner }) => owner === 'elizabeth-norman-reed')).toBe(false);
+      expect(rows.filter(({ died_unsettled }) => died_unsettled)).toEqual([]);
+      expect(grandchildren.map((id) => rows.find(({ owner }) => owner === id))
+        .map((row) => row && `${row.num}/${row.den}`)).toEqual(Array(5).fill('1/40'));
+    };
+
+    const whatIf = await send({ kind: 'what_if', person: rachel.id, died, asof: '1920-12-31' });
+    if (whatIf.kind !== 'what_if') throw new Error(JSON.stringify(whatIf));
+    check(whatIf.after.rows);
+    expect(whatIf.stopped).toEqual([]);
+
+    const edited = await send({ kind: 'edit', changes: [{ kind: 'move_dates', id: rachel.id, died }], asof: '1920-12-31' });
+    if (edited.kind !== 'edited') throw new Error(JSON.stringify(edited));
+    expect(edited.deaths.map(({ person, settled }) => [person, settled])).toEqual([
+      ['jj-reed', true], [rachel.id, true], ['elizabeth-norman-reed', true],
+    ]);
+    expect(edited.unsettled).toEqual([]);
+    check(edited.snapshot.rows);
+
+    // Gigger's husband held a share in the record, which lists no settlement of his 1994 death. A
+    // what-if that gives him nothing new leaves it out, as the record does.
+    await send({ kind: 'load_family', export: giggerSource });
+    expect(await send({ kind: 'replay' })).toMatchObject({ kind: 'replayed' });
+    const decedent = gigger.facts.people.find(({ id }) => id === 'gigger-decedent')!;
+    const same = await send({ kind: 'what_if', person: decedent.id, died: [decedent.died_from!, decedent.died_to!],
+      asof: '1990-12-11' });
+    if (same.kind !== 'what_if') throw new Error(JSON.stringify(same));
+    expect(same.stopped).toEqual([{ person: 'gigger-husband', codes: [] }]);
+  });
+}, 60000);
+
 // Gigger v. White: the record works out the decedent's 1988 estate under the 1985 law, where her
 // husband takes a child's part, 1/4 beside three children. Hypotheticals under other laws, not what
 // happened.
