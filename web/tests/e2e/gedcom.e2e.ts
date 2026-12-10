@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import reed from '../../../data/export/reed-v-norman.json' with { type: 'json' };
@@ -12,16 +13,33 @@ const holder = facts.people.find(({ id }) => id === opening.person)!;
 const tract = facts.tracts.find(({ id }) => id === opening.tract)!;
 const share = `${opening.num}/${opening.den}`;
 
-function sent(request: Request) {
-  return `${request.method()} ${request.url()}${request.postData() === null ? '' : ' with a body'}`;
-}
+// The page's own built files an import may fetch, by name: the reader's chunk, and the font files
+// axe's checks can load (a face the page never draws). Read from the build these tests serve.
+const built = readdirSync(fileURLToPath(new URL('../../dist/assets/', import.meta.url)));
+const readerChunks = built.filter((name) => /^gedcom-import-[\w-]+\.js$/.test(name));
+const fontFiles = built.filter((name) => /\.woff2?$/.test(name));
+// The headers a browser sends with a plain GET for one of the page's files. Any other header fails.
+const plainHeader = new RegExp('^(?:host|connection|accept|accept-encoding|accept-language|user-agent|referer|origin|priority|'
+  + 'cache-control|pragma|if-none-match|if-modified-since|sec-ch-ua|sec-ch-ua-mobile|sec-ch-ua-platform|sec-fetch-dest|'
+  + 'sec-fetch-mode|sec-fetch-site|sec-fetch-user|upgrade-insecure-requests|dnt|te)$');
 
-// An import fetches only the GEDCOM reader's own code, at most once, from the page's own server,
-// with no body: the file and the family stay in the tab.
-function expectReaderOnly(page: Page, requests: string[]) {
-  const reader = new RegExp(`^GET ${new URL(page.url()).origin}/(?:[\\w-]+/)*assets/gedcom-import-[\\w-]+\\.js$`);
-  expect(requests.filter((line) => !reader.test(line))).toEqual([]);
-  expect(requests.length).toBeLessThanOrEqual(1);
+// Every request after the page was ready is checked, none dropped: each is a GET with no body and
+// only a browser's own headers, for the reader's chunk (at most once) or a page font, at its exact
+// built URL. The file and the family stay in the tab.
+async function expectOwnFilesOnly(page: Page, requests: Request[]) {
+  expect(readerChunks).toHaveLength(1);
+  const reader = new URL(`assets/${readerChunks[0]}`, page.url()).href;
+  const allowed = new Set([reader, ...fontFiles.map((name) => new URL(`assets/${name}`, page.url()).href)]);
+  for (const request of requests) {
+    const url = request.url();
+    expect(allowed.has(url), url).toBe(true);
+    expect(request.method(), url).toBe('GET');
+    expect(request.postDataBuffer(), url).toBeNull();
+    const headers = await request.allHeaders();
+    expect(Object.keys(headers).filter((name) => !plainHeader.test(name)), url).toEqual([]);
+    expect(headers.referer ?? '', url).not.toMatch(/[?#]/);
+  }
+  expect(requests.filter((request) => request.url() === reader).length).toBeLessThanOrEqual(1);
 }
 
 async function startFamily(page: Page) {
@@ -42,10 +60,8 @@ async function privateState(page: Page, context: BrowserContext) {
 }
 
 test('reviews the Reed GEDCOM and fills the form only when added', async ({ page, context }, testInfo) => {
-  const requests: string[] = [];
-  // axe's own checks can load a font face the page never draws, so what it fetches is not the page's.
-  let checking = false;
-  context.on('request', (request) => { if (!checking) requests.push(sent(request)); });
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
   const form = await startFamily(page);
   await form.getByLabel('First holder share').fill('');
   const stored = await privateState(page, context);
@@ -69,10 +85,8 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
   await expect(review.getByText('J. J. Reed and Rachel Norman Reed', { exact: true })).toBeVisible();
   await expect(review.getByText('J. C. Reed is a child of J. J. Reed', { exact: true })).toBeVisible();
-  checking = true;
   await expectAccessible(page, testInfo);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  checking = false;
 
   await review.getByLabel('Who first held the land?').selectOption('@JJ-REED@');
   await review.getByLabel('What is the name of the land?').fill(tract.name);
@@ -93,12 +107,12 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await expect(form.locator('select[name^="eligibility-"]')).toHaveCount(facts.child_of.length);
   await expect(form.locator('select[name^="eligibility-"]').first()).toHaveValue('');
   expect(await privateState(page, context)).toEqual(stored);
-  expectReaderOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready));
 });
 
 test('the menu opens the same picker and Cancel keeps the current family', async ({ page, context }) => {
-  const requests: string[] = [];
-  context.on('request', (request) => requests.push(sent(request)));
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
   const form = await startFamily(page);
   await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
   await form.getByLabel("Widow's election").selectOption('child_part');
@@ -121,15 +135,14 @@ test('the menu opens the same picker and Cancel keeps the current family', async
   await expect(page.getByLabel(importLabel, { exact: true })).toHaveValue('');
   expect(await values()).toEqual(before);
   expect(await privateState(page, context)).toEqual(stored);
-  expectReaderOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready));
 });
 
 // The sample is the Reed court family, so worked out with the court record's own answers it gives
 // the built-in family's owners and shares on its latest date.
 test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to the court shares', async ({ page, context }, testInfo) => {
-  const requests: string[] = [];
-  let checking = false;
-  context.on('request', (request) => { if (!checking) requests.push(sent(request)); });
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
   const form = await startFamily(page);
   const stored = await privateState(page, context);
   const ready = requests.length;
@@ -138,9 +151,7 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   const review = page.getByRole('dialog', { name: reviewTitle });
   await expect(review.getByRole('heading', { name: reviewTitle })).toBeFocused();
   await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
-  checking = true;
   await expectAccessible(page, testInfo);
-  checking = false;
   await review.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(review).toHaveCount(0);
   await expect(sample).toBeFocused();
@@ -153,7 +164,7 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   await expect(review).toHaveCount(0);
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
   expect(await privateState(page, context)).toEqual(stored);
-  expectReaderOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready));
 
   // The court record names each linked child as an heir, and the widow's choice of a child's part.
   const eligibility = form.locator('select[name^="eligibility-"]');
