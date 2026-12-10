@@ -9,6 +9,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SURFACES = {
     "README.md": None,
@@ -141,16 +143,32 @@ def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
     release come from three different records, and each names its own version."""
     sheet = fact_sheet()
     assert sheet.app_store_readback() == ("1.6", "15", "December 10, 2026")
-    assert sheet.app_store_approval() == ("1.3", "12", "December 5, 2026")
-    assert sheet.public_app_store_release() == ("1.5", "14", "December 9, 2026")
+    assert sheet.app_store_approval() == ("1.6", "15", "December 10, 2026")
+    assert sheet.public_app_store_release() == ("1.6", "15", "December 10, 2026")
     (tmp_path / "docs").mkdir()
-    planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
+    page = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8")
+    planted = page + (
         "\nApple approved build 13 on December 7, 2026.\n"
         "App Store Connect read back on December 7, 2026 at 09:00 EST: App Store version 1.4,"
         " with build 13 attached.\n"
+        "Version 1.4 (build 13) was released on December 7, 2026.\n"
     )
     (tmp_path / "docs" / "mobile.md").write_text(planted, encoding="utf-8")
-    # A later line for an older version doesn't replace the newest read-back.
+    # A later line for an older version or build replaces nothing.
     assert sheet.app_store_readback(tmp_path) == ("1.6", "15", "December 10, 2026")
-    assert sheet.app_store_approval(tmp_path) == ("1.4", "13", "December 7, 2026")
-    assert sheet.public_app_store_release(tmp_path) == ("1.5", "14", "December 9, 2026")
+    assert sheet.app_store_approval(tmp_path) == ("1.6", "15", "December 10, 2026")
+    assert sheet.public_app_store_release(tmp_path) == ("1.6", "15", "December 10, 2026")
+    # Apple's lookup is a check: once it names the released version, its date must agree.
+    seen = "showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`"
+    assert page.count(seen) == 1
+    agrees = page.replace(
+        seen, "showed version 1.6 with `currentVersionReleaseDate` `2026-12-10T21:26:00Z`"
+    )
+    (tmp_path / "docs" / "mobile.md").write_text(agrees, encoding="utf-8")
+    assert sheet.public_app_store_release(tmp_path) == ("1.6", "15", "December 10, 2026")
+    differs = page.replace(
+        seen, "showed version 1.6 with `currentVersionReleaseDate` `2026-12-12T15:00:00Z`"
+    )
+    (tmp_path / "docs" / "mobile.md").write_text(differs, encoding="utf-8")
+    with pytest.raises(ValueError, match=r"lookup dates 1\.6"):
+        sheet.public_app_store_release(tmp_path)

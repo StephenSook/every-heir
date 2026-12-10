@@ -572,11 +572,11 @@
   status: WIRED
 - id: phone-ios-on-store
   surface: "README.md"
-  says: "Version 1.5 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 9, 2026."
+  says: "Version 1.6 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 10, 2026."
   technology: "App Store release"
-  proof: "showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`"
+  proof: "Version 1.6 (build 15) was released on December 10, 2026"
   in: ["docs/mobile.md"]
-  untested: "An App Store state. docs/mobile.md holds Apple's public lookup from December 10, 2026, which showed version 1.5 with currentVersionReleaseDate 2026-12-09T14:57:52Z, December 9, 2026 at 9:57 AM ET. tests/test_no_play_store_claims.py checks the README line against that record. No offline test can read the live store."
+  untested: "An App Store state. docs/mobile.md records the 1.6 (15) release on December 10, 2026 at about 4:26 PM ET and a read-only App Store Connect survey at 16:28 EST reading version 1.6 as READY_FOR_DISTRIBUTION. Apple's public lookup still answered 1.5 that hour. tests/test_no_play_store_claims.py checks the README line against the release record. No offline test can read the live store."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"
@@ -737,6 +737,22 @@
   proof: "| 1.4 | 13 | 2026-12-05. Source `528ac7cc` (main with #132). The nine court families, Search the law and the will notice."
   in: ["docs/mobile.md"]
   untested: "An App Store state. The builds table in docs/mobile.md shows that the nine court families, law search and will notice first reached the App Store in 1.4 (13), the live App Store build. No offline test can read which build a phone installs."
+  status: WIRED
+- id: phone-ios-eight-states-doc
+  surface: "docs/mobile.md"
+  says: "Both phone apps, iPhone 1.6 and Android 1.6.0, cover land in the eight states the page covers."
+  technology: "iPhone state settle (EveryHeirCore Swift), released as App Store 1.6 (15)"
+  proof: "case \"NC\": return try northCarolina(ctx, spouse, descendants)"
+  in: ["ios/EveryHeirCore/Sources/EveryHeirCore/StateSettle.swift"]
+  test: "ios/EveryHeirTests/StateParityTests.swift::testEveryStateVectorMatchesTheEngine"
+  status: WIRED
+- id: phone-android-eight-states-doc
+  surface: "docs/mobile.md"
+  says: "Both phone apps, iPhone 1.6 and Android 1.6.0, cover land in the eight states the page covers."
+  technology: "Android state settle (Kotlin core), released as APK 1.6.0"
+  proof: "\"NC\" -> northCarolina(x, ctx, spouse, descendants)"
+  in: ["android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateSettle.kt"]
+  test: "android/core/src/test/kotlin/com/stephensookra/everyheir/core/StateParityTest.kt::everyStateVectorMatches"
   status: WIRED
 - id: phone-ios-device
   surface: "docs/mobile.md"
@@ -1588,17 +1604,17 @@
   status: WIRED
 - id: phone-android-eight-states
   surface: "README.md"
-  says: "and so does the Android app, version 1.6.0."
+  says: "and Android 1.6.0."
   technology: "Android state settle (Kotlin core), released as APK 1.6.0"
   proof: "\"NC\" -> northCarolina(x, ctx, spouse, descendants)"
   in: ["android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateSettle.kt"]
   test: "android/core/src/test/kotlin/com/stephensookra/everyheir/core/StateParityTest.kt::everyStateVectorMatches"
   status: WIRED
-- id: phone-ios-eight-states-in-review
+- id: phone-ios-eight-states
   surface: "README.md"
-  says: "On the iPhone, version 1.5 on the App Store covers Georgia, and version 1.6, with the eight states, is in App Store review."
-  technology: "App Review"
-  proof: "was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c)"
-  in: ["docs/mobile.md"]
-  untested: "An App Store Connect state. docs/mobile.md records build 15, version 1.6, submitted on December 10, 2026 at 1:14 AM ET and read back as WAITING_FOR_REVIEW, and Apple's public lookup showing 1.5 live. No offline test can read App Store Connect. This row changes when Apple approves and 1.6 is released."
+  says: "and so do both phone apps, iPhone 1.6"
+  technology: "iPhone state settle (EveryHeirCore Swift), released as App Store 1.6 (15)"
+  proof: "case \"NC\": return try northCarolina(ctx, spouse, descendants)"
+  in: ["ios/EveryHeirCore/Sources/EveryHeirCore/StateSettle.swift"]
+  test: "ios/EveryHeirTests/StateParityTests.swift::testEveryStateVectorMatchesTheEngine"
   status: WIRED

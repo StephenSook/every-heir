@@ -359,7 +359,6 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "ai-use-held-out-model",
         "phone-android-published",
         "phone-ios-on-store",
-        "phone-ios-eight-states-in-review",
         "states-ny-court-no-florida",
         "states-phone-labels-no-ny-check",
         "phone-worksheet-questions-predate",

@@ -266,8 +266,13 @@ def app_store_approval(root: Path = ROOT) -> tuple[str, str, str]:
     return versions[0], build, date
 
 
+RELEASE = r"^Version ([\d.]+) \(build (\d+)\) was released on (December [0-9]+, 2026)"
+
+
 def public_app_store_release(root: Path = ROOT) -> tuple[str, str, str]:
-    """The public version, its build from the upload table, and its release date in ET."""
+    """The newest released version, by version, from the release records: its version, build
+    and release date in ET. Apple's public lookup can lag a release by hours, so it is a check,
+    not the source: when it names the same version, its date must agree."""
     text = (root / "docs" / "mobile.md").read_text(encoding="utf-8")
     lookup = re.findall(
         r"^On \d{4}-\d{2}-\d{2}, \[Apple's public lookup\]\([^)]+\) showed version ([\d.]+) "
@@ -277,12 +282,19 @@ def public_app_store_release(root: Path = ROOT) -> tuple[str, str, str]:
     )
     if len(lookup) != 1:
         raise ValueError(f"docs/mobile.md holds {len(lookup)} public App Store lookups, expected 1")
-    version, timestamp = lookup[0]
-    builds = re.findall(rf"^\| {re.escape(version)} \| (\d+) \|", text, flags=re.MULTILINE)
+    releases = re.findall(RELEASE, text, flags=re.MULTILINE)
+    if not releases:
+        raise ValueError("docs/mobile.md records no App Store release")
+    version, build, day = max(releases, key=lambda r: tuple(int(p) for p in r[0].split(".")))
+    builds = re.findall(rf"^\| {re.escape(version)} \| {build} \|", text, flags=re.MULTILINE)
     if len(builds) != 1:
-        raise ValueError(f"docs/mobile.md holds {len(builds)} builds for public version {version}")
-    date = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("America/New_York"))
-    return version, builds[0], f"{date:%B} {date.day}, {date.year}"
+        raise ValueError(f"docs/mobile.md holds {len(builds)} upload rows for {version} ({build})")
+    seen, timestamp = lookup[0]
+    if seen == version:
+        date = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("America/New_York"))
+        if f"{date:%B} {date.day}, {date.year}" != day:
+            raise ValueError(f"Apple's lookup dates {version} {date:%B} {date.day}, not {day}")
+    return version, build, day
 
 
 def code_counts(root: Path) -> list[tuple[str, str, str]]:
