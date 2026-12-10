@@ -107,6 +107,21 @@
       ]
     },
     {
+      "id": "ny-ept-5-1.2",
+      "title": "New York Estates, Powers and Trusts Law § 5-1.2",
+      "url": "https://www.nysenate.gov/legislation/laws/EPT/5-1.2",
+      "retrieved": "2026-12-09",
+      "kind": "statute",
+      "store": "extracts",
+      "extracts": [
+        {
+          "path": "sources/ny/ept-5-1.2.txt",
+          "sha256": "1979b9bace6edb8fd222530b6f6a0586f1dbba0eb629c9177a6c77f66d8c5ee7",
+          "span": "statute"
+        }
+      ]
+    },
+    {
       "id": "ny-surrogate-date",
       "title": "Tompkins County Surrogate's Court, Intestate Distribution",
       "url": "https://www.nycourts.gov/courts/tompkins-county-surrogates-court-m-b/tompkins-county-surrogates-court-intestate-distribution",

@@ -75,3 +75,25 @@ test('woff_fonts_are_served_but_not_precached', async ({ page }) => {
   expect(fonts.length).toBeGreaterThan(0);
   expect(fonts).toEqual(fonts.map(() => ({ status: 200, woff: true })));
 });
+
+// The GEDCOM reader is its own chunk, run only on a first import, and precached with the shell, so a
+// first import works with no network at all.
+test('first_gedcom_import_works_offline', async ({ context, page }) => {
+  await page.goto('./');
+  await expectReady(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (name) =>
+    (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname)))).flat());
+  expect(cached.filter((path) => /\/assets\/gedcom-import-[\w-]+\.js$/.test(path))).toHaveLength(1);
+
+  await context.setOffline(true);
+  const response = await page.reload();
+  expect(response?.ok()).toBe(true);
+  await expect(page.locator('#engine-status').getByRole('status')).toHaveText(/Verified in this tab.*Offline$/);
+  await page.getByRole('button', { name: 'Start your own family', exact: true }).click();
+  await page.getByRole('button', { name: 'Try a sample GEDCOM file', exact: true }).click();
+  const review = page.getByRole('dialog', { name: 'Review GEDCOM draft' });
+  await expect(review.getByText('This file has 11 people, 1 marriage, 10 child links and 3 deaths.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+

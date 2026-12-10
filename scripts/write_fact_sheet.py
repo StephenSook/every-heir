@@ -360,7 +360,8 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             ),
         ),
         _count(
-            "Engine digest (engine code, ontology and every Cypher file)",
+            "Engine digest (engine code, ontology and each .cypher file directly in cypher/,"
+            " not its subfolders)",
             court_check.engine_sha256,
             code(
                 "uv run python -c 'from everyheir import court_check;"
@@ -368,7 +369,8 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
             ),
         ),
         _count(
-            "Cypher files in cypher/, each one inside the engine digest",
+            "Cypher files directly in cypher/ (not its subfolders), each one inside the engine"
+            " digest",
             lambda: len(list((root / "cypher").glob("*.cypher"))),
             code("ls cypher/*.cypher | wc -l"),
         ),
@@ -414,7 +416,7 @@ def code_counts(root: Path) -> list[tuple[str, str, str]]:
         ),
         _count("Claims ledger rows", lambda: len(ledger), code(LEDGER.format("1 for r in rows"))),
         _count(
-            "Of those, rows a named test checks (each other row says why it has none)",
+            "Of those, rows that name a test (each other row says why it has none)",
             lambda: sum(1 for row in ledger if row.get("test")),
             code(LEDGER.format('1 for r in rows if r.get("test")')),
         ),

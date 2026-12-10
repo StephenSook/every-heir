@@ -6,10 +6,8 @@ import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
-import { parseGedcom } from '../gedcom/parse';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
-import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
@@ -31,7 +29,7 @@ import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
   birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
-  stateLandAfterEstateStateEdit, withoutAnswers,
+  stateLandAfterEstateStateEdit, stateLandAfterMarriageEdit, withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -43,7 +41,21 @@ const tractId = 'tract';
 const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
 const importGedcomLabel = 'Import GEDCOM file';
+const sampleGedcomLabel = 'Try a sample GEDCOM file';
 type Marriage = MarriageRow;
+type GedcomUi = typeof import('./gedcom-import');
+
+// The GEDCOM reader, its review and the sample are their own chunk, run the first time someone
+// imports, so the page doesn't parse them at startup. The service worker precaches that chunk with
+// the shell, so an import works offline. The file itself never leaves the tab.
+let gedcomUi: Promise<GedcomUi> | undefined;
+function loadGedcomUi() {
+  gedcomUi ??= import('./gedcom-import').catch((error: unknown) => {
+    gedcomUi = undefined;
+    throw error;
+  });
+  return gedcomUi;
+}
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
 // A picker's people, built once per list of names and shared by every picker that shows them, so a
@@ -88,12 +100,14 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
   const [gedcomFileError, setGedcomFileError] = useState('');
-  const [gedcom, setGedcom] = useState<Exclude<ReturnType<typeof parseGedcom>, { refused: unknown }>>();
+  const [gedcom, setGedcom] = useState<{ ui: GedcomUi; result: Exclude<ReturnType<GedcomUi['parseGedcom']>, { refused: unknown }> }>();
   // Set by a submit that found problems: from then on each problem shows beside its fields and
   // goes as soon as the field is fixed. attempts moves focus to the first marked field.
   const [checked, setChecked] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [pending, setPending] = useState<'file' | 'gedcom' | 'shares'>();
+  const [pending, setPending] = useState<'file' | 'shares'>();
+  // While the reader loads, the form stays usable; the status line says it is loading.
+  const [gedcomLoading, setGedcomLoading] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   // A widow's election belongs to the widows it was given for, by id. It shows, saves and is sent
   // only while those are still the first holder's qualifying widows, so an answer never passes to
@@ -404,31 +418,52 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }, [initialValues]);
 
   function pickGedcom(opener: Element | null) {
+    if (gedcomLoading) return;
     gedcomOpener.current = opener instanceof HTMLElement ? opener : gedcomButton.current;
     gedcomInput.current?.click();
   }
 
-  async function openGedcomFile(input: HTMLInputElement) {
+  function openGedcomFile(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
-    if (!file || busy || gedcom) return;
-    setPending('gedcom');
+    if (!file) return;
+    // Checked before the file is read or parsed, the same limit as a family file.
+    if (file.size > familyLimits.fileBytes) setGedcomFileError(fileSizeRefusal);
+    else void openGedcom(input, () => file.text());
+  }
+
+  // Opens a picked file, or the sample, in the review. alive is in the form while the form is open.
+  async function openGedcom(alive: Element, text: (ui: GedcomUi) => string | Promise<string>) {
+    if (busy || gedcom || gedcomLoading) return;
+    setGedcomLoading(true);
     setGedcomFileError('');
+    // A page left open across a deploy can ask for a chunk the host no longer has; a reload fixes it.
+    let problem = 'The family tree reader could not load. Save your family file, reload the page and try again.';
     try {
-      // Checked before the file is read or parsed, the same limit as a family file.
-      if (file.size > familyLimits.fileBytes) {
-        setGedcomFileError(fileSizeRefusal);
+      const ui = await loadGedcomUi();
+      problem = 'This GEDCOM file could not be read.';
+      const result = ui.parseGedcom(await text(ui));
+      if (!alive.isConnected) return;
+      if (!('refused' in result)) {
+        setGedcom({ ui, result });
         return;
       }
-      const result = parseGedcom(await file.text());
-      if (!input.isConnected) return;
-      if ('refused' in result) setGedcomFileError(result.refused[0].reason);
-      else setGedcom(result);
+      problem = ui.refusalText(result.refused[0]);
     } catch {
-      if (input.isConnected) setGedcomFileError('This GEDCOM file could not be read.');
+      if (!alive.isConnected) return;
     } finally {
-      if (input.isConnected) setPending(undefined);
+      if (alive.isConnected) setGedcomLoading(false);
     }
+    // It failed: say why. Focus goes back where the import started only if it is still there, on
+    // the page itself, or among the import buttons: someone who moved on to a field keeps their
+    // place. A menu's button goes with its menu, so the import button stands in.
+    setGedcomFileError(problem);
+    const opener = gedcomOpener.current;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === opener || gedcomButton.current?.parentElement?.contains(active)) {
+      (opener?.isConnected ? opener : gedcomButton.current)?.focus();
+    }
+    gedcomOpener.current = null;
   }
 
   function closeGedcomReview() {
@@ -458,7 +493,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }
 
   async function workOutShares(asofFromLink?: string) {
-    if (busy || !electionEras) return;
+    // An import still loading would open its review over the settling family, and then be lost.
+    if (busy || !electionEras || gedcomLoading) return;
     setFileError('');
     setRefusal(undefined);
     setError('');
@@ -640,7 +676,15 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         <button type="button" ref={gedcomButton} disabled={busy} onClick={(event) => pickGedcom(event.currentTarget)}>
           {importGedcomLabel}
         </button>
+        {/* The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py). */}
+        <button type="button" disabled={busy} onClick={(event) => {
+          gedcomOpener.current = event.currentTarget;
+          void openGedcom(event.currentTarget, (ui) => ui.sampleGedcom);
+        }}>
+          {sampleGedcomLabel}
+        </button>
       </div>
+      <p class="own-status" role="status">{gedcomLoading ? 'Loading the family tree reader' : ''}</p>
       {gedcomFileError && <p role="alert">{gedcomFileError}</p>}
       {fileError && <p role="alert">{fileError}</p>}
       <fieldset disabled={busy}>
@@ -739,6 +783,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setRefusal(undefined);
               setMarriages(marriages.filter(({ partner, spouse }) => spouse !== heir.id && partner !== heir.id));
+              const married = marriages.filter(({ partner, spouse }) => partner === heir.id || spouse === heir.id);
+              if (married.length) {
+                setStateLand((land) => stateLandAfterMarriageEdit(land, married.flatMap(({ partner, spouse }) => [partner, spouse])));
+              }
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
               if (children.some(({ child, parent }) => child === heir.id || parent === heir.id)) clearCompleteLists();
               setStateLand((land) => ({ ...land, people: land.people.filter(({ person }) => person !== heir.id),
@@ -763,6 +811,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         {marriages.map((entry, index) => {
           const update = (change: Partial<Marriage>) => {
             setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
+            if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) {
+              const after = { ...entry, ...change };
+              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse, after.partner, after.spouse]));
+            }
             // A card naming a spouse or a field from the old marriage would now be wrong.
             if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) setRefusal(undefined);
           };
@@ -786,6 +838,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             </div>
             <button type="button" onClick={() => {
               setMarriages(marriages.filter(({ id }) => id !== entry.id));
+              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse]));
               setRefusal(undefined);
             }}>Remove marriage</button>
           </fieldset>;
@@ -844,12 +897,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       {!fileError && submitError && <p role="alert">{submitError}</p>}
       {!fileError && checked && hasProblems && <p class="own-error"><span aria-hidden="true">! </span>Fix the marked fields above.</p>}
       <div class="own-actions">
-        <ActionBlock type="submit" disabled={busy || !electionEras}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
+        <ActionBlock type="submit" disabled={busy || !electionEras || gedcomLoading}>{pending === 'shares' ? 'Working out shares' : 'Work out shares'}</ActionBlock>
         <button type="button" disabled={busy} onClick={cancel}>Back to court family</button>
       </div>
     </form>
     <input ref={gedcomInput} type="file" accept=".ged" aria-label={importGedcomLabel} hidden
-      onChange={(event) => { void openGedcomFile(event.currentTarget); }} />
-    {gedcom && <GedcomReview {...gedcom} add={loadFamilyFile} close={closeGedcomReview} />}
+      onChange={(event) => openGedcomFile(event.currentTarget)} />
+    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result} add={loadFamilyFile} close={closeGedcomReview} />}
   </article>;
 }

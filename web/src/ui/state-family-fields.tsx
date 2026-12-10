@@ -43,6 +43,19 @@ export function stateLandAfterDeathEdit(
   };
 }
 
+// A marriage that changes, goes or names another spouse clears the estate answers of everyone in
+// it, before and after: an answer that nothing changes the usual shares (in New York, that
+// EPTL 5-1.2 bars no spouse) was given about the marriage as it was.
+export function stateLandAfterMarriageEdit(fields: StateFields<string>, people: readonly string[]): StateFields<string> {
+  let changed = false;
+  const rows = fields.people.map((row) => {
+    if (!people.includes(row.person) || !['rights', 'parents', 'survival'].some((key) => key in row)) return row;
+    changed = true;
+    return withoutAnswers(row, ['rights', 'parents', 'survival']);
+  });
+  return changed ? { ...fields, people: rows } : fields;
+}
+
 export function mapStatePeople<A extends string | number, B extends string | number>(
   fields: StateFields<A>, person: (id: A) => B | undefined,
 ): StateFields<B> {
@@ -107,8 +120,9 @@ export function CompleteChildren({ name, value, change }: {
 }
 
 // The Python engine reads special_rights_resolved for every death it settles on this land (North
-// Carolina only with a surviving spouse), and the two Alabama facts on Alabama land.
-const usualShareStates: ReadonlySet<State> = new Set(['NC', 'SC', 'TX', 'VA', 'AL']);
+// Carolina only with a surviving spouse, New York only with a spouse and no surviving descendant),
+// and the two Alabama facts on Alabama land.
+const usualShareStates: ReadonlySet<State> = new Set(['NY', 'NC', 'SC', 'TX', 'VA', 'AL']);
 
 // Before replay, find where each person could receive land. Follow descendants even through a
 // child who died first, since that child's descendants can inherit in their place.
@@ -179,11 +193,17 @@ export function EstateQuestions({ name, states, value, family, change }: {
   change: (answer: EstateAnswer, value: boolean | undefined) => void;
 }) {
   const noteId = useId();
+  const newYorkId = useId();
   if (!states?.size) return null;
   const parentNote = states.has('AL') ? alabamaParentNote(name, value, family) : undefined;
   return <>
     <YesNo question={`Does ${name}'s estate record show that nothing changes the usual land shares?`}
-      value={value?.rights} change={(answer) => change('rights', answer)} />
+      value={value?.rights} descriptionId={states.has('NY') ? newYorkId : undefined}
+      change={(answer) => change('rights', answer)} />
+    {states.has('NY') && <p class="own-hint" id={newYorkId}>
+      For New York land, this includes N.Y. EPTL § 5-1.2, which can bar a spouse, for example after a divorce, a
+      final separation judgment against the spouse, abandonment or a failure to support.
+    </p>}
     {states.has('AL') && <>
       <div class="own-parent-question">
         <YesNo question={`Are all of ${name}'s parents who could inherit entered, each with a child link to ${name}?`}
