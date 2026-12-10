@@ -854,6 +854,8 @@ export function Land({ family, initial, send, onRead, onError, hidden, startOwn,
         // The family is named even for Reed, so Back to this link after switching family reads Reed.
         askHref={privateFamily ? undefined
           : `#/judge?family=${encodeURIComponent(routeFamilyId ?? reedFamilyId)}&asof=${snapshot.asof}&section=ask`}
+        readPlan={(asof) => send({ kind: 'hood', asof, privateFamily: !!privateFamily })
+          .then((reply) => reply.kind === 'hood' ? reply : undefined)}
         close={closePath} />}>
       {waiting && <p class="land-waiting" data-settles-most>{waiting.land}</p>}
       {captionYears.length > 0 && <div class="replay-caption">
