@@ -28,6 +28,8 @@ OUT = ROOT / "web/public/us-states.json"
 PACKAGE_URL = "https://registry.npmjs.org/us-atlas/-/us-atlas-3.0.1.tgz"
 PACKAGE_SHA256 = "e6daba1800885868303ad3549da62f85a557b8142bb72629ec15651de62f9c5d"
 MEMBER = "package/states-albers-10m.json"
+# The package's ISC notice, carried word for word in the output and in docs/licenses.md.
+LICENSE = "package/LICENSE"
 
 # Douglas-Peucker tolerance, in the 975 by 610 box. A ring whose area is under MIN_AREA after
 # simplifying is dropped, unless it is the state's largest.
@@ -106,13 +108,27 @@ def read_package(path: Path | None) -> bytes:
     return data
 
 
-def read_topology(package: bytes) -> dict[str, object]:
+def read_member(package: bytes, name: str) -> bytes:
     with tarfile.open(fileobj=io.BytesIO(package), mode="r:gz") as archive:
-        member = archive.extractfile(MEMBER)
+        member = archive.extractfile(name)
         if member is None:
-            raise SystemExit(f"{MEMBER} is missing from the package.")
-        topology: dict[str, object] = json.load(member)
+            raise SystemExit(f"{name} is missing from the package.")
+        return member.read()
+
+
+def read_topology(package: bytes) -> dict[str, object]:
+    topology: dict[str, object] = json.loads(read_member(package, MEMBER))
     return topology
+
+
+def read_notice(package: bytes) -> str:
+    notice = read_member(package, LICENSE).decode("utf-8").strip() + "\n"
+    if (
+        not notice.startswith("Copyright 2013-2019 Michael Bostock\n")
+        or "Permission to use" not in notice
+    ):
+        raise SystemExit(f"{LICENSE} is not the ISC notice this script expects.")
+    return notice
 
 
 def decode_arcs(topology: dict[str, object]) -> list[list[Point]]:
@@ -239,6 +255,8 @@ def build(package: bytes) -> str:
             "file": MEMBER,
             "sha256": PACKAGE_SHA256,
             "script": "web/scripts/generate-us-map.py",
+            "license": "ISC",
+            "notice": read_notice(package),
         },
         "viewBox": " ".join(
             number(round(value * SCALE))
