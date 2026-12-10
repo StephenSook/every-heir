@@ -89,7 +89,60 @@
     },
     {
       "id": "ny-spouse-only",
-      "basis": "EPTL § 4-1.1(a)(2): spouse and no issue.",
+      "basis": "EPTL § 4-1.1(a)(2): spouse and no issue. The estate record confirms that nothing changes the usual shares, so EPTL § 5-1.2 does not bar the spouse.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "owners": {
+            "spouse": "1/1"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-unconfirmed",
+      "basis": "EPTL § 5-1.2(a): a spouse is not a surviving spouse after, among other things, a divorce, an annulment, a final separation judgment against the spouse, abandonment or a failure to support. The estate record does not confirm that nothing changes the usual shares.",
       "as_of": "2024-12-31",
       "family": {
         "people": [
@@ -133,9 +186,69 @@
       },
       "expected": {
         "ny-tract": {
-          "owners": {
-            "spouse": "1/1"
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-disqualified-parent",
+      "basis": "EPTL §§ 5-1.2(a)(4), 4-1.1(a)(4): the estate record shows something changes the usual shares, such as a final separation judgment against the spouse, which would leave the parent the estate. Parent shares are beyond the encoded classes.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1928",
+            "alive_on": "2025-01-01"
           }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "state_special_rights_unresolved"
         }
       }
     },

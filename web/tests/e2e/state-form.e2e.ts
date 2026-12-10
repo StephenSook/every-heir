@@ -36,8 +36,7 @@ test('each tract starts in Georgia and shows the facts its state needs', async (
   await state.selectOption('NY');
   await expect(homestead).toHaveCount(0);
   await expect(form.getByLabel(/later generations listed/)).toBeVisible();
-  await expect(estateQuestions).toHaveCount(0);
-  for (const code of ['NC', 'SC', 'TX', 'VA']) {
+  for (const code of ['NY', 'NC', 'SC', 'TX', 'VA']) {
     await state.selectOption(code);
     await expect(estateQuestions).toHaveCount(1);
     await expect(form.getByLabel(/usual land shares/)).toHaveValue('');

@@ -72,8 +72,32 @@ test('Florida homestead stops Florida but Georgia still gives shares', async ({ 
   await expect(ga.getByRole('heading', { name: 'Child 1/2' })).toBeVisible();
 });
 
+test('New York gives the spouse the tract only after the estate record rules out EPTL 5-1.2', async ({ page }) => {
+  const { first, form } = await fillStateForm(page, 'NY');
+  const rights = first.getByLabel(/usual land shares/);
+  await expect(rights).toHaveValue('');
+  await expect(first.getByText(/N\.Y\. EPTL § 5-1\.2, which can bar a spouse/)).toBeVisible();
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  const ny = page.getByRole('region', { name: 'NY parcel' });
+  await expect(ny.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await expect(ny.getByRole('heading', { name: 'Spouse 1/1' })).toHaveCount(0);
+  // Georgia land in the same family still gets its shares.
+  await expect(page.getByRole('region', { name: 'GA parcel' }).getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
+  await expectPhoneWidth(page);
+
+  await page.getByRole('button', { name: 'Change this family' }).click();
+  await rights.selectOption('no');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(ny.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Change this family' }).click();
+  await rights.selectOption('yes');
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(ny.getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
+});
+
 test('New York shows its law and stops when the child list is unconfirmed', async ({ page }, testInfo) => {
   const { first, form } = await fillStateForm(page, 'NY');
+  await first.getByLabel(/usual land shares/).selectOption('yes');
   await form.getByRole('button', { name: 'Work out shares' }).click();
   const ny = page.getByRole('region', { name: 'NY parcel' });
   await expect(ny.getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();

@@ -21,6 +21,12 @@ test('shows estate questions for each tract holder and possible heirs in that st
   ]));
 });
 
+// New York needs the same answer before it gives a spouse the whole tract (N.Y. EPTL § 5-1.2).
+test('New York land asks the estate question of its holder and the people who could inherit it', () => {
+  expect(estateStatesByPerson([{ holder: 'owner', state: 'NY' }], [], [{ partner: 'owner', spouse: 'spouse' }]))
+    .toEqual(new Map([['owner', new Set(['NY'])], ['spouse', new Set(['NY'])]]));
+});
+
 test('a changed set of estate states removes only the affected answers', () => {
   const fields = { primary: firstLand, extra: [], people: [
     { person: 'owner', born: '1940', complete: true, rights: true, parents: false, survival: true },
