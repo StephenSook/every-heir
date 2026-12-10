@@ -725,6 +725,38 @@ test('clears the widow election when a different spouse qualifies', async ({ pag
   await expect(page.getByRole('alert')).toContainText('election_unknown');
 });
 
+// An edited family: one worked out, then reopened with Change this family. Its widow's election comes
+// back with it, and a new spouse in the same marriage row clears it, as on a fresh form. The people
+// are the form fixture's roles plus one added role, test values only.
+test('clears the widow election when a reopened family changes the spouse', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expectReady(page);
+  const { eligibility } = await fillOwnFamily(page);
+  await page.getByLabel('Date of death or range').fill('1920-01-01 to 1920-01-04');
+  await eligibility.selectOption('yes');
+  const election = page.getByRole('combobox', { name: "Widow's election" });
+  await election.selectOption('dower');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 owner');
+
+  await page.getByRole('button', { name: 'Change this family', exact: true }).click();
+  await expect(election).toHaveValue('dower');
+  const heirs = page.getByRole('group', { name: 'Heirs', exact: true });
+  await heirs.getByRole('button', { name: 'Add an heir' }).click();
+  const replacement = heirs.getByRole('group', { name: 'Heir 3', exact: true });
+  await replacement.getByLabel('Name or role').fill('Second spouse');
+  await replacement.getByRole('combobox', { name: 'Survival evidence' }).selectOption('alive');
+  await replacement.getByLabel('Evidence date').fill('1921-01-01');
+  const marriage = page.getByRole('group', { name: 'Marriage 1', exact: true });
+  await marriage.getByRole('combobox', { name: 'Surviving spouse' }).selectOption({ label: 'Second spouse' });
+  await expect(election).toHaveCount(0);
+  await marriage.getByRole('combobox', { name: "Spouse's sex" }).selectOption('F');
+  await expect(election.locator('option:checked')).toHaveText('Unknown');
+  await page.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(page.getByRole('alert')).toContainText('election_unknown');
+});
+
 test('the Married to picker tells a first holder and an heir with the same name apart', async ({ page }) => {
   await page.goto('./');
   await expectReady(page);
