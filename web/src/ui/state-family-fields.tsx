@@ -166,6 +166,32 @@ export function stateLandAfterEstateStateEdit(
   return people.some((row, index) => row !== fields.people[index]) ? { ...fields, people } : fields;
 }
 
+// The family facts every estate answer was given against: each recorded death and day known alive,
+// which decide who survives whom, every marriage, and every child link with its eligibility answer.
+// An answer given before any of them changed may no longer hold: a North Carolina answer given
+// while only a child survived says nothing about a spouse entered later, and an Alabama parent
+// answer says nothing once a parent's link is gone. Rows still blank change nothing, and names
+// aren't facts the answers rest on.
+export function estateFacts(
+  lives: readonly { id: string; evidence?: string; day: string; dayTo?: string }[],
+  marriages: readonly { partner: string; spouse: string; sex?: string }[],
+  children: readonly { child: string; parent: string; eligible?: string }[],
+): string {
+  return JSON.stringify([
+    lives.filter(({ evidence, day }) => evidence || day).map(({ id, evidence, day, dayTo }) => [id, evidence, day, dayTo]),
+    marriages.filter(({ partner, spouse }) => partner && spouse).map(({ partner, spouse, sex }) => [partner, spouse, sex]).sort(),
+    children.filter(({ child, parent }) => child && parent).map(({ child, parent, eligible }) => [child, parent, eligible]).sort(),
+  ]);
+}
+
+// Each person's estate answers, gone once the facts they were given against change.
+export function stateLandAfterEstateFactsEdit(fields: StateFields<string>, before: string, after: string): StateFields<string> {
+  if (before === after) return fields;
+  const people = fields.people.map((row) => ['rights', 'parents', 'survival'].some((key) => key in row)
+    ? withoutAnswers(row, ['rights', 'parents', 'survival']) : row);
+  return people.some((row, index) => row !== fields.people[index]) ? { ...fields, people } : fields;
+}
+
 type FamilyLinks = {
   heirs: readonly { id: string; name: string }[];
   children: readonly { child: string; parent: string }[];

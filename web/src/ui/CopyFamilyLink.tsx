@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useState } from 'preact/hooks';
 import { ActionBlock } from './ActionBlock';
 import { linkCopier } from './copy-link';
 import { encodeFamilyLink, familyLinkHash, FamilyLinkError, type FamilyLinkData } from './family-link';
@@ -17,8 +17,10 @@ export function CopyFamilyLink({ data, asof, familyId }: { data: FamilyLinkData;
   // While a press is building its link or the browser is writing it, Copy link waits.
   const [copying, setCopying] = useState(false);
   // An edit or another date drops a copy still on its way, and the line about an earlier copy goes
-  // with it: that link holds the old family. So does closing the panel.
-  useEffect(() => {
+  // with it: that link holds the old family. So does closing the panel. A layout effect, so it runs
+  // before the browser can hand the new panel a press: run after paint, it cancelled a press made the
+  // moment Copy link appeared.
+  useLayoutEffect(() => {
     copier.cancel();
     setResult(undefined);
   }, [data, asof, familyId]);
