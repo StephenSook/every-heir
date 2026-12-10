@@ -1,0 +1,143 @@
+{
+  "note": "The court's figures for the state court families, written outside the repo before the seal and added after it. Each quote is verbatim from the family's opinion. Not legal advice.",
+  "families": {
+    "39e67th-v-bivins": [
+      {
+        "tract": "bivins-lexington-interest",
+        "as_of": "2012-10-01",
+        "owners": [
+          "bivins-son"
+        ],
+        "share": [
+          1,
+          1
+        ],
+        "figure_kind": "court",
+        "quote": "When she died intestate in February 2011, title to that property vested in",
+        "note": "The court's own statement: her interest (at least 50%, possibly all of the property) vested in her only child and heir, which it used to reject the motion court's finding that he could convey nothing in October 2012. It affirmed the dismissal on other grounds."
+      }
+    ],
+    "hogan-v-kelly": [
+      {
+        "tract": "hogan-brooklyn-premises",
+        "as_of": "1996-03-06",
+        "owners": [
+          "hogan-daughter"
+        ],
+        "share": [
+          1,
+          1
+        ],
+        "figure_kind": "narrative",
+        "quote": "was the decedent’s sole heir at law",
+        "note": "Stated in the facts: his one child was his sole heir at law, so she takes his whole interest. The plaintiff's contention calls her the rightful owner of the premises. The court left ownership open because of the adverse possession claim. Dated the day before the brother's deed."
+      }
+    ],
+    "lcd-holding-v-powell-allen": [
+      {
+        "tract": "lcd-sterling-place",
+        "as_of": "2017-03-16",
+        "owners": [
+          "lcd-child-deed",
+          "lcd-grandson-2007",
+          "lcd-grandson"
+        ],
+        "share": [
+          1,
+          2
+        ],
+        "figure_kind": "claim",
+        "quote": "as the alleged holder of a 50% interest in the subject property",
+        "note": "912 Sterling Corp.'s alleged half came by the deeds of March 17, 2017 from these three. Deeds are not entered, so the half is compared with what the three held the day before. Alleged, not decided: the court remitted the summary judgment motion undecided."
+      },
+      {
+        "tract": "lcd-sterling-place",
+        "as_of": "2017-04-01",
+        "owners": [
+          "lcd-defendant-1",
+          "lcd-defendant-2",
+          "lcd-defendant-3"
+        ],
+        "share": [
+          1,
+          2
+        ],
+        "figure_kind": "claim",
+        "quote": "(hereinafter collectively the defendants) as the alleged holders of the other 50% interest of the subject property",
+        "note": "Alleged in the complaint filed in April 2017. Not decided: the court remitted the summary judgment motion undecided."
+      }
+    ],
+    "matter-of-woodson": [
+      {
+        "tract": "woodson-strauss-street",
+        "as_of": "2005-08-17",
+        "owners": [
+          "woodson-child-1"
+        ],
+        "share": [
+          1,
+          5
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate",
+        "note": "Stated as what the laws of intestacy would give the five alleged survivors; not decided. The 20% is of the net value of the estate, whose primary asset was this property, and the opinion says four of the five conveyed their share of the property. Dated the day before the first deed."
+      },
+      {
+        "tract": "woodson-strauss-street",
+        "as_of": "2005-08-17",
+        "owners": [
+          "woodson-child-2"
+        ],
+        "share": [
+          1,
+          5
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate",
+        "note": "Stated as what the laws of intestacy would give the five alleged survivors; not decided. The 20% is of the net value of the estate, whose primary asset was this property, and the opinion says four of the five conveyed their share of the property. Dated the day before the first deed."
+      },
+      {
+        "tract": "woodson-strauss-street",
+        "as_of": "2005-08-17",
+        "owners": [
+          "woodson-child-3"
+        ],
+        "share": [
+          1,
+          5
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate",
+        "note": "Stated as what the laws of intestacy would give the five alleged survivors; not decided. The 20% is of the net value of the estate, whose primary asset was this property, and the opinion says four of the five conveyed their share of the property. Dated the day before the first deed."
+      },
+      {
+        "tract": "woodson-strauss-street",
+        "as_of": "2005-08-17",
+        "owners": [
+          "woodson-child-4"
+        ],
+        "share": [
+          1,
+          5
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate",
+        "note": "Stated as what the laws of intestacy would give the five alleged survivors; not decided. The 20% is of the net value of the estate, whose primary asset was this property, and the opinion says four of the five conveyed their share of the property. Dated the day before the first deed."
+      },
+      {
+        "tract": "woodson-strauss-street",
+        "as_of": "2005-08-17",
+        "owners": [
+          "woodson-child-5"
+        ],
+        "share": [
+          1,
+          5
+        ],
+        "figure_kind": "narrative",
+        "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate",
+        "note": "Stated as what the laws of intestacy would give the five alleged survivors; not decided. The 20% is of the net value of the estate, whose primary asset was this property, and the opinion says four of the five conveyed their share of the property. Dated the day before the first deed."
+      }
+    ]
+  }
+}

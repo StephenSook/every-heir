@@ -1,0 +1,85 @@
+{
+  "id": "39e67th-v-bivins",
+  "title": "39E67th LLC v. Bivins (N.Y. App. Div. 2018)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc",
+  "encoded_by": "court lane session, which read each whole opinion, the court's figures included",
+  "opinion": {
+    "source": "cap-ad3d-157-588",
+    "cite": "39E67th LLC v. Bivins, 157 A.D.3d 588 (1st Dep't 2018)"
+  },
+  "people": [
+    {
+      "id": "bivins-mother",
+      "name": "the decedent (a defendant's mother)",
+      "named": false,
+      "sex": "F",
+      "born": null,
+      "born_by": null,
+      "died": "2011-02",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "When she died intestate in February 2011"
+        ],
+        "died": [
+          "When she died intestate in February 2011"
+        ],
+        "descendants_complete": [
+          "her only child and heir"
+        ]
+      },
+      "descendants_complete": true,
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion."
+    },
+    {
+      "id": "bivins-son",
+      "name": "her only child (a defendant)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "2011-02-01"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2012-10-01",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "her only child and heir"
+        ],
+        "alive_on": [
+          "had the power in October 2012 to agree to give 40% of the property to Beachton."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before her death: he was her child and heir when she died in February 2011, and an adult party to an agreement in October 2012, so entered as born before February 1, 2011 and alive on October 1, 2012."
+    }
+  ],
+  "children": [
+    {
+      "child": "bivins-son",
+      "parent": "bivins-mother",
+      "quote": "her only child and heir"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "bivins-mother",
+      "tract": "bivins-lexington-interest",
+      "tract_name": "the decedent's interest in the Lexington Avenue property (at least 50%, possibly all of it)",
+      "state": "NY",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "owned at least 50%, and possibly 100%, of the Lexington Avenue property."
+    }
+  ],
+  "deaths": [
+    "bivins-mother"
+  ],
+  "note": "The tract is the decedent's own interest, which the opinion puts at no less than half and possibly all of 808 Lexington Avenue, so a share here is a share of her interest. The opinion names no spouse, and calls her son her only heir, so none is entered. The 2012 and 2013 agreements are not inheritance and are not entered."
+}
