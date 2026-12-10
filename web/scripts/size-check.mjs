@@ -5,7 +5,8 @@ import { gzipSync } from 'node:zlib';
 
 const budget = 300_000;
 // Deployed but never precached: a file name, or a pattern for hashed names.
-const onDemand = ['source-pages.json', 'og.png', /^assets\/[^/]+\.woff$/];
+// The GEDCOM reader, its review and its sample load when someone imports (OwnFamilyForm loadGedcomUi).
+const onDemand = ['source-pages.json', 'og.png', /^assets\/[^/]+\.woff$/, /^assets\/gedcom-import-[\w-]+\.js$/];
 // The court check's downloads: deployed, never precached, and only fetched when someone saves one.
 const downloads = /^downloads[/\\]/;
 const onDemandMatch = (path) => downloads.test(path)

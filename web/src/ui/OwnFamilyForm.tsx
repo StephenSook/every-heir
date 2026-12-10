@@ -6,13 +6,8 @@ import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
-import { parseGedcom, refusalText } from '../gedcom/parse';
-// The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py).
-// It is part of the page, so trying it fetches nothing.
-import sampleGedcom from '../gedcom/sample/reed-v-norman.ged?raw';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
-import { GedcomReview } from './GedcomReview';
 import { dateText } from './answer';
 import { courtExample, courtExampleYear, heirLife, type Heir } from './court-example';
 import {
@@ -48,6 +43,18 @@ const duplicateMarriage = Symbol('duplicate marriage');
 const importGedcomLabel = 'Import GEDCOM file';
 const sampleGedcomLabel = 'Try a sample GEDCOM file';
 type Marriage = MarriageRow;
+type GedcomUi = typeof import('./gedcom-import');
+
+// The GEDCOM reader, its review and the sample load the first time someone imports, so the page's
+// own bundle stays small. Only that code is fetched, once: the file never leaves the tab.
+let gedcomUi: Promise<GedcomUi> | undefined;
+function loadGedcomUi() {
+  gedcomUi ??= import('./gedcom-import').catch((error: unknown) => {
+    gedcomUi = undefined;
+    throw error;
+  });
+  return gedcomUi;
+}
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
 // A picker's people, built once per list of names and shared by every picker that shows them, so a
@@ -92,7 +99,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
   const [gedcomFileError, setGedcomFileError] = useState('');
-  const [gedcom, setGedcom] = useState<Exclude<ReturnType<typeof parseGedcom>, { refused: unknown }>>();
+  const [gedcom, setGedcom] = useState<{ ui: GedcomUi; result: Exclude<ReturnType<GedcomUi['parseGedcom']>, { refused: unknown }> }>();
   // Set by a submit that found problems: from then on each problem shows beside its fields and
   // goes as soon as the field is fixed. attempts moves focus to the first marked field.
   const [checked, setChecked] = useState(false);
@@ -412,37 +419,33 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     gedcomInput.current?.click();
   }
 
-  async function openGedcomFile(input: HTMLInputElement) {
+  function openGedcomFile(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
-    if (!file || busy || gedcom) return;
-    setPending('gedcom');
-    setGedcomFileError('');
-    try {
-      // Checked before the file is read or parsed, the same limit as a family file.
-      if (file.size > familyLimits.fileBytes) {
-        setGedcomFileError(fileSizeRefusal);
-        return;
-      }
-      const result = parseGedcom(await file.text());
-      if (!input.isConnected) return;
-      if ('refused' in result) setGedcomFileError(refusalText(result.refused[0]));
-      else setGedcom(result);
-    } catch {
-      if (input.isConnected) setGedcomFileError('This GEDCOM file could not be read.');
-    } finally {
-      if (input.isConnected) setPending(undefined);
-    }
+    if (!file) return;
+    // Checked before the file is read or parsed, the same limit as a family file.
+    if (file.size > familyLimits.fileBytes) setGedcomFileError(fileSizeRefusal);
+    else void openGedcom(input, () => file.text());
   }
 
-  // Opens the sample file in the same review a picked file opens in.
-  function openSampleGedcom(opener: HTMLElement) {
+  // Opens a picked file, or the sample, in the review. alive is in the form while the form is open.
+  async function openGedcom(alive: Element, text: (ui: GedcomUi) => string | Promise<string>) {
     if (busy || gedcom) return;
-    gedcomOpener.current = opener;
+    setPending('gedcom');
     setGedcomFileError('');
-    const result = parseGedcom(sampleGedcom);
-    if ('refused' in result) setGedcomFileError(refusalText(result.refused[0]));
-    else setGedcom(result);
+    let problem = 'The GEDCOM reader could not load. Check your connection and try again.';
+    try {
+      const ui = await loadGedcomUi();
+      problem = 'This GEDCOM file could not be read.';
+      const result = ui.parseGedcom(await text(ui));
+      if (!alive.isConnected) return;
+      if ('refused' in result) setGedcomFileError(ui.refusalText(result.refused[0]));
+      else setGedcom({ ui, result });
+    } catch {
+      if (alive.isConnected) setGedcomFileError(problem);
+    } finally {
+      if (alive.isConnected) setPending(undefined);
+    }
   }
 
   function closeGedcomReview() {
@@ -654,7 +657,11 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         <button type="button" ref={gedcomButton} disabled={busy} onClick={(event) => pickGedcom(event.currentTarget)}>
           {importGedcomLabel}
         </button>
-        <button type="button" disabled={busy} onClick={(event) => openSampleGedcom(event.currentTarget)}>
+        {/* The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py). */}
+        <button type="button" disabled={busy} onClick={(event) => {
+          gedcomOpener.current = event.currentTarget;
+          void openGedcom(event.currentTarget, (ui) => ui.sampleGedcom);
+        }}>
           {sampleGedcomLabel}
         </button>
       </div>
@@ -866,7 +873,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       </div>
     </form>
     <input ref={gedcomInput} type="file" accept=".ged" aria-label={importGedcomLabel} hidden
-      onChange={(event) => { void openGedcomFile(event.currentTarget); }} />
-    {gedcom && <GedcomReview {...gedcom} add={loadFamilyFile} close={closeGedcomReview} />}
+      onChange={(event) => openGedcomFile(event.currentTarget)} />
+    {gedcom && <gedcom.ui.GedcomReview {...gedcom.result} add={loadFamilyFile} close={closeGedcomReview} />}
   </article>;
 }

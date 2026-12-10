@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import reed from '../../../data/export/reed-v-norman.json' with { type: 'json' };
 import { expectAccessible, expectReady, openMenuAction } from './privacy';
 
@@ -11,6 +11,18 @@ const opening = facts.held[0];
 const holder = facts.people.find(({ id }) => id === opening.person)!;
 const tract = facts.tracts.find(({ id }) => id === opening.tract)!;
 const share = `${opening.num}/${opening.den}`;
+
+function sent(request: Request) {
+  return `${request.method()} ${request.url()}${request.postData() === null ? '' : ' with a body'}`;
+}
+
+// An import fetches only the GEDCOM reader's own code, at most once, from the page's own server,
+// with no body: the file and the family stay in the tab.
+function expectReaderOnly(page: Page, requests: string[]) {
+  const reader = new RegExp(`^GET ${new URL(page.url()).origin}/(?:[\\w-]+/)*assets/gedcom-import-[\\w-]+\\.js$`);
+  expect(requests.filter((line) => !reader.test(line))).toEqual([]);
+  expect(requests.length).toBeLessThanOrEqual(1);
+}
 
 async function startFamily(page: Page) {
   await page.goto('./');
@@ -33,7 +45,7 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   const requests: string[] = [];
   // axe's own checks can load a font face the page never draws, so what it fetches is not the page's.
   let checking = false;
-  context.on('request', (request) => { if (!checking) requests.push(request.url()); });
+  context.on('request', (request) => { if (!checking) requests.push(sent(request)); });
   const form = await startFamily(page);
   await form.getByLabel('First holder share').fill('');
   const stored = await privateState(page, context);
@@ -81,12 +93,12 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await expect(form.locator('select[name^="eligibility-"]')).toHaveCount(facts.child_of.length);
   await expect(form.locator('select[name^="eligibility-"]').first()).toHaveValue('');
   expect(await privateState(page, context)).toEqual(stored);
-  expect(requests.slice(ready)).toEqual([]);
+  expectReaderOnly(page, requests.slice(ready));
 });
 
 test('the menu opens the same picker and Cancel keeps the current family', async ({ page, context }) => {
   const requests: string[] = [];
-  context.on('request', (request) => requests.push(request.url()));
+  context.on('request', (request) => requests.push(sent(request)));
   const form = await startFamily(page);
   await form.getByRole('button', { name: 'Try the 1899 court death' }).click();
   await form.getByLabel("Widow's election").selectOption('child_part');
@@ -109,7 +121,7 @@ test('the menu opens the same picker and Cancel keeps the current family', async
   await expect(page.getByLabel(importLabel, { exact: true })).toHaveValue('');
   expect(await values()).toEqual(before);
   expect(await privateState(page, context)).toEqual(stored);
-  expect(requests.slice(ready)).toEqual([]);
+  expectReaderOnly(page, requests.slice(ready));
 });
 
 // The sample is the Reed court family, so worked out with the court record's own answers it gives
@@ -117,7 +129,7 @@ test('the menu opens the same picker and Cancel keeps the current family', async
 test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to the court shares', async ({ page, context }, testInfo) => {
   const requests: string[] = [];
   let checking = false;
-  context.on('request', (request) => { if (!checking) requests.push(request.url()); });
+  context.on('request', (request) => { if (!checking) requests.push(sent(request)); });
   const form = await startFamily(page);
   const stored = await privateState(page, context);
   const ready = requests.length;
@@ -141,7 +153,7 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   await expect(review).toHaveCount(0);
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
   expect(await privateState(page, context)).toEqual(stored);
-  expect(requests.slice(ready)).toEqual([]);
+  expectReaderOnly(page, requests.slice(ready));
 
   // The court record names each linked child as an heir, and the widow's choice of a child's part.
   const eligibility = form.locator('select[name^="eligibility-"]');

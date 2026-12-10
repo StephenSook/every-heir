@@ -37,13 +37,20 @@ test('caps the app separately from on-demand files and checks the precache', asy
     expect(noWoff.stderr).toContain('Missing on-demand file: /^assets\\/[^/]+\\.woff$/');
     const woff = randomBytes(15_000);
     await writeFile(join(build, 'assets/font-fixture.woff'), woff);
+    const noGedcom = check();
+    expect(noGedcom.status).toBe(1);
+    expect(noGedcom.stderr).toContain('Missing on-demand file: /^assets\\/gedcom-import-[\\w-]+\\.js$/');
+    // The GEDCOM reader's chunk counts as on demand at its smaller size, gzip or not.
+    const gedcom = randomBytes(9_000);
+    await writeFile(join(build, 'assets/gedcom-import-Fixture1.js'), gedcom);
     const passing = check();
     expect(passing.status, passing.stderr).toBe(0);
     expect(passing.stdout).toMatch(/Relate WASM: 350000 raw, \d+ gzip bytes/);
     const appBytes = Buffer.byteLength('<h1>Test fixture</h1>') + gzipSync(shell).length
       + Math.min(Buffer.byteLength(worker), gzipSync(worker).length);
     expect(passing.stdout).toContain(`App: ${appBytes} bytes across 3 files (budget 300000)`);
-    expect(passing.stdout).toContain(`On demand: ${onDemand.length + preview.length + woff.length} bytes across 3 files (not precached, not capped)`);
+    expect(passing.stdout).toContain(
+      `On demand: ${onDemand.length + preview.length + woff.length + gedcom.length} bytes across 4 files (not precached, not capped)`);
 
     await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"./source-pages.json",revision:"test"}])'));
     const precached = check();
@@ -59,6 +66,11 @@ test('caps the app separately from on-demand files and checks the precache', asy
     const woffPrecached = check();
     expect(woffPrecached.status).toBe(1);
     expect(woffPrecached.stderr).toContain('On-demand file is precached: assets/font-fixture.woff');
+
+    await writeFile(join(build, 'sw.js'), worker.replace('}])', '},{url:"assets/gedcom-import-Fixture1.js",revision:"test"}])'));
+    const gedcomPrecached = check();
+    expect(gedcomPrecached.status).toBe(1);
+    expect(gedcomPrecached.stderr).toContain('On-demand file is precached: assets/gedcom-import-Fixture1.js');
 
     await writeFile(join(build, 'sw.js'), 'void "index.html";');
     const unreadable = check();
