@@ -183,6 +183,35 @@ test('an empty heir or marriage row added and removed keeps the estate answer', 
   await expect(rights).toHaveValue('yes');
 });
 
+test('reopening the same family file still clears the estate answer on the next fact change', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const child = example.people.get('child')!;
+  // The spouse died before the holder in the file, so no spouse survives when the answer is given.
+  const family: FamilyFileValues = {
+    holder: owner.name, tract: example.tractName, share: '1/1', death: owner.died!,
+    heirs: [{ name: spouse.name, evidence: 'died', day: '2026-05-01' }, { name: child.name, evidence: 'alive', day: child.alive_on! }],
+    marriages: [{ spouse: 1, sex: 'F' }], children: [{ child: 2, parent: 'first-holder', eligible: 'yes' }], electionAnswer: '',
+    stateLand: {
+      primary: { state: 'NC', homestead: [] }, extra: [],
+      people: [{ person: 0, born: owner.born, complete: true, rights: true }, { person: 1, born: spouse.born }, { person: 2, born: child.born }],
+    },
+  };
+  const file = form.getByLabel('Open family file');
+  const contents = { name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) };
+  const rights = form.getByRole('group', { name: 'Land and first holder' }).getByLabel(usualShares);
+  await file.setInputFiles(contents);
+  await expect(rights).toHaveValue('yes');
+  await file.setInputFiles(contents);
+  await expect(rights).toHaveValue('yes');
+  // Now the spouse outlives the holder, which the Yes said nothing about.
+  await form.getByRole('group', { name: 'Heir 1', exact: true }).getByLabel('Evidence date').fill('2026-12-01');
+  await expect(rights).toHaveValue('');
+});
+
 test('Virginia asks for a new estate answer after a tract moves from South Carolina', async ({ page }) => {
   const form = await openForm(page);
   const example = vector('sc-spouse-only');

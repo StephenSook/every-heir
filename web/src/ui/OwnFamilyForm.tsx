@@ -384,7 +384,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     const { answer, widows } = opened.election;
     // The opened answers belong to the opened tracts and links.
     previousEstateStates.current = undefined;
-    previousEstateFacts.current = undefined;
+    // The opened family's own facts, so reopening the same file, which changes no fact, still has a
+    // key the next edit is compared against.
+    previousEstateFacts.current = estateFacts([{ id: holderId, evidence: 'died', day: opened.death }, ...opened.heirs],
+      opened.marriages, opened.children);
     setHolder(opened.holder);
     setTract(opened.tract);
     setShare(opened.share);
