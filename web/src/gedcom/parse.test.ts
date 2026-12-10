@@ -51,7 +51,8 @@ test.each([
   ['FEB 1904', '1904-02-01 to 1904-02-29'],
   ['BET NOV 1903 AND FEB 1904', '1903-11-01 to 1904-02-29'],
   ['FROM 3 JAN 1904 TO 5 JAN 1904', '1904-01-03 to 1904-01-05'],
-  ['BEF MAR 1904', '1903-02-02 to 1904-02-29'],
+  // No later than March 1904 (GEDCOM 7), which holds 5.5.1's before March 1904.
+  ['BEF MAR 1904', '1903-02-02 to 1904-03-31'],
   ['@#DGREGORIAN@ 1 JAN 1904', '1904-01-01'],
 ])('maps death date %s to %s', (date, expected) => {
   expect(imported(gedcom(person('A', '1 BIRT\n2 DATE 2 FEB 1903\n1 DEAT\n2 DATE ' + date))).family.death)
@@ -60,7 +61,7 @@ test.each([
 
 test('uses the earliest possible birth as the lower bound for a death before a date', () => {
   const { family } = imported(gedcom(person('A', '1 BIRT\n2 DATE FEB 1904\n1 DEAT\n2 DATE BEF MAR 1904')));
-  expect(family.death).toBe('1904-02-01 to 1904-02-29');
+  expect(family.death).toBe('1904-02-01 to 1904-03-31');
 });
 
 test('keeps an heir death as a range and asks a living heir with an exact birth for a day known alive', () => {
@@ -359,8 +360,6 @@ test('reads a child link from the person record when it names a family with a pa
 
 test.each([
   ['29 FEB 1900', 'invalid_date'],
-  ['AFT 31 DEC 9999', 'invalid_date'],
-  ['BEF 1 JAN 1', 'invalid_date'],
   ['BET 1901 AND 1900', 'invalid_date'],
   ['@#DJULIAN@ 1 JAN 1900', 'invalid_date'],
 ])('refuses date %s as %s', (date, code) => {
@@ -409,7 +408,7 @@ test.each([
   ['unsupported_divorce', holder + '\n1 EVEN\n2 TYPE Divorce', 9],
   ['unsupported_divorce', [holder, spouse, marriage, '1 EVEN\n2 TYPE Annulment'].join('\n'), 18],
   ['unsupported_adoption', holder + '\n1 FACT\n2 TYPE Adopted', 9],
-  ['conflicting_dates', person('A', '1 EVEN\n2 TYPE Known alive\n2 DATE 1 JAN 1901\n1 DEAT\n2 DATE BEF 1901'), 10],
+  ['conflicting_dates', person('A', '1 EVEN\n2 TYPE Known alive\n2 DATE 1 JAN 1901\n1 DEAT\n2 DATE BEF 1900'), 10],
 ] as const)('refuses %s on the line with the problem (case %#)', (code, body, line, version?) => {
   const result = parseGedcom(gedcom(body, version));
   expect(result).toMatchObject({ refused: expect.arrayContaining([{ code, line, reason: expect.any(String) }]) });
@@ -567,3 +566,40 @@ test('parses or refuses 500 seeded edits of the sample without throwing', () => 
     expect('family' in done || done.refused[0].reason.length > 0).toBe(true);
   }
 });
+
+// Found by a second-model review: each of these once imported a family the engine would settle wrongly.
+test.each([
+  ['a marriage that must begin after the holder died', [holder, spouse, marriage + '\n2 DATE AFT 1 JAN 2001'], 'unsupported_marriage'],
+  ['a marriage dated in the last year a date can name', [holder, spouse, marriage + '\n2 DATE BET 1 JAN 9999 AND 31 DEC 9999'],
+    'unsupported_marriage'],
+  ['a marriage whose type says it was annulled', [holder, spouse, marriage + '\n2 DATE 1 JAN 1890\n2 TYPE Annulled in 1895'],
+    'unsupported_divorce'],
+  ['a will hidden in a left-out property line', [holder + '\n1 PROP Blackacre\n2 TYPE Testamentary devise'], 'unsupported_will'],
+  ['a christening that names a family the person is a child in',
+    [holder, child + '\n1 CHR\n2 FAMC @F@', '0 @F@ FAM\n1 HUSB @A@'], 'unsupported_record'],
+  ['a stillbirth recorded as an LDS status', [holder, child + '\n1 BAPL\n2 STAT STILLBORN'], 'unsupported_record'],
+  ['a stillbirth recorded under the age at death', [holder, person('C', '1 DEAT\n2 DATE 1 JAN 2001\n2 AGE 0d\n3 PHRASE Stillborn')],
+    'stillborn'],
+  ['a stillbirth recorded as a birth type', [holder, person('C', '1 BIRT\n2 TYPE Stillborn')], 'stillborn'],
+  ['an LDS ordinance, which can carry a stillbirth', [holder, child + '\n1 SLGC\n2 DATE 1950'], 'unsupported_record'],
+  ['a known-alive day at the last day a date can name', [holder, person('B', '1 EVEN\n2 TYPE Known alive\n2 DATE AFT 30 DEC 9999')],
+    'missing_alive_date'],
+])('refuses %s', (_, body, code) => {
+  expect(parseGedcom(gedcom(body.join('\n'), '7.0'))).toMatchObject({ refused: [{ code }] });
+});
+
+test('a spouse born after every day an open death could be stops the import', () => {
+  const early = person('A', '1 DEAT\n2 DATE BEF 1 JAN 2000');
+  const late = person('B', '1 SEX F\n1 BIRT\n2 DATE 1 JAN 2001');
+  expect(refusedAfterHolder(gedcom([early, late, marriage].join('\n')), { ...answers, known_alive: { '@B@': '2020-01-01' } }))
+    .toMatchObject({ code: 'born_after_death', reason: 'Test B may have been born after Test A died. '
+      + 'The family form cannot keep birth dates, so it cannot work out that share.' });
+});
+
+test('a child born no later than the year the holder died may have been born after the death', () => {
+  const late = person('C', '1 BIRT\n2 DATE BEF 2000');
+  const holder2000 = person('A', '1 DEAT\n2 DATE 1 JAN 2000');
+  expect(refusedAfterHolder(gedcom([holder2000, late, '0 @F@ FAM\n1 HUSB @A@\n1 CHIL @C@'].join('\n'), '7.0'),
+    { ...answers, known_alive: { '@C@': '2020-01-01' } })).toMatchObject({ code: 'born_after_death', record: '0 @C@ INDI' });
+});
+

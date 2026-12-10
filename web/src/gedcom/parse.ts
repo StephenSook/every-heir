@@ -22,6 +22,7 @@ const reasons = {
   unsupported_marriage: 'The family form cannot show when this marriage was in effect.',
   unrecorded_marriage: 'This family names two partners but no marriage, so the family form cannot tell whether they married.',
   unsupported_will: 'This file records a will. The family form cannot use it.',
+  stillborn: 'This file records a stillbirth. The family form cannot keep one.',
   unsupported_record: 'This line may hold a fact the family form cannot keep. Review it before importing.',
   invalid_holder: 'Choose a first land holder from the list.',
   invalid_land_name: 'Enter a land name on one line, with 100 characters or fewer.',
@@ -150,14 +151,19 @@ const bareMetadata = ['CHAN', 'CREA', 'UID', 'REFN', 'RIN', 'RESN', 'LANG', 'PHR
 const leftOut = new Set([
   'CHR', 'BAPM', 'BLES', 'CONF', 'FCOM', 'ORDN', 'BARM', 'BASM', 'CHRA', 'GRAD', 'RETI', 'EMIG', 'IMMI', 'NATU',
   'CENS', 'RESI', 'OCCU', 'EDUC', 'RELI', 'NATI', 'TITL', 'DSCR', 'IDNO', 'SSN', 'CAST', 'NMR', 'PROP', 'ASSO',
-  'ANCI', 'DESI', 'SUBM', 'AFN', 'RFN', 'ADDR', 'PHON', 'EMAIL', 'FAX', 'WWW', 'EXID', 'BAPL', 'CONL', 'ENDL',
-  'INIL', 'SLGC', 'SLGS', 'ENGA', 'MARB', 'MARL', '_UID', '_UPD', '_FSFTID', '_PHOTO', '_PRIM', '_MTTAG',
+  'ANCI', 'DESI', 'SUBM', 'AFN', 'RFN', 'ADDR', 'PHON', 'EMAIL', 'FAX', 'WWW', 'EXID', 'ENGA', 'MARB', 'MARL',
+  '_UID', '_UPD', '_FSFTID', '_PHOTO', '_PRIM', '_MTTAG',
 ]);
 
 function checkFields(parent: Line, allowed: string[], skipped?: Set<string>) {
   for (const child of parent.children) {
     if (allowed.includes(child.tag) || bareMetadata.includes(child.tag)) continue;
     if (skipped && leftOut.has(child.tag)) {
+      // A left-out line still stops on a will, adoption or divorce in its words, and on a family
+      // it names the person as a child in (a christening's FAMC), which must be reviewed.
+      eventKind(child);
+      const link = child.children.find(({ tag }) => tag === 'FAMC');
+      if (link) refuse('unsupported_record', link);
       skipped.add(child.tag);
       continue;
     }
@@ -177,7 +183,7 @@ function eventKind(event: Line) {
   const kind = (type?.value ?? event.value).trim();
   const words = event.value + ' ' + kind;
   const at = type ?? event;
-  if (/\b(?:will|testament|probate)\b|disinherit/i.test(words)) refuse('unsupported_will', at);
+  if (/\b(?:will|probate)\b|testament|disinherit|devise|bequea/i.test(words)) refuse('unsupported_will', at);
   if (/\badopt/i.test(words)) refuse('unsupported_adoption', at);
   if (/\b(?:divorc|annul)/i.test(words)) refuse('unsupported_divorce', at);
   return kind;
@@ -209,12 +215,6 @@ function gregorian(value: string) {
 const MIN = '0001-01-01';
 const MAX = '9999-12-31';
 
-function shift(day: string, days: number, at: Line) {
-  const next = new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
-  if (!isDate(next)) refuse('invalid_date', at);
-  return next;
-}
-
 // A date as the days it could be. An approximate date (ABT, CAL, EST) or a date with one open side
 // (AFT, BEF, FROM, TO) is never narrowed: its open side is the widest day, marked open.
 function dateSpan(at: Line, knownFrom?: string): Span {
@@ -230,14 +230,13 @@ function dateSpan(at: Line, knownFrom?: string): Span {
   const [, kind, rest] = /^(ABT|CAL|EST|AFT|BEF|FROM|TO) (.+)$/.exec(value) ?? [];
   if (!kind) return endpoint(value, at);
   const { from, to } = endpoint(gregorian(rest), at);
-  if (kind === 'AFT') return { from: shift(to, 1, at), to: MAX, open: true };
-  if (kind === 'FROM') return { from, to: MAX, open: true };
-  if (kind === 'TO') return { from: knownFrom ?? MIN, to, open: !knownFrom };
-  if (kind !== 'BEF') return { from: MIN, to: MAX, open: true };
-  const priorDay = shift(from, -1, at);
-  if (!knownFrom) return { from: MIN, to: priorDay, open: true };
-  if (knownFrom > priorDay) refuse('conflicting_dates', at);
-  return { from: knownFrom, to: priorDay };
+  // GEDCOM 7 reads AFT as no earlier than and BEF as no later than, and 5.5.1's after and before
+  // fit inside those, so each keeps its named day, month or year.
+  if (kind === 'AFT' || kind === 'FROM') return { from, to: MAX, open: true };
+  if (kind !== 'BEF' && kind !== 'TO') return { from: MIN, to: MAX, open: true };
+  if (!knownFrom) return { from: MIN, to, open: true };
+  if (knownFrom > to) refuse('conflicting_dates', at);
+  return { from: knownFrom, to };
 }
 
 // A DATE line with words in it, or nothing: an empty date says no more than a missing one.
@@ -247,6 +246,10 @@ function dated(line?: Line) {
 
 function readPerson(record: Line, id: string, notes: Set<string>, skipped: Set<string>): Person {
   checkFields(record, ['NAME', 'SEX', 'BIRT', 'DEAT', 'BURI', 'CREM', 'FAMC', 'FAMS', 'EVEN', 'FACT'], skipped);
+  // A stillborn child never inherits, and the form can't say so, wherever the file records it.
+  const stillborn = (line: Line): Line | undefined => /stillb/i.test(line.value) ? line : line.children.map(stillborn).find(Boolean);
+  const still = stillborn(record);
+  if (still) refuse('stillborn', still);
   const names = record.children.filter(({ tag }) => tag === 'NAME');
   for (const entry of names) {
     checkFields(entry, ['TYPE', 'NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX', 'TRAN', 'ROMN', 'FONE', '_MARNM']);
@@ -264,6 +267,7 @@ function readPerson(record: Line, id: string, notes: Set<string>, skipped: Set<s
     if (!event) continue;
     if (!/^(?:Y)?$/i.test(event.value.trim())) refuse('unsupported_record', event);
     checkFields(event, ['DATE', 'PLAC', 'AGE', 'ADDR', 'CAUS', 'TYPE', 'AGNC', 'SDATE']);
+    eventKind(event);
   }
   const birthDate = dated(single(birth, 'DATE'));
   const born = birthDate && dateSpan(birthDate);
@@ -280,7 +284,7 @@ function readPerson(record: Line, id: string, notes: Set<string>, skipped: Set<s
     if (!date) refuse('missing_alive_date', event);
     if (!date.value.trim()) refuse('missing_alive_date', date);
     const span = dateSpan(date);
-    if (span.from !== span.to) refuse('missing_alive_date', date);
+    if (span.open || span.from !== span.to) refuse('missing_alive_date', date);
     if (born && span.from < born.from) refuse('conflicting_dates', date);
     if (!alive || alive < span.from) alive = span.from;
   }
@@ -350,6 +354,7 @@ function readLinks(people: Map<Line, Person>, families: Line[], records: Map<str
       if (!event) refuse('unrecorded_marriage', single(family, 'WIFE') ?? family);
       if (!left || !right || !/^(?:Y)?$/i.test(event.value.trim())) refuse('unsupported_marriage', event);
       checkFields(event, ['DATE', 'PLAC', 'AGE', 'ADDR', 'AGNC', 'HUSB', 'WIFE', 'TYPE', 'SDATE']);
+      eventKind(event);
       for (const tag of ['HUSB', 'WIFE']) {
         const detail = single(event, tag);
         if (!detail) continue;
@@ -358,11 +363,11 @@ function readLinks(people: Map<Line, Person>, families: Line[], records: Map<str
       }
       const date = dated(single(event, 'DATE'));
       const span = date && dateSpan(date);
-      // A marriage date with no last possible day can't show the marriage began before a death,
-      // so it counts as no date.
-      // A death the form will ask for has no date here to check the marriage against.
-      const start = span && span.to !== MAX ? span : undefined;
-      if (date && start && [left, right].some(({ died }) => died && !died.open && start.to > died.from)) {
+      // A marriage date with no last possible day can't show the marriage began before a death, so
+      // it counts as no date, though one that must begin after a death still stops. A death the form
+      // will ask for has no date here to check the marriage against.
+      const start = span && !(span.open && span.to === MAX) ? span : undefined;
+      if (span && [left, right].some(({ died }) => died && !died.open && (start ? start.to > died.from : span.from > died.to))) {
         refuse('unsupported_marriage', date);
       }
       if (span && !start) notes.add('Marriage dates with no last possible day were not used.');
@@ -571,13 +576,15 @@ function checkBirths(holder: Person, holderDied: Span, marriages: Marriage[], ch
   // be born by an earlier day (a marriage date).
   // A birth or death date with an open side counts as every day it could be.
   const check = (heir: Person, decedent: Person, bornBy?: string, child = false) => {
-    if (!heir.born || !decedent.died || heir.born.to < decedent.died.from) return;
-    // Only a child can be born after a death they inherit from. A spouse or parent born after it is
-    // a slip in the file, which a death with no date or range here can't show; the form asks for it.
-    if (decedent.died.open && !child) return;
+    if (!heir.born || !decedent.died) return;
+    // Only a child can be born after a death they inherit from. A spouse or parent born after it is a
+    // slip in the file, so against a death with no date or range here it stops the import only when
+    // every day the birth could be is after every day the death could be.
+    const slip = decedent.died.open && !child;
+    if (slip ? heir.born.from <= decedent.died.to : heir.born.to < decedent.died.from) return;
     if (heir.died && heir.died.to < decedent.died.from) return;
     if (bornBy && bornBy < decedent.died.from) return;
-    const why = heir.born.to === MAX ? `The file gives no last possible day for ${heir.name}'s birth, so `
+    const why = slip ? '' : heir.born.to === MAX ? `The file gives no last possible day for ${heir.name}'s birth, so `
       : decedent.died.open ? `The file does not give ${decedent.name}'s death as a date or range, so ` : '';
     refuse('born_after_death', heir.record, `${why}${heir.name} may have been born after ${decedent.name} died. `
       + 'The family form cannot keep birth dates, so it cannot work out that share.');
