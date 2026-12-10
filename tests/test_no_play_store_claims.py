@@ -137,9 +137,11 @@ def fact_sheet() -> Any:
 
 
 def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
-    """The latest review read-back and the public release come from different records."""
+    """The newest read-back (by version), the newest recorded approval (by build) and the public
+    release come from three different records, and each names its own version."""
     sheet = fact_sheet()
-    assert sheet.app_store_release() == ("1.3", "12", "December 5, 2026", "December 5, 2026")
+    assert sheet.app_store_readback() == ("1.6", "15", "December 10, 2026")
+    assert sheet.app_store_approval() == ("1.3", "12", "December 5, 2026")
     assert sheet.public_app_store_release() == ("1.5", "14", "December 9, 2026")
     (tmp_path / "docs").mkdir()
     planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
@@ -148,10 +150,7 @@ def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
         " with build 13 attached.\n"
     )
     (tmp_path / "docs" / "mobile.md").write_text(planted, encoding="utf-8")
-    assert sheet.app_store_release(tmp_path) == (
-        "1.4",
-        "13",
-        "December 7, 2026",
-        "December 7, 2026",
-    )
+    # A later line for an older version doesn't replace the newest read-back.
+    assert sheet.app_store_readback(tmp_path) == ("1.6", "15", "December 10, 2026")
+    assert sheet.app_store_approval(tmp_path) == ("1.4", "13", "December 7, 2026")
     assert sheet.public_app_store_release(tmp_path) == ("1.5", "14", "December 9, 2026")
