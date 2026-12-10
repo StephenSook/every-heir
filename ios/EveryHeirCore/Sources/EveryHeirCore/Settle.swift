@@ -487,55 +487,12 @@ public enum Settle {
         era: Era, name: String, election: String?, spouses: [Kin], descendants: [Kin],
         decedent: String
     ) -> (spouse: Kin?, reasons: [Reason]) {
-        var reasons: [Reason] = []
-        // Spouse by spouse, as the engine checks them: one born after the death, then one whose
-        // survival the record cannot show.
-        for s in spouses {
-            switch s.status {
-            case "born_after": reasons.append(spouseBornAfter(s, name))
-            case "unclear": reasons.append(unclear(s.name, name))
-            default: break
-            }
-        }
-        let surviving = spouses.filter { $0.status == "survives" }
-        if surviving.count > 1 {
-            let who = surviving.map(\.name).joined(separator: ", ")
-            reasons.append(Reason("two_spouses", "more than one spouse survived \(name): \(who)"))
-        }
-
-        var seen: [String: Int] = [:]
-        for kin in descendants { seen[kin.id, default: 0] += 1 }
-        for id in codePointSorted(Array(seen.keys)) where seen[id]! > 1 {
-            let who = descendants.first { $0.id == id }!.name
-            reasons.append(
-                Reason("two_lines_of_descent", "\(who) descends from \(name) by \(seen[id]!) lines"))
-        }
-        let afterBorn = era.quoteIDs.contains(afterBornQuote)
-        for kin in descendants {
-            switch kin.status {
-            case "born_after" where kin.depth == 1 && afterBorn:
-                reasons.append(
-                    Reason(
-                        "posthumous_child",
-                        "\(kin.name) was born after \(name) died, and the record does not show the birth"
-                            + " before the ten-month anniversary of the death and a day \(kin.name) was alive"
-                            + " at least seven days after the birth, the engine's test for 120 hours of life"))
-            case "born_after" where kin.depth == 1:
-                reasons.append(
-                    Reason("posthumous_child", "\(kin.name) was born after \(name) died; not modeled"))
-            case "born_after":
-                reasons.append(Reason("born_after", "\(kin.name) was born after \(name) died"))
-            case "birth_unclear":
-                reasons.append(
-                    Reason("birth_unclear", "\(kin.name)'s birth date range overlaps \(name)'s death"))
-            case "unclear":
-                reasons.append(unclear(kin.name, name))
-            default:
-                break
-            }
-        }
+        var reasons = familyReasons(
+            name: name, spouses: spouses, descendants: descendants,
+            afterBorn: era.quoteIDs.contains(afterBornQuote))
         if !reasons.isEmpty { return (nil, reasons) }
 
+        let surviving = spouses.filter { $0.status == "survives" }
         let spouse = surviving.first
         let children = childrenByParent(descendants)
         let lines = liveLines(decedent, children)
@@ -580,6 +537,59 @@ public enum Settle {
             }
         }
         return (spouse, reasons)
+    }
+
+    /// The first part of the engine's `check_family`: the reasons about the family itself, before
+    /// any era's own rule. The state worksheet runs only this part (state-settle.ts calls the
+    /// web's `checkFamily` with no after-born test), so `afterBorn` is false there.
+    public static func familyReasons(name: String, spouses: [Kin], descendants: [Kin], afterBorn: Bool) -> [Reason] {
+        var reasons: [Reason] = []
+        // Spouse by spouse, as the engine checks them: one born after the death, then one whose
+        // survival the record cannot show.
+        for s in spouses {
+            switch s.status {
+            case "born_after": reasons.append(spouseBornAfter(s, name))
+            case "unclear": reasons.append(unclear(s.name, name))
+            default: break
+            }
+        }
+        let surviving = spouses.filter { $0.status == "survives" }
+        if surviving.count > 1 {
+            let who = surviving.map(\.name).joined(separator: ", ")
+            reasons.append(Reason("two_spouses", "more than one spouse survived \(name): \(who)"))
+        }
+
+        var seen: [String: Int] = [:]
+        for kin in descendants { seen[kin.id, default: 0] += 1 }
+        for id in codePointSorted(Array(seen.keys)) where seen[id]! > 1 {
+            let who = descendants.first { $0.id == id }!.name
+            reasons.append(
+                Reason("two_lines_of_descent", "\(who) descends from \(name) by \(seen[id]!) lines"))
+        }
+        for kin in descendants {
+            switch kin.status {
+            case "born_after" where kin.depth == 1 && afterBorn:
+                reasons.append(
+                    Reason(
+                        "posthumous_child",
+                        "\(kin.name) was born after \(name) died, and the record does not show the birth"
+                            + " before the ten-month anniversary of the death and a day \(kin.name) was alive"
+                            + " at least seven days after the birth, the engine's test for 120 hours of life"))
+            case "born_after" where kin.depth == 1:
+                reasons.append(
+                    Reason("posthumous_child", "\(kin.name) was born after \(name) died; not modeled"))
+            case "born_after":
+                reasons.append(Reason("born_after", "\(kin.name) was born after \(name) died"))
+            case "birth_unclear":
+                reasons.append(
+                    Reason("birth_unclear", "\(kin.name)'s birth date range overlaps \(name)'s death"))
+            case "unclear":
+                reasons.append(unclear(kin.name, name))
+            default:
+                break
+            }
+        }
+        return reasons
     }
 
     /// The engine's `spouse_takes`: does the surviving spouse take a share of the fee?

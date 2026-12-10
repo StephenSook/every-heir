@@ -65,6 +65,23 @@ final class FamilySessionCleanupTests: XCTestCase {
         }
     }
 
+    /// Builds before 15's review fixes kept the state worksheet's stores in the temporary
+    /// directory as state-<state>-<UUID>. Launch removes them too, and nothing else there.
+    func testLaunchClearsStateStoresAnEarlierBuildLeftInTheTemporaryDirectory() async throws {
+        let files = try fixture()
+        let store = files.legacy.appendingPathComponent("state-FL-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+        try Data("test fixture".utf8).write(to: store.appendingPathComponent("FL.rl"))
+        let other = files.legacy.appendingPathComponent("state-of-mind", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        let session = FamilySession(workRoot: files.work, pdfRoot: files.pdfs, legacyPDFRoot: files.legacy)
+        await session.open()
+
+        try assertCourt(session, notice: nil)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
+    }
+
     func testLaunchCountsAFileThatIsGoneEvenIfRemovalThrows() async throws {
         let files = try fixture()
         var attempts = 0

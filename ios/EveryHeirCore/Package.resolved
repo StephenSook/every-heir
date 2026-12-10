@@ -1,5 +1,5 @@
 {
-  "originHash" : "6027692947936ee37725108beb077b3e0adc258ecf7e695fda9007ff55c39b03",
+  "originHash" : "e3a0ecacb61a0fa4c826678f8feea9f65a877f4aad8f5e16208750e0577b6440",
   "pins" : [
     {
       "identity" : "bigint",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "63feef7820abb1a8fb08587d7da56bb0b7db8751",
         "version" : "6.0.1"
+      }
+    },
+    {
+      "identity" : "relate",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/relatedb/relate",
+      "state" : {
+        "revision" : "2e1b4ad81adb06a7d248f861cfc788a4fb9dfc68",
+        "version" : "1.5.0"
       }
     }
   ],
