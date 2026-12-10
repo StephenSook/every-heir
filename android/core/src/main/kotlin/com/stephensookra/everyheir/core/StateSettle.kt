@@ -323,6 +323,11 @@ internal object StateSettle {
     private fun floridaOrNewYork(
         g: FamilyGraph, state: String, x: String, ctx: Facts, spouse: Kin?, descendants: List<Kin>,
     ): List<Planned> {
+        // EPTL 5-1.2 can bar the spouse (engine.py reads the same answer). Only a Yes lets a spouse take: a
+        // No doesn't establish a disqualification, so it refuses like no answer.
+        if (state == "NY" && spouse != null && ctx.specialRightsResolved != true) {
+            throw refusal(x, "state_special_rights_unresolved", "New York spousal disqualification (EPTL 5-1.2)")
+        }
         if (descendants.none { it.status == "survives" }) {
             if (spouse == null) throw refusal(x, "state_heir_class_unmodeled", "no spouse or descendant survived")
             return listOf(Planned(spouse.id, Rational.one, spouseAlone))
