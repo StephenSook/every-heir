@@ -216,4 +216,27 @@ class StateParityTest {
         val error = runCatching { StateWorksheets(noGeorgiaLine).read(family, vector.text("as_of")) }.exceptionOrNull()
         assertTrue("a missing Georgia line must fail the read, got $error", error is IllegalStateException)
     }
+
+    // A rule file without every state's eras is refused, never read as Georgia only.
+    @Test
+    fun aRuleFileMissingAStateIsRefused() {
+        val text = repo.resolve("web/src/engine/state-checks.json").readText()
+        assertEquals(7, StateRuleBook.parseStates(text).size)
+        assertTrue(runCatching { StateRuleBook.parseStates("""{"states":{}}""") }.exceptionOrNull() is IllegalArgumentException)
+        val states = Json.parse(text).asObject().obj("states")
+        val withoutAlabama = mapOf("states" to states - "AL")
+        val noAlabama = runCatching { StateRuleBook.parseStates(jsonText(withoutAlabama)) }.exceptionOrNull()
+        assertTrue("a file without Alabama must be refused, got $noAlabama", noAlabama is IllegalArgumentException)
+    }
+
+    /** Writes parsed JSON back out, for a test that changes one part of a real file. */
+    private fun jsonText(value: Any?): String = when (value) {
+        null -> "null"
+        is String -> com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(value)
+        is Boolean -> value.toString()
+        is Json.Number -> value.text
+        is Map<*, *> -> value.entries.joinToString(",", "{", "}") { (k, v) -> jsonText(k) + ":" + jsonText(v) }
+        is List<*> -> value.joinToString(",", "[", "]") { jsonText(it) }
+        else -> error("not JSON: $value")
+    }
 }

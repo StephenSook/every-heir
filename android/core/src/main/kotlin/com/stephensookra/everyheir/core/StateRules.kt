@@ -66,6 +66,10 @@ class StateRuleBook(
         fun parseStates(text: String): Map<String, List<StateEra>> {
             val root = Json.parse(text).asObject("state checks")
             val states = root.obj("states")
+            // Every state the page covers must be in the file: a short file is refused, never read
+            // as fewer states.
+            val others = States.names.keys - States.georgia
+            require(states.keys == others) { "the state rules name ${states.keys.sorted()}, not ${others.sorted()}" }
             return states.entries.associate { (state, eras) ->
                 require(state in States.names && state != States.georgia) { "unknown state $state" }
                 state to eras.asList(state).map { it.asObject("era").stateEra() }
