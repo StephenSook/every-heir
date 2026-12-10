@@ -57,6 +57,24 @@ else
   echo "  FAIL cypher/ has $bundled files, the repo $in_repo"; fail=1
 fi
 
+# The state worksheet's statements and data (project.yml copies them to the bundle's top level):
+# every src/everyheir/states/cypher file and the two web/src/engine JSON files, byte for byte.
+state_files=0
+state_bad=0
+for f in "$repo"/src/everyheir/states/cypher/*.cypher "$repo"/web/src/engine/state-checks.json \
+  "$repo"/web/src/engine/state-worked-example.json; do
+  [ -e "$f" ] || { echo "  FAIL the repo lacks $f"; state_bad=1; continue; }
+  state_files=$((state_files + 1))
+  cmp -s "$f" "$app/$(basename "$f")" \
+    || { echo "  FAIL $(basename "$f") is missing from the app or differs from the repo"; state_bad=1; }
+done
+[ "$state_bad" -eq 0 ] || fail=1
+if [ "$state_files" -ge 3 ] && [ "$state_bad" -eq 0 ]; then
+  echo "  ok   state worksheet: $state_files files, byte for byte"
+elif [ "$state_files" -lt 3 ]; then
+  echo "  FAIL state worksheet: only $state_files files found in the repo"; fail=1
+fi
+
 # The fonts and their OFL license texts must be the repo's ios/EveryHeir/Fonts files, byte for
 # byte, and UIAppFonts must name exactly the font files.
 fonts_dir="$repo/ios/EveryHeir/Fonts"
