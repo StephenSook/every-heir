@@ -166,16 +166,32 @@ def read(path: str) -> str:
 
 
 def test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_says() -> None:
-    """All four clients load their statements from cypher/ and read owners with holdings.cypher.
-    Each draws an owner's lines of descent its own way, and docs/relate-notes.md says which. The
-    README keeps the first sentence."""
+    """All four clients load their statements from cypher/ and read a court family's owners with
+    holdings.cypher. Land in other states reads them with holdings.cypher on the page and the
+    iPhone, and in Kotlin on Android. Each client draws an owner's lines of descent its own way,
+    and docs/relate-notes.md says which. The README keeps the first two sentences."""
     said = section()
     shared = (
         "All four clients run their Cypher from the same [cypher/]({}) folder, and all four"
-        " get who owns what from `holdings.cypher`."
+        " get a court family's owners from `holdings.cypher`. For land in other states, the page"
+        " and the iPhone run `holdings.cypher` on each state's own store, and the Android app's"
+        " Land in other states screen works its owners out in Kotlin (`FamilyGraph.holdings`),"
+        " with no Relate store."
     )
     assert shared.format("cypher/") in readme_section()
     assert shared.format("../cypher/") in said
+    # Land in other states: the page and the iPhone read holdings.cypher, Android its own graph.
+    assert "owners.set(id, readHoldings(db, id, asof))" in read("web/src/engine/state-worksheet.ts")
+    assert "StoreHoldings.owners(of: id, asOf: asOf, in: tx)" in read(
+        "ios/EveryHeir/Engine/StateWorksheet.swift"
+    )
+    assert 'BundledCypher.statement(named: "holdings"' in read("ios/EveryHeir/Engine/StoreSettle.swift")
+    android_states = read("android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateWorksheet.kt")
+    assert "db: FamilyGraph" in android_states and "db.holdings(id, date)" in android_states
+    assert "fun holdings(tract: String, asOf: CivilDate)" in read(
+        "android/core/src/main/kotlin/com/stephensookra/everyheir/core/FamilyGraph.kt"
+    )
+    assert "StateWorksheets(book(assets)).read(family, asOf)" in read(f"{ANDROID}StateLand.kt")
     # The shared folder: the CLI's loader, the page's glob, the iPhone bundle, Android's assets.
     assert 'query("holdings")' in read("src/everyheir/engine.py")
     assert "cypher/*.cypher" in read("web/src/engine/queries.ts")

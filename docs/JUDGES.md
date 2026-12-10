@@ -57,7 +57,7 @@ J. C. Reed inherits twice because he is a child of both J. J. and Rachel.
 
 | Criterion | Where to look |
 | --- | --- |
-| Relate and connected context (30) | Step 3. The committed store is [data/every-heir.rl](../data/every-heir.rl), and every client gets who owns what from the same [cypher/holdings.cypher](../cypher/holdings.cypher). The [Relate primitives](../README.md#relate-primitives) table names each primitive and the file that uses it. |
+| Relate and connected context (30) | Step 3. The committed store is [data/every-heir.rl](../data/every-heir.rl), and every client gets a court family's owners from the same [cypher/holdings.cypher](../cypher/holdings.cypher). The Android app's Land in other states screen is the exception: it works its owners out in Kotlin. The [Relate primitives](../README.md#relate-primitives) table names each primitive and the file that uses it. |
 | Functionality and completeness (25) | Steps 1 and 2. The page loads a court family's recorded deaths into a live graph, Edit family works the settled deaths out again in the tab, then tries the rest and stops at the first death the record can't settle, and the quick start checks the shares against the court cases. |
 | Usefulness (20) | Step 1. Who owns a piece today, how small it is, and the path and facts behind it, ready to print. |
 | Documentation and reproducibility (15) | Step 2, from a fresh clone. [law.md](law.md) has Georgia's rule eras and statute text, [states/STATUTES.md](states/STATUTES.md) the other seven states', and [CHANGES-AFTER-SEAL.md](CHANGES-AFTER-SEAL.md) lists every engine change since the seal. |
