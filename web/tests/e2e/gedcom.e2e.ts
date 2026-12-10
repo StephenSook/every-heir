@@ -243,3 +243,30 @@ test('an imported death with no exact date or range is listed, then marked in th
   await expect(date).toHaveAttribute('aria-invalid', 'true');
   await expect(form.getByRole('alert').filter({ hasText: 'Choose the survival evidence and its date for each heir.' })).toBeVisible();
 });
+
+// The reader's chunk is held, then fails, by routing it here, so the service worker is kept out.
+test.describe('while the reader loads', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('the form stays usable, the status says so, and a failed load puts focus back', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/assets\/gedcom-import-[\w-]+\.js$/, async (route) => {
+      await held;
+      await route.abort();
+    });
+    const form = await startFamily(page);
+    const sample = page.getByRole('button', { name: 'Try a sample GEDCOM file', exact: true });
+    await sample.click();
+    const loading = form.getByRole('status').filter({ hasText: 'Loading the family tree reader' });
+    await expect(loading).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Work out shares', exact: true })).toBeEnabled();
+    await form.getByLabel('Tract name').fill('Typed while it loads');
+    release();
+    await expect(form.getByRole('alert').filter({ hasText: 'reader' }))
+      .toHaveText('The family tree reader could not load. Save your family file, reload the page and try again.');
+    await expect(sample).toBeFocused();
+    await expect(loading).toHaveCount(0);
+    await expect(form.getByLabel('Tract name')).toHaveValue('Typed while it loads');
+  });
+});

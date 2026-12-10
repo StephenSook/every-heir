@@ -60,6 +60,7 @@
 .own-eligibility select { max-inline-size: 13rem; }
 .own-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .own-open-files { align-items: end; }
+.own-status { margin: 0; }
 .own-open-files label { max-inline-size: 100%; }
 .own-family .own-actions .action-block {
   --action-wipe: var(--forest);

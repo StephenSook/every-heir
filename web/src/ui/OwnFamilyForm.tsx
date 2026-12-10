@@ -45,8 +45,9 @@ const sampleGedcomLabel = 'Try a sample GEDCOM file';
 type Marriage = MarriageRow;
 type GedcomUi = typeof import('./gedcom-import');
 
-// The GEDCOM reader, its review and the sample load the first time someone imports, so the page's
-// own bundle stays small. Only that code is fetched, once: the file never leaves the tab.
+// The GEDCOM reader, its review and the sample are their own chunk, run the first time someone
+// imports, so the page doesn't parse them at startup. The service worker precaches that chunk with
+// the shell, so an import works offline. The file itself never leaves the tab.
 let gedcomUi: Promise<GedcomUi> | undefined;
 function loadGedcomUi() {
   gedcomUi ??= import('./gedcom-import').catch((error: unknown) => {
@@ -104,7 +105,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   // goes as soon as the field is fixed. attempts moves focus to the first marked field.
   const [checked, setChecked] = useState(false);
   const [attempts, setAttempts] = useState(0);
-  const [pending, setPending] = useState<'file' | 'gedcom' | 'shares'>();
+  const [pending, setPending] = useState<'file' | 'shares'>();
+  // While the reader loads, the form stays usable; the status line says it is loading.
+  const [gedcomLoading, setGedcomLoading] = useState(false);
   const [electionEras, setElectionEras] = useState<ElectionEra[]>();
   // A widow's election belongs to the widows it was given for, by id. It shows, saves and is sent
   // only while those are still the first holder's qualifying widows, so an answer never passes to
@@ -415,6 +418,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   }, [initialValues]);
 
   function pickGedcom(opener: Element | null) {
+    if (gedcomLoading) return;
     gedcomOpener.current = opener instanceof HTMLElement ? opener : gedcomButton.current;
     gedcomInput.current?.click();
   }
@@ -430,22 +434,32 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
 
   // Opens a picked file, or the sample, in the review. alive is in the form while the form is open.
   async function openGedcom(alive: Element, text: (ui: GedcomUi) => string | Promise<string>) {
-    if (busy || gedcom) return;
-    setPending('gedcom');
+    if (busy || gedcom || gedcomLoading) return;
+    setGedcomLoading(true);
     setGedcomFileError('');
-    let problem = 'The GEDCOM reader could not load. Check your connection and try again.';
+    // A page left open across a deploy can ask for a chunk the host no longer has; a reload fixes it.
+    let problem = 'The family tree reader could not load. Save your family file, reload the page and try again.';
     try {
       const ui = await loadGedcomUi();
       problem = 'This GEDCOM file could not be read.';
       const result = ui.parseGedcom(await text(ui));
       if (!alive.isConnected) return;
-      if ('refused' in result) setGedcomFileError(ui.refusalText(result.refused[0]));
-      else setGedcom({ ui, result });
+      if (!('refused' in result)) {
+        setGedcom({ ui, result });
+        return;
+      }
+      problem = ui.refusalText(result.refused[0]);
     } catch {
-      if (alive.isConnected) setGedcomFileError(problem);
+      if (!alive.isConnected) return;
     } finally {
-      if (alive.isConnected) setPending(undefined);
+      if (alive.isConnected) setGedcomLoading(false);
     }
+    // It failed: say why, and put focus back where the import started. A menu's button goes with
+    // its menu, so the import button stands in.
+    setGedcomFileError(problem);
+    const opener = gedcomOpener.current;
+    (opener?.isConnected ? opener : gedcomButton.current)?.focus();
+    gedcomOpener.current = null;
   }
 
   function closeGedcomReview() {
@@ -665,6 +679,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
           {sampleGedcomLabel}
         </button>
       </div>
+      <p class="own-status" role="status">{gedcomLoading ? 'Loading the family tree reader' : ''}</p>
       {gedcomFileError && <p role="alert">{gedcomFileError}</p>}
       {fileError && <p role="alert">{fileError}</p>}
       <fieldset disabled={busy}>
