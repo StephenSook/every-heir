@@ -629,32 +629,48 @@ test.each([
     reason: 'The family form cannot show when this marriage was in effect.' }] });
 });
 
-// The form asks for a death the file gives no date or range for, and keeps no marriage dates, so a
-// death entered there before a dated marriage began would still count the spouse as married. Found
-// by a second-model review: DEAT Y with MARR DATE 1 JAN 2021 imported, and a 2020 death entered in
-// the form gave the spouse and the child half each, where the child takes it all.
-test('a dated marriage of a holder with no death date stops the import', () => {
-  const source = gedcom([person('A', '1 SEX M\n1 DEAT Y'), spouse, child,
-    `${marriage}\n2 DATE 1 JAN 2021\n1 CHIL @C@`].join('\n'));
-  expect(parseGedcom(source)).toMatchObject({ refused: [{ code: 'unsupported_marriage', line: 21,
-    reason: "The file does not give Test A's death as a date or range, but it dates this marriage. The family form keeps "
-      + 'no marriage dates, so a death entered there before the marriage would still count the spouse as married. '
-      + "Add Test A's death date to the file." }] });
-});
-
-test.each([
-  ['a last possible day after the marriage', '1 DEAT\n2 DATE BEF 1 JAN 2000', '1 JAN 1990'],
-  ['an approximate date', '1 DEAT\n2 DATE ABT 2000', '1 JAN 2001'],
-  ['no date, against a marriage with no last possible day', '1 DEAT Y', 'AFT 1 JAN 2021'],
-])('a dated marriage stops the import when the death has %s', (_, death, married) => {
-  expect(parseGedcom(gedcom([person('A', death), spouse, `${marriage}\n2 DATE ${married}`].join('\n'))))
-    .toMatchObject({ refused: [{ code: 'unsupported_marriage', reason: expect.stringMatching(/^The file does not give Test A's death/) }] });
-});
-
-// A marriage date with no first possible day sets no day the death must follow, so nothing entered
-// in the form can come before it.
-test.each(['', '\n2 DATE ABT 2021', '\n2 DATE BEF 2021'])('a marriage %j imports with a death left for the form', (date) => {
-  const { family } = imported(gedcom([person('A', '1 DEAT Y'), spouse, marriage + date].join('\n')), aliveIn1950('@B@'));
+test('a marriage an open death could follow still imports, with the date left for the form', () => {
+  // BEF 1 JAN 2000 could be any day up to 1 January 2000, so a 1990 marriage could come first.
+  const { family } = imported(gedcom([person('A', '1 DEAT\n2 DATE BEF 1 JAN 2000'), spouse,
+    `${marriage}\n2 DATE 1 JAN 1990`].join('\n')), aliveIn1950('@B@'));
   expect(family.death).toBe('');
   expect(family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+  // A death with no last possible day says nothing about when a marriage began.
+  expect(imported(gedcom([person('A', '1 DEAT\n2 DATE ABT 2000'), spouse, `${marriage}\n2 DATE 1 JAN 2001`].join('\n')),
+    aliveIn1950('@B@')).family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+});
+
+// The form asks for a death the file gives no date or range for, and keeps no marriage or birth
+// dates. Found by a second-model review: with DEAT Y and MARR DATE 1 JAN 2021, or MARR DATE BEF 1
+// JAN 2023 and a spouse born in 2021, a 2020 death entered in the form gave the spouse and the
+// child 1/2 each, where the child takes it all. The review says so for each married person.
+const marriageNote = (name: string) => 'The form keeps no marriage or birth dates. '
+  + `The death you enter for ${name} must come after each of their marriages and after each spouse was born. `
+  + "If it doesn't, take that marriage out of the form.";
+
+test.each([
+  ['a marriage dated after the death entered', '1 DEAT Y', spouse, '\n2 DATE 1 JAN 2021'],
+  ['a spouse born after the death entered', '1 DEAT Y', person('B', '1 SEX F\n1 BIRT\n2 DATE 1 JAN 2021'),
+    '\n2 DATE BEF 1 JAN 2023'],
+  ['a death line with no date', '1 DEAT', spouse, '\n2 DATE 1 JAN 2021'],
+  ['an approximate death', '1 DEAT\n2 DATE ABT 2000', spouse, '\n2 DATE 1 JAN 2001'],
+  ['a marriage with no date', '1 DEAT Y', spouse, ''],
+])('the review says a death the form asks for must follow each marriage: %s', (_, death, wife, date) => {
+  const source = gedcom([person('A', death), wife, person('C', ''), `${marriage}${date}\n1 CHIL @C@`].join('\n'));
+  expect(parsed(source).missing.filter((line) => line.startsWith('The form keeps no marriage'))).toEqual([marriageNote('Test A')]);
+  // The file still imports, as before.
+  const { family } = imported(source, { ...answers, known_alive: { '@B@': '2025-01-01', '@C@': '2025-01-01' } });
+  expect(family.death).toBe('');
+  expect(family.marriages).toEqual([{ spouse: 1, sex: 'F' }]);
+});
+
+test('the review adds no marriage note for dated deaths, an unmarried open death or the sample', () => {
+  const noted = (text: string) => parsed(text).missing.filter((line) => line.startsWith('The form keeps no marriage'));
+  expect(noted(gedcom([holder, spouse, `${marriage}\n2 DATE 1 JAN 1890`].join('\n')))).toEqual([]);
+  expect(noted(gedcom([holder, person('B', '1 DEAT Y')].join('\n')))).toEqual([]);
+  expect(parsed(reed).missing).toEqual([
+    'Who first held the land, its name and their share. Answer below.',
+    'Whether each child can inherit from each parent. The form asks.',
+    'Any choice a widow made about her share. The form asks when the law needs it.',
+  ]);
 });
