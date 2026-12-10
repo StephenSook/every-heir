@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { stateNames, worksheetStates } from '../engine/state-names';
-import { courtCheckedStates, readShapes, startStateHref } from './StateMap';
+import { courtCheckedStates, coveredStateGroups, startStateHref } from './covered-states';
+import { readShapes } from './StateMap';
 
 const mapUrl = new URL('../../public/us-states.json', import.meta.url);
 const raw = readFileSync(mapUrl);
@@ -38,6 +39,13 @@ test('the map file was made by its script from the pinned Census package, and is
 test('a covered state starts the family form with its land chosen', () => {
   expect(startStateHref('FL')).toBe('#/?start=own&state=FL');
   expect(worksheetStates.map(startStateHref)).toContain('#/?start=own&state=GA');
+});
+
+test('the list groups Georgia apart, then the statute-checked states by name', () => {
+  expect(coveredStateGroups()).toEqual([
+    { label: 'Checked against court cases', court: true, states: ['GA'] },
+    { label: 'Statute-checked', court: false, states: ['AL', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA'] },
+  ]);
 });
 
 test('anything but the expected shapes draws no map', () => {

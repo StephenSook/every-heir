@@ -83,14 +83,15 @@ test('from the keyboard, a state in the list starts its form, and Florida asks i
 test.describe('when the map cannot load', () => {
   // A service worker's fetch is not seen by page.route.
   test.use({ serviceWorkers: 'block' });
-  for (const [label, handle] of [
-    ['the request fails', (route: Route) => route.abort()],
-    ['the file is not the shapes file', (route: Route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: '{"viewBox":"0 0 1 1","states":{}}' })],
+  const json = (body: string) => (route: Route) => route.fulfill({ status: 200, contentType: 'application/json', body });
+  for (const [label, url, handle] of [
+    ['the map script fails to load', '**/assets/StateMap-*.js', (route: Route) => route.abort()],
+    ['the shapes request fails', '**/us-states.json', (route: Route) => route.abort()],
+    ['the file is not the shapes file', '**/us-states.json', json('{"viewBox":"0 0 1 1","states":{}}')],
   ] as const) {
     test(`the worked example still opens with its list of states when ${label}`, async ({ page }) => {
       let asked = 0;
-      await page.route('**/us-states.json', (route) => { asked += 1; return handle(route); });
+      await page.route(url, (route) => { asked += 1; return handle(route); });
       await openWorkedExample(page);
       const section = page.locator('[data-state-map]');
       await expect(section.getByRole('link')).toHaveText(listed);

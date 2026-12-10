@@ -6,6 +6,7 @@ import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
 import { CommandMenu } from './CommandMenu';
 import { courtFamilies, verdictWord } from './court-families';
+import { coveredStateGroups, startStateHref } from './covered-states';
 import { refusalCopy } from './refusal-text';
 import { goTo, pageTitle } from './router';
 import type { StateMap as StateMapView } from './StateMap';
@@ -175,7 +176,21 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
     <div class="state-tracts">
       {worksheet.tracts.map((tract) => <TractShares tract={tract} names={names} key={tract.id} />)}
     </div>
-    {worked && StateMap && <StateMap />}
+    {/* The covered states, each a link to the family form with its land chosen. The list is here,
+        so it shows offline; only the map drawn above it loads on demand. */}
+    {worked && <section class="state-map" data-state-map>
+      <h2>States covered</h2>
+      <p>Choose a state to start a family there.</p>
+      {StateMap && <StateMap />}
+      <div class="state-map-key">
+        {coveredStateGroups().map(({ label, court, states }) => <div key={label}>
+          <h3><span class={`state-map-swatch${court ? ' court' : ''}`} aria-hidden="true" />{label}</h3>
+          <ul>{states.map((state) => <li key={state}>
+            <a class="text-target" href={startStateHref(state)} aria-label={`Start a family in ${stateNames[state]}`}>{stateNames[state]}</a>
+          </li>)}</ul>
+        </div>)}
+      </div>
+    </section>}
     <div class="own-actions record-action state-back">
       {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
       <button type="button" onClick={openCourt}>Back to court family</button>
