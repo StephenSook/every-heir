@@ -23,6 +23,22 @@ final class StateLandUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// Waits until the engine has checked the shipped store and the land screen's buttons are on:
+    /// on a phone the first-launch check can outlast the first swipe, and a tap on a button the
+    /// app has turned off opens nothing.
+    private func openTheStateSheet() {
+        let cell = app.staticTexts["engine-cell"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 30))
+        expectation(for: NSPredicate(format: "label CONTAINS[c] %@", "verified on this phone"), evaluatedWith: cell)
+        waitForExpectations(timeout: 120)
+        let open = app.buttons["land-in-other-states"]
+        reveal(open, in: app.scrollViews.firstMatch)
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: open)
+        waitForExpectations(timeout: 60)
+        open.tap()
+        XCTAssertTrue(app.staticTexts["state-sheet-title"].waitForExistence(timeout: 10))
+    }
+
     /// Waits for the element, then scrolls until it can be tapped: up to eight swipes up, then up
     /// to sixteen down, for an element above the fold.
     private func reveal(_ target: XCUIElement, in scroller: XCUIElement) {
@@ -57,10 +73,7 @@ final class StateLandUITests: XCTestCase {
     /// stop and the card names that fact; answered, the surviving spouse takes the tract under the
     /// New York line, as the engine's ny-spouse-only vector gives it.
     func testAFamilyOnNewYorkLandStopsOnTheMissingFactThenSettles() throws {
-        let open = app.buttons["land-in-other-states"]
-        reveal(open, in: app.scrollViews.firstMatch)
-        open.tap()
-        XCTAssertTrue(app.staticTexts["state-sheet-title"].waitForExistence(timeout: 10))
+        openTheStateSheet()
 
         choose("state-picker", "New York")
         XCTAssertTrue(app.staticTexts["state-will-notice"].waitForExistence(timeout: 5))
@@ -102,13 +115,9 @@ final class StateLandUITests: XCTestCase {
     }
 
     func testTheWorkedExampleShowsEachStatesShares() throws {
-        let open = app.buttons["land-in-other-states"]
-        reveal(open, in: app.scrollViews.firstMatch)
-        open.tap()
-
+        openTheStateSheet()
         let worked = app.buttons["state-worked-example"]
         XCTAssertTrue(worked.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["state-sheet-title"].exists)
         worked.tap()
 
         let title = app.staticTexts["state-land-title"]
