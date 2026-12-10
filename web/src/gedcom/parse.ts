@@ -544,6 +544,12 @@ export function parseGedcom(text: string): GedcomResult {
       ...needAlive.length ? ['The last day each living person was known alive. Answer below.'] : [],
       ...deceased.filter(({ died }) => died.open).map(({ name, diedAs }) =>
         `When ${name} died.${diedAs ? ` The file says ${diedAs}.` : ''} Enter it in the form.`),
+      // The import keeps no marriage or birth dates, so the form can't tell a death entered there
+      // came before a marriage or before a spouse was born, and would count that spouse as married.
+      ...deceased.filter((person) => person.died.open && marriages.some(({ left, right }) => left === person || right === person))
+        .map(({ name }) => 'The import keeps no marriage or birth dates. '
+          + `The death you enter for ${name} must come after each of their marriages and after each spouse was born. `
+          + "If it doesn't, take that marriage out of the form."),
       ...children.length ? ['Whether each child can inherit from each parent. The form asks.'] : [],
       ...marriages.length ? ["Any choice a widow made about her share. The form asks when the law needs it."] : [],
     ];

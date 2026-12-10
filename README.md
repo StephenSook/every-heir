@@ -153,7 +153,7 @@ The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-au
 | iPhone | The Relate Swift package 1.5.0 checks the bundled `every-heir.rl` with `verifiedURL`, opens it read-only and settles every death again in a copy. | [BundledStore.swift](ios/EveryHeir/Engine/BundledStore.swift) |
 | Android | relate-android 1.5.1 hashes the asset with `DigestOutputStream` while it copies it into a read-only reference and a working copy. | [BundledStore.kt](android/app/src/main/kotlin/com/stephensookra/everyheir/engine/BundledStore.kt) |
 
-All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get who owns what from `holdings.cypher`. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
+All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get a court family's owners from `holdings.cypher`. For land in other states, the page and the iPhone run `holdings.cypher` on each state's own store, and the Android app's Land in other states screen works its owners out in Kotlin (`FamilyGraph.holdings`), with no Relate store. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
 
 A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md). Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08.
 

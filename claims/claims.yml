@@ -522,6 +522,22 @@
   in: ["scripts/relate_version_assert.py"]
   test: "ios/scripts/ci-local-ios.sh::relate-version"
   status: WIRED
+- id: judges-court-owners-holdings-cypher
+  surface: "docs/JUDGES.md"
+  says: "every client gets a court family's owners from the same [cypher/holdings.cypher](../cypher/holdings.cypher)"
+  technology: "Relate holdings query"
+  proof: "queries.run(conn, \"holdings\""
+  in: ["android/app/src/main/kotlin/com/stephensookra/everyheir/engine/StoreRunner.kt"]
+  test: "tests/test_readme_surfaces.py::test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_says"
+  status: WIRED
+- id: judges-android-states-kotlin-owners
+  surface: "docs/JUDGES.md"
+  says: "The Android app's Land in other states screen is the exception: it works its owners out in Kotlin."
+  technology: "Android Kotlin state worksheet"
+  proof: "db.holdings(id, date)"
+  in: ["android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateWorksheet.kt"]
+  test: "tests/test_readme_surfaces.py::test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_says"
+  status: WIRED
 - id: judges-page-link
   surface: "README.md"
   says: "[docs/JUDGES.md](docs/JUDGES.md) has the same walk with links into the page, and where each judging criterion is answered."

@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Request } from '@playwright/test';
 import reed from '../../../data/export/reed-v-norman.json' with { type: 'json' };
 import { expectAccessible, expectReady, openMenuAction } from './privacy';
 
@@ -180,8 +180,11 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
   expect(await privateState(page, context)).toEqual(stored);
   await expectOwnFilesOnly(page, requests.slice(ready), requests.slice(0, ready));
+  await expectCourtShares(page, form);
+});
 
-  // The court record names each linked child as an heir, and the widow's choice of a child's part.
+// The court record names each linked child as an heir, and the widow's choice of a child's part.
+async function expectCourtShares(page: Page, form: Locator) {
   const eligibility = form.locator('select[name^="eligibility-"]');
   await expect(eligibility).toHaveCount(facts.child_of.length);
   for (const select of await eligibility.all()) await select.selectOption('yes');
@@ -197,6 +200,25 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   }
   expect(owners).toEqual(Object.fromEntries(expected.map(({ owner, num, den }) =>
     [facts.people.find(({ id }) => id === owner)!.name, `${num}/${den}`])));
+}
+
+// The sample is Reed v. Norman, a Georgia case, so it opens as Georgia whatever state the map chose.
+test('the sample GEDCOM opens as Georgia after the map chose New York, and settles to the court shares', async ({ page }) => {
+  await page.goto('./#/?start=own&state=NY');
+  await expectReady(page);
+  const form = page.locator('.own-family > form');
+  const state = form.getByRole('combobox', { name: 'State', exact: true });
+  await expect(state).toHaveValue('NY');
+  await page.getByRole('button', { name: 'Try a sample GEDCOM file', exact: true }).click();
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await review.getByLabel('Who first held the land?').selectOption('@JJ-REED@');
+  await review.getByLabel('What is the name of the land?').fill(tract.name);
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill(share);
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  await expect(state).toHaveValue('GA');
+  await expectCourtShares(page, form);
 });
 
 // Small test inputs, not family records: a holder who died in 2000 and one child.
@@ -268,6 +290,42 @@ test('an imported death with no exact date or range is listed, then marked in th
   await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
   await expect(date).toHaveAttribute('aria-invalid', 'true');
   await expect(form.getByRole('alert').filter({ hasText: 'Choose the survival evidence and its date for each heir.' })).toBeVisible();
+});
+
+// A GEDCOM file names no state, so its family keeps the state the land was started in. A saved
+// Georgia family file names no state land either, and it still opens as Georgia.
+test('an imported GEDCOM keeps the state chosen on the map, and a Georgia family file opens as Georgia', async ({ page }) => {
+  await page.goto('./#/?start=own&state=NY');
+  await expectReady(page);
+  const form = page.locator('.own-family > form');
+  const state = form.getByRole('combobox', { name: 'State', exact: true });
+  await expect(state).toHaveValue('NY');
+  // Small test inputs, not family records: a holder who died in 2020, a spouse and a child.
+  const text = [
+    '0 HEAD', '1 GEDC', '2 VERS 5.5.1',
+    '0 @A@ INDI', '1 NAME Test /Holder/', '1 SEX M', '1 DEAT', '2 DATE 1 JAN 2020',
+    '0 @B@ INDI', '1 NAME Test /Spouse/', '1 SEX F', '1 EVEN', '2 TYPE Known alive', '2 DATE 1 JAN 2025',
+    '0 @C@ INDI', '1 NAME Test /Child/', '1 EVEN', '2 TYPE Known alive', '2 DATE 1 JAN 2025',
+    '0 @F@ FAM', '1 HUSB @A@', '1 WIFE @B@', '1 MARR', '2 DATE 1 JAN 1990', '1 CHIL @C@',
+    '0 TRLR', '',
+  ].join('\n');
+  await page.getByLabel(importLabel, { exact: true })
+    .setInputFiles({ name: 'small.ged', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await review.getByLabel('Who first held the land?').selectOption('@A@');
+  await review.getByLabel('What is the name of the land?').fill('Test land');
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill('1/1');
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('Test Holder');
+  await expect(state).toHaveValue('NY');
+  await expect(form.getByText(/N\.Y\. EPTL § 5-1\.2, which can bar a spouse/)).toBeVisible();
+
+  await form.getByLabel('Open family file').setInputFiles({ name: 'every-heir-family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, holder: 'Parent', tract: 'Home tract',
+      share: '1/1', death: '2010-05-01', heirs: [], marriages: [], children: [], electionAnswer: '' })) });
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('Parent');
+  await expect(state).toHaveValue('GA');
 });
 
 // The reader's chunk is held, then fails, by routing it here, so the service worker is kept out.
