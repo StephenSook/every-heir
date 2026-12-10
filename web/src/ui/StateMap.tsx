@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { stateNames, worksheetStates, type State } from '../engine/state-names';
+import './state-map.css';
 
 // Georgia's engine is checked against court opinions (the court check). The other states are
 // checked against their statutes only, as each state card says.
