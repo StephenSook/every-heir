@@ -281,7 +281,7 @@ A lawyer confirms who must sign."
 
 **About** says the app's court families follow Georgia law, that Land in another state works out
 land in seven more states under each state's statute, and that only Georgia is checked against
-court cases (the iPhone 1.6 (15) text, written before the New York check). It also says the app
+court cases (the iPhone 1.6 (15) text, which doesn't mention the New York check). It also says the app
 opens on a family from a 1924 Georgia court case and collects no data. It says "What you add stays only on this phone. It's cleared the next time the app starts after being closed."
 It shows "A worksheet to bring to a lawyer. Not legal advice." and a **Privacy policy** link.
 `check_listing.py` checks the URL. A third-party keyboard with Full Access on iPhone can see
@@ -654,7 +654,9 @@ Apple's public lookup on 2026-12-06 showed version 1.4 released December 5, 2026
 Version 1.5 (build 14) was released on December 9, 2026 at about 9:58 AM ET, on Stephen's go, with manual release.
 On 2026-12-10, [Apple's public lookup](https://itunes.apple.com/lookup?bundleId=com.stephensookra.everyheir&country=us) showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`, or December 9, 2026 at 9:57 AM ET. The same lookup by app id still answered 1.4 from a cache that hour.
 
-Build 15, version 1.6 with the eight states, was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c), set for manual release. App Store Connect read it back as `WAITING_FOR_REVIEW`.
+Build 15, version 1.6 with the eight states, was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c), set for manual release.
+App Store Connect read back on December 10, 2026 at 01:16 EST: App Store version 1.6, with build 15 attached,
+waiting for review (`WAITING_FOR_REVIEW`), release type `MANUAL`.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect
