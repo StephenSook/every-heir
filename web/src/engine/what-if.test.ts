@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
+import type { EditChange } from './edit-facts';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { aliveWithoutDeath } from './what-if';
 import { expectedHoldings, parseExport } from './verify';
@@ -113,12 +114,13 @@ test('a recorded death an edit or what-if gives a share settles too', async () =
 
     // Still out after edits that moved his death before hers, where he holds nothing, and a what-if
     // that moves it back: the record decides, not an earlier edit. The child is a test fixture.
-    for (const change of [
+    const steps: EditChange[] = [
       { kind: 'add_person', id: 'gigger-husband-child', name: 'Child (test fixture)', born: ['1970-01-01', '1970-01-01'],
         alive_on: '2001-01-01' },
       { kind: 'add_child', child: 'gigger-husband-child', parent: 'gigger-husband', eligible: 'yes' },
       { kind: 'move_dates', id: 'gigger-husband', died: ['1987-01-01', '1987-01-01'] },
-    ] as const) {
+    ];
+    for (const change of steps) {
       expect(await send({ kind: 'edit', changes: [change], asof: '2001-01-01' })).toMatchObject({ kind: 'edited' });
     }
     const back = await send({ kind: 'what_if', person: 'gigger-husband', died: ['1994-01-01', '1994-12-31'], asof: '2001-01-01' });
