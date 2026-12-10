@@ -210,6 +210,26 @@ final class StateLandEntryTests: XCTestCase {
         XCTAssertEqual(codes(married), ["state_special_rights_unresolved"])
     }
 
+    /// New York: EPTL 5-1.2 can bar a spouse, so only a Yes to the usual-shares question lets the
+    /// spouse take, as in the engine's ny-spouse-only and ny-spouse-disqualified-parent vectors.
+    func testANewYorkSpouseTakesOnlyOnAYesToTheUsualSharesQuestion() async throws {
+        var entry = holderEntry(died: "2024-06-01")
+        let spouse = addHeir("Spouse", alive: "2025-01-01", to: &entry)
+        marry(spouse, to: &entry)
+        var land = StateLandEntry()
+        land.setState("NY", entry: entry)
+        XCTAssertTrue(land.asksUsualShares)
+        land.complete[holder] = true
+        let unanswered = try await workOut(entry, land)
+        XCTAssertEqual(codes(unanswered), ["state_special_rights_unresolved"])
+        land.rights[holder] = false
+        let no = try await workOut(entry, land)
+        XCTAssertEqual(codes(no), ["state_special_rights_unresolved"])
+        land.rights[holder] = true
+        let yes = try await workOut(entry, land)
+        XCTAssertEqual(shares(yes), [spouse: "1/1"])
+    }
+
     func testAChangedChildLinkTakesEveryCompleteListAnswer() {
         var entry = holderEntry(died: "2026-01-01")
         let child = addHeir("Child", alive: "2026-12-01", to: &entry)

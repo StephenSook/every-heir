@@ -21,8 +21,12 @@ struct StateLandEntry: Equatable, Sendable {
     var homestead: [String: Bool] = [:]
 
     /// The states whose engine reads the usual-shares answer (state-family-fields.tsx
-    /// `usualShareStates`).
-    static let usualShareStates: Set<String> = ["NC", "SC", "TX", "VA", "AL"]
+    /// `usualShareStates`): North Carolina and New York only with a surviving spouse.
+    static let usualShareStates: Set<String> = ["NY", "NC", "SC", "TX", "VA", "AL"]
+
+    /// The page's note under the usual-shares question on New York land.
+    static let newYorkNote =
+        "For New York land, this includes N.Y. EPTL § 5-1.2, which can bar a spouse, for example after a divorce, a final separation judgment against the spouse, abandonment or a failure to support."
 
     var otherState: Bool { state != "GA" }
     var asksUsualShares: Bool { Self.usualShareStates.contains(state) }

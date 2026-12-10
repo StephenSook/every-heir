@@ -227,6 +227,12 @@ struct StateFamilySheet: View {
             yesNo(
                 "Does \(name)'s estate record show that nothing changes the usual land shares?", "\(prefix)-rights",
                 $land.rights, id)
+            if land.state == "NY" {
+                Text(StateLandEntry.newYorkNote)
+                    .font(Typeface.body(14, relativeTo: .footnote))
+                    .foregroundStyle(Palette.quiet)
+                    .accessibilityIdentifier("\(prefix)-new-york-note")
+            }
         }
         if died && land.state == "AL" {
             yesNo(

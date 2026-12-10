@@ -634,6 +634,11 @@ public enum StateSettle {
     static func floridaOrNewYork(
         _ state: String, _ ctx: Facts, _ spouse: Kin?, _ descendants: [Kin], _ reads: Reads
     ) throws -> [Share] {
+        // EPTL 5-1.2 can bar the spouse. Only a Yes (nothing changes the usual shares) lets a spouse
+        // take: a No doesn't establish a disqualification, so it refuses like no answer.
+        if state == "NY" && spouse != nil && ctx.specialRightsResolved != true {
+            throw Stop("state_special_rights_unresolved", "New York spousal disqualification (EPTL 5-1.2)")
+        }
         if !anySurvives(descendants) {
             guard let spouse else { throw Stop("state_heir_class_unmodeled", "no spouse or descendant survived") }
             return [Share(heir: spouse.id, share: .one, quote: spouseAlone)]

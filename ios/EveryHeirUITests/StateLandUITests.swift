@@ -75,8 +75,9 @@ final class StateLandUITests: XCTestCase {
     }
 
     /// A family typed in, on New York land: with the descendants question unanswered the shares
-    /// stop and the card names that fact; answered, the surviving spouse takes the tract under the
-    /// New York line, as the engine's ny-spouse-only vector gives it.
+    /// stop and the card names that fact; with it and the usual-shares question answered Yes, the
+    /// surviving spouse takes the tract under the New York line, as the engine's ny-spouse-only
+    /// vector gives it.
     func testAFamilyOnNewYorkLandStopsOnTheMissingFactThenSettles() throws {
         openTheStateSheet()
 
@@ -108,6 +109,9 @@ final class StateLandUITests: XCTestCase {
 
         app.navigationBars.buttons.firstMatch.tap()
         choose("state-holder-complete", "Yes")
+        // New York lets the spouse take only on a Yes to the usual-shares question (EPTL 5-1.2).
+        XCTAssertTrue(element("state-holder-new-york-note").exists)
+        choose("state-holder-rights", "Yes")
         reveal(work, in: app.scrollViews.firstMatch)
         work.tap()
         let owner = element("state-owner-tract-heir-1")
