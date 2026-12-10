@@ -191,7 +191,7 @@ uv run everyheir holdings --worked-example ga-fl-shared-child --asof 2026-12-01
 
 One death splits two tracts two ways. The Georgia land goes 1/2 to the spouse and 1/2 to the child under O.C.G.A. § 53-2-1. The Florida land goes all to the spouse under Fla. Stat. § 732.102(2), since the child is both of theirs. Each share prints with the statute line it rests on.
 
-The seven new states quote their official codes word for word, 98 lines in all. Each quote is checked against a saved extract of the state's official page, and a record that each line matched the live page sits beside its rule. The page, and the command line without `--development`, settle a death under a state's rule only when that record is there. Only Georgia is checked against court cases. How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and every line with its source is in [docs/states/STATUTES.md](docs/states/STATUTES.md).
+The seven new states quote their official codes word for word, 98 lines in all. Each quote is checked against a saved extract of the state's official page, and a record of each line's check against the live page sits beside its rule. The page, and the command line without `--development`, settle a death under a state's rule only when that record is there. Only Georgia is checked against court cases. How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and every line with its source is in [docs/states/STATUTES.md](docs/states/STATUTES.md).
 
 ### The model test
 

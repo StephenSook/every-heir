@@ -1372,7 +1372,7 @@
   status: WIRED
 - id: states-live-page-record
   surface: "README.md"
-  says: "and a record that each line matched the live page sits beside its rule."
+  says: "and a record of each line's check against the live page sits beside its rule."
   technology: "person_checks record in each state's rule file"
   proof: "Each quote matched word for word against the live official page"
   in: ["rules/florida.json", "rules/new-york.json", "rules/north-carolina.json", "rules/south-carolina.json", "rules/texas.json", "rules/virginia.json", "rules/alabama.json"]
