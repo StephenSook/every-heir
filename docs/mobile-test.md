@@ -1,6 +1,6 @@
 # Mobile test record
 
-`ios/project.yml` sets the iPhone app to 1.5 (15). `android/app/build.gradle.kts` sets the Android
+`ios/project.yml` sets the iPhone app to 1.6 (15). `android/app/build.gradle.kts` sets the Android
 app to 1.5.0 (3). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
