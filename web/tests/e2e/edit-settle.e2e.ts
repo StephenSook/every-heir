@@ -74,6 +74,10 @@ test('a date that answers a stop settles the death on save', async ({ page }) =>
   await expectReady(page);
   const card = page.locator('[data-stopped-death="james-payton-sr"]');
   await expect(card).toBeVisible();
+  // The card's "Both orders of death" panel arrives from the worker after the page is ready and
+  // pushes Edit family down. A press that starts before it lands and ends after is no click, so
+  // wait for both of its answers before pressing.
+  await expect(card.locator('[data-both-ways="james-payton-sr"] .both-ways-branch')).toHaveCount(2);
   await page.getByRole('button', { name: 'Edit family' }).click();
   const sheet = page.getByRole('dialog', { name: 'Edit family' });
   await sheet.getByRole('tab', { name: 'Change a date' }).click();
@@ -83,6 +87,10 @@ test('a date that answers a stop settles the death on save', async ({ page }) =>
   await sheet.getByRole('button', { name: 'Save and replay' }).click();
   await expect(page.getByText(/· Edited family/).first()).toBeVisible();
   await expect(card).toHaveCount(0);
-  await expect(page.locator('[data-stopped-death]')).toHaveCount(0);
+  // Rena Payton now holds a share, so her 1950 death is tried. Her heirs aren't covered, so it
+  // stops with its own reason, and Payton, Jr.'s 1970 death after it is not replayed.
+  await expect(page.locator('[data-stopped-death]')).toHaveCount(2);
+  await expect(page.locator('[data-stopped-death="rena-payton"] code')).toHaveText(['no_heirs_in_scope']);
+  await expect(page.locator('[data-stopped-death="payton-jr"] code')).toHaveText(['earlier_death_refused']);
   await expect.poll(() => landOwners(page)).toEqual(owners('payton-the-other-child-known-alive-settles-james-payton-sr'));
 });

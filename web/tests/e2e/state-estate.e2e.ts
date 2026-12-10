@@ -109,6 +109,109 @@ test('North Carolina names the missing estate answer and then matches the Python
   await expect(complete).toHaveValue('yes');
 });
 
+test('North Carolina asks the estate question again after a surviving spouse is added', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const first = form.getByRole('group', { name: 'Land and first holder' });
+  await first.getByLabel('First holder', { exact: true }).fill(owner.name);
+  await first.getByLabel('Tract name').fill(example.tractName);
+  await first.getByLabel('Date of death or range').fill('2026-01-01');
+  await first.getByRole('combobox', { name: 'State', exact: true }).selectOption('NC');
+  await first.getByLabel('Birth year or date').fill(owner.born);
+  const addHeir = async (index: number, id: string) => {
+    const relative = example.people.get(id)!;
+    await form.getByRole('button', { name: 'Add an heir' }).click();
+    const row = form.getByRole('group', { name: `Heir ${index}`, exact: true });
+    await row.getByLabel('Name or role').fill(relative.name);
+    await row.getByLabel('Survival evidence').selectOption('alive');
+    await row.getByLabel('Evidence date').fill(relative.alive_on!);
+    await row.getByLabel('Birth year or date').fill(relative.born);
+  };
+  await addHeir(1, 'child');
+  await addHeir(2, 'spouse');
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  const link = form.getByRole('group', { name: 'Child link 1' });
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: owner.name });
+  await link.getByLabel(/^Is /).selectOption('yes');
+  await first.getByLabel(/later generations listed/).selectOption('yes');
+  // The answer is given before the marriage is entered, while no spouse survives, where North
+  // Carolina reads no spousal right. Only the marriage changes after it.
+  const rights = first.getByLabel(usualShares);
+  await rights.selectOption('yes');
+  await expect(rights).toHaveValue('yes');
+
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  await form.getByLabel('Surviving spouse').selectOption({ label: 'Spouse' });
+  await form.getByLabel("Spouse's sex").selectOption('F');
+  await expect(rights).toHaveValue('');
+  await expect(first.getByLabel(/later generations listed/)).toHaveValue('yes');
+
+  const land = page.locator('.state-land');
+  const tract = land.getByRole('region', { name: example.tractName });
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(tract.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await expect(tract.locator('.state-owners h3')).toHaveCount(0);
+});
+
+test('an empty heir or marriage row added and removed keeps the estate answer', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const child = example.people.get('child')!;
+  const family: FamilyFileValues = {
+    holder: owner.name, tract: example.tractName, share: '1/1', death: owner.died!,
+    heirs: [{ name: spouse.name, evidence: 'alive', day: spouse.alive_on! }, { name: child.name, evidence: 'alive', day: child.alive_on! }],
+    marriages: [{ spouse: 1, sex: 'F' }], children: [{ child: 2, parent: 'first-holder', eligible: 'yes' }], electionAnswer: '',
+    stateLand: {
+      primary: { state: 'NC', homestead: [] }, extra: [],
+      people: [{ person: 0, born: owner.born, complete: true, rights: true }, { person: 1, born: spouse.born }, { person: 2, born: child.born }],
+    },
+  };
+  await form.getByLabel('Open family file').setInputFiles({ name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) });
+  const rights = form.getByRole('group', { name: 'Land and first holder' }).getByLabel(usualShares);
+  await expect(rights).toHaveValue('yes');
+  await form.getByRole('button', { name: 'Add an heir' }).click();
+  await form.getByRole('group', { name: 'Heir 3', exact: true }).getByRole('button', { name: 'Remove heir' }).click();
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  await form.getByRole('group', { name: 'Marriage 2' }).getByRole('button', { name: 'Remove marriage' }).click();
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
+  await expect(rights).toHaveValue('yes');
+});
+
+test('reopening the same family file still clears the estate answer on the next fact change', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const child = example.people.get('child')!;
+  // The spouse died before the holder in the file, so no spouse survives when the answer is given.
+  const family: FamilyFileValues = {
+    holder: owner.name, tract: example.tractName, share: '1/1', death: owner.died!,
+    heirs: [{ name: spouse.name, evidence: 'died', day: '2026-05-01' }, { name: child.name, evidence: 'alive', day: child.alive_on! }],
+    marriages: [{ spouse: 1, sex: 'F' }], children: [{ child: 2, parent: 'first-holder', eligible: 'yes' }], electionAnswer: '',
+    stateLand: {
+      primary: { state: 'NC', homestead: [] }, extra: [],
+      people: [{ person: 0, born: owner.born, complete: true, rights: true }, { person: 1, born: spouse.born }, { person: 2, born: child.born }],
+    },
+  };
+  const file = form.getByLabel('Open family file');
+  const contents = { name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) };
+  const rights = form.getByRole('group', { name: 'Land and first holder' }).getByLabel(usualShares);
+  await file.setInputFiles(contents);
+  await expect(rights).toHaveValue('yes');
+  await file.setInputFiles(contents);
+  await expect(rights).toHaveValue('yes');
+  // Now the spouse outlives the holder, which the Yes said nothing about.
+  await form.getByRole('group', { name: 'Heir 1', exact: true }).getByLabel('Evidence date').fill('2026-12-01');
+  await expect(rights).toHaveValue('');
+});
+
 test('Virginia asks for a new estate answer after a tract moves from South Carolina', async ({ page }) => {
   const form = await openForm(page);
   const example = vector('sc-spouse-only');
@@ -240,7 +343,9 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
   await parents.selectOption('yes');
   await expect(parentNote).toHaveCount(0);
   await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
-  await expect(parents).toHaveValue('yes');
+  // The Yes was given with that link entered, so it is asked again.
+  for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
+  await parents.selectOption('yes');
   await expect(parentNote).toBeVisible();
   await expect(parentNote).toHaveText(`No link to ${owner.name} for ${secondParent.name}. A parent counts only with a child link.`);
   await expectPhoneWidth(page);

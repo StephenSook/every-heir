@@ -106,16 +106,19 @@ test('court_family_param_opens_each_export', async ({ page }) => {
           await expect(card.locator('.land-stop-messages li')).toHaveCount(0);
         }
       }
-      const notices = page.getByText(/ is not worked out: /);
-      await expect(notices).toHaveCount(refusalLines.length);
-      if (refusalLines.length) await expect(notices).toHaveText(refusalLines);
+      // The record's own lines. A both-ways branch under a stop card says which later deaths its
+      // answer leaves open (Payton's: Rena Payton's), and those are the branch's, not the record's.
+      await expect.poll(() => page.getByText(/ is not worked out: /).evaluateAll((nodes) => nodes
+        .filter((node) => !node.closest('.both-ways'))
+        .map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim()))).toEqual(refusalLines);
       // Each stopped death is one stop card: every code with its fix, the export's own for the death
       // to_settle records (Jones's husband's election), the catalogue's otherwise.
       const stopped = family.deaths.filter(({ settled }) => !settled);
       await expect(page.locator('[data-stopped-death]')).toHaveCount(stopped.length);
       for (const { person, codes } of stopped) {
         const card = page.locator(`[data-stopped-death="${person}"]`);
-        await expect(card.locator('code')).toHaveText([...new Set(codes)]);
+        // The card's own codes: a both-ways branch inside it can show a later death's.
+        await expect(card.locator('code:not(.both-ways code)')).toHaveText([...new Set(codes)]);
         // Each fix in its own code's reason block, in the codes' order.
         for (const [index, code] of [...new Set(codes)].entries()) {
           const own = recorded?.death === person ? recorded.fixes[recorded.codes.indexOf(code)] : undefined;
