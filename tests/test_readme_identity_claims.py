@@ -135,6 +135,15 @@ BACKED: dict[str, Callable[[], bool]] = {
         "tests/test_readme_court_families.py", "test_the_held_out_results_are_the_sealed_ones"
     ),
     "replays the same eight cases with today's engine.": lambda: fact("court.sealed.families") == 8,
+    # The intro's court sentence is built from the sealed facts by its own test in test_readme.py.
+    "On 8 Georgia court cases, the engine matched 3 of the 7 court figures": lambda: (
+        (fact("court.sealed.families"), fact("court.sealed.matched"), fact("court.sealed.figures"))
+        == (8, 3, 7)
+        and has_test(
+            "tests/test_readme.py",
+            "test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check",
+        )
+    ),
     # The line under the court table is computed figure by figure from today's run and the seal.
     "Its numbers are the same.": lambda: (
         "Today's engine, which changed after the seal, gives every held-out case the same result"
