@@ -12,6 +12,8 @@ async function openPlayback(page: Page) {
   await summary.click();
   const player = panel.locator('.path-playback');
   await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  // Relate's PROFILE of the read arrives from the worker; wait for it so the panel holds its size.
+  await expect(player.locator('[data-playback-plan] pre')).toBeVisible();
   return { panel, player, summary };
 }
 
@@ -26,6 +28,7 @@ test('plays each transfer and ends with the sum and both statute lines', async (
   const equation = player.locator('.path-playback-frame:not([data-inactive]) strong');
   const live = player.locator('[aria-live="polite"]');
   const statutes = player.locator('[data-playback-statute]');
+  const litRow = player.locator('[data-playback-plan] [data-highlighted]');
 
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   function drawingSize() {
@@ -40,9 +43,16 @@ test('plays each transfer and ends with the sum and both statute lines', async (
   const before = await drawingSize();
   await expect(panel.locator('svg[data-share-diamond]')).toHaveCount(1);
   await expect(active).toHaveCount(0);
+  // Before a hop plays, the lit plan row is the HELD lookup that starts each line.
+  await expect(litRow).toHaveCount(1);
+  await expect(litRow).toHaveAttribute('data-plan-role', 'start');
+  await expect(litRow).toContainText(':HELD');
   await play.click();
   await expect(active).toHaveAttribute('data-diamond-edge', 'jj-reed jc-reed');
   await expect(equation).toHaveText('1 × 1/2 = 1/2');
+  await expect(litRow).toHaveCount(1);
+  await expect(litRow).toHaveAttribute('data-plan-role', 'hop');
+  await expect(litRow).toContainText(':PASSED_TO');
   await pause.click();
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1_000)));
   await expect(active).toHaveAttribute('data-diamond-edge', 'jj-reed jc-reed');
@@ -56,6 +66,8 @@ test('plays each transfer and ends with the sum and both statute lines', async (
   await expect(equation).toHaveText('1/2 + 1/8 = 5/8');
   await expect(live).toHaveText('1/2 plus 1/8 equals 5/8.');
   await expect(active).toHaveCount(3);
+  await expect(litRow).toHaveAttribute('data-plan-role', 'sum');
+  await expect(litRow).toContainText('EagerAggregation');
   await expect(play).toBeVisible();
   await expect(statutes.locator('a')).toHaveText(['Code of 1863 § 2452(4)', 'Code of 1863 § 2452(3)']);
   await expect(statutes.nth(0).locator('blockquote')).toBeVisible();

@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, expect, test } from 'vitest';
 import { withReplayWorker } from '../../tests/fixtures/replay-worker';
 import type { PathLine } from '../engine/paths';
-import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
+import { planTable } from '../engine/plan-table';
+import type { HoodOperator, HoodRead, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { parseExport, type Holding } from '../engine/verify';
-import { playbackFrames } from './path-playback';
+import { playbackFrames, playbackPlan } from './path-playback';
 
 const source = readFileSync(new URL('../../../data/export/reed-v-norman.json', import.meta.url), 'utf8');
 const names = new Map(parseExport(source).facts.people.map(({ id, name }) => [id, name]));
@@ -12,6 +13,7 @@ let holding: Holding;
 let lines: PathLine[];
 let original: Holding;
 let originalLines: PathLine[];
+let plan: HoodRead['plans'][number];
 
 beforeAll(async () => {
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
@@ -26,8 +28,12 @@ beforeAll(async () => {
     if (first.kind !== 'holdings') throw new Error(`Expected holdings, got ${first.kind}`);
     original = first.rows.find(({ owner }) => owner === 'jj-reed')!;
     originalLines = first.paths.find(({ owner }) => owner === original.owner)!.lines;
+    // The page's own PROFILE of the holdings query, as Under the hood and the player read it.
+    const hood = await send({ kind: 'hood', asof: '1920-12-31', privateFamily: false });
+    if (hood.kind !== 'hood') throw new Error(`Expected hood, got ${hood.kind}`);
+    plan = hood.plans.find(({ tract }) => tract === holding.tract)!;
   });
-}, 20_000);
+}, 40_000);
 
 test('walks both Reed lines with the checked running shares and the statute for each hop', () => {
   const [start, direct, toRachel, fromRachel, sum] = playbackFrames(holding, lines, names);
@@ -41,6 +47,34 @@ test('walks both Reed lines with the checked running shares and the statute for 
     .toEqual(['Code of 1863 § 2452(4)', 'Code of 1863 § 2452(3)', 'Code of 1863 § 2452(4)']);
   expect(fromRachel.description).toBe('Line 2. Rachel Norman Reed died in 1920. J. C. Reed took 1/4 of that share. Running total 1/8.');
   expect(sum.description).toBe('1/2 plus 1/8 equals 5/8.');
+});
+
+test('lights one PROFILE row per frame: the HELD lookup, the PASSED_TO walk for each hop, the aggregation for the sum', () => {
+  expect(playbackFrames(holding, lines, names).map(({ role }) => role)).toEqual(['start', 'hop', 'hop', 'hop', 'sum']);
+  const read = playbackPlan(plan.plan.root!, plan.elapsedMs)!;
+  // The same rows as `everyheir explain` prints, index for index with their roles.
+  expect(read.lines).toEqual(planTable(plan.plan.root!, plan.elapsedMs));
+  expect(read.roles).toHaveLength(read.lines.length);
+  const lit = (role: string) => read.lines.filter((_, index) => read.roles[index] === role).map((line) => line.trim());
+  // In the page's graph Relate starts with an Expand over HELD; on the committed store, everyheir
+  // explain starts with a NodeIndexSeek. Either way it is the one row that reads HELD.
+  expect(lit('start')).toEqual([expect.stringMatching(/^(?:Expand|NodeIndexSeek) .*\(t:Tract\)<-\[h:HELD\]-\(g:Person\)/)]);
+  expect(lit('hop')).toEqual([expect.stringMatching(/^Expand .*\[:PASSED_TO\*0\.\.30\]/)]);
+  expect(lit('sum')).toEqual([expect.stringMatching(/^EagerAggregation /)]);
+  // Each lit row carries its own PROFILE counts.
+  for (const role of ['start', 'hop', 'sum']) expect(lit(role)[0]).toMatch(/^\S+\s+\d+\s+\d+\s+\d+\.\d{3}/);
+});
+
+test('lights nothing for a plan of another shape', () => {
+  const root = structuredClone(plan.plan.root!);
+  const strip = (node: HoodOperator) => {
+    if (node.details?.includes(':PASSED_TO')) node.details = node.details.replace(':PASSED_TO', ':OTHER');
+    node.children?.forEach(strip);
+  };
+  strip(root);
+  expect(playbackPlan(root, plan.elapsedMs)).toBeUndefined();
+  // A plan without PROFILE figures is not read either.
+  expect(playbackPlan({ operator: 'ProduceResults', children: [] }, 0)).toBeUndefined();
 });
 
 test('omits playback when a line or transfer is missing, or the original holder still holds the land', () => {
