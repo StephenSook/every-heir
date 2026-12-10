@@ -7,9 +7,10 @@ import type { WorkerRequest, WorkerResponse } from './protocol';
 import { holdersAfterEdit, settleAfterEdit } from './replay';
 
 type Row = { owner: string; num: string; den: string; died_unsettled: boolean };
+type Step = { committed: boolean; deaths: Death[] };
 type Case = {
-  id: string; family: string; change: EditChange; as_of: string;
-  expect: { committed: boolean; edit_codes?: string[]; deaths: Death[]; holdings: Record<string, Row[]> };
+  id: string; family: string; as_of: string; change?: EditChange; changes?: EditChange[];
+  expect: { committed?: boolean; edit_codes?: string[]; deaths?: Death[]; steps?: Step[]; holdings: Record<string, Row[]> };
 };
 
 // Python's edit_settle.edit_then_settle on real court families: one Graph.edit, then every listed
@@ -27,10 +28,11 @@ function byHeir(deaths: readonly Death[]): Death[] {
 
 test('the page edit settles the stopped deaths again as the engine does, for every vector', async () => {
   expect(fixture.note).toMatch(/^Test fixtures, not evidence/);
-  expect(fixture.vectors.length).toBe(6);
+  expect(fixture.vectors.length).toBe(8);
   // The cases the page's stop cards and Edit family lean on are all here.
   expect(fixture.vectors.map(({ family }) => family)).toEqual(
-    ['payton-v-johnson', 'brittain-bros-v-davis', 'bell-v-carter', 'reed-v-norman', 'brittain-bros-v-davis', 'reed-v-norman']);
+    ['payton-v-johnson', 'brittain-bros-v-davis', 'bell-v-carter', 'reed-v-norman', 'brittain-bros-v-davis', 'reed-v-norman',
+      'payton-v-johnson', 'gigger-v-white']);
   let matched = 0;
   await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
     expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
@@ -38,16 +40,26 @@ test('the page edit settles the stopped deaths again as the engine does, for eve
       const { id, family, change, as_of: asof, expect: wanted } = vector;
       expect(await send({ kind: 'load_family', export: exported(family) }), id).toMatchObject({ kind: 'loaded' });
       expect(await send({ kind: 'replay' }), id).toMatchObject({ kind: 'replayed' });
-      const reply = await send({ kind: 'edit', changes: [change], asof });
-      expect(reply.kind === 'edited', id).toBe(wanted.committed);
-      if (wanted.committed) {
-        if (reply.kind !== 'edited') throw new Error(`${id}: ${JSON.stringify(reply)}`);
-        expect(byHeir(reply.deaths), id).toEqual(byHeir(wanted.deaths));
-      } else {
-        // A refused edit commits nothing and reports no deaths.
-        expect(reply, id).toMatchObject({ kind: 'refused', detail: { codes: wanted.edit_codes } });
-        expect(wanted.deaths, id).toEqual([]);
-        expect(reply, id).not.toHaveProperty('deaths');
+      // A sequence: each edit is made on the graph the one before it left, and every step's deaths
+      // are the engine's.
+      for (const [index, step] of (vector.changes ?? []).entries()) {
+        const reply = await send({ kind: 'edit', changes: [step], asof });
+        if (reply.kind !== 'edited') throw new Error(`${id} step ${index}: ${JSON.stringify(reply).slice(0, 300)}`);
+        expect(wanted.steps![index].committed, `${id} step ${index}`).toBe(true);
+        expect(byHeir(reply.deaths), `${id} step ${index}`).toEqual(byHeir(wanted.steps![index].deaths));
+      }
+      if (change) {
+        const reply = await send({ kind: 'edit', changes: [change], asof });
+        expect(reply.kind === 'edited', id).toBe(wanted.committed);
+        if (wanted.committed) {
+          if (reply.kind !== 'edited') throw new Error(`${id}: ${JSON.stringify(reply)}`);
+          expect(byHeir(reply.deaths), id).toEqual(byHeir(wanted.deaths!));
+        } else {
+          // A refused edit commits nothing and reports no deaths.
+          expect(reply, id).toMatchObject({ kind: 'refused', detail: { codes: wanted.edit_codes } });
+          expect(wanted.deaths, id).toEqual([]);
+          expect(reply, id).not.toHaveProperty('deaths');
+        }
       }
       // The land after the step, edited or refused, on the vector's date.
       const read = await send({ kind: 'holdings', asof });

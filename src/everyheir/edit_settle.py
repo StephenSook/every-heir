@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
+from weakref import WeakKeyDictionary
 
 from everyheir import court_check as cc
 from everyheir.cypher import query
@@ -34,6 +35,12 @@ from everyheir.families import load_family
 from everyheir.rules import REPO_ROOT, load_rules
 
 VECTORS = Path("vectors/edit-settle.json")
+
+# Who held a share in the record as it was replayed, for each graph, taken before the first edit
+# this step makes on it. Whether a death the file leaves out may settle depends on these, never on
+# an earlier edit: an edit that moved a holder's death and one that moved it back leave the record
+# as it was.
+_RECORD_HOLDERS: WeakKeyDictionary[Any, frozenset[str]] = WeakKeyDictionary()
 
 
 @dataclass(frozen=True)
@@ -60,14 +67,15 @@ def _holders(first: set[str], passed: list[tuple[str, str]]) -> set[str]:
 
 def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) -> EditSettled:
     """Apply one edit; if it commits, settle the recorded deaths it left unsettled, in order."""
-    # Who held a share before the edit: every share the settled deaths passed, read before the
-    # edit clears them.
-    passed = [
-        (row["start"], row["end"])
-        for row in graph.query(query("store_relationships"))
-        if row["type"] == "PASSED_TO"
-    ]
-    held_before = _holders(cc.first_holders(raw), passed)
+    if graph not in _RECORD_HOLDERS:
+        # Every share the record's settled deaths passed, read before any edit clears them.
+        passed = [
+            (row["start"], row["end"])
+            for row in graph.query(query("store_relationships"))
+            if row["type"] == "PASSED_TO"
+        ]
+        _RECORD_HOLDERS[graph] = frozenset(_holders(cc.first_holders(raw), passed))
+    in_record = _RECORD_HOLDERS[graph]
     edit = graph.edit(change)
     if not edit.committed:
         return EditSettled(edit, ())
@@ -89,10 +97,10 @@ def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) 
     blocked = False
     listed = set(raw["deaths"])
     # Every recorded death in date order (deaths.cypher, the order the edit replayed in), less
-    # an unlisted one whose person held a share before the edit, then any listed death the edit
+    # an unlisted one whose person held a share in the record, then any listed death the edit
     # left without a date, which refuses as before.
     dated = [row["id"] for row in graph.query(query("deaths"))]
-    walk = [p for p in dated if p in listed or p in replayed or p not in held_before]
+    walk = [p for p in dated if p in listed or p in replayed or p not in in_record]
     walk += [p for p in raw["deaths"] if p not in dated]
 
     def settle_one(person: str) -> None:
@@ -166,6 +174,40 @@ CASES: tuple[dict[str, Any], ...] = (
         },
         "as_of": "1920-12-31",
     },
+    # Sequences of edits, each made on the graph the one before it left, as the page's Edit family
+    # makes them. Every step's deaths are pinned.
+    {
+        "id": "payton-a-second-date-change-keeps-the-refusal-the-first-found",
+        "family": "payton-v-johnson",
+        "changes": [
+            {"kind": "move_dates", "id": "payton-other-child", "alive_on": "1950-01-01"},
+            {"kind": "move_dates", "id": "payton-other-child", "alive_on": "1951-01-01"},
+        ],
+        "as_of": "1949-12-31",
+    },
+    {
+        # The child is a test fixture: the record names no child of Gigger's husband.
+        "id": "gigger-a-left-out-death-stays-out-after-its-date-moves-and-returns",
+        "family": "gigger-v-white",
+        "changes": [
+            {
+                "kind": "add_person",
+                "id": "gigger-husband-child",
+                "name": "Child (test fixture)",
+                "born": ["1970-01-01", "1970-01-01"],
+                "alive_on": "2001-01-01",
+            },
+            {
+                "kind": "add_child",
+                "child": "gigger-husband-child",
+                "parent": "gigger-husband",
+                "eligible": "yes",
+            },
+            {"kind": "move_dates", "id": "gigger-husband", "died": ["1987-01-01", "1987-01-01"]},
+            {"kind": "move_dates", "id": "gigger-husband", "died": ["1994-01-01", "1994-12-31"]},
+        ],
+        "as_of": "2001-01-01",
+    },
 )
 
 
@@ -189,11 +231,24 @@ def vector(case: dict[str, Any], root: Path = REPO_ROOT) -> dict[str, Any]:
     raw = load_family(root / "families" / f"{case['family']}.json", root)
     graph, _ = cc.replay(raw, load_rules(root), development=False)
     try:
-        done = edit_then_settle(graph, raw, case["change"])
-        expect: dict[str, Any] = {"committed": done.edit.committed}
-        if not done.edit.committed:
-            expect["edit_codes"] = list(done.edit.codes)
-        expect["deaths"] = deaths_of(list(done.results), graph)
+        expect: dict[str, Any]
+        if "changes" in case:
+            steps = []
+            for change in case["changes"]:
+                step = edit_then_settle(graph, raw, change)
+                steps.append(
+                    {
+                        "committed": step.edit.committed,
+                        "deaths": deaths_of(list(step.results), graph),
+                    }
+                )
+            expect = {"steps": steps}
+        else:
+            done = edit_then_settle(graph, raw, case["change"])
+            expect = {"committed": done.edit.committed}
+            if not done.edit.committed:
+                expect["edit_codes"] = list(done.edit.codes)
+            expect["deaths"] = deaths_of(list(done.results), graph)
         expect["holdings"] = _holdings(graph, raw, date.fromisoformat(case["as_of"]))
     finally:
         graph.close()

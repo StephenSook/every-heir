@@ -137,6 +137,60 @@ def test_a_death_the_file_leaves_out_while_the_person_held_a_share_stays_out() -
     assert "gigger-husband" in done.edit.unsettled
 
 
+# Test fixture: a child of Gigger's husband the record doesn't name, born 1970, alive in 2001.
+GIGGER_STEPS = (
+    {
+        "kind": "add_person",
+        "id": "gigger-husband-child",
+        "name": "Child (test fixture)",
+        "born": ["1970-01-01", "1970-01-01"],
+        "alive_on": "2001-01-01",
+    },
+    {"kind": "add_child", "child": "gigger-husband-child", "parent": "gigger-husband"},
+    {"kind": "move_dates", "id": "gigger-husband", "died": ["1987-01-01", "1987-01-01"]},
+    {"kind": "move_dates", "id": "gigger-husband", "died": ["1994-01-01", "1994-12-31"]},
+)
+
+
+def test_the_record_decides_which_left_out_deaths_stay_out_whatever_edits_came_before() -> None:
+    """Moving Gigger's husband's death before his wife's leaves him holding nothing, and moving
+    it back restores the record. His death still stays out: whether a death the file leaves out
+    may settle depends on the record's holdings, never on an earlier edit's."""
+    graph, raw = replayed("gigger-v-white")
+    try:
+        for change in GIGGER_STEPS:
+            done = edit_settle.edit_then_settle(graph, raw, change)
+            assert done.edit.committed, change
+            assert "gigger-husband" not in [p for p, _ in done.results]
+        assert "gigger-husband" in done.edit.unsettled
+        owners = edit_settle._holdings(graph, raw, date(2001, 1, 1))
+    finally:
+        graph.close()
+    assert "gigger-husband-child" not in {o["owner"] for rows in owners.values() for o in rows}
+
+
+def test_a_second_edit_keeps_a_refusal_an_earlier_edit_found() -> None:
+    """After the first date fix, Rena Payton's death refuses and stops Payton, Jr.'s. A second
+    date change keeps both, as the page does: neither held a share in the record."""
+    graph, raw = replayed("payton-v-johnson")
+    try:
+        for day in ("1950-01-01", "1951-01-01"):
+            done = edit_settle.edit_then_settle(
+                graph, raw, {"kind": "move_dates", "id": "payton-other-child", "alive_on": day}
+            )
+            kinds = [(p, None if r is None else type(r).__name__) for p, r in done.results]
+            assert kinds == [
+                ("james-payton-sr", "Settlement"),
+                ("rena-payton", "Refusal"),
+                ("payton-jr", None),
+            ], day
+            refusal = done.results[1][1]
+            assert isinstance(refusal, Refusal)
+            assert [r.code for r in refusal.reasons] == ["no_heirs_in_scope"]
+    finally:
+        graph.close()
+
+
 def test_the_first_refusal_stops_the_deaths_after_it() -> None:
     """settle_listed's rule holds after an edit too: a death listed after a refused one isn't
     replayed."""

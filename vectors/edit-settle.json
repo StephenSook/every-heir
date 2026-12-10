@@ -656,6 +656,431 @@
           ]
         }
       }
+    },
+    {
+      "id": "payton-a-second-date-change-keeps-the-refusal-the-first-found",
+      "family": "payton-v-johnson",
+      "changes": [
+        {
+          "kind": "move_dates",
+          "id": "payton-other-child",
+          "alive_on": "1950-01-01"
+        },
+        {
+          "kind": "move_dates",
+          "id": "payton-other-child",
+          "alive_on": "1951-01-01"
+        }
+      ],
+      "as_of": "1949-12-31",
+      "expect": {
+        "steps": [
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "james-payton-sr",
+                "settled": true,
+                "era": "ga-1863-widow-elects",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "rena-payton",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "spouse-and-descendants"
+                  },
+                  {
+                    "heir": "payton-jr",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "payton-other-child",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "Rena Payton is treated as married to James Payton, Sr. at the death, as entered",
+                  "a son of James Payton, Sr., by a previous marriage's birth date is not recorded; treated as born before James Payton, Sr. died",
+                  "the other adult child of James Payton, Sr., by a previous marriage's birth date is not recorded; treated as born before James Payton, Sr. died",
+                  "a son of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "the other adult child of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              },
+              {
+                "person": "rena-payton",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "no_heirs_in_scope"
+                ],
+                "shares": [],
+                "messages": [
+                  "no spouse or descendant survived Rena Payton; other relatives are not covered"
+                ],
+                "fixes": [
+                  "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
+                ]
+              },
+              {
+                "person": "payton-jr",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "earlier_death_refused"
+                ],
+                "shares": []
+              }
+            ]
+          },
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "james-payton-sr",
+                "settled": true,
+                "era": "ga-1863-widow-elects",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "rena-payton",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "spouse-and-descendants"
+                  },
+                  {
+                    "heir": "payton-jr",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "payton-other-child",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "Rena Payton is treated as married to James Payton, Sr. at the death, as entered",
+                  "a son of James Payton, Sr., by a previous marriage's birth date is not recorded; treated as born before James Payton, Sr. died",
+                  "the other adult child of James Payton, Sr., by a previous marriage's birth date is not recorded; treated as born before James Payton, Sr. died",
+                  "a son of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "the other adult child of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              },
+              {
+                "person": "rena-payton",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "no_heirs_in_scope"
+                ],
+                "shares": [],
+                "messages": [
+                  "no spouse or descendant survived Rena Payton; other relatives are not covered"
+                ],
+                "fixes": [
+                  "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
+                ]
+              },
+              {
+                "person": "payton-jr",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "earlier_death_refused"
+                ],
+                "shares": []
+              }
+            ]
+          }
+        ],
+        "holdings": {
+          "bibb-county-farm": [
+            {
+              "owner": "payton-jr",
+              "num": "1",
+              "den": "3",
+              "died_unsettled": false
+            },
+            {
+              "owner": "payton-other-child",
+              "num": "1",
+              "den": "3",
+              "died_unsettled": false
+            },
+            {
+              "owner": "rena-payton",
+              "num": "1",
+              "den": "3",
+              "died_unsettled": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gigger-a-left-out-death-stays-out-after-its-date-moves-and-returns",
+      "family": "gigger-v-white",
+      "changes": [
+        {
+          "kind": "add_person",
+          "id": "gigger-husband-child",
+          "name": "Child (test fixture)",
+          "born": [
+            "1970-01-01",
+            "1970-01-01"
+          ],
+          "alive_on": "2001-01-01"
+        },
+        {
+          "kind": "add_child",
+          "child": "gigger-husband-child",
+          "parent": "gigger-husband",
+          "eligible": "yes"
+        },
+        {
+          "kind": "move_dates",
+          "id": "gigger-husband",
+          "died": [
+            "1987-01-01",
+            "1987-01-01"
+          ]
+        },
+        {
+          "kind": "move_dates",
+          "id": "gigger-husband",
+          "died": [
+            "1994-01-01",
+            "1994-12-31"
+          ]
+        }
+      ],
+      "as_of": "2001-01-01",
+      "expect": {
+        "steps": [
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "gigger-decedent",
+                "settled": true,
+                "era": "ga-1985-ocga-53-4-2",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "gigger-husband",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "spouse-and-descendants"
+                  },
+                  {
+                    "heir": "gigger-daughter-1",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-daughter-2",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-son",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+                  "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              }
+            ]
+          },
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "gigger-decedent",
+                "settled": true,
+                "era": "ga-1985-ocga-53-4-2",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "gigger-husband",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "spouse-and-descendants"
+                  },
+                  {
+                    "heir": "gigger-daughter-1",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-daughter-2",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-son",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+                  "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              }
+            ]
+          },
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "gigger-decedent",
+                "settled": true,
+                "era": "ga-1985-ocga-53-4-2",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "gigger-daughter-1",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-daughter-2",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-son",
+                    "num": "1",
+                    "den": "3",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              }
+            ]
+          },
+          {
+            "committed": true,
+            "deaths": [
+              {
+                "person": "gigger-decedent",
+                "settled": true,
+                "era": "ga-1985-ocga-53-4-2",
+                "person_checked": true,
+                "codes": [],
+                "shares": [
+                  {
+                    "heir": "gigger-husband",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "spouse-and-descendants"
+                  },
+                  {
+                    "heir": "gigger-daughter-1",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-daughter-2",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  },
+                  {
+                    "heir": "gigger-son",
+                    "num": "1",
+                    "den": "4",
+                    "quote_id": "children-first-degree"
+                  }
+                ],
+                "assumptions": [
+                  "her husband (stepfather of her children) is treated as married to the decedent (mother of the appellants) at the death, as entered",
+                  "a daughter of the decedent (appellant, 1 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 2 of 2)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a son of the decedent (appellant)'s birth date is not recorded; treated as born before the decedent (mother of the appellants) died",
+                  "a daughter of the decedent (appellant, 1 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a daughter of the decedent (appellant, 2 of 2) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
+                  "a son of the decedent (appellant) is treated as a birth child able to inherit from the decedent (mother of the appellants): not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
+                ]
+              }
+            ]
+          }
+        ],
+        "holdings": {
+          "dekalb-house-and-land": [
+            {
+              "owner": "gigger-daughter-1",
+              "num": "1",
+              "den": "4",
+              "died_unsettled": false
+            },
+            {
+              "owner": "gigger-daughter-2",
+              "num": "1",
+              "den": "4",
+              "died_unsettled": false
+            },
+            {
+              "owner": "gigger-husband",
+              "num": "1",
+              "den": "4",
+              "died_unsettled": true
+            },
+            {
+              "owner": "gigger-son",
+              "num": "1",
+              "den": "4",
+              "died_unsettled": false
+            }
+          ]
+        }
+      }
     }
   ]
 }

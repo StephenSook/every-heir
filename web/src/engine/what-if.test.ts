@@ -110,6 +110,21 @@ test('a recorded death an edit or what-if gives a share settles too', async () =
       asof: '1990-12-11' });
     if (same.kind !== 'what_if') throw new Error(JSON.stringify(same));
     expect(same.stopped).toEqual([{ person: 'gigger-husband', codes: [] }]);
+
+    // Still out after edits that moved his death before hers, where he holds nothing, and a what-if
+    // that moves it back: the record decides, not an earlier edit. The child is a test fixture.
+    for (const change of [
+      { kind: 'add_person', id: 'gigger-husband-child', name: 'Child (test fixture)', born: ['1970-01-01', '1970-01-01'],
+        alive_on: '2001-01-01' },
+      { kind: 'add_child', child: 'gigger-husband-child', parent: 'gigger-husband', eligible: 'yes' },
+      { kind: 'move_dates', id: 'gigger-husband', died: ['1987-01-01', '1987-01-01'] },
+    ] as const) {
+      expect(await send({ kind: 'edit', changes: [change], asof: '2001-01-01' })).toMatchObject({ kind: 'edited' });
+    }
+    const back = await send({ kind: 'what_if', person: 'gigger-husband', died: ['1994-01-01', '1994-12-31'], asof: '2001-01-01' });
+    if (back.kind !== 'what_if') throw new Error(JSON.stringify(back));
+    expect(back.death).toMatchObject({ person: 'gigger-husband', settled: false });
+    expect(back.after.rows.some(({ owner }) => owner === 'gigger-husband-child')).toBe(false);
   });
 }, 60000);
 
