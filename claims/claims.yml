@@ -556,11 +556,11 @@
   status: WIRED
 - id: phone-ios-on-store
   surface: "README.md"
-  says: "Version 1.4 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 5, 2026."
+  says: "Version 1.5 is on the [App Store](https://apps.apple.com/us/app/id6841860270), released December 9, 2026."
   technology: "App Store release"
-  proof: "showed version 1.4 with `currentVersionReleaseDate` `2026-12-06T02:00:09Z`"
+  proof: "showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`"
   in: ["docs/mobile.md"]
-  untested: "An App Store state. docs/mobile.md holds Apple's public lookup from December 6, 2026, which showed version 1.4 with currentVersionReleaseDate 2026-12-06T02:00:09Z, December 5, 2026 at 9:00 PM ET. No offline test can read the live store."
+  untested: "An App Store state. docs/mobile.md holds Apple's public lookup from December 10, 2026, which showed version 1.5 with currentVersionReleaseDate 2026-12-09T14:57:52Z, December 9, 2026 at 9:57 AM ET. tests/test_no_play_store_claims.py checks the README line against that record. No offline test can read the live store."
   status: WIRED
 - id: phone-android-kotlin
   surface: "README.md"
@@ -644,11 +644,11 @@
   status: WIRED
 - id: phone-android-published
   surface: "README.md"
-  says: "The signed Android APK is a [GitHub release](https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0), with its SHA-256 beside it."
+  says: "The signed Android APK is a [GitHub release](https://github.com/StephenSook/every-heir/releases/tag/android-1.6.0), with its SHA-256 beside it."
   technology: "Android release"
   proof: "apksigner\" verify"
   in: ["android/scripts/release-android.sh"]
-  untested: "A GitHub state: on 2026-12-08 gh release view android-1.5.0 listed every-heir-1.5.0.apk (62,523,355 bytes) and its .sha256, and the downloaded APK hashed to 20a679c290d66c883b97b28657125b52d7b3b5805a2748cfe4e5085543536bb0, the archived release build's hash. The release script that signs it is the proof file. No offline test can read the release list."
+  untested: "A GitHub state: on 2026-12-10 gh release view android-1.6.0 listed every-heir-1.6.0.apk (62,641,036 bytes) and its .sha256, and the downloaded APK hashed to 8a479b2603f08901b5ebcb0343c658c124e7cd0ed3a857585ae5f1f0627ec392, the hash the .sha256 file and the release notes give (version 1.6.0, versionCode 4). The release script that signs it is the proof file. No offline test can read the release list."
   status: WIRED
 - id: phone-worksheet-questions
   surface: "docs/mobile.md"
@@ -1394,13 +1394,93 @@
   in: ["web/src/engine/state-rules.ts"]
   test: "web/src/engine/state-parity.test.ts::the state rule receipt matches Python and both release checks are required"
   status: WIRED
-- id: states-only-georgia-court-checked
+- id: states-georgia-full-new-york-smaller
   surface: "README.md"
-  says: "Only Georgia is checked against court cases."
-  technology: "State land court-check line"
-  proof: "Statute-checked. No court cases yet."
+  says: "Georgia has the full sealed court check, and New York has a smaller one."
+  technology: "State land court-check line: Georgia's court checks, New York's smaller check, no court cases elsewhere"
+  proof: "Statute-checked. A smaller court check of four New York opinions is in the repo."
   in: ["web/src/ui/StateLand.tsx"]
-  test: "web/tests/e2e/state-worksheet-land.e2e.ts::the judge opens a worked example and the state rules give different shares"
+  test: "web/tests/e2e/state-worksheet-land.e2e.ts::New York shows its law and stops when the child list is unconfirmed"
+  status: WIRED
+- id: states-ny-court-sealed
+  surface: "README.md"
+  says: "For New York, four New York appellate opinions were encoded as family files, and the engine's predictions were sealed in `c5217702` before the answer file with the courts' figures went in, in `eede819b`."
+  technology: "New York sealed court check (state-courts/)"
+  proof: "def test_the_readme_names_the_new_york_seal_and_reveal_commits"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_readme_names_the_new_york_seal_and_reveal_commits"
+  status: WIRED
+- id: states-ny-court-matched
+  surface: "README.md"
+  says: "All 9 figure rows from the 4 opinions matched, with 0 wrong and 0 refused."
+  technology: "New York sealed court check (state-courts/comparison.json)"
+  proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  status: WIRED
+- id: states-ny-court-woodson-five
+  surface: "README.md"
+  says: "Five of the 9 come from one sentence in the 2016 opinion at 136 A.D.3d 691, that each of five children would be entitled to 20% of the net value of the estate."
+  technology: "New York sealed court check: the five rows that share one sentence (state-courts/comparison.json)"
+  proof: "def test_five_new_york_rows_rest_on_one_sentence_about_net_value"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_five_new_york_rows_rest_on_one_sentence_about_net_value"
+  status: WIRED
+- id: states-ny-court-woodson-net-value
+  surface: "README.md"
+  says: "Each is compared with that child's 1/5 of the land the opinion calls the estate's primary asset, and the sentence gives a share of the estate's net value, not a share of the land as such."
+  technology: "New York court family 136 A.D.3d 691: its tract quote and the compared shares"
+  proof: "The primary asset of the estate was real property"
+  in: ["state-courts/families/matter-of-woodson.json"]
+  test: "tests/test_state_claims.py::test_five_new_york_rows_rest_on_one_sentence_about_net_value"
+  status: WIRED
+- id: states-ny-court-own-figure
+  surface: "README.md"
+  says: "Only 1 of the 9 is a court's own figure, in the 2018 First Department opinion at 157 A.D.3d 588, and even that one is arguable, because the court affirmed on other grounds."
+  technology: "New York sealed court check: figure kinds and the 2018 opinion's text"
+  proof: "We affirm the dismissal of the contract claim. First, the only proper plaintiff"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-other-figures
+  surface: "README.md"
+  says: "The other 8 are 6 rows the opinions recount and 2 claims a party made."
+  technology: "New York sealed court check: figure kinds (state-courts/comparison.json)"
+  proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  status: WIRED
+- id: states-ny-court-same-sentence
+  surface: "README.md"
+  says: "In three of the four cases, the evidence quoted for a complete heir list comes from the same sentence as the figure, so those matches check the arithmetic, not whether the heir list is complete."
+  technology: "New York court families: heir-list evidence against each figure's sentence in the opinion"
+  proof: "assert same == {\"hogan-v-kelly\", \"matter-of-woodson\", \"39e67th-v-bivins\"}"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-same-session
+  surface: "README.md"
+  says: "The same session read each whole opinion, figures included, and encoded it, so the seal shows the order of the commits, not blind encoding."
+  technology: "New York court families: encoded_by"
+  proof: "court lane session, which read each whole opinion, the court's figures included"
+  in: ["state-courts/families/hogan-v-kelly.json"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-no-florida
+  surface: "README.md"
+  says: "No Florida opinion that qualifies was found, and that search wasn't complete."
+  technology: "Florida court-case search record"
+  proof: "Florida has no family here, because no qualifying opinion was found."
+  in: ["state-courts/README.md"]
+  untested: "A search record: state-courts/README.md lists what was searched (CAP So. 3d volumes 90 to 275, the Florida courts' written opinions 2001 to 2026) and which services refused automated access. No test can repeat the search. tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions checks the record is there and that no Florida figure exists."
+  status: WIRED
+- id: states-phone-labels-no-ny-check
+  surface: "README.md"
+  says: "The phone apps don't show the New York check: their New York land still reads \"Statute-checked. No court cases yet.\""
+  technology: "iPhone and Android state land labels"
+  proof: "\"Statute-checked. No court cases yet.\""
+  in: ["ios/EveryHeir/Screens/StateLandView.swift", "android/app/src/main/kotlin/com/stephensookra/everyheir/StateScreens.kt"]
+  untested: "Phone code: StateLandView.swift and StateScreens.kt label every state but Georgia \"Statute-checked. No court cases yet.\", New York included, and neither app reads state-courts/. No offline test runs the phone apps' screens."
   status: WIRED
 - id: states-statutes-page
   surface: "README.md"
@@ -1465,4 +1545,44 @@
   proof: "url.hash = familyLinkHash({ token: await encodeFamilyLink(data), asof }, familyId);"
   in: ["web/src/ui/CopyFamilyLink.tsx"]
   test: "web/tests/e2e/family-link.e2e.ts::a typed family goes into a link only when Copy link is pressed"
+  status: WIRED
+- id: intro-relate-holds-family-and-shares
+  surface: "README.md"
+  says: "the family and every share passed at a death live in a Relate graph"
+  technology: "Relate graph: PASSED_TO share edges"
+  proof: "CREATE (x)-[:PASSED_TO {num: s.num, den: s.den, rule: r.id, quote: s.quote,"
+  in: ["cypher/write_shares.cypher"]
+  test: "tests/test_engine.py::test_settling_writes_passed_to_edges_that_sum_to_one"
+  status: WIRED
+- id: intro-one-query-adds-the-lines
+  surface: "README.md"
+  says: "one Cypher query adds up each owner's lines of descent."
+  technology: "Relate holdings query"
+  proof: "MATCH p = (g)-[:PASSED_TO]->{0,30}(o:Person)"
+  in: ["cypher/holdings.cypher"]
+  test: "tests/test_holdings.py::test_relate_works_out_j_c_reeds_five_eighths_from_two_lines"
+  status: WIRED
+- id: intro-court-check-figures
+  surface: "README.md"
+  says: "On 8 Georgia court cases, the engine matched 3 of the 7 court figures, refused the other 4 and named the missing fact, and gave no wrong answer."
+  technology: "sealed held-out court check, figures from facts/FACTS.json"
+  proof: "def test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check"
+  in: ["tests/test_readme.py"]
+  test: "tests/test_readme.py::test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check"
+  status: WIRED
+- id: phone-android-eight-states
+  surface: "README.md"
+  says: "and so does the Android app, version 1.6.0."
+  technology: "Android state settle (Kotlin core), released as APK 1.6.0"
+  proof: "\"NC\" -> northCarolina(x, ctx, spouse, descendants)"
+  in: ["android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateSettle.kt"]
+  test: "android/core/src/test/kotlin/com/stephensookra/everyheir/core/StateParityTest.kt::everyStateVectorMatches"
+  status: WIRED
+- id: phone-ios-eight-states-in-review
+  surface: "README.md"
+  says: "On the iPhone, version 1.5 on the App Store covers Georgia, and version 1.6, with the eight states, is in App Store review."
+  technology: "App Review"
+  proof: "was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c)"
+  in: ["docs/mobile.md"]
+  untested: "An App Store Connect state. docs/mobile.md records build 15, version 1.6, submitted on December 10, 2026 at 1:14 AM ET and read back as WAITING_FOR_REVIEW, and Apple's public lookup showing 1.5 live. No offline test can read App Store Connect. This row changes when Apple approves and 1.6 is released."
   status: WIRED

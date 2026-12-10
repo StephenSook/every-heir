@@ -11,7 +11,10 @@ import importlib.util
 import json
 import re
 import shlex
+import shutil
+import subprocess
 import sys
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -54,7 +57,15 @@ ROWS = {
     "states-live-page-record",
     "states-release-needs-the-record-cli",
     "states-release-needs-the-record-web",
-    "states-only-georgia-court-checked",
+    "states-georgia-full-new-york-smaller",
+    "states-ny-court-sealed",
+    "states-ny-court-matched",
+    "states-ny-court-woodson-five",
+    "states-ny-court-woodson-net-value",
+    "states-ny-court-own-figure",
+    "states-ny-court-other-figures",
+    "states-ny-court-same-sentence",
+    "states-ny-court-same-session",
     "states-statutes-page",
     "judges-eight-states",
     "judges-ga-fl-route",
@@ -66,7 +77,10 @@ ROWS = {
 }
 # Words in the section that no ledger row claims: a link to another page claims nothing about
 # the code.
-UNCLAIMED = ("How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and",)
+UNCLAIMED = (
+    "How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and",
+    "How the check runs is in [state-courts/README.md](state-courts/README.md).",
+)
 STATUTE_LINE = re.compile(r'^  (\S+) \((\S+)\): "(.+)"\n    (https://\S+)$', re.M)
 
 
@@ -301,3 +315,174 @@ def test_statutes_md_holds_every_state_line_with_its_source() -> None:
     planted = page[:link] + f"[Official source]({wrong}" + page[end:]
     assert wrong in page
     assert statutes_page_problems(planted, lines)
+
+
+COURTS = ROOT / "state-courts"
+
+
+def ny_families() -> dict[str, dict[str, Any]]:
+    return {
+        path.stem: json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted((COURTS / "families").glob("*.json"))
+    }
+
+
+def opinion_text(family: dict[str, Any]) -> str:
+    """The opinion a court family cites, whitespace collapsed, as the quote checker reads it."""
+    from everyheir import quotes
+
+    source = family["opinion"]["source"]
+    (entry,) = [f for f in quotes.manifest_files(ROOT).values() if f.source_id == source]
+    (text,) = quotes._stretches(ROOT / entry.path, entry.sha256)
+    return text
+
+
+def sentence_with(text: str, quote: str) -> str:
+    """The sentence of the opinion that holds the quote: from the last ". " before it to the
+    next ". " after it."""
+    at = text.index(quote)
+    start = text.rfind(". ", 0, at)
+    end = text.find(". ", at + len(quote))
+    return text[start + 2 if start >= 0 else 0 : end if end >= 0 else len(text)]
+
+
+def test_the_new_york_court_lines_come_from_the_sealed_comparison() -> None:
+    """Each number in the README's New York court lines is read from state-courts/comparison.json:
+    the figures, the verdicts, and how many are a court's own figure, a narrative or a claim."""
+    text = prose()
+    comparison = json.loads((COURTS / "comparison.json").read_text(encoding="utf-8"))
+    figures = comparison["figures"]
+    kinds = Counter(row["figure_kind"] for row in figures)
+    verdicts = Counter(row["verdict"] for row in figures)
+    assert {row["state"] for row in figures} == {"NY"}
+    families = ny_families()
+    assert len(families) == comparison["summary"]["families"] == 4
+    assert all("A.D.3d" in family["opinion"]["cite"] for family in families.values())
+    assert "For New York, four New York appellate opinions were encoded as family files" in text
+    n = len(figures)
+    assert verdicts["matched"] == n and not (verdicts["mismatched"] or verdicts["refused"])
+    assert (
+        f"All {n} figure rows from the {len(families)} opinions matched, with"
+        f" {verdicts['mismatched']} wrong and {verdicts['refused']} refused." in text
+    )
+    assert comparison["summary"]["decided"] == kinds["court"] == 1
+    assert f"Only {kinds['court']} of the {n} is a court's own figure" in text
+    assert n - kinds["court"] == kinds["narrative"] + kinds["claim"]
+    assert (
+        f"The other {n - kinds['court']} are {kinds['narrative']} rows the opinions recount"
+        f" and {kinds['claim']} claims a party made." in text
+    )
+
+
+def test_five_new_york_rows_rest_on_one_sentence_about_net_value() -> None:
+    """Five of the nine rows are one 2016 sentence about each child's 20% of the estate's net
+    value, each compared with that child's 1/5 of the tract the opinion calls the estate's
+    primary asset. The README says so rather than counting them as five land figures."""
+    from everyheir.quotes import normalise
+
+    text = prose()
+    comparison = json.loads((COURTS / "comparison.json").read_text(encoding="utf-8"))
+    by_quote = Counter(row["quote"] for row in comparison["figures"])
+    ((quote, five),) = [(q, k) for q, k in by_quote.items() if k > 1]
+    assert five == 5
+    rows = [row for row in comparison["figures"] if row["quote"] == quote]
+    assert {row["family"] for row in rows} == {"matter-of-woodson"}
+    assert {(row["court"], row["engine"]) for row in rows} == {("1/5", "1/5")}
+    assert len({row["owners"][0] for row in rows}) == 5
+    assert "20% of the net value of the decedent" in quote
+    family = ny_families()["matter-of-woodson"]
+    assert family["opinion"]["cite"].endswith("136 A.D.3d 691 (2d Dep't 2016)")
+    (holding,) = [h for h in family["holdings"] if h["tract"] == rows[0]["tract"]]
+    assert holding["quote"].startswith("The primary asset of the estate was real property")
+    assert normalise(quote) in opinion_text(family)
+    assert (
+        f"Five of the {len(comparison['figures'])} come from one sentence in the 2016 opinion at"
+        " 136 A.D.3d 691, that each of five children would be entitled to 20% of the net value"
+        " of the estate." in text
+    )
+    assert (
+        "Each is compared with that child's 1/5 of the land the opinion calls the estate's primary"
+        " asset, and the sentence gives a share of the estate's net value, not a share of the land"
+        " as such." in text
+    )
+
+
+def test_the_new_york_court_caveats_rest_on_the_opinions() -> None:
+    """The caveats are read from the opinions and the family files: which matches share a
+    sentence with the heir list, the 2018 opinion's own reasoning and its affirmance on another
+    ground, and that one session read the opinions and encoded them."""
+    from everyheir.quotes import normalise
+
+    text = prose()
+    comparison = json.loads((COURTS / "comparison.json").read_text(encoding="utf-8"))
+    families = ny_families()
+    same = set()
+    for row in comparison["figures"]:
+        family = families[row["family"]]
+        heirs = [
+            quote
+            for person in family["people"]
+            for quote in person.get("evidence", {}).get("descendants_complete", [])
+        ]
+        assert heirs, row["family"]
+        around = sentence_with(opinion_text(family), normalise(row["quote"]))
+        if all(normalise(quote) in around for quote in heirs):
+            same.add(row["family"])
+    assert same == {"hogan-v-kelly", "matter-of-woodson", "39e67th-v-bivins"}
+    assert len(families) - len(same) == 1
+    assert (
+        "In three of the four cases, the evidence quoted for a complete heir list comes from the"
+        " same sentence as the figure, so those matches check the arithmetic, not whether the heir"
+        " list is complete." in text
+    )
+
+    (own,) = [row for row in comparison["figures"] if row["figure_kind"] == "court"]
+    family = families[own["family"]]
+    assert family["opinion"]["cite"].endswith("157 A.D.3d 588 (1st Dep't 2018)")
+    assert "in the 2018 First Department opinion at 157 A.D.3d 588" in text
+    opinion = opinion_text(family)
+    # The vesting answers the motion court's reasoning, and the affirmance rests on another ground.
+    reasoning = opinion.index("The motion court found that this consideration was illusory")
+    vesting = opinion.index(normalise(own["quote"]))
+    affirmed = opinion.index(
+        "We affirm the dismissal of the contract claim. First, the only proper plaintiff"
+    )
+    assert reasoning < vesting < affirmed
+    assert "because the court affirmed on other grounds" in text
+
+    assert all(
+        family["encoded_by"].startswith("court lane session, which read each whole opinion")
+        for family in families.values()
+    )
+    assert (
+        "The same session read each whole opinion, figures included, and encoded it, so the seal"
+        " shows the order of the commits, not blind encoding." in text
+    )
+    courts_readme = flat((COURTS / "README.md").read_text(encoding="utf-8"))
+    assert "Florida has no family here, because no qualifying opinion was found." in courts_readme
+    assert "so the search isn't complete." in courts_readme
+    assert not any(row["state"] == "FL" for row in comparison["figures"])
+
+
+def test_the_readme_names_the_new_york_seal_and_reveal_commits() -> None:
+    # tests/conftest.py turns a skip under CI into a failure, and CI checks out the full history.
+    if shutil.which("git") is None:
+        pytest.skip("needs git and the repo's history")
+
+    def added(path: str) -> str:
+        found = subprocess.run(
+            ["git", "log", "--diff-filter=A", "--format=%H", "--", path],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if found.returncode != 0 or not found.stdout.strip():
+            pytest.skip("the seal and the answers are not both in this checkout's history")
+        return found.stdout.split()[-1]
+
+    sealed, revealed = added("state-courts/sealed.json"), added("state-courts/answers.json")
+    assert (
+        f"sealed in `{sealed[:8]}` before the answer file with the courts' figures went in, in"
+        f" `{revealed[:8]}`." in prose()
+    )

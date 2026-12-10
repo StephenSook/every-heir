@@ -43,8 +43,11 @@ test('a covered state starts the family form with its land chosen', () => {
 
 test('the list groups Georgia apart, then the statute-checked states by name', () => {
   expect(coveredStateGroups()).toEqual([
-    { label: 'Checked against court cases', court: true, states: ['GA'] },
-    { label: 'Statute-checked', court: false, states: ['AL', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA'] },
+    { label: 'Full court check', court: true, states: ['GA'] },
+    {
+      label: 'Statute-checked (New York also has a smaller court check)', court: false,
+      states: ['AL', 'FL', 'NY', 'NC', 'SC', 'TX', 'VA'],
+    },
   ]);
 });
 

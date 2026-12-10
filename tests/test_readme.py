@@ -872,3 +872,31 @@ def test_the_first_lines_give_one_action_and_say_relate_does_the_sum() -> None:
     land = (e2e / "land.e2e.ts").read_text(encoding="utf-8")
     assert "getByRole('link', { name: /§ 2452\\(4\\)/ })" in land
     assert "await expect(citations).toHaveCount(2);" in land
+
+
+def test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check() -> None:
+    """relatedb.ai/projects reads the first 2,000 characters of each README to sort projects. In
+    them the README says whose problem this is, that Relate holds the family and the shares, the
+    eight states, and the court check, whose figures come from facts/FACTS.json."""
+    facts = json.loads((REPO_ROOT / "facts" / "FACTS.json").read_text(encoding="utf-8"))["facts"]
+
+    def fact(key: str) -> Any:
+        return facts[f"court.sealed.{key}"]["value"]
+
+    court = (
+        f"On {fact('families')} Georgia court cases, the engine matched {fact('matched')} of the"
+        f" {fact('figures')} court figures, refused the other {fact('refused')} and named the"
+        f" missing fact, and gave no wrong answer. Its predictions were committed before the"
+        " court's answer file."
+    )
+    assert fact("mismatched") == 0
+    assert fact("matched") + fact("refused") == fact("figures")
+    relate = (
+        "Relate is the knowledge layer: the family and every share passed at a death live in a"
+        " Relate graph, and one Cypher query adds up each owner's lines of descent."
+    )
+    head = text()[:2000]
+    assert head.splitlines()[2] == PERSON
+    for sentence in (relate, court, "The web page and the command line cover land in eight states"):
+        assert sentence in head, sentence
+    assert head.index(PERSON) < head.index(relate) < head.index(court) < head.index("eight states")

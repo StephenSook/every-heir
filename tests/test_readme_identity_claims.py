@@ -135,6 +135,30 @@ BACKED: dict[str, Callable[[], bool]] = {
         "tests/test_readme_court_families.py", "test_the_held_out_results_are_the_sealed_ones"
     ),
     "replays the same eight cases with today's engine.": lambda: fact("court.sealed.families") == 8,
+    # The intro's court sentence is built from the sealed facts by its own test in test_readme.py.
+    "On 8 Georgia court cases, the engine matched 3 of the 7 court figures": lambda: (
+        (fact("court.sealed.families"), fact("court.sealed.matched"), fact("court.sealed.figures"))
+        == (8, 3, 7)
+        and has_test(
+            "tests/test_readme.py",
+            "test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check",
+        )
+    ),
+    # The New York court lines are read from state-courts/comparison.json and the opinions by
+    # their own tests in test_state_claims.py.
+    "All 9 figure rows from the 4 opinions matched, with 0 wrong and 0 refused.": lambda: (
+        results("state-courts/comparison.json")["summary"]["families"] == 4  # type: ignore[index]
+        and has_test(
+            "tests/test_state_claims.py",
+            "test_the_new_york_court_lines_come_from_the_sealed_comparison",
+        )
+    ),
+    "a complete heir list comes from the same sentence as the figure": lambda: has_test(
+        "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
+    ),
+    "The same session read each whole opinion, figures included": lambda: has_test(
+        "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
+    ),
     # The line under the court table is computed figure by figure from today's run and the seal.
     "Its numbers are the same.": lambda: (
         "Today's engine, which changed after the seal, gives every held-out case the same result"

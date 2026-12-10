@@ -80,7 +80,7 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     paragraph = next((text for text in paragraphs if text.startswith(start)), "")
     phone_apps = " ".join(paragraph.split())
     # The signed APK is a GitHub release, linked from the phone apps paragraph.
-    release = "https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0"
+    release = "https://github.com/StephenSook/every-heir/releases/tag/android-1.6.0"
     assert re.search(
         r"\bAndroid app\b.*\bThe signed Android APK is a \[GitHub release\]\("
         + re.escape(release)
@@ -97,7 +97,7 @@ def test_readme_says_where_the_android_apk_stands() -> None:
     # The feature table moved from the README to docs/mobile.md's Phone apps section.
     mobile = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8")
     header = (
-        f"| Feature | Web page | iPhone (App Store {version}) | Android ([APK 1.5.0]({release})) |"
+        f"| Feature | Web page | iPhone (App Store {version}) | Android ([APK 1.6.0]({release})) |"
     )
     assert header in mobile.split("\n## Phone apps\n", 1)[1].split("\n## ", 1)[0]
     assert "in review" not in phone_apps and "not on the App Store" not in phone_apps
@@ -137,10 +137,12 @@ def fact_sheet() -> Any:
 
 
 def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
-    """The latest review read-back and the public release come from different records."""
+    """The newest read-back (by version), the newest recorded approval (by build) and the public
+    release come from three different records, and each names its own version."""
     sheet = fact_sheet()
-    assert sheet.app_store_release() == ("1.3", "12", "December 5, 2026", "December 5, 2026")
-    assert sheet.public_app_store_release() == ("1.4", "13", "December 5, 2026")
+    assert sheet.app_store_readback() == ("1.6", "15", "December 10, 2026")
+    assert sheet.app_store_approval() == ("1.3", "12", "December 5, 2026")
+    assert sheet.public_app_store_release() == ("1.5", "14", "December 9, 2026")
     (tmp_path / "docs").mkdir()
     planted = (ROOT / "docs" / "mobile.md").read_text(encoding="utf-8") + (
         "\nApple approved build 13 on December 7, 2026.\n"
@@ -148,10 +150,7 @@ def test_the_app_store_release_is_the_newest_read_back(tmp_path: Path) -> None:
         " with build 13 attached.\n"
     )
     (tmp_path / "docs" / "mobile.md").write_text(planted, encoding="utf-8")
-    assert sheet.app_store_release(tmp_path) == (
-        "1.4",
-        "13",
-        "December 7, 2026",
-        "December 7, 2026",
-    )
-    assert sheet.public_app_store_release(tmp_path) == ("1.4", "13", "December 5, 2026")
+    # A later line for an older version doesn't replace the newest read-back.
+    assert sheet.app_store_readback(tmp_path) == ("1.6", "15", "December 10, 2026")
+    assert sheet.app_store_approval(tmp_path) == ("1.4", "13", "December 7, 2026")
+    assert sheet.public_app_store_release(tmp_path) == ("1.5", "14", "December 9, 2026")

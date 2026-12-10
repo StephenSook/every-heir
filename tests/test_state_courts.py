@@ -1,6 +1,7 @@
 """The court check outside Georgia (everyheir.states.court, scripts/state_courts.py).
 
-The families under state-courts/families/ hold facts only. Their predictions were sealed in
+The families under state-courts/families/ hold the facts, with no figure fields, though some
+quote a figure's sentence as heir-list evidence. Their predictions were sealed in
 state-courts/sealed.json, beside the SHA-256 of an answers file that was not yet in the repo,
 and state-courts/answers.json was added in a later commit. These tests replay the comparison
 from the seal, hold the committed comparison to it, check the order of the two commits in git,
