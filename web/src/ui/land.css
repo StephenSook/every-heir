@@ -707,6 +707,23 @@ main p.land-waiting { max-width: 46rem; margin-block: var(--s-3) 0; overflow-wra
 .path-playback .diamond-passed[data-highlighted] .diamond-label-bg { fill: var(--lime); }
 .path-playback-rule { border-inline-start: 3px solid transparent; }
 .path-playback-rule[data-highlighted] { border-inline-start-color: var(--green); }
+/* The plan keeps the CLI's columns, so it scrolls sideways inside the panel instead of wrapping. */
+.path-playback-plan { margin-block: var(--s-3); }
+.path-playback-plan p { margin: 0 0 var(--s-2); }
+.path-playback-plan pre {
+  margin: 0;
+  padding: var(--s-2) 0;
+  overflow-x: auto;
+  background: var(--soft);
+  color: var(--ink);
+  font: 500 var(--fs-micro) / 1.55 var(--mono);
+  white-space: pre;
+}
+.path-playback-plan pre > span { display: block; inline-size: max-content; min-inline-size: 100%; padding-inline: var(--s-2); }
+.path-playback-plan span[data-highlighted] { background: var(--lime); box-shadow: inset 3px 0 var(--green); }
+@media (forced-colors: active) {
+  .path-playback-plan span[data-highlighted] { outline: 1px solid CanvasText; }
+}
 
 @media (min-width: 900px) {
   /* Choosing an owner scrolls the bar to just under the header (html's scroll padding). */
