@@ -53,6 +53,10 @@ test('plays each transfer and ends with the sum and both statute lines', async (
   await expect(litRow).toHaveCount(1);
   await expect(litRow).toHaveAttribute('data-plan-role', 'hop');
   await expect(litRow).toContainText(':PASSED_TO');
+  // Not by color alone: the lit row is the current step and carries a text marker.
+  await expect(litRow).toHaveAttribute('aria-current', 'step');
+  await expect(litRow.locator('.plan-marker')).toHaveText('> ');
+  await expect(player.locator('[data-playback-plan] [aria-current]')).toHaveCount(1);
   await pause.click();
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1_000)));
   await expect(active).toHaveAttribute('data-diamond-edge', 'jj-reed jc-reed');
@@ -62,12 +66,14 @@ test('plays each transfer and ends with the sum and both statute lines', async (
   await expect(player.locator('[data-playback-statute][data-highlighted] a')).toHaveText('Code of 1863 § 2452(3)');
   await expect(active).toHaveAttribute('data-diamond-edge', 'rachel-norman-reed jc-reed');
   await expect(equation).toHaveText('1 × 1/2 × 1/4 = 1/8');
-  await expect(live).toHaveText('Line 2. Rachel Norman Reed died in 1920. J. C. Reed took 1/4 of that share. Running total 1/8.');
+  await expect(live).toHaveText('Line 2. Rachel Norman Reed died in 1920. J. C. Reed took 1/4 of that share. Running total 1/8.'
+    + ' Lit plan row: Expand, the PASSED_TO walk.');
   await expect(equation).toHaveText('1/2 + 1/8 = 5/8');
-  await expect(live).toHaveText('1/2 plus 1/8 equals 5/8.');
+  await expect(live).toHaveText("1/2 plus 1/8 equals 5/8. Lit plan row: Projection, the step that adds the owner's lines.");
   await expect(active).toHaveCount(3);
+  // The addition is the projection right above the aggregation that grouped the lines.
   await expect(litRow).toHaveAttribute('data-plan-role', 'sum');
-  await expect(litRow).toContainText('EagerAggregation');
+  await expect(litRow).toContainText('Projection');
   await expect(play).toBeVisible();
   await expect(statutes.locator('a')).toHaveText(['Code of 1863 § 2452(4)', 'Code of 1863 § 2452(3)']);
   await expect(statutes.nth(0).locator('blockquote')).toBeVisible();
@@ -119,4 +125,59 @@ test('reduced motion advances one step per press and supports keyboard controls'
   await restart.press('Enter');
   await expect(active).toHaveCount(0);
   await expect(previous).toHaveAttribute('aria-disabled', 'true');
+});
+
+// The plan read can arrive after Play starts. Hold the page's hood request to the worker, play a hop,
+// then let it through: the plan must light that hop, never the start row. A reopened player waits for
+// its own read and never lights the last opening's plan.
+test('a plan that arrives during a hop lights that hop, and a reopened player waits for its own read', async ({ page }) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const held: (() => void)[] = [];
+    const control = window as unknown as { holdPlan: boolean; releasePlan: () => void };
+    control.holdPlan = true;
+    control.releasePlan = () => {
+      control.holdPlan = false;
+      for (const send of held.splice(0)) send();
+    };
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const [message] = args as [{ kind?: string } | undefined];
+      if (control.holdPlan && message?.kind === 'hood') {
+        held.push(() => (post as (...rest: unknown[]) => void).apply(this, args));
+        return;
+      }
+      return (post as (...rest: unknown[]) => void).apply(this, args);
+    } as Worker['postMessage'];
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/?asof=1920-12-31');
+  await expectReady(page);
+  await page.locator('[data-owner="jc-reed"]').getByRole('button').click();
+  const panel = page.getByRole('dialog', { name: 'J. C. Reed', exact: true });
+  const summary = panel.getByText('How the graph worked this out', { exact: true });
+  await summary.click();
+  const player = panel.locator('.path-playback');
+  const plan = player.locator('[data-playback-plan]');
+  const litRow = plan.locator('[data-highlighted]');
+  const play = player.getByRole('button', { name: 'Play', exact: true });
+  await expect(play).toBeVisible();
+  await expect(plan).toHaveCount(0);
+  await play.click();
+  await expect(player.locator('[data-diamond-edge][data-highlighted]')).toHaveAttribute('data-diamond-edge', 'jj-reed jc-reed');
+  await expect(plan).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { releasePlan: () => void }).releasePlan());
+  await expect(litRow).toHaveCount(1);
+  await expect(litRow).toHaveAttribute('data-plan-role', 'hop');
+  await expect(plan.locator('[data-plan-role="start"][data-highlighted]')).toHaveCount(0);
+
+  await page.evaluate(() => { (window as unknown as { holdPlan: boolean }).holdPlan = true; });
+  await summary.click();
+  await expect(player).toHaveCount(0);
+  await summary.click();
+  await expect(play).toBeVisible();
+  // Held again: nothing from the first opening lights.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  await expect(plan).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { releasePlan: () => void }).releasePlan());
+  await expect(litRow).toHaveAttribute('data-plan-role', 'start');
 });
