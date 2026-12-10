@@ -1444,7 +1444,7 @@
   status: WIRED
 - id: states-ny-court-other-figures
   surface: "README.md"
-  says: "The other 8 are 6 statements the opinions recount and 2 claims a party made."
+  says: "The other 8 are 6 rows the opinions recount and 2 claims a party made."
   technology: "New York sealed court check: figure kinds (state-courts/comparison.json)"
   proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
   in: ["tests/test_state_claims.py"]

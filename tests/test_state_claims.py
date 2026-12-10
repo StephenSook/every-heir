@@ -369,7 +369,7 @@ def test_the_new_york_court_lines_come_from_the_sealed_comparison() -> None:
     assert f"Only {kinds['court']} of the {n} is a court's own figure" in text
     assert n - kinds["court"] == kinds["narrative"] + kinds["claim"]
     assert (
-        f"The other {n - kinds['court']} are {kinds['narrative']} statements the opinions recount"
+        f"The other {n - kinds['court']} are {kinds['narrative']} rows the opinions recount"
         f" and {kinds['claim']} claims a party made." in text
     )
 
