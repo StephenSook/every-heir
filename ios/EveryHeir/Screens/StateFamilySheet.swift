@@ -318,7 +318,7 @@ struct StateFamilySheet: View {
                     choice(
                         "Child", "state-link-\(index + 1)-child",
                         Binding(get: { link.child }, set: { entry.relink(link.id, child: $0) }),
-                        [("", "Choose a person")] + people(includeHolder: false))
+                        [("", "Choose a person")] + Self.childOptions(entry))
                     choice(
                         "Parent", "state-link-\(index + 1)-parent",
                         Binding(get: { link.parent }, set: { entry.relink(link.id, parent: $0) }),
@@ -357,6 +357,12 @@ struct StateFamilySheet: View {
     }
 
     // MARK: - Pieces, as on "Start your own family"
+
+    /// The Child picker offers the first holder too, as the page's does (`options(true)`): the
+    /// holder can be a child of a parent entered as an heir, which Alabama's parent rule reads.
+    static func childOptions(_ entry: OwnFamilyEntry) -> [(String, String)] {
+        entry.options(includeHolder: true).map { ($0.id, $0.label) }
+    }
 
     private func people(includeHolder: Bool) -> [(String, String)] {
         entry.options(includeHolder: includeHolder).map { ($0.id, $0.label) }
