@@ -75,17 +75,18 @@ export function PathPlayback({ holding, lines, names, tract, frames, plan }: {
     </div>
     <ShareDiamond owner={holding.owner} total={holding} lines={lines} names={names} tract={tract}
       highlight={finished ? 'all' : frame.hop} />
+    {/* Right under the drawing, so the lit row is in view while it plays. Each row's counts are for
+        every owner of the tract. */}
+    {plan && <div class="path-playback-plan" data-playback-plan>
+      <p>Relate's PROFILE of this read, all owners of the tract. The lit row did this step: the HELD lookup,
+        the PASSED_TO walk for a transfer, or the aggregation for the sum.</p>
+      <pre tabIndex={0}>{plan.lines.map((line, index) => <span key={index} data-plan-role={plan.roles[index]}
+        data-highlighted={plan.roles[index] && plan.roles[index] === frame.role ? '' : undefined}>{line}</span>)}</pre>
+    </div>}
     {[...statutes.values()].map(({ key, url, cite, reading_text }) => <div class="path-rule path-playback-rule" key={key}
       data-playback-statute={key} data-highlighted={finished || frame.hop?.statute.key === key ? '' : undefined}>
       <a href={opinionPage(url)} target="_blank" rel="noreferrer">{cite}</a>
       <blockquote cite={url}>{reading_text}</blockquote>
     </div>)}
-    {/* The plan row that did the step on screen. Each row's counts are for every owner of the tract. */}
-    {plan && <div class="path-playback-plan" data-playback-plan>
-      <p>Relate's PROFILE of this read, for every owner of the tract. The lit row did this step: the HELD lookup
-        to start, the PASSED_TO walk for each transfer, and the aggregation that gathers the lines for the sum.</p>
-      <pre tabIndex={0}>{plan.lines.map((line, index) => <span key={index} data-plan-role={plan.roles[index]}
-        data-highlighted={plan.roles[index] && plan.roles[index] === frame.role ? '' : undefined}>{line}</span>)}</pre>
-    </div>}
   </div>;
 }

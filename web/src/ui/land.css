@@ -708,6 +708,8 @@ main p.land-waiting { max-width: 46rem; margin-block: var(--s-3) 0; overflow-wra
 .path-playback-rule { border-inline-start: 3px solid transparent; }
 .path-playback-rule[data-highlighted] { border-inline-start-color: var(--green); }
 /* The plan keeps the CLI's columns, so it scrolls sideways inside the panel instead of wrapping. */
+.path-playback-plan { margin-block: var(--s-3); }
+.path-playback-plan p { margin: 0 0 var(--s-2); }
 .path-playback-plan pre {
   margin: 0;
   padding: var(--s-2) 0;
