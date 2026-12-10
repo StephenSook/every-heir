@@ -121,25 +121,36 @@ test('a what-if that moves a death within the same law changes no share, and sho
   await expect(result).toHaveCount(0);
 });
 
-test('a what-if that leaves land with someone whose estate the record does not work out says so', async ({ page }) => {
+test('a what-if that makes someone an heir works out their recorded death too', async ({ page }) => {
   await page.goto('./#/?asof=1920-12-31');
   await expectReady(page);
   await whatIf(page).locator('summary').click();
   // Dying in 1900, Rachel Norman Reed leaves a share to her daughter Elizabeth, who died in 1902.
-  // The court record works out only J. J. Reed's and Rachel's estates, so Elizabeth's stays open.
+  // Elizabeth's death is then worked out as well, so her five children hold what they hold in the
+  // record, and nothing is left open.
   await tryIt(page, 'Rachel Norman Reed (1920)', ['1900-06-01']);
   const result = whatIf(page).getByRole('region', { name: 'What-if result' });
+  await expect(result.getByRole('status')).toHaveText('No share changes on December 31, 1920.');
+  await expect(result.locator('[data-what-if-owner="elizabeth-norman-reed"]')).toHaveCount(0);
+  await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(0);
+});
+
+test('a what-if that leaves land with someone whose estate the record does not work out says so', async ({ page }) => {
+  await page.goto('./#/?family=gigger-v-white&asof=1994-12-31');
+  await expectReady(page);
+  await whatIf(page).locator('summary').click();
+  // The record lists no settlement of the husband's 1994 death, so his 1/4 stays open.
+  await tryIt(page, 'the decedent (mother of the appellants) (1988)', ['1988-01-01', '1988-12-31']);
+  const result = whatIf(page).getByRole('region', { name: 'What-if result' });
   await expect(result.getByRole('status'))
-    .toHaveText('6 owners change on December 31, 1920. 1 estate is not worked out in the what-if.');
-  const elizabeth = result.locator('[data-what-if-owner="elizabeth-norman-reed"]');
-  await expect(elizabeth.locator('th .what-if-tag')).toHaveText('Changed');
-  // The mark sits in the share it is about: the what-if's 1/8, not the empty Before.
-  await expect(elizabeth.locator('td').nth(0)).toHaveText('No share');
-  await expect(elizabeth.locator('td').nth(1)).toHaveText('1/8 Estate not worked out');
-  await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(1);
-  // Her death is not in the court record, so there is no code to give: it says so.
+    .toHaveText('No share changes on December 31, 1994. 1 estate is not worked out in the what-if.');
+  const husband = result.locator('[data-what-if-owner="gigger-husband"]');
+  await expect(husband.locator('td')).toHaveText(['1/4 Estate not worked out', '1/4 Estate not worked out']);
+  // His share is open before and in the what-if, and no one else's is.
+  await expect(result.locator('.what-if-tag', { hasText: 'Estate not worked out' })).toHaveCount(2);
+  // His death is not in the court record, so there is no code to give: it says so.
   await expect(result.getByRole('list', { name: 'Why estates are not worked out' }).getByRole('listitem'))
-    .toHaveText(["The court record does not work out Elizabeth Norman Reed's estate."]);
+    .toHaveText(["The court record does not work out her husband (stepfather of her children)'s estate."]);
 });
 
 test("a what-if says why a later death it could not work out was refused, in the engine's own words for this family", async ({ page }, testInfo) => {

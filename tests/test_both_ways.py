@@ -74,10 +74,19 @@ def test_each_answer_settles_brittain_and_payton() -> None:
         "rena-payton 1/3",
     ]
     assert owners(found["died_first"]) == ["payton-jr 1/2", "rena-payton 1/2"]
-    for vector in ("brittain-bros-v-davis/jw-davis", "payton-v-johnson/james-payton-sr"):
-        for expect in branches(vector).values():
-            assert expect["committed"] is True
-            assert [(d["settled"], d["codes"]) for d in expect["deaths"]] == [(True, [])]
+    for expect in branches("brittain-bros-v-davis/jw-davis").values():
+        assert expect["committed"] is True
+        assert [(d["settled"], d["codes"]) for d in expect["deaths"]] == [(True, [])]
+    # Either way James Payton, Sr.'s death settles, and Rena Payton, now an heir, has her 1950
+    # death tried in date order. Her heirs aren't covered, so it refuses with its own reason and
+    # stops Payton, Jr.'s 1970 death after it.
+    for expect in found.values():
+        assert expect["committed"] is True
+        assert [(d["person"], d["settled"], d["codes"]) for d in expect["deaths"]] == [
+            ("james-payton-sr", True, []),
+            ("rena-payton", False, ["no_heirs_in_scope"]),
+            ("payton-jr", False, ["earlier_death_refused"]),
+        ]
 
 
 def test_dower_leaves_the_widows_later_death_nothing_to_settle() -> None:

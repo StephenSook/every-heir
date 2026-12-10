@@ -112,14 +112,21 @@ export function holdersAfterEdit(firstHolders: Iterable<string>,
   return holders;
 }
 
-// The second half of edit_settle.edit_then_settle, the listed deaths after an edit, in the record's
-// order. One the edit settled is reported with that settlement wherever it falls, since it is
-// committed. The rest follow court_check.settle_listed: a death whose person holds nothing yet waits
-// until a settlement gives them a share (and is left out if none does), and the first refusal stops
-// every unsettled death after it (earlier_death_refused). settleOne settles one death and writes it,
-// or gives the refusal.
-export function settleAfterEdit(listed: readonly string[], holders: Set<string>, replayed: ReadonlyMap<string, Death>,
-  settleOne: (id: string) => Death | ReplayRefusal): Death[] {
+// Who held a share in the record as loaded: the first holders and every heir of a death it settled.
+// Taken once, before any edit, and kept through every edit and what-if after it (Replay.inRecord).
+function holdersInRecord(family: FamilyExport): ReadonlySet<string> {
+  return holdersAfterEdit(family.facts.held.map(({ person }) => person), family.deaths.filter(({ settled }) => settled));
+}
+
+// The second half of edit_settle.edit_then_settle, the recorded deaths after an edit, in date order
+// (order). One the edit settled is reported with that settlement, since it is committed. The rest
+// follow court_check.settle_listed: a death whose person holds nothing yet waits until a settlement
+// gives them a share (and is left out if none does), and the first refusal stops every unsettled
+// death after it (earlier_death_refused). A death the record never listed (listed), where the person
+// held nothing when they died, settles the same way once the edit gives them a share. settleOne
+// settles one death and writes it, or gives the refusal.
+export function settleAfterEdit(order: readonly string[], holders: Set<string>, replayed: ReadonlyMap<string, Death>,
+  settleOne: (id: string) => Death | ReplayRefusal, listed: ReadonlySet<string> = new Set(order)): Death[] {
   const out: Death[] = [];
   const waiting: string[] = [];
   let blocked = false;
@@ -133,14 +140,17 @@ export function settleAfterEdit(listed: readonly string[], holders: Set<string>,
     out.push(result);
     for (const { heir } of result.shares) holders.add(heir);
   }
-  for (const id of listed) {
+  for (const id of order) {
     const settledByEdit = replayed.get(id);
     if (settledByEdit) {
       out.push(settledByEdit);
       continue;
     }
     if (blocked) {
-      out.push({ person: id, settled: false, era: null, person_checked: false, codes: ['earlier_death_refused'], shares: [] });
+      // An unlisted death of someone who holds nothing had nothing to settle.
+      if (listed.has(id) || holders.has(id)) {
+        out.push({ person: id, settled: false, era: null, person_checked: false, codes: ['earlier_death_refused'], shares: [] });
+      }
       continue;
     }
     if (!holders.has(id)) {
@@ -158,13 +168,18 @@ export function settleAfterEdit(listed: readonly string[], holders: Set<string>,
   return out;
 }
 
-// Port of edit_settle.edit_then_settle: Graph.edit, then every listed death the edit left unsettled
+// Port of edit_settle.edit_then_settle: Graph.edit, then every recorded death the edit left unsettled
 // settled again, so a fact the user adds to a stopped death takes effect at once.
 //
 // The edit: every death settled before it is settled again on the edited facts, in the store's death
 // order (deaths.cypher), and any refusal among them refuses the whole edit, naming that death. Then
-// the listed deaths (settleAfterEdit).
-function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[], listed: readonly string[]): Death[] {
+// the recorded deaths in that order, and any listed death the edit left without a date, which
+// refuses as before (settleAfterEdit). A death the record leaves out although its person held a
+// share in the record stays out, as the record leaves it (Gigger's husband), whatever edits came
+// before. One whose person held nothing in the record settles like a listed death once an edit gives
+// them a share (edit_settle.edit_then_settle).
+function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[], listed: readonly string[],
+  inRecord: ReadonlySet<string>): Death[] {
   applyEdits(db, family, changes);
   const before = new Map(family.deaths.map((death) => [death.person, death]));
   const after = query<{ id: string }>(db, 'deaths');
@@ -178,8 +193,12 @@ function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[
     replayed.set(id, death);
   }
   refuseRemoved(before, after);
-  const holders = holdersAfterEdit(family.facts.held.map(({ person }) => person), replayed.values());
-  return settleAfterEdit(listed, holders, replayed, (id) => {
+  const firstHolders = family.facts.held.map(({ person }) => person);
+  const holders = holdersAfterEdit(firstHolders, replayed.values());
+  // Whether a left-out death may settle depends on the record's holdings, never on an earlier edit's.
+  const dated = after.map(({ id }) => id).filter((id) => listed.includes(id) || replayed.has(id) || !inRecord.has(id));
+  const order = [...dated, ...listed.filter((id) => !dated.includes(id))];
+  return settleAfterEdit(order, holders, replayed, (id) => {
     let death: Death;
     try {
       death = settle(db, id);
@@ -192,7 +211,7 @@ function editThenSettle(db: RelateDb, family: FamilyExport, changes: EditChange[
     // no transaction to take the written shares back, so that refusal stops the whole edit instead.
     writeDeath(db, death);
     return death;
-  });
+  }, new Set(listed));
 }
 
 // engine.py Graph.edit alone (vectors/edits.json): the deaths settled before the edit are settled again
@@ -216,7 +235,8 @@ function graphEdit(db: RelateDb, family: FamilyExport, changes: EditChange[]): D
   return deaths;
 }
 
-function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], assumed?: AssumedEra): Death[] {
+function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], inRecord: ReadonlySet<string>,
+  assumed?: AssumedEra): Death[] {
   applyEdits(db, family, changes);
   const before = new Map(family.deaths.map((death) => [death.person, death]));
   const after = query<{ id: string }>(db, 'deaths');
@@ -258,16 +278,20 @@ function replayEdits(db: RelateDb, family: FamilyExport, changes: EditChange[], 
   }
   for (const { id } of after) {
     const previous = before.get(id);
-    const waiting = previous !== undefined && !previous.settled && previous.codes.length === 1
-      && previous.codes[0] === 'earlier_death_refused';
+    // A death the record never listed, of someone who held nothing there, waits like a death an
+    // earlier refusal stopped: the what-if may give them a share, and then it is worked out. One
+    // the record leaves out although the person held a share stays out, as the record leaves it.
+    const waiting = (previous === undefined && !inRecord.has(id)) || (previous !== undefined
+      && !previous.settled && previous.codes.length === 1 && previous.codes[0] === 'earlier_death_refused');
     // A death the record refused for its own reasons is worked out only when a what-if names a rule
     // era for it, since that era may answer the refusal (a husband the old law didn't cover).
     if (!previous?.settled && assumed?.person !== id && (!waiting || stopped)) {
-      // A death the record never listed (someone who held nothing when they died) refused nothing.
       if (previous) stopped = true;
       // A refusal carried over from the record isn't worked out again on the edited facts, so it
       // keeps its reasons but quotes no statute: the record's law may not decide the edited death.
-      outcomes.set(id, previous ? withoutLaws(previous) : leftOut(id));
+      // A waiting unlisted death after a refusal is stopped by it only if the person holds a share.
+      outcomes.set(id, previous ? withoutLaws(previous)
+        : waiting && holders.has(id) ? { ...leftOut(id), codes: ['earlier_death_refused'] } : leftOut(id));
     } else if (waiting && assumed?.person !== id) {
       if (holders.has(id)) {
         workOut(id);
@@ -328,9 +352,11 @@ export class Replay {
   // The deaths left unsettled. After an edit that settles again, the store's own (every recorded death,
   // listed or not), as engine.py's edit lists them, less the ones the settling settled.
   readonly unsettled: string[];
+  // Who held a share in the record as loaded, kept from the load through every edit (holdersInRecord).
+  readonly inRecord: ReadonlySet<string>;
 
   constructor(readonly family: FamilyExport, mustSettle: ReadonlySet<string> = new Set(), edited?: Edited,
-    listed: readonly string[] = family.deaths.map(({ person }) => person)) {
+    listed: readonly string[] = family.deaths.map(({ person }) => person), inRecord = holdersInRecord(family)) {
     const db = new RelateDb();
     try {
       const { people, child_of, married, died_with, tracts, held } = family.facts;
@@ -351,10 +377,11 @@ export class Replay {
         query(db, 'add_holding', { ...holding, ...parseShare(holding), tract_name });
       }
       this.listed = listed;
+      this.inRecord = inRecord;
       const recorded = !edited ? this.replayRecorded(db, mustSettle, peopleById)
-        : edited.settleListed ? editThenSettle(db, family, edited.changes, edited.settleListed)
+        : edited.settleListed ? editThenSettle(db, family, edited.changes, edited.settleListed, inRecord)
           : edited.graphEdit ? graphEdit(db, family, edited.changes)
-            : replayEdits(db, family, edited.changes, edited.assumed);
+            : replayEdits(db, family, edited.changes, inRecord, edited.assumed);
       const links = query<StoreLink>(db, 'store_relationships');
       this.deaths = reportedDeaths(links, recorded);
       this.unsettled = edited?.settleListed
@@ -373,14 +400,14 @@ export class Replay {
   edit(changes: EditChange[]) {
     const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
     // WASM has no transaction. Keep the live graph until the candidate can serve its result.
-    return new Replay(family, undefined, { changes, graphEdit: true }, this.listed);
+    return new Replay(family, undefined, { changes, graphEdit: true }, this.listed, this.inRecord);
   }
 
   // The page's edit: Graph.edit, then the stopped deaths it may have unblocked settled again
   // (edit_settle.py), so a fact added to a stopped death settles it at once.
   editSettle(changes: EditChange[]) {
     const family = { ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths };
-    return new Replay(family, undefined, { changes, settleListed: this.listed }, this.listed);
+    return new Replay(family, undefined, { changes, settleListed: this.listed }, this.listed, this.inRecord);
   }
 
   // A what-if: one change to one death, on a copy. A what-if that takes a worked-out death away
@@ -389,7 +416,7 @@ export class Replay {
   whatIf(change: Extract<EditChange, { kind: 'move_dates' }>) {
     const deaths = change.died === null ? this.deaths.filter(({ person }) => person !== change.id) : this.deaths;
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths }, undefined, { changes: [change] },
-      this.listed);
+      this.listed, this.inRecord);
   }
 
   // A what-if that changes no fact: one death, worked out or refused in the record, is worked out
@@ -401,7 +428,7 @@ export class Replay {
     if (!entered) throw refusal(person, 'unknown_person', `${person} has not been entered`);
     if (!entered.died_from) throw refusal(person, 'no_death_date', `${entered.name} has no recorded date of death`);
     return new Replay({ ...this.family, facts: structuredClone(this.family.facts), deaths: this.deaths }, undefined,
-      { changes: [], assumed: { person, era } }, this.listed);
+      { changes: [], assumed: { person, era } }, this.listed, this.inRecord);
   }
 
   private replayRecorded(db: RelateDb, mustSettle: ReadonlySet<string>,

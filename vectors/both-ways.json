@@ -372,6 +372,32 @@
                   "a son of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered.",
                   "the other adult child of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
                 ]
+              },
+              {
+                "person": "rena-payton",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "no_heirs_in_scope"
+                ],
+                "shares": [],
+                "messages": [
+                  "no spouse or descendant survived Rena Payton; other relatives are not covered"
+                ],
+                "fixes": [
+                  "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
+                ]
+              },
+              {
+                "person": "payton-jr",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "earlier_death_refused"
+                ],
+                "shares": []
               }
             ],
             "holdings": {
@@ -437,6 +463,32 @@
                   "a son of James Payton, Sr., by a previous marriage's birth date is not recorded; treated as born before James Payton, Sr. died",
                   "a son of James Payton, Sr., by a previous marriage is treated as a birth child able to inherit from James Payton, Sr.: not adopted out, not born outside the marriage without proof, not the parent's killer, as entered."
                 ]
+              },
+              {
+                "person": "rena-payton",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "no_heirs_in_scope"
+                ],
+                "shares": [],
+                "messages": [
+                  "no spouse or descendant survived Rena Payton; other relatives are not covered"
+                ],
+                "fixes": [
+                  "For a death from 1998 on, add any relative the record shows survived, with the family links to them. For an earlier death nothing you can add changes this."
+                ]
+              },
+              {
+                "person": "payton-jr",
+                "settled": false,
+                "era": null,
+                "person_checked": false,
+                "codes": [
+                  "earlier_death_refused"
+                ],
+                "shares": []
               }
             ],
             "holdings": {
