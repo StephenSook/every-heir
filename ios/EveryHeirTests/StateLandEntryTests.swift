@@ -114,6 +114,30 @@ final class StateLandEntryTests: XCTestCase {
         XCTAssertEqual(codes(unanswered), ["al_parents_unconfirmed"])
     }
 
+    /// A marriage row added and taken away before a spouse is chosen changes nothing the estate
+    /// answers were given about, as the page skips a row with no spouse.
+    func testABlankMarriageRowLeavesTheEstateAnswers() async throws {
+        var entry = holderEntry(died: "2026-01-01")
+        let spouse = addHeir("Spouse", alive: "2026-12-01", to: &entry)
+        marry(spouse, to: &entry)
+        var land = StateLandEntry()
+        land.setState("SC", entry: entry)
+        land.born = [holder: "1940", spouse: "1945"]
+        land.complete[holder] = true
+        land.rights[holder] = true
+
+        var old = entry
+        entry.addMarriage()
+        land.follow(from: old, to: entry)
+        XCTAssertEqual(land.rights[holder], true)
+        old = entry
+        entry.removeMarriage(entry.marriages.last!.id)
+        land.follow(from: old, to: entry)
+        XCTAssertEqual(land.rights[holder], true)
+        let result = try await workOut(entry, land)
+        XCTAssertEqual(shares(result), [spouse: "1/1"])
+    }
+
     // MARK: - Answers a change takes away (Codex review, finding 2)
 
     /// Florida: a No to the homestead question goes with the death date it answered.

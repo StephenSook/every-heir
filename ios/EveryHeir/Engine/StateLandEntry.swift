@@ -167,12 +167,14 @@ extension StateLandEntry {
         let links: [String]
     }
 
+    /// A row with a person still to choose links no one, so adding and removing it changes
+    /// nothing, as the page skips a marriage with no spouse (`if (person === partner && spouse)`).
     static func estateFacts(_ entry: OwnFamilyEntry, person: String) -> EstateFacts {
         let lives =
             [[OwnFamilyEntry.holderID, "died", entry.death, ""]]
             + entry.heirs.map { [$0.id, $0.evidence?.rawValue ?? "", $0.day, $0.diedTo ?? ""] }
         let marriages = entry.marriages
-            .filter { $0.partner == person || $0.spouse == person }
+            .filter { !$0.partner.isEmpty && !$0.spouse.isEmpty && ($0.partner == person || $0.spouse == person) }
             .map { "\($0.partner) \($0.spouse) \($0.sex)" }.sorted()
         // A person's own child links, as child and as parent: the Alabama parents answer is about
         // the links up to the person's parents.
