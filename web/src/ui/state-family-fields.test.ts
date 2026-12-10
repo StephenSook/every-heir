@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
-  alabamaParentNote, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, stateLandAfterEstateStateEdit,
+  alabamaParentNote, estateFactsByPerson, estateStatesByPerson, firstLand, stateLandAfterDeathEdit,
+  stateLandAfterEstateFactsEdit, stateLandAfterEstateStateEdit,
 } from './state-family-fields';
 
 test('shows estate questions for each tract holder and possible heirs in that state', () => {
@@ -110,4 +111,59 @@ test('a changed death clears that person\'s estate answers and leaves no empty k
   expect(after.people).toEqual([{ person: 'a', complete: true }, { person: 'b', rights: true }]);
   expect(Object.keys(after.people[0])).toEqual(['person', 'complete']);
   expect(stateLandAfterDeathEdit(fields, 'a', ['2024-06-01', '2024-06-01'], ['2024-06-01', '2024-06-01'])).toBe(fields);
+});
+
+// Test fixture people, by role only.
+const lives = [
+  { id: 'owner', evidence: 'died', day: '2026-01-01' },
+  { id: 'child', evidence: 'alive', day: '2026-12-01' },
+  { id: 'spouse', evidence: 'alive', day: '2026-12-01' },
+];
+
+test('a marriage added after the estate answer clears the answers of both spouses only', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', born: '1970', complete: true, rights: true },
+    { person: 'spouse', rights: true, parents: true, survival: true },
+    { person: 'child', complete: true, rights: false },
+  ] };
+  const before = estateFactsByPerson(lives, []);
+  const after = estateFactsByPerson(lives, [{ partner: 'owner', spouse: 'spouse', sex: 'F' }]);
+  expect(stateLandAfterEstateFactsEdit(fields, before, after).people).toStrictEqual([
+    { person: 'owner', born: '1970', complete: true }, { person: 'spouse' }, fields.people[2],
+  ]);
+  // Removing the marriage, or changing the spouse's sex, is a change too.
+  expect(stateLandAfterEstateFactsEdit(fields, after, before).people[0]).toStrictEqual(
+    { person: 'owner', born: '1970', complete: true });
+  const male = estateFactsByPerson(lives, [{ partner: 'owner', spouse: 'spouse', sex: 'M' }]);
+  expect(stateLandAfterEstateFactsEdit(fields, after, male).people[2]).toBe(fields.people[2]);
+  expect(stateLandAfterEstateFactsEdit(fields, after, male).people[0]).toStrictEqual(
+    { person: 'owner', born: '1970', complete: true });
+});
+
+test('a change to who survives clears every estate answer', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', rights: true }, { person: 'child', parents: true, survival: true, born: '1990' },
+  ] };
+  const before = estateFactsByPerson(lives, []);
+  for (const changed of [
+    [lives[0], { ...lives[1], evidence: 'died' }, lives[2]],
+    [lives[0], { ...lives[1], day: '2026-01-03' }, lives[2]],
+    [lives[0], { ...lives[1], dayTo: '2026-12-31' }, lives[2]],
+    [{ ...lives[0], day: '2026-01-02' }, lives[1], lives[2]],
+    [lives[0], lives[1]],
+  ]) {
+    expect(stateLandAfterEstateFactsEdit(fields, before, estateFactsByPerson(changed, [])).people).toStrictEqual([
+      { person: 'owner' }, { person: 'child', born: '1990' },
+    ]);
+  }
+});
+
+test('the same marriages and lives keep the answers, whatever the row order or names', () => {
+  const fields = { primary: firstLand, extra: [], people: [{ person: 'owner', rights: true }, { person: 'child' }] };
+  const marriages = [{ partner: 'owner', spouse: 'spouse', sex: 'F' }, { partner: 'child', spouse: 'other', sex: 'M' }];
+  const before = estateFactsByPerson(lives, marriages);
+  const named = lives.map((life) => ({ ...life, name: `${life.id} renamed` }));
+  expect(stateLandAfterEstateFactsEdit(fields, before, estateFactsByPerson(named, [...marriages].reverse()))).toBe(fields);
+  // A marriage of two other people leaves this person's answers alone.
+  expect(stateLandAfterEstateFactsEdit(fields, before, estateFactsByPerson(lives, marriages.slice(0, 1)))).toBe(fields);
 });

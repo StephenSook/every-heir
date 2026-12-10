@@ -109,6 +109,50 @@ test('North Carolina names the missing estate answer and then matches the Python
   await expect(complete).toHaveValue('yes');
 });
 
+test('North Carolina asks the estate question again after a surviving spouse is added', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const first = form.getByRole('group', { name: 'Land and first holder' });
+  await first.getByLabel('First holder', { exact: true }).fill(owner.name);
+  await first.getByLabel('Tract name').fill(example.tractName);
+  await first.getByLabel('Date of death or range').fill('2026-01-01');
+  await first.getByRole('combobox', { name: 'State', exact: true }).selectOption('NC');
+  await first.getByLabel('Birth year or date').fill(owner.born);
+  const addHeir = async (index: number, id: string) => {
+    const relative = example.people.get(id)!;
+    await form.getByRole('button', { name: 'Add an heir' }).click();
+    const row = form.getByRole('group', { name: `Heir ${index}`, exact: true });
+    await row.getByLabel('Name or role').fill(relative.name);
+    await row.getByLabel('Survival evidence').selectOption('alive');
+    await row.getByLabel('Evidence date').fill(relative.alive_on!);
+    await row.getByLabel('Birth year or date').fill(relative.born);
+  };
+  await addHeir(1, 'child');
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  const link = form.getByRole('group', { name: 'Child link 1' });
+  await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
+  await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: owner.name });
+  await link.getByLabel(/^Is /).selectOption('yes');
+  await first.getByLabel(/later generations listed/).selectOption('yes');
+  // The answer is given while only the child survives, where North Carolina reads no spousal right.
+  const rights = first.getByLabel(usualShares);
+  await rights.selectOption('yes');
+
+  await addHeir(2, 'spouse');
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  await form.getByLabel('Surviving spouse').selectOption({ label: 'Spouse' });
+  await form.getByLabel("Spouse's sex").selectOption('F');
+  await expect(rights).toHaveValue('');
+  await expect(first.getByLabel(/later generations listed/)).toHaveValue('yes');
+
+  const land = page.locator('.state-land');
+  const tract = land.getByRole('region', { name: example.tractName });
+  await form.getByRole('button', { name: 'Work out shares' }).click();
+  await expect(tract.getByText('state_special_rights_unresolved', { exact: true })).toBeVisible();
+  await expect(tract.locator('.state-owners h3')).toHaveCount(0);
+});
+
 test('Virginia asks for a new estate answer after a tract moves from South Carolina', async ({ page }) => {
   const form = await openForm(page);
   const example = vector('sc-spouse-only');

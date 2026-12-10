@@ -152,6 +152,28 @@ export function stateLandAfterEstateStateEdit(
   return people.some((row, index) => row !== fields.people[index]) ? { ...fields, people } : fields;
 }
 
+// What each person's estate answers were given against: their own marriages, and every recorded
+// death and day known alive, since those decide who survives whom. A North Carolina answer given
+// while only a child survived says nothing about a spouse entered later.
+export function estateFactsByPerson(
+  lives: readonly { id: string; evidence?: string; day: string; dayTo?: string }[],
+  marriages: readonly { partner: string; spouse: string; sex?: string }[],
+): (person: string) => string {
+  const survival = JSON.stringify(lives.map(({ id, evidence, day, dayTo }) => [id, evidence, day, dayTo]));
+  return (person) => JSON.stringify([survival, marriages
+    .filter(({ partner, spouse }) => partner === person || spouse === person)
+    .map(({ partner, spouse, sex }) => `${partner} ${spouse} ${sex}`).sort()]);
+}
+
+export function stateLandAfterEstateFactsEdit(
+  fields: StateFields<string>, before: (person: string) => string, after: (person: string) => string,
+): StateFields<string> {
+  const people = fields.people.map((row) =>
+    before(row.person) === after(row.person) || !['rights', 'parents', 'survival'].some((key) => key in row)
+      ? row : withoutAnswers(row, ['rights', 'parents', 'survival']));
+  return people.some((row, index) => row !== fields.people[index]) ? { ...fields, people } : fields;
+}
+
 type FamilyLinks = {
   heirs: readonly { id: string; name: string }[];
   children: readonly { child: string; parent: string }[];
