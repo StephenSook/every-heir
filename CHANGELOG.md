@@ -7235,3 +7235,14 @@ One entry per change: what changed, why, and how it was checked.
   - `scripts/write_fact_sheet.py`: `public_app_store_release()` reads the newest "Version X (build N) was released on DATE" line. Apple's public lookup still answered 1.5 that hour, so the lookup is now a check: when it names the released version, its date must agree.
 - Why: the README and LEGAL_DESIGN said 1.6 was in review, which stopped being true at the release.
 - Checked: the IPA hash was recomputed from the exported file and matches. The upload log and the processing poll give the UUID and VALID. A README with the old 1.5 line fails `test_readme_says_where_the_android_apk_stands`. A planted lookup that dates 1.6 two days late fails with "Apple's lookup dates 1.6". The fact sheet, the claims ledger and the full Python suite pass.
+
+### The notes say all ten Relate issues are fixed upstream
+
+- What: relatedb/relate closed #1329 as completed on 2026-12-10 at 20:57 UTC, after PR #1726 merged on main at 20:56 UTC. That PR fixed the `serve` help text and the API specs. It came after v1.6.0, so no release holds it yet.
+  - `docs/relate-issues.json`, rewritten by `scripts/relate_issues.py --write`, now reads #1329 as closed and completed, read on 2026-12-10.
+  - `docs/relate-notes.md`: the #1329 row reads "Merged upstream in PR #1726, 2026-12-10", and the summary says all ten are merged upstream, nine shipped in 1.6.0, and the tenth is on main.
+  - `README.md` line 158 says all ten are fixed upstream: nine in 1.6.0 and the tenth on main on 2026-12-10.
+  - `scripts/relate_issues.py` asks for "All ten are merged upstream." once every issue is merged, in place of "Ten of the ten".
+  - `tests/test_relate_issues.py`: the two tests that flipped the first open issue had none left to flip. One now plants an "Open" row for #1329 and the old count sentence, one reopens a merged issue on GitHub's side, and one marks an issue as not planned.
+- Why: the notes still said #1329 was open and nine of ten were merged, which stopped being true on December 10.
+- Checked: `gh issue view 1329` and `gh pr view 1726` give the states and times above. GitHub's compare API puts PR #1726's merge commit 232 commits ahead of v1.6.0, behind by 0. `scripts/relate_issues.py --live` passes against GitHub. The planted "Open" row and the old count sentence each fail the check.

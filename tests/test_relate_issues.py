@@ -64,19 +64,30 @@ def test_a_new_issue_on_github_fails_until_the_docs_list_it() -> None:
 
 def test_an_issue_merged_on_github_but_open_in_the_docs_fails() -> None:
     snapshot, notes, readme = docs()
-    moved = copy.deepcopy(snapshot)
-    first_open = next(i for i in moved["issues"] if i["state"] == "OPEN")
-    first_open.update(state="CLOSED", state_reason="COMPLETED")
-    found = ri.problems(moved, notes, readme)
-    assert any(f"#{first_open['number']} says 'Open'" in p for p in found)
-    assert any("are merged upstream." in p for p in found)
+    row = "[PR #1726](https://github.com/relatedb/relate/pull/1726), 2026-12-10 |"
+    assert notes.count(f"Merged upstream in {row}") == 1
+    stale = notes.replace(f"Merged upstream in {row}", "Open |").replace(
+        "All ten are merged upstream.", "Nine of the ten are merged upstream."
+    )
+    found = ri.problems(snapshot, stale, readme)
+    assert any("#1329 says 'Open'" in p for p in found)
+    assert any("the notes must say 'All ten are merged upstream.'" in p for p in found)
+
+
+def test_an_issue_reopened_on_github_but_merged_in_the_docs_fails() -> None:
+    snapshot, notes, readme = docs()
+    reopened = copy.deepcopy(snapshot)
+    first = reopened["issues"][0]
+    first.update(state="OPEN", state_reason="REOPENED")
+    found = ri.problems(reopened, notes, readme)
+    assert any(f"#{first['number']} is open on GitHub" in p for p in found)
+    assert any("the notes must say 'Nine of the ten are merged upstream.'" in p for p in found)
 
 
 def test_an_issue_closed_as_not_planned_is_not_counted_as_merged() -> None:
     snapshot, notes, readme = docs()
     dropped = copy.deepcopy(snapshot)
-    first_open = next(i for i in dropped["issues"] if i["state"] == "OPEN")
-    first_open.update(state="CLOSED", state_reason="NOT_PLANNED")
+    dropped["issues"][0].update(state="CLOSED", state_reason="NOT_PLANNED")
     assert any("not open or merged" in p for p in ri.problems(dropped, notes, readme))
 
 

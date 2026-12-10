@@ -215,9 +215,10 @@ def test_a_capability_table_that_drifts_is_caught() -> None:
     assert capability_rows(planted) != want
 
 
-# Each issue's state, read from GitHub on 2026-12-08: the PR that fixed it and was merged upstream,
-# or None while it is open. All nine fixes shipped in Relate 1.6.0 (2026-12-08): on that day
-# GitHub's compare API put each fixing PR's merge commit behind the v1.6.0 tag, behind_by 0.
+# Each issue's state, read from GitHub on 2026-12-10: the PR that fixed it and was merged upstream,
+# or None while it is open. Nine fixes shipped in Relate 1.6.0 (2026-12-08): on that day GitHub's
+# compare API put each fixing PR's merge commit behind the v1.6.0 tag, behind_by 0. PR #1726, for
+# #1329, was merged on main on 2026-12-10, and v1.6.0...its merge commit compares ahead_by 232.
 # The pull request that fixed each issue, or None while it's open. The list itself comes from
 # GitHub, so an issue added there and not here fails the check below.
 STATES = {
@@ -228,7 +229,7 @@ STATES = {
     1194: 1225,
     1195: 1231,
     1196: 1224,
-    1329: None,
+    1329: 1726,
     1331: 1419,
     1332: 1416,
 }
@@ -257,7 +258,7 @@ def notes_states(text: str) -> dict[int, int | None]:
         if not row:
             continue
         status = row.group("status")
-        fixed = re.fullmatch(rf"Merged upstream in {pr_link()}, 2026-12-0\d", status)
+        fixed = re.fullmatch(rf"Merged upstream in {pr_link()}, 2026-12-\d\d", status)
         assert fixed or status == "Open", status
         states[int(row.group("issue"))] = int(fixed.group("pr")) if fixed else None
     return states
@@ -270,9 +271,13 @@ def test_the_readme_and_notes_give_each_issues_state_and_fixing_pr() -> None:
     for text in (notes(), readme):
         assert "next release" not in text.lower()
         assert "none is in a release yet" not in text
-        assert "All nine shipped in Relate 1.6.0, released on 2026-12-08" in text
+        assert "Nine shipped in Relate 1.6.0, released on 2026-12-08" in text
+        assert "merged on main on 2026-12-10, after 1.6.0, so no release holds it yet" in text
     front = README.read_text(encoding="utf-8")
-    assert "Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08." in front
+    assert (
+        "All ten are fixed upstream: nine shipped in Relate 1.6.0, released on 2026-12-08,"
+        " and the tenth, a help text fix, was merged on main on 2026-12-10."
+    ) in front
 
 
 def test_a_state_that_drifts_is_caught() -> None:

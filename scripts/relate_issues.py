@@ -108,7 +108,10 @@ def problems(snapshot: dict[str, Any], notes: str, readme: str) -> list[str]:
             found.append(f"#{n} is open on GitHub, so its status must be Open, not {status!r}")
     total, done = len(issues), sum(merged(i) for i in issues.values())
     flat = " ".join(body.split())
-    said = f"{word(done).capitalize()} of the {word(total)} are merged upstream."
+    if done == total:
+        said = f"All {word(total)} are merged upstream."
+    else:
+        said = f"{word(done).capitalize()} of the {word(total)} are merged upstream."
     if said not in flat:
         found.append(f"the notes must say {said!r}")
     if f"the {word(total)} issues I filed on Relate" not in " ".join(readme.split()):
