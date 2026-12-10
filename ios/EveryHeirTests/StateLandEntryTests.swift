@@ -114,9 +114,9 @@ final class StateLandEntryTests: XCTestCase {
         XCTAssertEqual(codes(unanswered), ["al_parents_unconfirmed"])
     }
 
-    /// A marriage row added and taken away before a spouse is chosen changes nothing the estate
-    /// answers were given about, as the page skips a row with no spouse.
-    func testABlankMarriageRowLeavesTheEstateAnswers() async throws {
+    /// Heir, marriage and child-link rows added and taken away before anything is chosen change
+    /// nothing the estate answers were given about, as on the page.
+    func testBlankRowsLeaveTheEstateAnswers() async throws {
         var entry = holderEntry(died: "2026-01-01")
         let spouse = addHeir("Spouse", alive: "2026-12-01", to: &entry)
         marry(spouse, to: &entry)
@@ -126,14 +126,18 @@ final class StateLandEntryTests: XCTestCase {
         land.complete[holder] = true
         land.rights[holder] = true
 
-        var old = entry
-        entry.addMarriage()
-        land.follow(from: old, to: entry)
-        XCTAssertEqual(land.rights[holder], true)
-        old = entry
-        entry.removeMarriage(entry.marriages.last!.id)
-        land.follow(from: old, to: entry)
-        XCTAssertEqual(land.rights[holder], true)
+        func change(_ edit: (inout OwnFamilyEntry) -> Void) {
+            let old = entry
+            edit(&entry)
+            land.follow(from: old, to: entry)
+            XCTAssertEqual(land.rights[holder], true)
+        }
+        change { $0.addHeir() }
+        change { $0.addMarriage() }
+        change { $0.addChildLink() }
+        change { $0.removeChildLink($0.children.last!.id) }
+        change { $0.removeMarriage($0.marriages.last!.id) }
+        change { $0.removeHeir($0.heirs.last!.id) }
         let result = try await workOut(entry, land)
         XCTAssertEqual(shares(result), [spouse: "1/1"])
     }

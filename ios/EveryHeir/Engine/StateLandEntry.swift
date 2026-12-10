@@ -159,37 +159,33 @@ extension StateLandEntry {
         }
     }
 
-    /// What a person's estate answers were given against (`estateFactsByPerson`): every recorded
-    /// death and day known alive, their own marriages, and their own child links.
+    /// The family facts every estate answer was given against (the page's `estateFacts`): each
+    /// recorded death and day known alive, every marriage, and every child link with its answer to
+    /// the inheritance question. A row still blank changes nothing, and names aren't facts the
+    /// answers rest on.
     struct EstateFacts: Equatable, Sendable {
         let lives: [[String]]
-        let marriages: [String]
-        let links: [String]
+        let marriages: [[String]]
+        let links: [[String]]
     }
 
-    /// A row with a person still to choose links no one, so adding and removing it changes
-    /// nothing, as the page skips a marriage with no spouse (`if (person === partner && spouse)`).
-    static func estateFacts(_ entry: OwnFamilyEntry, person: String) -> EstateFacts {
+    static func estateFacts(_ entry: OwnFamilyEntry) -> EstateFacts {
         let lives =
             [[OwnFamilyEntry.holderID, "died", entry.death, ""]]
-            + entry.heirs.map { [$0.id, $0.evidence?.rawValue ?? "", $0.day, $0.diedTo ?? ""] }
-        let marriages = entry.marriages
-            .filter { !$0.partner.isEmpty && !$0.spouse.isEmpty && ($0.partner == person || $0.spouse == person) }
-            .map { "\($0.partner) \($0.spouse) \($0.sex)" }.sorted()
-        // A person's own child links, as child and as parent: the Alabama parents answer is about
-        // the links up to the person's parents.
-        let links = entry.children
-            .filter { !$0.child.isEmpty && !$0.parent.isEmpty && ($0.child == person || $0.parent == person) }
-            .map { "\($0.child) \($0.parent) \($0.eligible.map { $0 ? "yes" : "no" } ?? "")" }.sorted()
+            + entry.heirs.filter { $0.evidence != nil || !$0.day.isEmpty }
+            .map { [$0.id, $0.evidence?.rawValue ?? "", $0.day, $0.diedTo ?? ""] }
+        let marriages = entry.marriages.filter { !$0.partner.isEmpty && !$0.spouse.isEmpty }
+            .map { [$0.partner, $0.spouse, $0.sex] }.sorted { $0.lexicographicallyPrecedes($1) }
+        let links = entry.children.filter { !$0.child.isEmpty && !$0.parent.isEmpty }
+            .map { [$0.child, $0.parent, $0.eligible.map { $0 ? "yes" : "no" } ?? ""] }
+            .sorted { $0.lexicographicallyPrecedes($1) }
         return EstateFacts(lives: lives, marriages: marriages, links: links)
     }
 
-    /// `stateLandAfterEstateFactsEdit`: a person whose estate facts changed loses their estate
-    /// answers.
+    /// `stateLandAfterEstateFactsEdit`: once the family facts change, every estate answer goes.
     mutating func afterEstateFactsEdit(from old: OwnFamilyEntry, to new: OwnFamilyEntry) {
-        for person in answeredEstate where Self.estateFacts(old, person: person) != Self.estateFacts(new, person: person) {
-            clearEstateAnswers(person)
-        }
+        guard Self.estateFacts(old) != Self.estateFacts(new) else { return }
+        for person in answeredEstate { clearEstateAnswers(person) }
     }
 
     /// The page's effects after a change to the family: the land's reach and each person's estate
