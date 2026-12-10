@@ -99,3 +99,152 @@ struct StateLandEntry: Equatable, Sendable {
             asOf: ends.max() ?? span.to)
     }
 }
+
+// MARK: - Answers that stop counting when the facts behind them change
+
+/// The page's rules (state-family-fields.tsx, with the fixes lane's estate-facts rule) for the
+/// answers a change to the family takes away, so an answer given about one set of facts is never
+/// sent with another. The sheet makes every change through these, and ``follow(from:to:)`` after
+/// each change to the family, as the page's effects run after each render.
+extension StateLandEntry {
+    /// The estate answers: rights, and the two Alabama answers.
+    mutating func clearEstateAnswers(_ person: String) {
+        rights[person] = nil
+        parents[person] = nil
+        survival[person] = nil
+    }
+
+    var answeredEstate: Set<String> { Set(rights.keys).union(parents.keys).union(survival.keys) }
+
+    /// `stateLandAfterDeathEdit`: a person's death date changed, so their homestead answer and
+    /// estate answers go.
+    mutating func afterDeathEdit(_ person: String, before: [String]?, after: [String]?) {
+        guard before != after else { return }
+        homestead[person] = nil
+        clearEstateAnswers(person)
+    }
+
+    /// The page's `clearCompleteLists`: a changed child link can change anyone's list of descendants.
+    mutating func clearCompleteLists() { complete = [:] }
+
+    /// `estateStatesByPerson` for the one tract: from its first holder, every person the land could
+    /// reach through a child link answered yes or a marriage, when its state reads the usual-shares
+    /// answer.
+    static func estateStates(state: String, entry: OwnFamilyEntry) -> [String: Set<String>] {
+        guard usualShareStates.contains(state) else { return [:] }
+        var found: [String: Set<String>] = [:]
+        var pending = [OwnFamilyEntry.holderID]
+        var index = 0
+        while index < pending.count {
+            let person = pending[index]
+            index += 1
+            if found[person]?.contains(state) == true { continue }
+            found[person, default: []].insert(state)
+            for link in entry.children where link.parent == person && !link.child.isEmpty && link.eligible == true {
+                pending.append(link.child)
+            }
+            for marriage in entry.marriages {
+                if marriage.partner == person && !marriage.spouse.isEmpty { pending.append(marriage.spouse) }
+                if marriage.spouse == person && !marriage.partner.isEmpty { pending.append(marriage.partner) }
+            }
+        }
+        return found
+    }
+
+    /// `stateLandAfterEstateStateEdit`: a person whose set of states changed loses their estate
+    /// answers.
+    mutating func afterEstateStateEdit(before: [String: Set<String>], after: [String: Set<String>]) {
+        for person in answeredEstate where (before[person] ?? []) != (after[person] ?? []) {
+            clearEstateAnswers(person)
+        }
+    }
+
+    /// What a person's estate answers were given against (`estateFactsByPerson`): every recorded
+    /// death and day known alive, and their own marriages.
+    struct EstateFacts: Equatable, Sendable {
+        let lives: [[String]]
+        let marriages: [String]
+    }
+
+    static func estateFacts(_ entry: OwnFamilyEntry, person: String) -> EstateFacts {
+        let lives =
+            [[OwnFamilyEntry.holderID, "died", entry.death, ""]]
+            + entry.heirs.map { [$0.id, $0.evidence?.rawValue ?? "", $0.day, $0.diedTo ?? ""] }
+        let marriages = entry.marriages.filter { $0.partner == person || $0.spouse == person }
+            .map { "\($0.partner) \($0.spouse) \($0.sex)" }.sorted()
+        return EstateFacts(lives: lives, marriages: marriages)
+    }
+
+    /// `stateLandAfterEstateFactsEdit`: a person whose estate facts changed loses their estate
+    /// answers.
+    mutating func afterEstateFactsEdit(from old: OwnFamilyEntry, to new: OwnFamilyEntry) {
+        for person in answeredEstate where Self.estateFacts(old, person: person) != Self.estateFacts(new, person: person) {
+            clearEstateAnswers(person)
+        }
+    }
+
+    /// The page's effects after a change to the family: the land's reach and each person's estate
+    /// facts are compared with what they were.
+    mutating func follow(from old: OwnFamilyEntry, to new: OwnFamilyEntry) {
+        afterEstateStateEdit(
+            before: Self.estateStates(state: state, entry: old), after: Self.estateStates(state: state, entry: new))
+        afterEstateFactsEdit(from: old, to: new)
+    }
+
+    /// The State picker (`StateLandFields`): a new state takes the homestead answers, and every
+    /// person whose reach changed loses their estate answers.
+    mutating func setState(_ next: String, entry: OwnFamilyEntry) {
+        let before = Self.estateStates(state: state, entry: entry)
+        state = next
+        homestead = [:]
+        afterEstateStateEdit(before: before, after: Self.estateStates(state: next, entry: entry))
+    }
+
+    // MARK: Changes to the family that carry their own clearing
+
+    /// The first holder's death field.
+    mutating func setDeath(_ text: String, in entry: inout OwnFamilyEntry) {
+        let before = entry.deathSpan.map { [$0.from, $0.to] }
+        entry.death = text
+        afterDeathEdit(OwnFamilyEntry.holderID, before: before, after: entry.deathSpan.map { [$0.from, $0.to] })
+    }
+
+    /// The death span an heir's evidence gives, as the page's `updateEvidence` reads it.
+    static func deathSpan(_ heir: OwnFamilyEntry.Heir) -> [String]? {
+        heir.evidence == .died ? [heir.day, heir.diedTo ?? heir.day] : nil
+    }
+
+    /// An heir's survival evidence or evidence date.
+    mutating func updateHeir(
+        _ id: String, in entry: inout OwnFamilyEntry, _ change: (inout OwnFamilyEntry.Heir) -> Void
+    ) {
+        guard let i = entry.heirs.firstIndex(where: { $0.id == id }) else { return }
+        let before = Self.deathSpan(entry.heirs[i])
+        change(&entry.heirs[i])
+        afterDeathEdit(id, before: before, after: Self.deathSpan(entry.heirs[i]))
+    }
+
+    /// A child link's child or parent.
+    mutating func relink(_ id: String, child: String? = nil, parent: String? = nil, in entry: inout OwnFamilyEntry) {
+        entry.relink(id, child: child, parent: parent)
+        clearCompleteLists()
+    }
+
+    /// Removing a child link with both people chosen.
+    mutating func removeChildLink(_ id: String, in entry: inout OwnFamilyEntry) {
+        if let link = entry.children.first(where: { $0.id == id }), !link.child.isEmpty, !link.parent.isEmpty {
+            clearCompleteLists()
+        }
+        entry.removeChildLink(id)
+    }
+
+    /// Removing an heir takes their answers, and every list of descendants when a link names them.
+    mutating func removeHeir(_ id: String, in entry: inout OwnFamilyEntry) {
+        if entry.children.contains(where: { $0.child == id || $0.parent == id }) { clearCompleteLists() }
+        entry.removeHeir(id)
+        born[id] = nil
+        complete[id] = nil
+        homestead[id] = nil
+        clearEstateAnswers(id)
+    }
+}

@@ -11,6 +11,8 @@ struct StateFamilySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entry = OwnFamilyEntry()
     @State private var land = StateLandEntry()
+    /// The family as it was before the last change, for the answers a change takes away.
+    @State private var previous = OwnFamilyEntry()
     @State private var shown: Shown?
     @State private var showing = false
     @State private var card: StopCard?
@@ -90,7 +92,11 @@ struct StateFamilySheet: View {
                 .onChange(of: message) { now in
                     if !now.isEmpty { withAnimation { scroller.scrollTo("state-feedback", anchor: .center) } }
                 }
-                .onChange(of: entry) { _ in card = nil }
+                .onChange(of: entry) { now in
+                    land.follow(from: previous, to: now)
+                    previous = now
+                    card = nil
+                }
                 .onChange(of: land) { _ in card = nil }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -185,13 +191,14 @@ struct StateFamilySheet: View {
         section("Land and first holder") {
             choice(
                 "State", "state-picker",
-                Binding(get: { land.state }, set: { land.state = $0; land.homestead = [:] }),
+                Binding(get: { land.state }, set: { land.setState($0, entry: entry) }),
                 offered.map { ($0, StateWorksheet.name(of: $0)) })
             text("First holder", "state-holder", Binding(get: { entry.holder }, set: { entry.rename(OwnFamilyEntry.holderID, to: $0) }))
             text("Tract name", "state-tract", $entry.tract)
             text("First holder share", "state-share", $entry.share, placeholder: "1/1", keyboard: .numbersAndPunctuation)
             text(
-                "Date of death or range", "state-death", $entry.death, placeholder: "YYYY-MM-DD or two dates",
+                "Date of death or range", "state-death",
+                Binding(get: { entry.death }, set: { land.setDeath($0, in: &entry) }), placeholder: "YYYY-MM-DD or two dates",
                 keyboard: .numbersAndPunctuation)
             if land.otherState {
                 stateQuestions(id: OwnFamilyEntry.holderID, prefix: "state-holder", died: true)
@@ -244,16 +251,18 @@ struct StateFamilySheet: View {
                         "Survival evidence", "state-heir-\(index + 1)-evidence",
                         Binding(
                             get: { heir.evidence?.rawValue ?? "" },
-                            set: { value in update(heir.id) { $0.evidence = OwnFamilyEntry.Evidence(rawValue: value) } }),
+                            set: { value in
+                                land.updateHeir(heir.id, in: &entry) { $0.evidence = OwnFamilyEntry.Evidence(rawValue: value) }
+                            }),
                         [("", "Choose evidence"), ("alive", "Known alive on"), ("died", "Died on")])
                     text(
                         "Evidence date", "state-heir-\(index + 1)-day",
-                        Binding(get: { heir.dateText }, set: { value in update(heir.id) { $0.day = value } }),
+                        Binding(get: { heir.dateText }, set: { value in land.updateHeir(heir.id, in: &entry) { $0.day = value } }),
                         placeholder: "YYYY-MM-DD", keyboard: .numbersAndPunctuation)
                     if land.otherState {
                         stateQuestions(id: heir.id, prefix: "state-heir-\(index + 1)", died: heir.evidence == .died)
                     }
-                    Button("Remove heir") { removeHeir(heir.id) }
+                    Button("Remove heir") { land.removeHeir(heir.id, in: &entry) }
                         .buttonStyle(EdgeButtonStyle())
                         .accessibilityIdentifier("state-heir-\(index + 1)-remove")
                 }
@@ -261,18 +270,6 @@ struct StateFamilySheet: View {
             Button("Add an heir") { entry.addHeir() }
                 .buttonStyle(EdgeButtonStyle())
                 .accessibilityIdentifier("state-add-heir")
-        }
-    }
-
-    private func removeHeir(_ id: String) {
-        entry.removeHeir(id)
-        for key in [id] {
-            land.born[key] = nil
-            land.complete[key] = nil
-            land.rights[key] = nil
-            land.parents[key] = nil
-            land.survival[key] = nil
-            land.homestead[key] = nil
         }
     }
 
@@ -317,11 +314,11 @@ struct StateFamilySheet: View {
                 row("Child link \(index + 1)") {
                     choice(
                         "Child", "state-link-\(index + 1)-child",
-                        Binding(get: { link.child }, set: { entry.relink(link.id, child: $0) }),
+                        Binding(get: { link.child }, set: { land.relink(link.id, child: $0, in: &entry) }),
                         [("", "Choose a person")] + Self.childOptions(entry))
                     choice(
                         "Parent", "state-link-\(index + 1)-parent",
-                        Binding(get: { link.parent }, set: { entry.relink(link.id, parent: $0) }),
+                        Binding(get: { link.parent }, set: { land.relink(link.id, parent: $0, in: &entry) }),
                         [("", "Choose a person")] + people(includeHolder: true))
                     if !link.child.isEmpty, !link.parent.isEmpty {
                         choice(
@@ -331,7 +328,7 @@ struct StateFamilySheet: View {
                                 set: { entry.answer(link.id, eligible: $0.isEmpty ? nil : $0 == "yes") }),
                             [("", "Choose yes or no"), ("yes", "Yes"), ("no", "No")], plainLabel: true)
                     }
-                    Button("Remove child link") { entry.removeChildLink(link.id) }
+                    Button("Remove child link") { land.removeChildLink(link.id, in: &entry) }
                         .buttonStyle(EdgeButtonStyle())
                         .accessibilityIdentifier("state-link-\(index + 1)-remove")
                 }
@@ -366,11 +363,6 @@ struct StateFamilySheet: View {
 
     private func people(includeHolder: Bool) -> [(String, String)] {
         entry.options(includeHolder: includeHolder).map { ($0.id, $0.label) }
-    }
-
-    private func update(_ id: String, _ change: (inout OwnFamilyEntry.Heir) -> Void) {
-        guard let i = entry.heirs.firstIndex(where: { $0.id == id }) else { return }
-        change(&entry.heirs[i])
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
