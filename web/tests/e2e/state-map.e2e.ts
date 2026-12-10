@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { expectAccessibleFromTop, expectReady } from './privacy';
 import { expectPhoneWidth, fillStateForm } from './state-form-fixture';
@@ -83,11 +84,15 @@ test('from the keyboard, a state in the list starts its form, and Florida asks i
 test.describe('when the map cannot load', () => {
   // A service worker's fetch is not seen by page.route.
   test.use({ serviceWorkers: 'block' });
+  const shapes = JSON.parse(readFileSync(new URL('../../public/us-states.json', import.meta.url), 'utf8'));
+  // The committed shapes with Florida's drawn as a single point, which has nothing to press.
+  const pointFlorida = JSON.stringify({ ...shapes, states: { ...shapes.states, FL: { name: 'Florida', d: 'M0 0' } } });
   const json = (body: string) => (route: Route) => route.fulfill({ status: 200, contentType: 'application/json', body });
   for (const [label, url, handle] of [
     ['the map script fails to load', '**/assets/StateMap-*.js', (route: Route) => route.abort()],
     ['the shapes request fails', '**/us-states.json', (route: Route) => route.abort()],
     ['the file is not the shapes file', '**/us-states.json', json('{"viewBox":"0 0 1 1","states":{}}')],
+    ['a covered state\'s shape draws nothing', '**/us-states.json', json(pointFlorida)],
   ] as const) {
     test(`the worked example still opens with its list of states when ${label}`, async ({ page }) => {
       let asked = 0;

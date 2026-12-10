@@ -4,21 +4,61 @@ import { courtCheckedStates, startStateHref } from './covered-states';
 import './state-map.css';
 
 export type StateShapes = { viewBox: string; states: Record<string, { name: string; d: string }> };
+type Box = [left: number, top: number, right: number, bottom: number];
 
 const pathData = /^M[\d .lMz-]+$/;
 
-// The shapes file as the page uses it, or nothing when it isn't one: no map is drawn then, and the
-// list of states under it still starts each state's family.
+// The box a path covers, or nothing when it isn't the path the script writes: M and l, each with
+// whole x y pairs, and z.
+function pathBox(d: string): Box | undefined {
+  const tokens = d.match(/[Mlz]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+  if (tokens.join('') !== d.replaceAll(' ', '')) return;
+  let command = '';
+  let pair: number[] = [];
+  let [x, y, startX, startY] = [0, 0, 0, 0];
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const token of tokens) {
+    if (/[Mlz]/.test(token)) {
+      if (pair.length || (!command && token !== 'M')) return;
+      command = token;
+      if (token === 'z') [x, y] = [startX, startY];
+      continue;
+    }
+    if (command === 'z') return;
+    pair.push(Number(token));
+    if (pair.length < 2) continue;
+    const [a, b] = pair;
+    pair = [];
+    if (command === 'M') {
+      [x, y, startX, startY] = [a, b, a, b];
+      command = 'L';
+    } else if (command === 'L') [x, y] = [a, b];
+    else [x, y] = [x + a, y + b];
+    box.splice(0, 4, Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y));
+  }
+  return pair.length || !command ? undefined : box;
+}
+
+// The shapes file as the page uses it, or nothing when it isn't one. Each covered state must cover
+// some area inside a viewBox with width and height, or it would draw nothing to press. With no
+// shapes, no map is drawn, and the list of states under it still starts each state's family.
 export function readShapes(value: unknown): StateShapes | undefined {
   if (!value || typeof value !== 'object') return;
   const { viewBox, states } = value as { viewBox?: unknown; states?: unknown };
   if (typeof viewBox !== 'string' || !/^-?\d+(?: -?\d+){3}$/.test(viewBox)) return;
-  if (!states || typeof states !== 'object') return;
+  const [left, top, width, height] = viewBox.split(' ').map(Number);
+  if (width <= 0 || height <= 0 || !states || typeof states !== 'object') return;
   const rows: [string, unknown][] = Object.entries(states);
   const valid = rows.every(([code, row]) => {
     if (!/^[A-Z]{2}$/.test(code) || !row || typeof row !== 'object') return false;
     const { name, d } = row as { name?: unknown; d?: unknown };
-    return typeof name === 'string' && typeof d === 'string' && pathData.test(d);
+    if (typeof name !== 'string' || typeof d !== 'string' || !pathData.test(d)) return false;
+    const box = pathBox(d);
+    if (!box) return false;
+    if (!(worksheetStates as readonly string[]).includes(code)) return true;
+    const [x0, y0, x1, y1] = [Math.max(box[0], left), Math.max(box[1], top), Math.min(box[2], left + width),
+      Math.min(box[3], top + height)];
+    return box[2] > box[0] && box[3] > box[1] && x1 > x0 && y1 > y0;
   });
   if (!valid || !worksheetStates.every((state) => rows.some(([code]) => code === state))) return;
   return { viewBox, states: states as StateShapes['states'] };

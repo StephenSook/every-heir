@@ -60,3 +60,17 @@ test('anything but the expected shapes draws no map', () => {
   expect(readShapes({ ...map, states: { ...states, tx: states.TX } })).toBeUndefined();
   expect(readShapes({ ...map, states: { ...states, TX: { d: states.TX.d } } })).toBeUndefined();
 });
+
+test('degenerate geometry draws no map', () => {
+  const { states } = map;
+  const withFlorida = (d: string) => ({ ...map, states: { ...states, FL: { name: 'Florida', d } } });
+  // A covered state that draws nothing, or a line with no area to press.
+  for (const d of ['M0 0', 'M0 0z', 'M0 0l0 0z', 'M10 10l5 0 -5 0z', 'M10 10l0 5 0-5z', 'M0 0l1']) {
+    expect(readShapes(withFlorida(d)), d).toBeUndefined();
+  }
+  expect(readShapes(withFlorida('M10 10l5 0 0 5z'))).toBeDefined();
+  // A viewBox with no width or height hides the whole drawing.
+  for (const viewBox of ['0 0 0 610', '-60 12 1020 0', '0 0 -975 610', '0 0 975 -1']) {
+    expect(readShapes({ ...map, viewBox }), viewBox).toBeUndefined();
+  }
+});
