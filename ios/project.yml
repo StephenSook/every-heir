@@ -11,8 +11,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.5"
-    CURRENT_PROJECT_VERSION: "14"
+    MARKETING_VERSION: "1.6"
+    CURRENT_PROJECT_VERSION: "15"
 packages:
   # The official Relate Swift package, resolved by URL at the exact release.
   Relate:
@@ -65,6 +65,15 @@ targets:
       # The refusal codes with their reason and fix, written by scripts/write_refusals.py.
       # The page and the phones show the same words for the same code.
       - path: ../docs/refusals.json
+        buildPhase: resources
+      # The state worksheet's statements, copied byte for byte to the bundle's top level (the
+      # folder is also named cypher), and the state rule eras and worked example the page's
+      # worker reads, written by web/scripts/generate-state-checks.py. StateWorksheet.swift.
+      - path: ../src/everyheir/states/cypher
+        buildPhase: resources
+      - path: ../web/src/engine/state-checks.json
+        buildPhase: resources
+      - path: ../web/src/engine/state-worked-example.json
         buildPhase: resources
     dependencies:
       - package: Relate

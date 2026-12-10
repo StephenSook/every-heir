@@ -13,6 +13,7 @@ struct LandView: View {
     @State private var owning = false
     @State private var searching = false
     @State private var choosing = false
+    @State private var states = false
 
     var body: some View {
         NavigationStack {
@@ -112,6 +113,7 @@ struct LandView: View {
             .sheet(isPresented: $owning) { OwnFamilySheet() }
             .sheet(isPresented: $searching) { LawSearchSheet() }
             .sheet(isPresented: $choosing) { CourtFamiliesSheet() }
+            .sheet(isPresented: $states) { StateFamilySheet() }
         }
     }
 
@@ -162,6 +164,10 @@ struct LandView: View {
             Button { searching = true } label: { ArrowLabel("Search the law") }
                 .buttonStyle(EdgeButtonStyle())
                 .accessibilityIdentifier("search-the-law")
+            Button { states = true } label: { ArrowLabel(StateFamilySheet.title) }
+                .buttonStyle(EdgeButtonStyle())
+                .disabled(session.busy)
+                .accessibilityIdentifier("land-in-other-states")
         }
     }
 
