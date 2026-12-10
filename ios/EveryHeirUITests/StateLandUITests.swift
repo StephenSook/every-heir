@@ -32,7 +32,12 @@ final class StateLandUITests: XCTestCase {
         expectation(for: NSPredicate(format: "label CONTAINS[c] %@", "verified on this phone"), evaluatedWith: cell)
         waitForExpectations(timeout: 120)
         let open = app.buttons["land-in-other-states"]
-        reveal(open, in: app.scrollViews.firstMatch)
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        // The button is the last in the land screen's scroll view, and the bottom bar (Add a
+        // relative, Worksheet) can cover it until the view is scrolled to its end.
+        for _ in 0..<4 { app.scrollViews.firstMatch.swipeUp() }
+        let bar = app.buttons["add-relative"]
+        if bar.exists { XCTAssertLessThan(open.frame.maxY, bar.frame.minY, "the bottom bar covers the button") }
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: open)
         waitForExpectations(timeout: 60)
         open.tap()
