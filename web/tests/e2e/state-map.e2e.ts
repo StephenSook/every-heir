@@ -43,7 +43,9 @@ test('the worked example maps the eight covered states, Georgia as the court-che
   expect((await fill('a[data-state="FL"] path'))[0]).toBe('rgb(35, 108, 60)');
   expect((await fill(':scope > path'))[0]).toBe('rgb(231, 233, 219)');
 
-  await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Checked against court cases', 'Statute-checked']);
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText([
+    'Full court check', 'Statute-checked (New York also has a smaller court check)',
+  ]);
   const links = section.getByRole('link');
   await expect(links).toHaveText(listed);
   for (const [index, name] of listed.entries()) {
