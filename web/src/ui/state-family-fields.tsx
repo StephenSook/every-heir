@@ -43,6 +43,19 @@ export function stateLandAfterDeathEdit(
   };
 }
 
+// A marriage that changes, goes or names another spouse clears the estate answers of everyone in
+// it, before and after: an answer that nothing changes the usual shares (in New York, that
+// EPTL 5-1.2 bars no spouse) was given about the marriage as it was.
+export function stateLandAfterMarriageEdit(fields: StateFields<string>, people: readonly string[]): StateFields<string> {
+  let changed = false;
+  const rows = fields.people.map((row) => {
+    if (!people.includes(row.person) || !['rights', 'parents', 'survival'].some((key) => key in row)) return row;
+    changed = true;
+    return withoutAnswers(row, ['rights', 'parents', 'survival']);
+  });
+  return changed ? { ...fields, people: rows } : fields;
+}
+
 export function mapStatePeople<A extends string | number, B extends string | number>(
   fields: StateFields<A>, person: (id: A) => B | undefined,
 ): StateFields<B> {
