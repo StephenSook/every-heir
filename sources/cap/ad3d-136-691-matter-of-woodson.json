@@ -1,0 +1,261 @@
+{
+  "id": 4098942,
+  "name": "In the Matter of Christine Woodson, Deceased. Carolyn Clarke, Appellant; Fidelity National Title Insurance Company, Respondent, et al., Respondents",
+  "name_abbreviation": "In re Woodson",
+  "decision_date": "2016-02-03",
+  "docket_number": "",
+  "first_page": "691",
+  "last_page": "694",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "136 A.D.3d 691"
+    },
+    {
+      "type": "parallel",
+      "cite": "24 N.Y.S.3d 706"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "N.Y. App. Div.",
+    "id": 8994,
+    "name": "New York Supreme Court, Appellate Division"
+  },
+  "jurisdiction": {
+    "id": 1,
+    "name_long": "New York",
+    "name": "N.Y."
+  },
+  "cites_to": [
+    {
+      "cite": "75 AD3d 496",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        3981388
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/75/0496-01"
+      ]
+    },
+    {
+      "cite": "64 NY2d 1158",
+      "category": "reporters:state",
+      "reporter": "N.Y.2d",
+      "case_ids": [
+        4399630
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ny-2d/64/1158-01"
+      ]
+    },
+    {
+      "cite": "102 AD2d 258",
+      "category": "reporters:state",
+      "reporter": "A.D.2d",
+      "case_ids": [
+        3376550
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad2d/102/0258-01"
+      ]
+    },
+    {
+      "cite": "13 AD3d 332",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        442407
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/13/0332-01"
+      ]
+    },
+    {
+      "cite": "95 AD3d 1185",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        5678174
+      ],
+      "pin_cites": [
+        {
+          "page": "1189"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/95/1185-01"
+      ]
+    },
+    {
+      "cite": "105 AD3d 704",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        3732101
+      ],
+      "pin_cites": [
+        {
+          "page": "707"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/105/0704-01"
+      ]
+    },
+    {
+      "cite": "117 AD3d 683",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        4299334
+      ],
+      "pin_cites": [
+        {
+          "page": "684"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/117/0683-01"
+      ]
+    },
+    {
+      "cite": "2 AD3d 773",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        1243469
+      ],
+      "pin_cites": [
+        {
+          "page": "774-775"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/2/0773-01"
+      ]
+    },
+    {
+      "cite": "89 AD3d 1016",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        4038589
+      ],
+      "weight": 3,
+      "pin_cites": [
+        {
+          "page": "1017-1018"
+        },
+        {
+          "page": "1017"
+        },
+        {
+          "page": "1017-1018"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/89/1016-01"
+      ]
+    },
+    {
+      "cite": "25 AD3d 420",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        1007461
+      ],
+      "pin_cites": [
+        {
+          "page": "421"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/25/0420-01"
+      ]
+    },
+    {
+      "cite": "49 AD3d 712",
+      "category": "reporters:state",
+      "reporter": "A.D.3d",
+      "case_ids": [
+        3764269
+      ],
+      "pin_cites": [
+        {
+          "page": "716"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad3d/49/0712-01"
+      ]
+    },
+    {
+      "cite": "98 AD2d 74",
+      "category": "reporters:state",
+      "reporter": "A.D.2d",
+      "case_ids": [
+        3355971
+      ],
+      "pin_cites": [
+        {
+          "page": "83"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad2d/98/0074-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 422,
+    "char_count": 6605,
+    "ocr_confidence": 0.754,
+    "pagerank": {
+      "raw": 6.833837894943674e-08,
+      "percentile": 0.4170364758717593
+    },
+    "sha256": "958be7eb8a997885db6b8d0933bfb9ca69bf3bfc7abd558b1e907c9ce326bf6d",
+    "simhash": "1:45a4b8a74cea6d79",
+    "word_count": 1037
+  },
+  "last_updated": "2024-02-27T20:23:01.278510+00:00",
+  "provenance": {
+    "date_added": "2019-08-29",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "Dillon, J.P, Dickerson, Hinds-Radix and Maltese, JJ., concur."
+    ],
+    "parties": [
+      "In the Matter of Christine Woodson, Deceased. Carolyn Clarke, Appellant; Fidelity National Title Insurance Company, Respondent, et al., Respondents."
+    ],
+    "opinions": [
+      {
+        "text": "In a probate proceeding in which the administrator petitioned to set aside certain deeds, the administrator appeals, as limited by her brief, from so much of an order of the Surrogate\u2019s Court, Kings County (Johnson, S.), dated September 16, 2013, as granted the motion of the respondent Fidelity National Title Insurance Company pursuant to CPLR 3211 (a) to dismiss the petition insofar as asserted against it.\nOrdered that the order is affirmed insofar as appealed from, without costs or disbursements.\nThe decedent Christine Woodson died intestate on August 3, 1996, and allegedly was survived by five children: Carolyn Clarke, Michelle Woodson, Lloyd Woodson, Marvin Woodson, and Norval Woodson. Under the laws of intestacy (see EPTL 4-1.1), each of those five children would be entitled to 20% of the net value of the decedent\u2019s estate. The primary asset of the estate was real property located at 2007 Strauss Street, Brooklyn. Letters of administration were issued to Carolyn Clarke (hereinafter the administrator) on December 11, 1998, which restrained her from selling, mortgaging, or otherwise encumbering the property, except upon order of the Surrogate\u2019s Court. On August 18, 2005, Lloyd Woodson and Michelle Woodson, as \u201cheirs at law\u201d of Christine Woodson, executed a bargain and sale deed purporting to transfer the property to Alfanso Gonzalez. The respondent Fidelity National Title Insurance Company (hereinafter Fidelity) issued a title insurance policy in favor of Gonzalez with respect to the subject property.\nSubsequently, Marvin Woodson and Norval Woodson separately executed quitclaim deeds, both dated December 14, 2005, purporting to transfer the property to Gonzalez. A Terraine Woodson, who was not otherwise disclosed as a relative of the decedent, also executed a quitclaim deed on December 14, 2005, purporting to transfer the property to Gonzalez. The administrator did not give a deed to Gonzalez, nor anyone else, either in her individual capacity or in her capacity as administrator of the estate. Thus, only four of the five disclosed children conveyed their share of the property to Gonzalez. Gonzalez later sold the property to Ian Erskine, by way of an August 24, 2006, bargain and sale deed.\nOn or about December 18, 2006, the administrator filed a petition to set aside the deeds that purported to transfer the subject property to Gonzalez. The petition alleged that the property was transferred without the administrator\u2019s consent or an order of the Surrogate\u2019s Court, and that Fidelity and several other entities \u201cparticipated in a transaction seeking to defraud the Estate.\u201d Fidelity appeared in the proceeding, and a guardian ad litem was appointed to represent the interests of Lloyd Woodson, whose whereabouts were unknown when the petition was filed. All other parties defaulted. Fidelity moved, inter alia, pursuant to CPLR 3211 (a) (7) to dismiss the petition insofar as asserted against it. The administrator and Lloyd Woodson\u2019s guardian ad litem opposed the motion. The Surrogate\u2019s Court granted Fidelity\u2019s motion, and the administrator appeals.\n\u201c[A] title company hired by one party is not, absent evidence of fraud, collusion, or other special circumstances, subject to suit for negligent performance by one other than the party who contracted for its services\u201d (Calamari v Grace, 98 AD2d 74, 83 [1983]; see Velazquez v Decaudin, 49 AD3d 712, 716 [2008]; Sabo v Alan B. Brill, P.C., 25 AD3d 420, 421 [2006]). Contrary to the administrator\u2019s contention, the petition fails to state a cause of action against Fidelity to recover damages for aiding and abetting fraud (see Winkler v Battery Trading, Inc., 89 AD3d 1016, 1017-1018 [2011]; cf. Ford v Sivilli, 2 AD3d 773, 774-775 [2003]). \u201cTo plead a cause of action to recover damages for aiding and abetting fraud,\u201d the pleading \u201cmust allege the existence of an underlying fraud, knowledge of the fraud by the aider and abettor, and substantial assistance by the aider and abettor in the achievement of the fraud\u201d (Winkler v Battery Trading, Inc., 89 AD3d at 1017). Here, the petition consists of bare, conclusory allegations, without any supporting detail, which do not meet the specificity requirements of CPLR 3016 (b) to sufficiently plead the existence of an underlying fraud, knowledge thereof on the part of Fidelity, or substantial assistance in achievement of the fraud (see Greenberg v Blake, 117 AD3d 683, 684 [2014]; IndyMac Bank, F.S.B. v Vincoli, 105 AD3d 704, 707 [2013]; Pace v Raisman & Assoc., Esqs., LLP, 95 AD3d 1185, 1189 [2012]; Dumas v Fiorito, 13 AD3d 332 [2004]; see also Winkler v Battery Trading, Inc., 89 AD3d at 1017-1018).\nThe administrator\u2019s claim that Michelle Woodson\u2019s signature on the deed was a forgery was raised for the first time in opposition to Fidelity\u2019s motion and, in any event, is insufficient to defeat the motion. The signature was acknowledged before a notary, and the petitioner failed to present an affidavit by Michelle Woodson attesting that she did not execute the deed or an affidavit from any handwriting expert attesting that the signature on the deed did not match Michelle Woodson\u2019s signature (see generally Son Fong Lum v Antonelli, 102 AD2d 258 [1984], affd 64 NY2d 1158 [1985]; cf. Moffett v Gerardi, 75 AD3d 496 [2010]). Furthermore, while the petitioner purported to submit a copy of Michelle Woodson\u2019s signature for comparison, there was nothing to verify the source of that signature and whether it was, in fact, Michelle Woodson\u2019s signature.\nAccordingly, the Surrogate\u2019s Court properly granted Fidelity\u2019s motion to dismiss the petition insofar as asserted against it. In reaching this determination, we note that Lloyd Woodson\u2019s guardian ad litem did not assert a cross claim against Fidelity, and none of the other respondents in the proceeding appeared to assert such a cross claim.\nContrary to the administrator\u2019s assertion, the Surrogate\u2019s Court did not dismiss the petition insofar as asserted against the defaulting parties herein. To the contrary, the order appealed from granted Fidelity\u2019s motion to dismiss the petition insofar as asserted against it, and set the matter down for an inquest to determine the administrator\u2019s right to relief against Lloyd Woodson and the defaulting parties.\nThe administrator\u2019s remaining contentions are unpreserved for appellate review and, in any event, without merit.\nDillon, J.P, Dickerson, Hinds-Radix and Maltese, JJ., concur.",
+        "type": "majority",
+        "author": null
+      }
+    ],
+    "attorneys": [],
+    "corrections": "",
+    "head_matter": "In the Matter of Christine Woodson, Deceased. Carolyn Clarke, Appellant; Fidelity National Title Insurance Company, Respondent, et al., Respondents.\n[24 NYS3d 706]\u2014"
+  },
+  "file_name": "0691-01",
+  "first_page_order": 515,
+  "last_page_order": 518
+}

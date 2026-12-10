@@ -1,0 +1,121 @@
+{
+  "id": 12288715,
+  "name": "39E67th LLC et al., Appellants, v. Oliver Bivins, Jr., et al., Respondents",
+  "name_abbreviation": "39E67th LLC v. Bivins",
+  "decision_date": "2018-01-23",
+  "docket_number": "",
+  "first_page": "588",
+  "last_page": "589",
+  "citations": [
+    {
+      "type": "official",
+      "cite": "157 A.D.3d 588"
+    },
+    {
+      "type": "parallel",
+      "cite": "69 N.Y.S.3d 631"
+    }
+  ],
+  "court": {
+    "name_abbreviation": "N.Y. App. Div.",
+    "id": 8994,
+    "name": "New York Supreme Court, Appellate Division"
+  },
+  "jurisdiction": {
+    "id": 1,
+    "name_long": "New York",
+    "name": "N.Y."
+  },
+  "cites_to": [
+    {
+      "cite": "160 AD2d 186",
+      "category": "reporters:state",
+      "reporter": "A.D.2d",
+      "case_ids": [
+        3618371
+      ],
+      "pin_cites": [
+        {
+          "page": "187"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ad2d/160/0186-01"
+      ]
+    },
+    {
+      "cite": "190 NY 492",
+      "category": "reporters:state",
+      "reporter": "N.Y.",
+      "case_ids": [
+        4459237
+      ],
+      "pin_cites": [
+        {
+          "page": "495"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ny/190/0492-01"
+      ]
+    },
+    {
+      "cite": "133 NY 170",
+      "category": "reporters:state",
+      "reporter": "N.Y.",
+      "case_ids": [
+        2251356
+      ],
+      "pin_cites": [
+        {
+          "page": "174"
+        }
+      ],
+      "opinion_index": 0,
+      "case_paths": [
+        "/ny/133/0170-01"
+      ]
+    }
+  ],
+  "analysis": {
+    "cardinality": 218,
+    "char_count": 2547,
+    "ocr_confidence": 0.757,
+    "pagerank": {
+      "raw": 4.03580807328026e-08,
+      "percentile": 0.24957400991331927
+    },
+    "sha256": "1e7edfced4738c76e0fa30a7beba6ae57b47041ba55c663a4b62f98fca200be0",
+    "simhash": "1:df722a433a20fbc0",
+    "word_count": 425
+  },
+  "last_updated": "2024-02-27T23:43:12.985451+00:00",
+  "provenance": {
+    "date_added": "2018-10-23",
+    "source": "Harvard",
+    "batch": "2018"
+  },
+  "casebody": {
+    "judges": [
+      "Concur\u2014Sweeny, J.P., Richter, Andrias, Webber, Oing, JJ."
+    ],
+    "parties": [
+      "39E67th LLC et al., Appellants, v Oliver Bivins, Jr., et al., Respondents."
+    ],
+    "opinions": [
+      {
+        "text": "Order, Supreme Court, New York County (Saliann Scarpulla, J.), entered August 18, 2016, which, insofar as appealed from, granted defendants\u2019 motion for summary judgment dismissing the breach of contract cause of action and denied plaintiffs\u2019 cross motion for summary judgment on that cause of action, unanimously affirmed, with costs.\nIn the 2013 \u201cSummary of Terms\u201d (the contract on which plaintiffs sue), defendants Oliver Bivins, Jr. (Oliver Jr.) and Estate of Lorna Bivins agreed to transfer 20% of 39 East 67th Street to plaintiff Beachton Tuxedo LLC in exchange for, inter alia, Beachton\u2019s release of its claim to 40% of 808 Lexington Avenue, which claim was based on an October 2012 agreement between Beachton and Oliver Jr. The motion court found that this consideration was illusory because Oliver Jr. could not have conveyed any interest in 808 Lexington Avenue as of October 2012. However, Lorna (Oliver Jr.\u2019s mother) owned at least 50%, and possibly 100%, of the Lexington Avenue property. When she died intestate in February 2011, title to that property vested in Oliver Jr., her only child and heir (see Matter of Kingsland v Murray, 133 NY 170, 174 [1892]; see also Matter of Ramsdill, 190 NY 492, 495 [1908]). Thus, as the owner of at least 50% of 808 Lexington Avenue, Oliver Jr. had the power in October 2012 to agree to give 40% of the property to Beachton.\nWe affirm the dismissal of the contract claim. First, the only proper plaintiff on this claim is Beachton; none of the other plaintiffs were parties to the Summary of Terms. Second, as to Beachton, reading the Summary of Terms together with the October 2012 agreement to which it refers (see e.g. Nolfi Masonry Corp. v Lasker-Goldman Corp., 160 AD2d 186, 187 [1st Dept 1990]), it is clear that Beachton had the right to convert its mortgage note into equity as long as the note had not been paid in full. However, in December 2014, Beachton was paid in full. In opposition to plaintiffs\u2019 cross motion, Oliver Jr. submitted an affidavit saying, \u201cI never agreed to give [plaintiff Edward Kuhnel, a member and organizer of Beachton] both the 808 Lexington mortgage and equity to exchange for equity in 67th Street .... [I]t was either one or the other.\u201d The affidavit that plaintiffs submitted in reply on their cross motion did not dispute this.\nWe have considered plaintiffs\u2019 remaining contentions, and find them unavailing.\nConcur\u2014Sweeny, J.P., Richter, Andrias, Webber, Oing, JJ.",
+        "type": "majority",
+        "author": null
+      }
+    ],
+    "attorneys": [],
+    "corrections": "",
+    "head_matter": "39E67th LLC et al., Appellants, v Oliver Bivins, Jr., et al., Respondents.\n[69 NYS3d 631]"
+  },
+  "file_name": "0588-01",
+  "first_page_order": 422,
+  "last_page_order": 423
+}

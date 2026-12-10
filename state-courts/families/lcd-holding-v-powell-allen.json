@@ -1,0 +1,296 @@
+{
+  "id": "lcd-holding-v-powell-allen",
+  "title": "LCD Holding Corp. v. Powell-Allen (N.Y. App. Div. 2022)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc",
+  "encoded_by": "court lane session, which read each whole opinion, the court's figures included",
+  "opinion": {
+    "source": "nyreporter-2022-01447",
+    "cite": "LCD Holding Corp. v. Powell-Allen, 203 A.D.3d 811 (2d Dep't 2022)"
+  },
+  "people": [
+    {
+      "id": "lcd-decedent",
+      "name": "the decedent (owner of the Sterling Place property)",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": "2000-10-16",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "the son of his predeceased son"
+        ],
+        "died": [
+          "On October 16, 2000, the decedent died intestate, possessed of the subject property, and leaving six distributees: five children"
+        ],
+        "descendants_complete": [
+          "leaving six distributees: five children",
+          "and one grandson",
+          "the son of his predeceased son"
+        ]
+      },
+      "descendants_complete": true,
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Six distributees, five children and one grandson by a predeceased son, is the opinion's full list, and leaves no spouse."
+    },
+    {
+      "id": "lcd-son-2007",
+      "name": "a son of the decedent (died in 2007)",
+      "named": false,
+      "sex": "M",
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": "2007-10-06",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "thereafter died on October 6, 2007, leaving a single distributee, his son,"
+        ],
+        "born": [
+          "leaving six distributees: five children"
+        ],
+        "died": [
+          "thereafter died on October 6, 2007, leaving a single distributee, his son,"
+        ],
+        "descendants_complete": [
+          "thereafter died on October 6, 2007, leaving a single distributee, his son,"
+        ]
+      },
+      "descendants_complete": true,
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it. He left a single distributee, his son, so no spouse."
+    },
+    {
+      "id": "lcd-child-deed",
+      "name": "a child of the decedent (deed of March 17, 2017)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-03-17",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "leaving six distributees: five children"
+        ],
+        "alive_on": [
+          "Subsequently, by deed dated March 17, 2017,",
+          "jointly conveyed their interests in the subject property to 912 Sterling Corp."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it. Joined the son of the 2007 death in the March 17, 2017 deed."
+    },
+    {
+      "id": "lcd-defendant-1",
+      "name": "a child of the decedent (defendant, 1 of 3)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-04-01",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "leaving six distributees: five children"
+        ],
+        "alive_on": [
+          "In April 2017, 912 Sterling Corp., as the",
+          "(hereinafter collectively the defendants)"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it. Sued as a defendant in April 2017, so entered as alive on April 1, 2017, a day no later than that month."
+    },
+    {
+      "id": "lcd-defendant-2",
+      "name": "a child of the decedent (defendant, 2 of 3)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-04-01",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "leaving six distributees: five children"
+        ],
+        "alive_on": [
+          "In April 2017, 912 Sterling Corp., as the",
+          "(hereinafter collectively the defendants)"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it. Sued as a defendant in April 2017, so entered as alive on April 1, 2017, a day no later than that month."
+    },
+    {
+      "id": "lcd-defendant-3",
+      "name": "a child of the decedent (defendant, 3 of 3)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-04-01",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "leaving six distributees: five children"
+        ],
+        "alive_on": [
+          "In April 2017, 912 Sterling Corp., as the",
+          "(hereinafter collectively the defendants)"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it. Sued as a defendant in April 2017, so entered as alive on April 1, 2017, a day no later than that month."
+    },
+    {
+      "id": "lcd-son-predeceased",
+      "name": "a son of the decedent who died before him",
+      "named": false,
+      "sex": "M",
+      "born": null,
+      "born_by": null,
+      "died": {
+        "before": "2000-10-16"
+      },
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "the son of his predeceased son"
+        ],
+        "died": [
+          "the son of his predeceased son"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Predeceased the decedent. He held no share, so his death is not settled."
+    },
+    {
+      "id": "lcd-grandson",
+      "name": "the decedent's grandson (son of the predeceased son)",
+      "named": false,
+      "sex": "M",
+      "born": {
+        "before": "2000-10-16"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-03-17",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "and one grandson"
+        ],
+        "born": [
+          "and one grandson"
+        ],
+        "alive_on": [
+          "By separate deed of the same date,",
+          "conveyed his interest in the subject property to 912 Sterling Corp."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: one of the six distributees at it."
+    },
+    {
+      "id": "lcd-grandson-2007",
+      "name": "the son of the son who died in 2007",
+      "named": false,
+      "sex": "M",
+      "born": {
+        "before": "2007-10-06"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2017-03-17",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "thereafter died on October 6, 2007, leaving a single distributee, his son,"
+        ],
+        "born": [
+          "thereafter died on October 6, 2007, leaving a single distributee, his son,"
+        ],
+        "alive_on": [
+          "Subsequently, by deed dated March 17, 2017,",
+          "jointly conveyed their interests in the subject property to 912 Sterling Corp."
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before his father's death: his father's single distributee at it."
+    }
+  ],
+  "children": [
+    {
+      "child": "lcd-son-2007",
+      "parent": "lcd-decedent",
+      "quote": "leaving six distributees: five children"
+    },
+    {
+      "child": "lcd-child-deed",
+      "parent": "lcd-decedent",
+      "quote": "leaving six distributees: five children"
+    },
+    {
+      "child": "lcd-defendant-1",
+      "parent": "lcd-decedent",
+      "quote": "leaving six distributees: five children"
+    },
+    {
+      "child": "lcd-defendant-2",
+      "parent": "lcd-decedent",
+      "quote": "leaving six distributees: five children"
+    },
+    {
+      "child": "lcd-defendant-3",
+      "parent": "lcd-decedent",
+      "quote": "leaving six distributees: five children"
+    },
+    {
+      "child": "lcd-son-predeceased",
+      "parent": "lcd-decedent",
+      "quote": "the son of his predeceased son"
+    },
+    {
+      "child": "lcd-grandson",
+      "parent": "lcd-son-predeceased",
+      "quote": "the son of his predeceased son"
+    },
+    {
+      "child": "lcd-grandson-2007",
+      "parent": "lcd-son-2007",
+      "quote": "leaving a single distributee, his son,"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "lcd-decedent",
+      "tract": "lcd-sterling-place",
+      "tract_name": "real property known as 912 Sterling Place in Brooklyn",
+      "state": "NY",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "(hereinafter the decedent) certain real property known as 912 Sterling Place in Brooklyn"
+    }
+  ],
+  "deaths": [
+    "lcd-decedent",
+    "lcd-son-2007"
+  ],
+  "note": "The 2007 death leaves a single distributee, so it is settled by the same rule. The deeds of March 17, 2017 are not inheritance and are not entered."
+}
