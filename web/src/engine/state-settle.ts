@@ -320,8 +320,13 @@ function alabama(db: RelateDb, x: string, ctx: Facts, spouse: Spouse | undefined
     ...byBranchRepresentation(x, branches(descendants), half)];
 }
 
-function floridaOrNewYork(db: RelateDb, state: 'FL' | 'NY', x: string, ctx: Context, spouse: Spouse | undefined,
+function floridaOrNewYork(db: RelateDb, state: 'FL' | 'NY', x: string, ctx: Facts, spouse: Spouse | undefined,
   descendants: Descendant[]): Planned[] {
+  // EPTL 5-1.2 can bar the spouse (engine.py reads the same answer). Only a Yes lets a spouse take: a
+  // No doesn't establish a disqualification, so it refuses like no answer.
+  if (state === 'NY' && spouse && ctx.special_rights_resolved !== true) {
+    throw refusal(x, 'state_special_rights_unresolved', 'New York spousal disqualification (EPTL 5-1.2)');
+  }
   if (!descendants.some(({ status }) => status === 'survives')) {
     if (!spouse) throw refusal(x, 'state_heir_class_unmodeled', 'no spouse or descendant survived');
     return [{ heir: spouse.id, share: one, quote: SPOUSE_ALONE }];

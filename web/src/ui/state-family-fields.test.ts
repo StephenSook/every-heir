@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   alabamaParentNote, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, stateLandAfterEstateStateEdit,
+  stateLandAfterMarriageEdit,
 } from './state-family-fields';
 
 test('shows estate questions for each tract holder and possible heirs in that state', () => {
@@ -19,6 +20,12 @@ test('shows estate questions for each tract holder and possible heirs in that st
     ['owner', new Set(['NC'])], ['child', new Set(['NC', 'AL'])],
     ['grandchild', new Set(['NC', 'AL'])], ['spouse', new Set(['NC', 'AL'])],
   ]));
+});
+
+// New York needs the same answer before it gives a spouse the whole tract (N.Y. EPTL § 5-1.2).
+test('New York land asks the estate question of its holder and the people who could inherit it', () => {
+  expect(estateStatesByPerson([{ holder: 'owner', state: 'NY' }], [], [{ partner: 'owner', spouse: 'spouse' }]))
+    .toEqual(new Map([['owner', new Set(['NY'])], ['spouse', new Set(['NY'])]]));
 });
 
 test('a changed set of estate states removes only the affected answers', () => {
@@ -110,4 +117,16 @@ test('a changed death clears that person\'s estate answers and leaves no empty k
   expect(after.people).toEqual([{ person: 'a', complete: true }, { person: 'b', rights: true }]);
   expect(Object.keys(after.people[0])).toEqual(['person', 'complete']);
   expect(stateLandAfterDeathEdit(fields, 'a', ['2024-06-01', '2024-06-01'], ['2024-06-01', '2024-06-01'])).toBe(fields);
+});
+
+test('a marriage edit clears the estate answers of everyone in the marriage, before and after', () => {
+  const fields = { primary: firstLand, extra: [], people: [
+    { person: 'owner', born: '1950', complete: true, rights: true },
+    { person: 'first-spouse', rights: false, parents: true, survival: true },
+    { person: 'child', rights: true },
+  ] };
+  expect(stateLandAfterMarriageEdit(fields, ['owner', 'first-spouse', 'owner', 'second-spouse']).people).toStrictEqual([
+    { person: 'owner', born: '1950', complete: true }, { person: 'first-spouse' }, fields.people[2],
+  ]);
+  expect(stateLandAfterMarriageEdit(fields, ['', 'second-spouse'])).toBe(fields);
 });
