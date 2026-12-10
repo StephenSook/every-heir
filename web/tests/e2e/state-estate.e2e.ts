@@ -155,6 +155,34 @@ test('North Carolina asks the estate question again after a surviving spouse is 
   await expect(tract.locator('.state-owners h3')).toHaveCount(0);
 });
 
+test('an empty heir or marriage row added and removed keeps the estate answer', async ({ page }) => {
+  const form = await openForm(page);
+  const example = vector('nc-spouse-one-line');
+  const owner = example.people.get('owner')!;
+  const spouse = example.people.get('spouse')!;
+  const child = example.people.get('child')!;
+  const family: FamilyFileValues = {
+    holder: owner.name, tract: example.tractName, share: '1/1', death: owner.died!,
+    heirs: [{ name: spouse.name, evidence: 'alive', day: spouse.alive_on! }, { name: child.name, evidence: 'alive', day: child.alive_on! }],
+    marriages: [{ spouse: 1, sex: 'F' }], children: [{ child: 2, parent: 'first-holder', eligible: 'yes' }], electionAnswer: '',
+    stateLand: {
+      primary: { state: 'NC', homestead: [] }, extra: [],
+      people: [{ person: 0, born: owner.born, complete: true, rights: true }, { person: 1, born: spouse.born }, { person: 2, born: child.born }],
+    },
+  };
+  await form.getByLabel('Open family file').setInputFiles({ name: 'family.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'every-heir-family', version: 1, ...family })) });
+  const rights = form.getByRole('group', { name: 'Land and first holder' }).getByLabel(usualShares);
+  await expect(rights).toHaveValue('yes');
+  await form.getByRole('button', { name: 'Add an heir' }).click();
+  await form.getByRole('group', { name: 'Heir 3', exact: true }).getByRole('button', { name: 'Remove heir' }).click();
+  await form.getByRole('button', { name: 'Add a marriage' }).click();
+  await form.getByRole('group', { name: 'Marriage 2' }).getByRole('button', { name: 'Remove marriage' }).click();
+  await form.getByRole('button', { name: 'Add a child link' }).click();
+  await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
+  await expect(rights).toHaveValue('yes');
+});
+
 test('Virginia asks for a new estate answer after a tract moves from South Carolina', async ({ page }) => {
   const form = await openForm(page);
   const example = vector('sc-spouse-only');
@@ -286,7 +314,9 @@ test('Alabama needs survival and parent answers on the deceased heir row', async
   await parents.selectOption('yes');
   await expect(parentNote).toHaveCount(0);
   await form.getByRole('group', { name: 'Child link 2' }).getByRole('button', { name: 'Remove child link' }).click();
-  await expect(parents).toHaveValue('yes');
+  // The Yes was given with that link entered, so it is asked again.
+  for (const answer of [rights, parents, survival]) await expect(answer).toHaveValue('');
+  await parents.selectOption('yes');
   await expect(parentNote).toBeVisible();
   await expect(parentNote).toHaveText(`No link to ${owner.name} for ${secondParent.name}. A parent counts only with a child link.`);
   await expectPhoneWidth(page);

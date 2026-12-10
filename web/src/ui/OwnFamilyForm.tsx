@@ -30,7 +30,7 @@ import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
-  birthSpan, CompleteChildren, EstateQuestions, estateFactsByPerson, estateStatesByPerson, firstLand, stateLandAfterDeathEdit,
+  birthSpan, CompleteChildren, EstateQuestions, estateFacts, estateStatesByPerson, firstLand, stateLandAfterDeathEdit,
   StateLandFields, stateLandAfterEstateFactsEdit, stateLandAfterEstateStateEdit, withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
@@ -111,7 +111,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const election = useRef<HTMLSelectElement>(null);
   const focusedExample = useRef(0);
   const previousEstateStates = useRef<ReturnType<typeof estateStatesByPerson> | undefined>(undefined);
-  const previousEstateFacts = useRef<ReturnType<typeof estateFactsByPerson> | undefined>(undefined);
+  const previousEstateFacts = useRef<string | undefined>(undefined);
   // Set when a file opens: its answer is checked against the opened family's widows the first time
   // the first holder's status can be read, and dropped unless they are the widows it names.
   const checkOpenedAnswer = useRef(false);
@@ -144,14 +144,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     previousEstateStates.current = estateStates;
     if (before) setStateLand((land) => stateLandAfterEstateStateEdit(land, before, estateStates));
   }, [estateStates]);
-  const estateFacts = useMemo(() => estateFactsByPerson(
-    [{ id: holderId, evidence: 'died', day: death }, ...heirs], marriages,
-  ), [death, heirs, marriages]);
+  const familyFacts = estateFacts([{ id: holderId, evidence: 'died', day: death }, ...heirs], marriages, children);
   useLayoutEffect(() => {
     const before = previousEstateFacts.current;
-    previousEstateFacts.current = estateFacts;
-    if (before) setStateLand((land) => stateLandAfterEstateFactsEdit(land, before, estateFacts));
-  }, [estateFacts]);
+    previousEstateFacts.current = familyFacts;
+    if (before !== undefined) setStateLand((land) => stateLandAfterEstateFactsEdit(land, before, familyFacts));
+  }, [familyFacts]);
   const familyLinks = { heirs, children, marriages };
   const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
   const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
