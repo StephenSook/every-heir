@@ -145,6 +145,22 @@ val bundleCourtExport = tasks.register<CopyIntoAssets>("bundleCourtExport") {
     }
 }
 
+// The state land page's rules, the same files the web worker reads: each other state's eras and
+// quotes (state-checks.json, made by web/scripts/generate-state-checks.py), the release list, the
+// worked example, and the rules-only export for Georgia's eras, checked against its manifest line.
+val stateRulesExport = "data/export/rules-only.json"
+val bundleStates = tasks.register<CopyIntoAssets>("bundleStates") {
+    files.from(
+        rootDir.resolve("../web/src/engine/state-checks.json"),
+        rootDir.resolve("../web/src/engine/state-release.json"),
+        rootDir.resolve("../web/src/engine/state-worked-example.json"),
+        rootDir.resolve("../$stateRulesExport"),
+    )
+    inputs.file(engineManifest)
+    folder.set("states")
+    doFirst { checkPinned(stateRulesExport, engineManifest) }
+}
+
 val bundleRefusals = tasks.register<CopyIntoAssets>("bundleRefusals") {
     files.from(rootDir.resolve("../docs/refusals.json"))
     folder.set("docs")
@@ -273,6 +289,7 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(bundleCypher, CopyIntoAssets::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleStore, CopyIntoAssets::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleRefusals, CopyIntoAssets::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleStates, CopyIntoAssets::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleCourtExport, CopyIntoAssets::outputDir)
         variant.androidTest?.sources?.assets
             ?.addGeneratedSourceDirectory(spikeFixtures, CopyIntoAssets::outputDir)

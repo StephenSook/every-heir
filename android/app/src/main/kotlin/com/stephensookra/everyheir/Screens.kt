@@ -88,6 +88,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
     var owning by rememberSaveable { mutableStateOf(false) }
     var lawSearch by rememberSaveable { mutableStateOf(false) }
     var lawWords by rememberSaveable { mutableStateOf("") }
+    var stateLand by rememberSaveable { mutableStateOf(false) }
     var pathOwner by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = model.snapshot
     val land = snapshot?.days?.getOrNull(model.selected)
@@ -95,10 +96,11 @@ internal fun EveryHeir(model: FamilyViewModel) {
     val worksheet = model.worksheet
     val shareContract = remember { ActivityResultContracts.StartActivityForResult() }
     val shareLauncher = rememberLauncherForActivityResult(shareContract) { model.worksheetShare.finish() }
-    BackHandler(worksheet != null || holding != null || model.courtPickerOpen || lawSearch) {
+    BackHandler(worksheet != null || holding != null || model.courtPickerOpen || lawSearch || stateLand) {
         when {
             model.courtPickerOpen -> model.closeCourtPicker()
             lawSearch -> lawSearch = false
+            stateLand -> stateLand = false
             else -> {
                 model.closeWorksheet()
                 pathOwner = null
@@ -110,6 +112,12 @@ internal fun EveryHeir(model: FamilyViewModel) {
             CourtPicker(model)
         } else if (lawSearch) {
             LawSearchScreen(model, lawWords, { lawWords = it }) { lawSearch = false }
+        } else if (stateLand) {
+            StateLandScreen(model, back = { stateLand = false }, startOwn = {
+                stateLand = false
+                model.ownDraft = OwnFamilyEntry()
+                owning = true
+            })
         } else if (worksheet != null) {
             WorksheetScreen(worksheet, model.worksheetShare, { shareLauncher.launch(it) }, model::closeWorksheet)
         } else if (holding != null) {
@@ -129,6 +137,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
                 },
                 courtPicker = model::showCourts,
                 lawSearch = { lawSearch = true },
+                stateLand = { stateLand = true },
             )
         }
     }
@@ -141,7 +150,7 @@ internal fun EveryHeir(model: FamilyViewModel) {
 private fun LandScreen(
     snapshot: FamilySnapshot?, land: Land?, model: FamilyViewModel, family: () -> Unit,
     about: () -> Unit, sharePaths: (String) -> Unit, startOwn: () -> Unit, courtPicker: () -> Unit,
-    lawSearch: () -> Unit,
+    lawSearch: () -> Unit, stateLand: () -> Unit,
 ) {
     Column {
         Column(
@@ -223,6 +232,7 @@ private fun LandScreen(
                     Action("Court families", courtPicker,
                         Modifier.fillMaxWidth().testTag("court-families"), enabled = !model.busy, arrow = true)
                     Action("Search the law", lawSearch, Modifier.fillMaxWidth(), arrow = true)
+                    Action("Land in other states", stateLand, Modifier.fillMaxWidth().testTag("land-in-states"), arrow = true)
                 }
             }
         }
@@ -748,7 +758,7 @@ private fun SharePathsScreen(
 }
 
 @Composable
-private fun DocumentHeader(title: String, back: () -> Unit, enabled: Boolean = true) {
+internal fun DocumentHeader(title: String, back: () -> Unit, enabled: Boolean = true) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
