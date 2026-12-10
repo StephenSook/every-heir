@@ -18,26 +18,41 @@ const share = `${opening.num}/${opening.den}`;
 const built = readdirSync(fileURLToPath(new URL('../../dist/assets/', import.meta.url)));
 const readerChunks = built.filter((name) => /^gedcom-import-[\w-]+\.js$/.test(name));
 const fontFiles = built.filter((name) => /\.woff2?$/.test(name));
-// The headers a browser sends with a plain GET for one of the page's files. Any other header fails.
-const plainHeader = new RegExp('^(?:host|connection|accept|accept-encoding|accept-language|user-agent|referer|origin|priority|'
-  + 'cache-control|pragma|if-none-match|if-modified-since|sec-ch-ua|sec-ch-ua-mobile|sec-ch-ua-platform|sec-fetch-dest|'
-  + 'sec-fetch-mode|sec-fetch-site|sec-fetch-user|upgrade-insecure-requests|dnt|te)$');
+// Headers whose value can differ between two plain requests for the page's own files: who asked
+// (checked below to be one of the page's own URLs) and the browser's scheduling hint.
+const varying = new Set(['referer', 'priority']);
 
-// Every request after the page was ready is checked, none dropped: each is a GET with no body and
-// only a browser's own headers, for the reader's chunk (at most once) or a page font, at its exact
-// built URL. The file and the family stay in the tab.
-async function expectOwnFilesOnly(page: Page, requests: Request[]) {
+// Every request after the page was ready is checked, none dropped: each is a GET with no body for
+// the reader's chunk (at most once) or a page font, at its exact built URL, and every header but
+// those two is one the browser sent, with the same value, for the page's own first script or font
+// before the import. (A request the service worker answers lists fewer headers, which carry less.)
+// The file and the family stay in the tab.
+async function expectOwnFilesOnly(page: Page, requests: Request[], before: Request[]) {
   expect(readerChunks).toHaveLength(1);
   const reader = new URL(`assets/${readerChunks[0]}`, page.url()).href;
   const allowed = new Set([reader, ...fontFiles.map((name) => new URL(`assets/${name}`, page.url()).href)]);
+  const fixed = (headers: Record<string, string>) => Object.fromEntries(Object.entries(headers).filter(([name]) => !varying.has(name)));
+  const baseline = async (path: RegExp) => {
+    const first = before.find((request) => path.test(new URL(request.url()).pathname));
+    if (!first) throw new Error(`No request for ${path} before the import to compare with.`);
+    return fixed(await first.allHeaders());
+  };
+  const script = await baseline(/\/assets\/index-[\w-]+\.js$/);
+  const font = await baseline(/\.woff2$/);
+  const origin = new URL(page.url()).origin;
   for (const request of requests) {
     const url = request.url();
     expect(allowed.has(url), url).toBe(true);
     expect(request.method(), url).toBe('GET');
     expect(request.postDataBuffer(), url).toBeNull();
     const headers = await request.allHeaders();
-    expect(Object.keys(headers).filter((name) => !plainHeader.test(name)), url).toEqual([]);
-    expect(headers.referer ?? '', url).not.toMatch(/[?#]/);
+    const expected = url === reader ? script : font;
+    expect(Object.fromEntries(Object.entries(fixed(headers)).filter(([name, value]) => expected[name] !== value)), url).toEqual({});
+    // An empty referer (a request the service worker answers, in Chromium) names nobody.
+    if (headers.referer) {
+      const from = new URL(headers.referer);
+      expect(`${from.origin} ${from.search}${from.hash}`, url).toBe(`${origin} `);
+    }
   }
   expect(requests.filter((request) => request.url() === reader).length).toBeLessThanOrEqual(1);
 }
@@ -107,7 +122,7 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await expect(form.locator('select[name^="eligibility-"]')).toHaveCount(facts.child_of.length);
   await expect(form.locator('select[name^="eligibility-"]').first()).toHaveValue('');
   expect(await privateState(page, context)).toEqual(stored);
-  await expectOwnFilesOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready), requests.slice(0, ready));
 });
 
 test('the menu opens the same picker and Cancel keeps the current family', async ({ page, context }) => {
@@ -135,7 +150,7 @@ test('the menu opens the same picker and Cancel keeps the current family', async
   await expect(page.getByLabel(importLabel, { exact: true })).toHaveValue('');
   expect(await values()).toEqual(before);
   expect(await privateState(page, context)).toEqual(stored);
-  await expectOwnFilesOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready), requests.slice(0, ready));
 });
 
 // The sample is the Reed court family, so worked out with the court record's own answers it gives
@@ -164,7 +179,7 @@ test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to t
   await expect(review).toHaveCount(0);
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
   expect(await privateState(page, context)).toEqual(stored);
-  await expectOwnFilesOnly(page, requests.slice(ready));
+  await expectOwnFilesOnly(page, requests.slice(ready), requests.slice(0, ready));
 
   // The court record names each linked child as an heir, and the widow's choice of a child's part.
   const eligibility = form.locator('select[name^="eligibility-"]');
@@ -280,4 +295,20 @@ test.describe('while the reader loads', () => {
     await expect(loading).toHaveCount(0);
     await expect(form.getByLabel('Tract name')).toHaveValue('Typed while it loads');
   });
+});
+
+// The privacy check itself fails a request for the reader's exact URL that carries data in a header.
+test('the request check fails a reader request whose headers differ from the page\'s own', async ({ page, context }) => {
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
+  await startFamily(page);
+  const ready = requests.length;
+  const reader = new URL(`assets/${readerChunks[0]}`, page.url()).href;
+  await page.evaluate((url) => fetch(url, { headers: { 'Accept-Language': 'en-US-x-reed' } }).then(() => undefined), reader);
+  await expect.poll(() => requests.length).toBeGreaterThan(ready);
+  const sent = requests.slice(ready);
+  expect(sent.map((request) => request.url())).toEqual([reader]);
+  let failure = '';
+  await expectOwnFilesOnly(page, sent, requests.slice(0, ready)).catch((error: unknown) => { failure = String(error); });
+  expect(failure).toContain('accept-language');
 });
