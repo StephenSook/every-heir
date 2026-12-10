@@ -74,6 +74,10 @@ test('a date that answers a stop settles the death on save', async ({ page }) =>
   await expectReady(page);
   const card = page.locator('[data-stopped-death="james-payton-sr"]');
   await expect(card).toBeVisible();
+  // The card's "Both orders of death" panel arrives from the worker after the page is ready and
+  // pushes Edit family down. A press that starts before it lands and ends after is no click, so
+  // wait for both of its answers before pressing.
+  await expect(card.locator('[data-both-ways="james-payton-sr"] .both-ways-branch')).toHaveCount(2);
   await page.getByRole('button', { name: 'Edit family' }).click();
   const sheet = page.getByRole('dialog', { name: 'Edit family' });
   await sheet.getByRole('tab', { name: 'Change a date' }).click();
