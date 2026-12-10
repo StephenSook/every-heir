@@ -89,7 +89,60 @@
     },
     {
       "id": "ny-spouse-only",
-      "basis": "EPTL § 4-1.1(a)(2): spouse and no issue.",
+      "basis": "EPTL § 4-1.1(a)(2): spouse and no issue. The estate record confirms that nothing changes the usual shares, so EPTL § 5-1.2 does not bar the spouse.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          }
+        ],
+        "children": [],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "owners": {
+            "spouse": "1/1"
+          }
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-unconfirmed",
+      "basis": "EPTL § 5-1.2(a): a spouse is not a surviving spouse after, among other things, a divorce, an annulment, a final separation judgment against the spouse, abandonment or a failure to support. The estate record does not confirm that nothing changes the usual shares.",
       "as_of": "2024-12-31",
       "family": {
         "people": [
@@ -133,9 +186,69 @@
       },
       "expected": {
         "ny-tract": {
-          "owners": {
-            "spouse": "1/1"
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-disqualified-parent",
+      "basis": "EPTL §§ 5-1.2(a), 4-1.1(a)(2), (a)(4): the estate record shows something changes the usual shares, which does not establish that the spouse is disqualified. Without a Yes the worksheet does not choose between the spouse and the parent.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "parent",
+            "name": "Parent",
+            "born": "1928",
+            "alive_on": "2025-01-01"
           }
+        ],
+        "children": [
+          {
+            "child": "owner",
+            "parent": "parent"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "state_special_rights_unresolved"
         }
       }
     },
@@ -268,7 +381,73 @@
     },
     {
       "id": "ny-spouse-and-issue",
-      "basis": "EPTL § 4-1.1(a)(1): the fixed dollar amount and half of the residue require estate value and allocation.",
+      "basis": "EPTL § 4-1.1(a)(1): the fixed dollar amount and half of the residue require estate value and allocation. The estate record confirms that nothing changes the usual shares, so EPTL § 5-1.2 does not bar the spouse.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": true
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "ny_estate_value_required"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-and-issue-unconfirmed",
+      "basis": "EPTL § 5-1.2(a): the record does not confirm that nothing changes the usual shares, so it does not establish whether the spouse is a surviving spouse.",
       "as_of": "2024-12-31",
       "family": {
         "people": [
@@ -327,7 +506,73 @@
       },
       "expected": {
         "ny-tract": {
-          "refusal": "ny_estate_value_required"
+          "refusal": "state_special_rights_unresolved"
+        }
+      }
+    },
+    {
+      "id": "ny-spouse-disqualified-issue",
+      "basis": "EPTL §§ 5-1.2(a), 4-1.1(a)(1), (a)(3): the estate record shows something changes the usual shares, which does not establish that the spouse is disqualified. Without a Yes the worksheet does not choose between the spouse's share and the issue taking the whole.",
+      "as_of": "2024-12-31",
+      "family": {
+        "people": [
+          {
+            "id": "owner",
+            "name": "Owner",
+            "born": "1950",
+            "died": "2024-06-01",
+            "descendants_complete": true,
+            "special_rights_resolved": false
+          },
+          {
+            "id": "spouse",
+            "name": "Spouse",
+            "born": "1951",
+            "alive_on": "2025-01-01",
+            "descendants_complete": true
+          },
+          {
+            "id": "child",
+            "name": "Child",
+            "born": "1980",
+            "alive_on": "2025-01-01"
+          }
+        ],
+        "children": [
+          {
+            "child": "child",
+            "parent": "owner"
+          },
+          {
+            "child": "child",
+            "parent": "spouse"
+          }
+        ],
+        "marriages": [
+          {
+            "a": "owner",
+            "b": "spouse"
+          }
+        ],
+        "holdings": [
+          {
+            "person": "owner",
+            "tract": "ny-tract",
+            "tract_name": "NY parcel",
+            "state": "NY",
+            "share": [
+              1,
+              1
+            ]
+          }
+        ],
+        "deaths": [
+          "owner"
+        ]
+      },
+      "expected": {
+        "ny-tract": {
+          "refusal": "state_special_rights_unresolved"
         }
       }
     },
