@@ -11,6 +11,8 @@ The check ran in this order, one commit per step:
 
 The seal shows the engine, the rules and the predictions were fixed before the figures entered the repo. The same session found, read and encoded these opinions, so it doesn't show the facts were encoded without seeing the figures.
 
+Florida has no family here, because no qualifying opinion was found. A qualifying opinion has someone die without a will on or after October 1, 2011, owning Florida land, with the court stating the heirs' fractional shares. The search covered every Florida case in the Caselaw Access Project's So. 3d volumes 90 to 275 (about 2012 to mid-2019) and the Florida courts' own search of written opinions from 2001 to 2026 (about 290 opinions on intestacy and heir terms). CourtListener's API and Google Scholar refused automated access, so the search isn't complete.
+
 A figure's kind follows the Georgia check. `court` is the court's own figure. `claim` is what a party alleged, and `narrative` is a figure stated in the facts. Only `court` and `claim_upheld` count as decided.
 
 ```sh
