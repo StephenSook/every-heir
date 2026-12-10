@@ -1,0 +1,132 @@
+package com.stephensookra.everyheir
+
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.stephensookra.everyheir.core.StateFamily
+import com.stephensookra.everyheir.core.StateTract
+import com.stephensookra.everyheir.core.States
+import com.stephensookra.everyheir.engine.StateLand
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The state land page on the phone: the bundled rule files run every shared state vector on the
+ * device's runtime, and the worked example's screen shows the shares and statute lines the web shows.
+ */
+@RunWith(AndroidJUnit4::class)
+class StateLandTest {
+    @get:Rule
+    val ui = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val target = instrumentation.targetContext
+    private val version by lazy { InstrumentationRegistry.getArguments().getString("relateLockVersion") }
+
+    @Before
+    fun waitForVerifiedLand() {
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithText("RELATE $version / VERIFIED ON THIS PHONE").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun theBundledRulesMatchEveryStateVectorOnThePhone() {
+        // A missing file throws here: the test fails, it does not skip.
+        val text = instrumentation.context.assets.open("vectors/states.json").bufferedReader().use { it.readText() }
+        val examples = JSONObject(text).getJSONArray("examples")
+        assertTrue(examples.length() >= 90)
+        val core = com.stephensookra.everyheir.core.Json.parse(text) as Map<*, *>
+        val families = (core["examples"] as List<*>).associate { e ->
+            val map = e as Map<*, *>
+            map["id"] as String to StateFamily.fromVector(map["family"])
+        }
+        val failures = mutableListOf<String>()
+        for (index in 0 until examples.length()) {
+            val example = examples.getJSONObject(index)
+            val id = example.getString("id")
+            val expected = example.getJSONObject("expected")
+            val read = StateLand.read(target.assets, families.getValue(id), example.getString("as_of"))
+            val tracts = (read as? StateLand.Read.Shares)?.worksheet?.tracts
+            if (tracts == null) {
+                failures += "$id: refused as a whole"
+                continue
+            }
+            for (tract in tracts) {
+                val want = expected.getJSONObject(tract.id)
+                val got = when (tract) {
+                    is StateTract.Stopped -> "refusal=${tract.stop.codes.joinToString()}"
+                    is StateTract.Shares -> tract.owners.sortedBy { it.owner }.joinToString { "${it.owner}=${it.share}" }
+                }
+                val wanted = if (want.has("refusal")) {
+                    "refusal=${want.getString("refusal")}"
+                } else {
+                    val owners = want.getJSONObject("owners")
+                    owners.keys().asSequence().sorted().joinToString { "$it=${owners.getString(it)}" }
+                }
+                if (got != wanted) failures += "$id ${tract.id}: want $wanted, got $got"
+            }
+            if (tracts.size != expected.length()) failures += "$id: ${tracts.size} tracts, want ${expected.length()}"
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun theWorkedExampleShowsEachShareWithItsStatuteLine() {
+        open("land-in-states")
+        waitForTag("state-list")
+        for (name in States.names.values) {
+            assertTrue(name, ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty())
+        }
+        open("state-worked")
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isNotEmpty() }
+        tag("state-as-of").assertTextEquals("Shares on 2024-12-31")
+        reveal(tag("state-share-ga-tract-spouse")).assertTextEquals("1/2")
+        reveal(tag("state-share-ga-tract-child")).assertTextEquals("1/2")
+        reveal(tag("state-share-fl-tract-spouse")).assertTextEquals("1/1")
+        assertTrue(ui.onAllNodesWithText("Fla. Stat. § 732.102(2)").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(ui.onAllNodesWithText("O.C.G.A.", substring = true).fetchSemanticsNodes().isNotEmpty())
+
+        // Before the death, each tract is still the owner's original holding.
+        reveal(tag("state-date")).performTextReplacement("2024-01-01")
+        open("state-check-date")
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodesWithText("Shares on 2024-01-01").fetchSemanticsNodes().isNotEmpty()
+        }
+        reveal(tag("state-share-ga-tract-owner")).assertTextEquals("1/1")
+        reveal(tag("state-share-fl-tract-owner")).assertTextEquals("1/1")
+        assertEquals(2, ui.onAllNodesWithText("Original holding.").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun yourFamilysLandAsksForTheFamilyFirst() {
+        open("land-in-states")
+        open("state-own")
+        waitForTag("state-start-own")
+    }
+
+    private fun tag(tag: String) = ui.onNodeWithTag(tag)
+    private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
+    private fun open(tag: String) {
+        waitForTag(tag)
+        reveal(this.tag(tag)).performClick()
+    }
+
+    private fun waitForTag(tag: String) = ui.waitUntil(timeoutMillis = 30_000) {
+        ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+}
