@@ -88,7 +88,6 @@ def sample() -> str:
         "1 CHAR UTF-8",
         f"1 NOTE A sample family from {cite}, a public court opinion.",
         "2 CONT Made by web/scripts/reed-gedcom.py from data/export/reed-v-norman.json.",
-        "2 CONT GEDCOM has no place for the land, its share or the widow's election.",
     ]
     for person in people:
         pid = person["id"]
@@ -101,7 +100,6 @@ def sample() -> str:
             lines += ["1 DEAT", f"2 DATE {span(person['died_from'], person['died_to'])}"]
         if person["alive_on"]:
             lines += ["1 EVEN", "2 TYPE Known alive", f"2 DATE {day(person['alive_on'])}"]
-        lines.append(f"1 NOTE {person['quote']}")
         for family, members in families:
             if tuple(sorted(parents.get(pid, []))) == members:
                 lines.append(f"1 FAMC {family}")

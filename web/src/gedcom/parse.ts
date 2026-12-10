@@ -28,8 +28,9 @@ const reasons = {
   invalid_land_name: 'Enter a land name on one line, with 100 characters or fewer.',
   invalid_share: 'Enter a fraction greater than zero and at most one, such as 1/1.',
   alive_before_birth: 'The day known alive cannot be before the first possible birth date.',
-  born_after_death: 'This person may have been born after a death they would inherit from. The family form cannot keep birth dates, so it cannot work out that share.',
-  born_before_parent: 'This person is recorded as born before their parent.',
+  // These two always come with the names of both people (checkBirths).
+  born_after_death: '',
+  born_before_parent: '',
   invalid_family_file: 'The completed family could not pass the family file checks.',
   too_large: familySizeRefusal,
 };

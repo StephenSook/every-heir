@@ -7,21 +7,18 @@
 1 CHAR UTF-8
 1 NOTE A sample family from Reed v. Norman, 157 Ga. 183 (1924), a public court opinion.
 2 CONT Made by web/scripts/reed-gedcom.py from data/export/reed-v-norman.json.
-2 CONT GEDCOM has no place for the land, its share or the widow's election.
 0 @DJ-NORMAN@ INDI
 1 NAME a son of Rachel Norman Reed by her first marriage
 1 SEX M
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE J. B. Norman and D. J. Norman are children of said Rachel Norman Reed by a former marriage
 1 FAMC @F3@
 0 @ELIZABETH-NORMAN-REED@ INDI
 1 NAME Elizabeth Norman /Reed/
 1 SEX F
 1 DEAT
 2 DATE 1902
-1 NOTE In 1902 Elizabeth Norman Reed, a daughter of said widow by a former marriage, died in Texas
 1 FAMC @F3@
 1 FAMS @F2@
 0 @GRANDCHILD-1@ INDI
@@ -29,35 +26,30 @@
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.
 1 FAMC @F2@
 0 @GRANDCHILD-2@ INDI
 1 NAME Fannie /Middleton/
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.
 1 FAMC @F2@
 0 @GRANDCHILD-3@ INDI
 1 NAME Ruth /Davis/
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.
 1 FAMC @F2@
 0 @GRANDCHILD-4@ INDI
 1 NAME Roland /Reed/
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.
 1 FAMC @F2@
 0 @GRANDCHILD-5@ INDI
 1 NAME Norman /Reed/
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE leaving as her sole heirs at law Pranthia Robinson, Fannie Middleton, Ruth Davis, Roland Reed, and Norman Reed.
 1 FAMC @F2@
 0 @JB-NORMAN@ INDI
 1 NAME J. B. /Norman/
@@ -65,7 +57,6 @@
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE J. B. Norman testified that he was the son of Rachel Norman Reed
 1 FAMC @F3@
 0 @JC-REED@ INDI
 1 NAME J. C. /Reed/
@@ -75,21 +66,18 @@
 1 EVEN
 2 TYPE Known alive
 2 DATE 27 JAN 1923
-1 NOTE He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.
 1 FAMC @F1@
 0 @JJ-REED@ INDI
 1 NAME J. J. /Reed/
 1 SEX M
 1 DEAT
 2 DATE BET 1898 AND 1899
-1 NOTE He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.
 1 FAMS @F1@
 0 @RACHEL-NORMAN-REED@ INDI
 1 NAME Rachel Norman /Reed/
 1 SEX F
 1 DEAT
 2 DATE 1920
-1 NOTE He left surviving him only his widow, Rachel Norman Reed, and his son, J. C. Reed.
 1 FAMS @F1@
 1 FAMS @F3@
 0 @F1@ FAM
