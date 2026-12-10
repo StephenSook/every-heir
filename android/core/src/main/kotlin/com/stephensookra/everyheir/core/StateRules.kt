@@ -72,7 +72,12 @@ class StateRuleBook(
             require(states.keys == others) { "the state rules name ${states.keys.sorted()}, not ${others.sorted()}" }
             return states.entries.associate { (state, eras) ->
                 require(state in States.names && state != States.georgia) { "unknown state $state" }
-                state to eras.asList(state).map { it.asObject("era").stateEra() }
+                val read = eras.asList(state).map { it.asObject("era").stateEra() }
+                // A state with no era, or an era with no statute line, would drop out of the picker
+                // without a word, so it is refused.
+                require(read.isNotEmpty()) { "the state rules give $state no era" }
+                for (era in read) require(era.quotes.isNotEmpty()) { "the state rules give ${era.id} no statute line" }
+                state to read
             }
         }
 

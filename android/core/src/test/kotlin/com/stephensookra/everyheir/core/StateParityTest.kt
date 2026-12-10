@@ -229,6 +229,25 @@ class StateParityTest {
         assertTrue("a file without Alabama must be refused, got $noAlabama", noAlabama is IllegalArgumentException)
     }
 
+    // A state with no era, or an era with no statute line, is refused too: it would leave the state
+    // out of the picker without a word.
+    @Test
+    fun aRuleFileWithAnEmptyStateOrEraIsRefused() {
+        val text = repo.resolve("web/src/engine/state-checks.json").readText()
+        val states = Json.parse(text).asObject().obj("states")
+        val noEras = runCatching { StateRuleBook.parseStates(jsonText(mapOf("states" to states.mapValues { emptyList<Any>() }))) }
+            .exceptionOrNull()
+        assertTrue("states with no eras must be refused, got $noEras", noEras is IllegalArgumentException)
+        val noAlabamaEra = runCatching { StateRuleBook.parseStates(jsonText(mapOf("states" to states + ("AL" to emptyList<Any>())))) }
+            .exceptionOrNull()
+        assertTrue("Alabama with no era must be refused, got $noAlabamaEra", noAlabamaEra is IllegalArgumentException)
+        val quoteless = states.mapValues { (state, eras) ->
+            if (state != "FL") eras else (eras as List<*>).map { (it as Map<*, *>) + ("quotes" to emptyList<Any>()) }
+        }
+        val noQuotes = runCatching { StateRuleBook.parseStates(jsonText(mapOf("states" to quoteless))) }.exceptionOrNull()
+        assertTrue("an era with no statute line must be refused, got $noQuotes", noQuotes is IllegalArgumentException)
+    }
+
     /** Writes parsed JSON back out, for a test that changes one part of a real file. */
     private fun jsonText(value: Any?): String = when (value) {
         null -> "null"
