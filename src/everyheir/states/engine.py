@@ -364,6 +364,19 @@ class StateGraph(Graph):
             return self._va_plan(context, spouse, descendants)
         if self.jurisdiction == "AL":
             return self._al_plan(context, spouse, descendants)
+        # EPTL 5-1.2 can bar a spouse, for example after a divorce, a final separation judgment
+        # against them, abandonment or a failure to support. Only a Yes (nothing changes the usual
+        # shares) lets a spouse take. A No says something changes them, which doesn't establish a
+        # disqualification, so it refuses like no answer.
+        if (
+            self.jurisdiction == "NY"
+            and spouse is not None
+            and context["special_rights_resolved"] is not True
+        ):
+            return Reason(
+                "state_special_rights_unresolved",
+                "New York spousal disqualification (EPTL 5-1.2)",
+            )
         if not any(k.status == "survives" for k in descendants):
             if spouse is None:
                 return Reason("state_heir_class_unmodeled", "no spouse or descendant survived")

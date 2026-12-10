@@ -31,7 +31,7 @@ import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
   birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
-  stateLandAfterEstateStateEdit, withoutAnswers,
+  stateLandAfterEstateStateEdit, stateLandAfterMarriageEdit, withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -739,6 +739,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setRefusal(undefined);
               setMarriages(marriages.filter(({ partner, spouse }) => spouse !== heir.id && partner !== heir.id));
+              const married = marriages.filter(({ partner, spouse }) => partner === heir.id || spouse === heir.id);
+              if (married.length) {
+                setStateLand((land) => stateLandAfterMarriageEdit(land, married.flatMap(({ partner, spouse }) => [partner, spouse])));
+              }
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
               if (children.some(({ child, parent }) => child === heir.id || parent === heir.id)) clearCompleteLists();
               setStateLand((land) => ({ ...land, people: land.people.filter(({ person }) => person !== heir.id),
@@ -763,6 +767,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
         {marriages.map((entry, index) => {
           const update = (change: Partial<Marriage>) => {
             setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
+            if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) {
+              const after = { ...entry, ...change };
+              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse, after.partner, after.spouse]));
+            }
             // A card naming a spouse or a field from the old marriage would now be wrong.
             if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) setRefusal(undefined);
           };
@@ -786,6 +794,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             </div>
             <button type="button" onClick={() => {
               setMarriages(marriages.filter(({ id }) => id !== entry.id));
+              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse]));
               setRefusal(undefined);
             }}>Remove marriage</button>
           </fieldset>;
