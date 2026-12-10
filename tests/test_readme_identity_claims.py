@@ -144,6 +144,21 @@ BACKED: dict[str, Callable[[], bool]] = {
             "test_the_first_2000_characters_name_relate_the_eight_states_and_the_court_check",
         )
     ),
+    # The New York court lines are read from state-courts/comparison.json and the opinions by
+    # their own tests in test_state_claims.py.
+    "All 9 figures the opinions state matched, with 0 wrong and 0 refused.": lambda: (
+        results("state-courts/comparison.json")["summary"]["families"] == 4  # type: ignore[index]
+        and has_test(
+            "tests/test_state_claims.py",
+            "test_the_new_york_court_lines_come_from_the_sealed_comparison",
+        )
+    ),
+    "the heir list and the figure come from the same sentence": lambda: has_test(
+        "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
+    ),
+    "The same session read the opinions and encoded them": lambda: has_test(
+        "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
+    ),
     # The line under the court table is computed figure by figure from today's run and the seal.
     "Its numbers are the same.": lambda: (
         "Today's engine, which changed after the seal, gives every held-out case the same result"

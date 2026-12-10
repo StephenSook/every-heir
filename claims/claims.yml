@@ -1394,13 +1394,77 @@
   in: ["web/src/engine/state-rules.ts"]
   test: "web/src/engine/state-parity.test.ts::the state rule receipt matches Python and both release checks are required"
   status: WIRED
-- id: states-only-georgia-court-checked
+- id: states-georgia-full-new-york-smaller
   surface: "README.md"
-  says: "Only Georgia is checked against court cases."
-  technology: "State land court-check line"
-  proof: "Statute-checked. No court cases yet."
+  says: "Georgia has the full sealed court check, and New York has a smaller one."
+  technology: "State land court-check line: Georgia's court checks, New York's smaller check, no court cases elsewhere"
+  proof: "Statute-checked. A smaller court check of four New York opinions is in the repo."
   in: ["web/src/ui/StateLand.tsx"]
-  test: "web/tests/e2e/state-worksheet-land.e2e.ts::the judge opens a worked example and the state rules give different shares"
+  test: "web/tests/e2e/state-worksheet-land.e2e.ts::New York shows its law and stops when the child list is unconfirmed"
+  status: WIRED
+- id: states-ny-court-sealed
+  surface: "README.md"
+  says: "For New York, four New York appellate opinions were encoded from their facts alone, and the engine's predictions were sealed in `c5217702` before the courts' figures went in, in `eede819b`."
+  technology: "New York sealed court check (state-courts/)"
+  proof: "def test_the_readme_names_the_new_york_seal_and_reveal_commits"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_readme_names_the_new_york_seal_and_reveal_commits"
+  status: WIRED
+- id: states-ny-court-matched
+  surface: "README.md"
+  says: "All 9 figures the opinions state matched, with 0 wrong and 0 refused."
+  technology: "New York sealed court check (state-courts/comparison.json)"
+  proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  status: WIRED
+- id: states-ny-court-own-figure
+  surface: "README.md"
+  says: "Only 1 of the 9 is a court's own figure, in the 2018 First Department opinion at 157 A.D.3d 588, and even that one is arguable, because the court affirmed on other grounds."
+  technology: "New York sealed court check: figure kinds and the 2018 opinion's text"
+  proof: "We affirm the dismissal of the contract claim. First, the only proper plaintiff"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-other-figures
+  surface: "README.md"
+  says: "The other 8 are 6 facts the opinions recount and 2 claims a party made."
+  technology: "New York sealed court check: figure kinds (state-courts/comparison.json)"
+  proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  status: WIRED
+- id: states-ny-court-same-sentence
+  surface: "README.md"
+  says: "In three of the four cases the heir list and the figure come from the same sentence, so those matches check the arithmetic, not the heir list."
+  technology: "New York court families: heir-list evidence against each figure's sentence in the opinion"
+  proof: "assert same == {\"hogan-v-kelly\", \"matter-of-woodson\", \"39e67th-v-bivins\"}"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-same-session
+  surface: "README.md"
+  says: "The same session read the opinions and encoded them, so the seal doesn't show blind encoding."
+  technology: "New York court families: encoded_by"
+  proof: "court lane session, which read each whole opinion, the court's figures included"
+  in: ["state-courts/families/hogan-v-kelly.json"]
+  test: "tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions"
+  status: WIRED
+- id: states-ny-court-no-florida
+  surface: "README.md"
+  says: "No Florida opinion that qualifies was found, and that search wasn't complete."
+  technology: "Florida court-case search record"
+  proof: "Florida has no family here, because no qualifying opinion was found."
+  in: ["state-courts/README.md"]
+  untested: "A search record: state-courts/README.md lists what was searched (CAP So. 3d volumes 90 to 275, the Florida courts' written opinions 2001 to 2026) and which services refused automated access. No test can repeat the search. tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions checks the record is there and that no Florida figure exists."
+  status: WIRED
+- id: states-phone-labels-predate-ny
+  surface: "README.md"
+  says: "The phone apps' state labels predate the New York check."
+  technology: "iPhone and Android state land labels"
+  proof: "\"Statute-checked. No court cases yet.\""
+  in: ["ios/EveryHeir/Screens/StateLandView.swift", "android/app/src/main/kotlin/com/stephensookra/everyheir/StateScreens.kt"]
+  untested: "A phone build state: iPhone 1.6 (15) and Android 1.6.0 were built before #243 merged, and both apps label every state but Georgia \"Statute-checked. No court cases yet.\", New York included. No offline test runs the phone builds."
   status: WIRED
 - id: states-statutes-page
   surface: "README.md"
