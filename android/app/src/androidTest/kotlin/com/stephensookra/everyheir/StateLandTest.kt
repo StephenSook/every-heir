@@ -16,12 +16,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.StateFamily
 import com.stephensookra.everyheir.core.StateTract
 import com.stephensookra.everyheir.core.States
+import com.stephensookra.everyheir.engine.OwnFamilyEntry
 import com.stephensookra.everyheir.engine.StateLand
 import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONObject
@@ -183,6 +185,36 @@ class StateLandTest {
             }
         }
         ui.waitForIdle()
+    }
+
+    // New York land asks the usual-shares question with the EPTL 5-1.2 note, as the web's form does.
+    @Test
+    fun newYorkLandAsksTheUsualSharesQuestionWithItsNote() {
+        val model = ViewModelProvider(ui.activity)[FamilyViewModel::class.java]
+        ui.runOnUiThread {
+            // The worked example's family (made for the calculation), entered as your own.
+            model.ownDraft = OwnFamilyEntry(
+                holder = "Owner", tract = "parcel", share = "1/1", death = "2024-06-01",
+                heirs = listOf(
+                    OwnFamilyEntry.Heir("heir-1", "Spouse", OwnFamilyEntry.Evidence.Alive, "2025-01-01"),
+                    OwnFamilyEntry.Heir("heir-2", "Child", OwnFamilyEntry.Evidence.Alive, "2025-01-01"),
+                ),
+                marriages = listOf(OwnFamilyEntry.Marriage("marriage-1", spouse = "heir-1", sex = "F")),
+                children = listOf(
+                    OwnFamilyEntry.ChildLink("link-1", "heir-2", OwnFamilyEntry.holderId, eligible = true),
+                    OwnFamilyEntry.ChildLink("link-2", "heir-2", "heir-1", eligible = true),
+                ),
+            )
+        }
+        open("land-in-states")
+        open("state-own")
+        open("state-pick")
+        open("state-pick=NY")
+        waitForTag("state-rights-${OwnFamilyEntry.holderId}")
+        reveal(tag("state-ny-note")).assertTextEquals(
+            "For New York land, this includes N.Y. EPTL § 5-1.2, which can bar a spouse, for example after a divorce," +
+                " a final separation judgment against the spouse, abandonment or a failure to support.",
+        )
     }
 
     @Test

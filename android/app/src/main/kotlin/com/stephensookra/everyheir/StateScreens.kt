@@ -53,7 +53,11 @@ import kotlinx.coroutines.withContext
 internal const val stateLegal = "Land follows the law of the state it is in. Not legal advice."
 private const val workedTitle = "Georgia and Florida worked example"
 private const val ownTitle = "Your land shares"
-private val usualShareStates = setOf("NC", "SC", "TX", "VA", "AL")
+// The states whose rules read the usual-shares answer (state-family-fields.tsx): New York for a
+// spouse under EPTL 5-1.2, the others for their ordinary outright shares.
+private val usualShareStates = setOf("NY", "NC", "SC", "TX", "VA", "AL")
+private const val newYorkNote = "For New York land, this includes N.Y. EPTL § 5-1.2, which can bar a spouse, for example after a " +
+    "divorce, a final separation judgment against the spouse, abandonment or a failure to support."
 
 /**
  * "Land in other states": the web's state land page on the phone. The worked example, and a family
@@ -354,6 +358,9 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
                             YesNo("Does ${person.name}'s estate record show that nothing changes the usual land shares?",
                                 "state-rights-${person.id}", facts.rights[person.id]) {
                                 facts = facts.copy(rights = facts.rights.with(person.id, it))
+                            }
+                            if (facts.state == "NY") {
+                                Text(newYorkNote, Modifier.testTag("state-ny-note"), color = Palette.quiet, fontSize = 14.sp)
                             }
                         }
                         if (facts.state == "AL") {
