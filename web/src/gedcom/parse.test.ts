@@ -4,7 +4,8 @@ import { facts } from '../../../data/export/reed-v-norman.json';
 import { parseFamilyFile } from '../ui/family-file';
 import { completeGedcomFamily, parseGedcom, type GedcomAnswers } from './parse';
 
-const reed = readFileSync(new URL('./fixtures/reed-v-norman.ged', import.meta.url), 'utf8');
+// The page's own sample, made from the Reed export by web/scripts/reed-gedcom.py.
+const reed = readFileSync(new URL('./sample/reed-v-norman.ged', import.meta.url), 'utf8');
 
 // Small test inputs, not family records.
 function gedcom(body: string, version = '5.5.1') {
@@ -289,7 +290,9 @@ test('completes the Reed family with answers from the court export', () => {
   const people = new Map(facts.people.map((entry) => [entry.id, entry]));
   const first = people.get(opening.person)!;
   const tract = facts.tracts.find(({ id }) => id === opening.tract)!;
-  const source = reed.replace('1 EVEN\n2 TYPE Known alive\n2 DATE 27 JAN 1923\n', '');
+  // Without J. C. Reed's day known alive, the review asks for it.
+  const source = reed.replace('2 DATE MAR 1883\n1 EVEN\n2 TYPE Known alive\n2 DATE 27 JAN 1923\n', '2 DATE MAR 1883\n');
+  expect(source).not.toBe(reed);
   const { draft, questions } = parsed(source);
   expect(questions.map(({ kind }) => kind)).toEqual(['first_holder', 'land_name', 'starting_share', 'known_alive']);
   const holderQuestion = questions[0];
@@ -299,9 +302,10 @@ test('completes the Reed family with answers from the court export', () => {
   const reedAnswers = {
     first_holder: draft.holderCandidateIds[firstIndex], land_name: tract.name, starting_share: `${opening.num}/${opening.den}`,
   };
+  expect(draft.knownAlivePersonIds).toEqual(['@JC-REED@']);
   const { family } = imported(source, {
     ...reedAnswers,
-    known_alive: { [draft.knownAlivePersonIds[0]]: people.get('jc-reed')!.alive_on! },
+    known_alive: { '@JC-REED@': people.get('jc-reed')!.alive_on! },
   });
   expect(imported(reed, reedAnswers).family).toEqual(family);
   const expectedHeirs = facts.people.filter(({ id }) => id !== first.id).map(({ name, alive_on, died_from, died_to }) =>

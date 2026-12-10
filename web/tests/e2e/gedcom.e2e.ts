@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import reed from '../../../data/export/reed-v-norman.json' with { type: 'json' };
 import { expectAccessible, expectReady, openMenuAction } from './privacy';
 
-const fixture = fileURLToPath(new URL('../../src/gedcom/fixtures/reed-v-norman.ged', import.meta.url));
+const fixture = fileURLToPath(new URL('../../src/gedcom/sample/reed-v-norman.ged', import.meta.url));
 const importLabel = 'Import GEDCOM file';
 const reviewTitle = 'Review GEDCOM draft';
 const { facts } = reed;
@@ -55,7 +55,7 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   checking = false;
 
-  await review.getByLabel('Who first held the land?').selectOption('@JJ@');
+  await review.getByLabel('Who first held the land?').selectOption('@JJ-REED@');
   await review.getByLabel('What is the name of the land?').fill(tract.name);
   await review.getByLabel('What share did the first holder own?', { exact: false }).fill(share);
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
