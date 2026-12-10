@@ -7,7 +7,7 @@ app to 1.5.0 (3). The run records below apply to the builds and commits named in
 
 | Source directory | Test functions defined |
 |---|---:|
-| `ios/EveryHeirTests` | 166 |
+| `ios/EveryHeirTests` | 168 |
 | `ios/EveryHeirUITests` | 21 |
 | `android/app/src/androidTest` | 153 |
 | `android/core/src/test` | 34 |
