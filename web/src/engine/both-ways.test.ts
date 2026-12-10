@@ -125,6 +125,54 @@ function shownText(children: ComponentChildren): string {
   }).join('');
 }
 
+// Payton v. Johnson stops on who died first: the record gives the other adult child no date. The card
+// shows each order of death, each worked out on a copy, and the family's own graph stays as it was.
+test("Payton's death-order stop shows both orders of death and leaves the record as it was", async () => {
+  const vector = fixture.vectors.find(({ id }) => id === 'payton-v-johnson/james-payton-sr')!;
+  const family = JSON.parse(exported(vector.family)) as FamilyExport;
+  const names = new Map(family.facts.people.map(({ id, name }) => [id, name]));
+  const shares = (deaths: readonly Death[]) => deaths.find(({ person }) => person === vector.death)!.shares
+    .map(({ heir, num, den }) => `${heir} ${num}/${den}`).sort();
+
+  await withReplayWorker<WorkerRequest, WorkerResponse>(async (send) => {
+    expect(await send({ kind: 'init' })).toMatchObject({ kind: 'ready' });
+    expect(await send({ kind: 'load_family', export: exported(vector.family) })).toMatchObject({ kind: 'loaded' });
+    const replay = await send({ kind: 'replay' });
+    if (replay.kind !== 'replayed') throw new Error(JSON.stringify(replay));
+    expect(replay.deaths.find(({ person }) => person === vector.death))
+      .toMatchObject({ settled: false, codes: ['survivorship_unclear'] });
+    const before = await send({ kind: 'holdings', asof: vector.as_of });
+    if (before.kind !== 'holdings') throw new Error(JSON.stringify(before));
+    // In the record, the stopped estate still holds the whole farm.
+    expect(before.rows).toEqual([expect.objectContaining({ owner: vector.death, num: 1n, den: 1n, died_unsettled: true })]);
+
+    const reply = await send({ kind: 'both_ways', person: vector.death, asof: vector.as_of });
+    if (reply.kind !== 'both_ways' || !reply.ways) throw new Error(JSON.stringify(reply));
+    const { ways } = reply;
+    expect(ways).toMatchObject({ question: 'survivorship', about: 'payton-other-child' });
+    const [outlived, diedFirst] = ways.branches;
+    if ('refused' in outlived || 'refused' in diedFirst) throw new Error(JSON.stringify(ways));
+    // Each order of death, as Python's edit gives it: three children's thirds, or two halves.
+    expect(outlived.answer).toBe('outlived');
+    expect(shares(outlived.deaths)).toEqual(['payton-jr 1/3', 'payton-other-child 1/3', 'rena-payton 1/3']);
+    expect(diedFirst.answer).toBe('died_first');
+    expect(shares(diedFirst.deaths)).toEqual(['payton-jr 1/2', 'rena-payton 1/2']);
+    for (const [index, branch] of [outlived, diedFirst].entries()) {
+      expect(shares(branch.deaths)).toEqual(shares(vector.branches[index].expect.deaths));
+    }
+    // The family's own graph is as it was: the same rows, the death still stopped.
+    expect(await send({ kind: 'holdings', asof: vector.as_of })).toEqual({ ...before, queryMs: expect.any(Number) });
+
+    const text = shownText(BothWays({ ways, person: vector.death, names }));
+    expect(text).toContain('Both orders of death');
+    expect(text).toContain('No date in the record shows who died first, so the record decides neither order. '
+      + 'A court could decide it, or the missing paper: the date the other adult child of James Payton, Sr., by a previous '
+      + "marriage died, or a day they were alive after James Payton, Sr.'s death.");
+    expect(text).toContain('If James Payton, Sr. died first');
+    expect(text).toContain('If the other adult child of James Payton, Sr., by a previous marriage died first');
+  });
+}, 60000);
+
 test('the child-part preview shows the later refusal and says which death waits on it', async () => {
   const vector = fixture.vectors.find(({ id }) => id === 'reed-v-norman/jj-reed')!;
   const family = JSON.parse(exportFor(vector)) as FamilyExport;
