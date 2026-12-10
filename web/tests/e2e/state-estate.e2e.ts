@@ -129,17 +129,19 @@ test('North Carolina asks the estate question again after a surviving spouse is 
     await row.getByLabel('Birth year or date').fill(relative.born);
   };
   await addHeir(1, 'child');
+  await addHeir(2, 'spouse');
   await form.getByRole('button', { name: 'Add a child link' }).click();
   const link = form.getByRole('group', { name: 'Child link 1' });
   await link.getByRole('combobox', { name: 'Child', exact: true }).selectOption({ label: 'Child' });
   await link.getByRole('combobox', { name: 'Parent', exact: true }).selectOption({ label: owner.name });
   await link.getByLabel(/^Is /).selectOption('yes');
   await first.getByLabel(/later generations listed/).selectOption('yes');
-  // The answer is given while only the child survives, where North Carolina reads no spousal right.
+  // The answer is given before the marriage is entered, while no spouse survives, where North
+  // Carolina reads no spousal right. Only the marriage changes after it.
   const rights = first.getByLabel(usualShares);
   await rights.selectOption('yes');
+  await expect(rights).toHaveValue('yes');
 
-  await addHeir(2, 'spouse');
   await form.getByRole('button', { name: 'Add a marriage' }).click();
   await form.getByLabel('Surviving spouse').selectOption({ label: 'Spouse' });
   await form.getByLabel("Spouse's sex").selectOption('F');
