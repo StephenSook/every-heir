@@ -45,10 +45,6 @@ class EditSettled:
     results: tuple[tuple[str, Settlement | Refusal | None], ...]
 
 
-# Every share the settled deaths passed, before an edit clears them.
-PASSED = "MATCH (d:Person)-[:PASSED_TO]->(h:Person) RETURN d.id AS decedent, h.id AS heir"
-
-
 def _holders(first: set[str], passed: list[tuple[str, str]]) -> set[str]:
     """The first holders, then each heir of a decedent who holds a share, until none is added."""
     holders = set(first)
@@ -64,9 +60,14 @@ def _holders(first: set[str], passed: list[tuple[str, str]]) -> set[str]:
 
 def edit_then_settle(graph: Graph, raw: dict[str, Any], change: dict[str, Any]) -> EditSettled:
     """Apply one edit; if it commits, settle the recorded deaths it left unsettled, in order."""
-    held_before = _holders(
-        cc.first_holders(raw), [(row["decedent"], row["heir"]) for row in graph.query(PASSED)]
-    )
+    # Who held a share before the edit: every share the settled deaths passed, read before the
+    # edit clears them.
+    passed = [
+        (row["start"], row["end"])
+        for row in graph.query(query("store_relationships"))
+        if row["type"] == "PASSED_TO"
+    ]
+    held_before = _holders(cc.first_holders(raw), passed)
     edit = graph.edit(change)
     if not edit.committed:
         return EditSettled(edit, ())
