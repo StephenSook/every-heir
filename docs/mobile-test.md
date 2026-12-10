@@ -1,7 +1,7 @@
 # Mobile test record
 
 `ios/project.yml` sets the iPhone app to 1.6 (15). `android/app/build.gradle.kts` sets the Android
-app to 1.5.0 (3). The run records below apply to the builds and commits named in each record.
+app to 1.6.0 (4). The run records below apply to the builds and commits named in each record.
 
 ## Test functions in the source
 
@@ -9,8 +9,8 @@ app to 1.5.0 (3). The run records below apply to the builds and commits named in
 |---|---:|
 | `ios/EveryHeirTests` | 169 |
 | `ios/EveryHeirUITests` | 21 |
-| `android/app/src/androidTest` | 153 |
-| `android/core/src/test` | 34 |
+| `android/app/src/androidTest` | 161 |
+| `android/core/src/test` | 49 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.
 Sum the file counts for each directory from these searches.
