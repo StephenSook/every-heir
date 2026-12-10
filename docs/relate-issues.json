@@ -1,6 +1,6 @@
 {
  "command": "gh issue list -R relatedb/relate --author StephenSook --state all --limit 200 --json number,title,state,stateReason",
- "read_on": "2026-12-08",
+ "read_on": "2026-12-10",
  "issues": [
   {
    "number": 1131,
@@ -47,8 +47,8 @@
   {
    "number": 1329,
    "title": "Hosted Neo4j Browser can't reach `relate serve` Bolt: serve has no TLS, but the help lists browser.neo4j.io as a default origin",
-   "state": "OPEN",
-   "state_reason": ""
+   "state": "CLOSED",
+   "state_reason": "COMPLETED"
   },
   {
    "number": 1331,

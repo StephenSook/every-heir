@@ -155,7 +155,7 @@ The same `cypher/holdings.cypher` gives the same 8 owners on Neo4j Aura (5.27-au
 
 All four clients run their Cypher from the same [cypher/](cypher/) folder, and all four get a court family's owners from `holdings.cypher`. For land in other states, the page and the iPhone run `holdings.cypher` on each state's own store, and the Android app's Land in other states screen works its owners out in Kotlin (`FamilyGraph.holdings`), with no Relate store. The full table, with why each client runs Relate that way and how each one pins its build, is in [docs/relate-notes.md](docs/relate-notes.md#where-relate-runs).
 
-A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md). Nine of the ten are fixed in Relate 1.6.0, released on 2026-12-08.
+A whole MCP session against the committed file, request by request, from a scripted client with no model, is in [docs/mcp-session.md](docs/mcp-session.md). What Relate 1.5.0 does that shaped the code, and the ten issues I filed on Relate while building this, are in [docs/relate-notes.md](docs/relate-notes.md). All ten are fixed upstream: nine shipped in Relate 1.6.0, released on 2026-12-08, and the tenth, a help text fix, was merged on main on 2026-12-10.
 
 ### Other ways into the store
 
