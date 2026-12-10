@@ -60,6 +60,8 @@ ROWS = {
     "states-georgia-full-new-york-smaller",
     "states-ny-court-sealed",
     "states-ny-court-matched",
+    "states-ny-court-woodson-five",
+    "states-ny-court-woodson-net-value",
     "states-ny-court-own-figure",
     "states-ny-court-other-figures",
     "states-ny-court-same-sentence",
@@ -356,19 +358,52 @@ def test_the_new_york_court_lines_come_from_the_sealed_comparison() -> None:
     families = ny_families()
     assert len(families) == comparison["summary"]["families"] == 4
     assert all("A.D.3d" in family["opinion"]["cite"] for family in families.values())
-    assert "For New York, four New York appellate opinions were encoded" in text
+    assert "For New York, four New York appellate opinions were encoded as family files" in text
     n = len(figures)
     assert verdicts["matched"] == n and not (verdicts["mismatched"] or verdicts["refused"])
     assert (
-        f"All {n} figures the opinions state matched, with {verdicts['mismatched']} wrong and"
-        f" {verdicts['refused']} refused." in text
+        f"All {n} figure rows from the {len(families)} opinions matched, with"
+        f" {verdicts['mismatched']} wrong and {verdicts['refused']} refused." in text
     )
     assert comparison["summary"]["decided"] == kinds["court"] == 1
     assert f"Only {kinds['court']} of the {n} is a court's own figure" in text
     assert n - kinds["court"] == kinds["narrative"] + kinds["claim"]
     assert (
-        f"The other {n - kinds['court']} are {kinds['narrative']} facts the opinions recount and"
-        f" {kinds['claim']} claims a party made." in text
+        f"The other {n - kinds['court']} are {kinds['narrative']} statements the opinions recount"
+        f" and {kinds['claim']} claims a party made." in text
+    )
+
+
+def test_five_new_york_rows_rest_on_one_sentence_about_net_value() -> None:
+    """Five of the nine rows are one 2016 sentence about each child's 20% of the estate's net
+    value, each compared with that child's 1/5 of the tract the opinion calls the estate's
+    primary asset. The README says so rather than counting them as five land figures."""
+    from everyheir.quotes import normalise
+
+    text = prose()
+    comparison = json.loads((COURTS / "comparison.json").read_text(encoding="utf-8"))
+    by_quote = Counter(row["quote"] for row in comparison["figures"])
+    ((quote, five),) = [(q, k) for q, k in by_quote.items() if k > 1]
+    assert five == 5
+    rows = [row for row in comparison["figures"] if row["quote"] == quote]
+    assert {row["family"] for row in rows} == {"matter-of-woodson"}
+    assert {(row["court"], row["engine"]) for row in rows} == {("1/5", "1/5")}
+    assert len({row["owners"][0] for row in rows}) == 5
+    assert "20% of the net value of the decedent" in quote
+    family = ny_families()["matter-of-woodson"]
+    assert family["opinion"]["cite"].endswith("136 A.D.3d 691 (2d Dep't 2016)")
+    (holding,) = [h for h in family["holdings"] if h["tract"] == rows[0]["tract"]]
+    assert holding["quote"].startswith("The primary asset of the estate was real property")
+    assert normalise(quote) in opinion_text(family)
+    assert (
+        f"Five of the {len(comparison['figures'])} come from one sentence in the 2016 opinion at"
+        " 136 A.D.3d 691, that each of five children would be entitled to 20% of the net value"
+        " of the estate." in text
+    )
+    assert (
+        "Each is compared with that child's 1/5 of the land the opinion calls the estate's primary"
+        " asset, and the sentence gives a share of the estate's net value, not a share of the land"
+        " as such." in text
     )
 
 
@@ -396,8 +431,9 @@ def test_the_new_york_court_caveats_rest_on_the_opinions() -> None:
     assert same == {"hogan-v-kelly", "matter-of-woodson", "39e67th-v-bivins"}
     assert len(families) - len(same) == 1
     assert (
-        "In three of the four cases the heir list and the figure come from the same sentence"
-        in text
+        "In three of the four cases, the evidence quoted for a complete heir list comes from the"
+        " same sentence as the figure, so those matches check the arithmetic, not whether the heir"
+        " list is complete." in text
     )
 
     (own,) = [row for row in comparison["figures"] if row["figure_kind"] == "court"]
@@ -418,7 +454,10 @@ def test_the_new_york_court_caveats_rest_on_the_opinions() -> None:
         family["encoded_by"].startswith("court lane session, which read each whole opinion")
         for family in families.values()
     )
-    assert "The same session read the opinions and encoded them" in text
+    assert (
+        "The same session read each whole opinion, figures included, and encoded it, so the seal"
+        " shows the order of the commits, not blind encoding." in text
+    )
     courts_readme = flat((COURTS / "README.md").read_text(encoding="utf-8"))
     assert "Florida has no family here, because no qualifying opinion was found." in courts_readme
     assert "so the search isn't complete." in courts_readme
@@ -444,6 +483,6 @@ def test_the_readme_names_the_new_york_seal_and_reveal_commits() -> None:
 
     sealed, revealed = added("state-courts/sealed.json"), added("state-courts/answers.json")
     assert (
-        f"sealed in `{sealed[:8]}` before the courts' figures went in, in `{revealed[:8]}`."
-        in prose()
+        f"sealed in `{sealed[:8]}` before the answer file with the courts' figures went in, in"
+        f" `{revealed[:8]}`." in prose()
     )

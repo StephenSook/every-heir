@@ -146,17 +146,17 @@ BACKED: dict[str, Callable[[], bool]] = {
     ),
     # The New York court lines are read from state-courts/comparison.json and the opinions by
     # their own tests in test_state_claims.py.
-    "All 9 figures the opinions state matched, with 0 wrong and 0 refused.": lambda: (
+    "All 9 figure rows from the 4 opinions matched, with 0 wrong and 0 refused.": lambda: (
         results("state-courts/comparison.json")["summary"]["families"] == 4  # type: ignore[index]
         and has_test(
             "tests/test_state_claims.py",
             "test_the_new_york_court_lines_come_from_the_sealed_comparison",
         )
     ),
-    "the heir list and the figure come from the same sentence": lambda: has_test(
+    "a complete heir list comes from the same sentence as the figure": lambda: has_test(
         "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
     ),
-    "The same session read the opinions and encoded them": lambda: has_test(
+    "The same session read each whole opinion, figures included": lambda: has_test(
         "tests/test_state_claims.py", "test_the_new_york_court_caveats_rest_on_the_opinions"
     ),
     # The line under the court table is computed figure by figure from today's run and the seal.

@@ -1404,7 +1404,7 @@
   status: WIRED
 - id: states-ny-court-sealed
   surface: "README.md"
-  says: "For New York, four New York appellate opinions were encoded from their facts alone, and the engine's predictions were sealed in `c5217702` before the courts' figures went in, in `eede819b`."
+  says: "For New York, four New York appellate opinions were encoded as family files, and the engine's predictions were sealed in `c5217702` before the answer file with the courts' figures went in, in `eede819b`."
   technology: "New York sealed court check (state-courts/)"
   proof: "def test_the_readme_names_the_new_york_seal_and_reveal_commits"
   in: ["tests/test_state_claims.py"]
@@ -1412,11 +1412,27 @@
   status: WIRED
 - id: states-ny-court-matched
   surface: "README.md"
-  says: "All 9 figures the opinions state matched, with 0 wrong and 0 refused."
+  says: "All 9 figure rows from the 4 opinions matched, with 0 wrong and 0 refused."
   technology: "New York sealed court check (state-courts/comparison.json)"
   proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
   in: ["tests/test_state_claims.py"]
   test: "tests/test_state_claims.py::test_the_new_york_court_lines_come_from_the_sealed_comparison"
+  status: WIRED
+- id: states-ny-court-woodson-five
+  surface: "README.md"
+  says: "Five of the 9 come from one sentence in the 2016 opinion at 136 A.D.3d 691, that each of five children would be entitled to 20% of the net value of the estate."
+  technology: "New York sealed court check: the five rows that share one sentence (state-courts/comparison.json)"
+  proof: "def test_five_new_york_rows_rest_on_one_sentence_about_net_value"
+  in: ["tests/test_state_claims.py"]
+  test: "tests/test_state_claims.py::test_five_new_york_rows_rest_on_one_sentence_about_net_value"
+  status: WIRED
+- id: states-ny-court-woodson-net-value
+  surface: "README.md"
+  says: "Each is compared with that child's 1/5 of the land the opinion calls the estate's primary asset, and the sentence gives a share of the estate's net value, not a share of the land as such."
+  technology: "New York court family 136 A.D.3d 691: its tract quote and the compared shares"
+  proof: "The primary asset of the estate was real property"
+  in: ["state-courts/families/matter-of-woodson.json"]
+  test: "tests/test_state_claims.py::test_five_new_york_rows_rest_on_one_sentence_about_net_value"
   status: WIRED
 - id: states-ny-court-own-figure
   surface: "README.md"
@@ -1428,7 +1444,7 @@
   status: WIRED
 - id: states-ny-court-other-figures
   surface: "README.md"
-  says: "The other 8 are 6 facts the opinions recount and 2 claims a party made."
+  says: "The other 8 are 6 statements the opinions recount and 2 claims a party made."
   technology: "New York sealed court check: figure kinds (state-courts/comparison.json)"
   proof: "def test_the_new_york_court_lines_come_from_the_sealed_comparison"
   in: ["tests/test_state_claims.py"]
@@ -1436,7 +1452,7 @@
   status: WIRED
 - id: states-ny-court-same-sentence
   surface: "README.md"
-  says: "In three of the four cases the heir list and the figure come from the same sentence, so those matches check the arithmetic, not the heir list."
+  says: "In three of the four cases, the evidence quoted for a complete heir list comes from the same sentence as the figure, so those matches check the arithmetic, not whether the heir list is complete."
   technology: "New York court families: heir-list evidence against each figure's sentence in the opinion"
   proof: "assert same == {\"hogan-v-kelly\", \"matter-of-woodson\", \"39e67th-v-bivins\"}"
   in: ["tests/test_state_claims.py"]
@@ -1444,7 +1460,7 @@
   status: WIRED
 - id: states-ny-court-same-session
   surface: "README.md"
-  says: "The same session read the opinions and encoded them, so the seal doesn't show blind encoding."
+  says: "The same session read each whole opinion, figures included, and encoded it, so the seal shows the order of the commits, not blind encoding."
   technology: "New York court families: encoded_by"
   proof: "court lane session, which read each whole opinion, the court's figures included"
   in: ["state-courts/families/hogan-v-kelly.json"]
@@ -1458,13 +1474,13 @@
   in: ["state-courts/README.md"]
   untested: "A search record: state-courts/README.md lists what was searched (CAP So. 3d volumes 90 to 275, the Florida courts' written opinions 2001 to 2026) and which services refused automated access. No test can repeat the search. tests/test_state_claims.py::test_the_new_york_court_caveats_rest_on_the_opinions checks the record is there and that no Florida figure exists."
   status: WIRED
-- id: states-phone-labels-predate-ny
+- id: states-phone-labels-no-ny-check
   surface: "README.md"
-  says: "The phone apps' state labels predate the New York check."
+  says: "The phone apps don't show the New York check: their New York land still reads \"Statute-checked. No court cases yet.\""
   technology: "iPhone and Android state land labels"
   proof: "\"Statute-checked. No court cases yet.\""
   in: ["ios/EveryHeir/Screens/StateLandView.swift", "android/app/src/main/kotlin/com/stephensookra/everyheir/StateScreens.kt"]
-  untested: "A phone build state: iPhone 1.6 (15) and Android 1.6.0 were built before #243 merged, and both apps label every state but Georgia \"Statute-checked. No court cases yet.\", New York included. No offline test runs the phone builds."
+  untested: "Phone code: StateLandView.swift and StateScreens.kt label every state but Georgia \"Statute-checked. No court cases yet.\", New York included, and neither app reads state-courts/. No offline test runs the phone apps' screens."
   status: WIRED
 - id: states-statutes-page
   surface: "README.md"
