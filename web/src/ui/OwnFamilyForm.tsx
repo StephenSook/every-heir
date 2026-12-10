@@ -454,11 +454,15 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     } finally {
       if (alive.isConnected) setGedcomLoading(false);
     }
-    // It failed: say why, and put focus back where the import started. A menu's button goes with
-    // its menu, so the import button stands in.
+    // It failed: say why. Focus goes back where the import started only if it is still there, on
+    // the page itself, or among the import buttons: someone who moved on to a field keeps their
+    // place. A menu's button goes with its menu, so the import button stands in.
     setGedcomFileError(problem);
     const opener = gedcomOpener.current;
-    (opener?.isConnected ? opener : gedcomButton.current)?.focus();
+    const active = document.activeElement;
+    if (!active || active === document.body || active === opener || gedcomButton.current?.parentElement?.contains(active)) {
+      (opener?.isConnected ? opener : gedcomButton.current)?.focus();
+    }
     gedcomOpener.current = null;
   }
 

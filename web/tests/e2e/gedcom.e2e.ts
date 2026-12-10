@@ -286,14 +286,19 @@ test.describe('while the reader loads', () => {
     await sample.click();
     const loading = form.getByRole('status').filter({ hasText: 'Loading the family tree reader' });
     await expect(loading).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Work out shares', exact: true })).toBeEnabled();
-    await form.getByLabel('Tract name').fill('Typed while it loads');
+    const tract = form.getByLabel('Tract name');
+    await tract.fill('Typed while it loads');
     release();
-    await expect(form.getByRole('alert').filter({ hasText: 'reader' }))
-      .toHaveText('The family tree reader could not load. Save your family file, reload the page and try again.');
-    await expect(sample).toBeFocused();
+    const failed = form.getByRole('alert').filter({ hasText: 'reader' });
+    await expect(failed).toHaveText('The family tree reader could not load. Save your family file, reload the page and try again.');
+    // Someone who moved on to a field keeps their place.
+    await expect(tract).toBeFocused();
     await expect(loading).toHaveCount(0);
-    await expect(form.getByLabel('Tract name')).toHaveValue('Typed while it loads');
+    await expect(tract).toHaveValue('Typed while it loads');
+    // Someone still at the button is left there.
+    await sample.click();
+    await expect(failed).toBeVisible();
+    await expect(sample).toBeFocused();
   });
 });
 
