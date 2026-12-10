@@ -7,6 +7,9 @@ import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
 import { parseGedcom } from '../gedcom/parse';
+// The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py).
+// It is part of the page, so trying it fetches nothing.
+import sampleGedcom from '../gedcom/sample/reed-v-norman.ged?raw';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
 import { GedcomReview } from './GedcomReview';
@@ -43,6 +46,7 @@ const tractId = 'tract';
 const roachExample = courtExample(roachFacts as unknown as FamilyExport['facts']);
 const duplicateMarriage = Symbol('duplicate marriage');
 const importGedcomLabel = 'Import GEDCOM file';
+const sampleGedcomLabel = 'Try a sample GEDCOM file';
 type Marriage = MarriageRow;
 type FormRefusal = Refusal & { call?: OwnStep['call'] };
 
@@ -431,6 +435,16 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     }
   }
 
+  // Opens the sample file in the same review a picked file opens in.
+  function openSampleGedcom(opener: HTMLElement) {
+    if (busy || gedcom) return;
+    gedcomOpener.current = opener;
+    setGedcomFileError('');
+    const result = parseGedcom(sampleGedcom);
+    if ('refused' in result) setGedcomFileError(result.refused[0].reason);
+    else setGedcom(result);
+  }
+
   function closeGedcomReview() {
     setGedcom(undefined);
     (gedcomOpener.current ?? gedcomButton.current)?.focus();
@@ -639,6 +653,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
           onChange={(event) => { void openFamilyFile(event.currentTarget); }} /></label>
         <button type="button" ref={gedcomButton} disabled={busy} onClick={(event) => pickGedcom(event.currentTarget)}>
           {importGedcomLabel}
+        </button>
+        <button type="button" disabled={busy} onClick={(event) => openSampleGedcom(event.currentTarget)}>
+          {sampleGedcomLabel}
         </button>
       </div>
       {gedcomFileError && <p role="alert">{gedcomFileError}</p>}

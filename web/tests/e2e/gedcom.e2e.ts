@@ -105,6 +105,55 @@ test('the menu opens the same picker and Cancel keeps the current family', async
   expect(requests.slice(ready)).toEqual([]);
 });
 
+// The sample is the Reed court family, so worked out with the court record's own answers it gives
+// the built-in family's owners and shares on its latest date.
+test('the sample GEDCOM opens the Reed family, fetches nothing, and settles to the court shares', async ({ page, context }, testInfo) => {
+  const requests: string[] = [];
+  let checking = false;
+  context.on('request', (request) => { if (!checking) requests.push(request.url()); });
+  const form = await startFamily(page);
+  const stored = await privateState(page, context);
+  const ready = requests.length;
+  const sample = page.getByRole('button', { name: 'Try a sample GEDCOM file', exact: true });
+  await sample.click();
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await expect(review.getByRole('heading', { name: reviewTitle })).toBeFocused();
+  await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
+  checking = true;
+  await expectAccessible(page, testInfo);
+  checking = false;
+  await review.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(review).toHaveCount(0);
+  await expect(sample).toBeFocused();
+
+  await sample.click();
+  await review.getByLabel('Who first held the land?').selectOption('@JJ-REED@');
+  await review.getByLabel('What is the name of the land?').fill(tract.name);
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill(share);
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  await expect(form.getByLabel('First holder', { exact: true })).toHaveValue(holder.name);
+  expect(await privateState(page, context)).toEqual(stored);
+  expect(requests.slice(ready)).toEqual([]);
+
+  // The court record names each linked child as an heir, and the widow's choice of a child's part.
+  const eligibility = form.locator('select[name^="eligibility-"]');
+  await expect(eligibility).toHaveCount(facts.child_of.length);
+  for (const select of await eligibility.all()) await select.selectOption('yes');
+  await form.getByLabel("Widow's election").selectOption('child_part');
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  const latest = Object.keys(reed.expected).sort().at(-1)!;
+  const expected = reed.expected[latest as keyof typeof reed.expected];
+  const rows = page.locator('.land-owners [data-owner]');
+  await expect(rows).toHaveCount(expected.length, { timeout: 20_000 });
+  const owners: Record<string, string> = {};
+  for (const row of await rows.all()) {
+    owners[(await row.locator('.land-owner-name').innerText()).trim()] = (await row.locator('strong').innerText()).trim();
+  }
+  expect(owners).toEqual(Object.fromEntries(expected.map(({ owner, num, den }) =>
+    [facts.people.find(({ id }) => id === owner)!.name, `${num}/${den}`])));
+});
+
 // Small test inputs, not family records: a holder who died in 2000 and one child.
 function smallGedcom(childBirth: string) {
   return Buffer.from([
