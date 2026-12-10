@@ -3,7 +3,8 @@
 This is a record of the web page, not the iPhone or Android app, opened on two real phones on
 2026-12-04. Both phones opened it from the protected preview's share link. A script read the
 link from a file and passed it to the phone. The link was never typed, printed or logged, and
-no still below shows it.
+no still below shows it. The last section adds one later check of the iPhone app itself, on
+2026-12-09.
 
 | Phone | Browser | Notes |
 |---|---|---|
@@ -17,7 +18,7 @@ no still below shows it.
 | Opens from the share link and shows the court family | PASS: 8 owners, smallest share 1/40, "Relate 1.5.0 · Verified in this tab" | PASS: 8 owners, smallest share 1/40, "Relate 1.5.0 · Verified in this tab" |
 | Installs to the home screen | PASS: "Add to Home Screen" with "Open as Web App" on. The icon is the page's own, so iOS read the manifest. Added as "Every Heir page" | NOT INSTALLABLE: Chrome's "Install" says "This app cannot be installed" and shows a generic icon. A Chrome shortcut, "Every Heir page", was added instead. It opens in Chrome |
 | The court example to its result, online | PASS: from the home-screen page, "Try the 1899 court death", Child's part, "Work out shares": 2 owners, 1/2 and 1/2 | Not run online |
-| A cold launch offline, from the home screen | NOT VERIFIED (see below) | PASS (see below) |
+| A cold launch offline, from the home screen | NOT VERIFIED for the page (see below). The iPhone app passed its own cold launch offline on 2026-12-09 ([below](#iphone-app-offline-a-verified-cold-launch-2026-12-09)) | PASS (see below) |
 
 ### Galaxy A16 offline: a verified cold launch
 
@@ -87,3 +88,20 @@ The page area only. The status bars, Chrome's address bar and the home screens a
 4. The running test swipes the web app away in the app switcher, taps "Every Heir page", and
    runs the court example.
 5. Stephen turns Airplane Mode off and Wi-Fi on. A frame confirms the airplane icon is gone.
+
+## iPhone app offline: a verified cold launch (2026-12-09)
+
+This check is of the iPhone app, not the page.
+
+- Phone: Stephen's iPhone 17 Pro, iOS 27.2.1, on a USB cable.
+- Build: Every Heir 1.6 (15), a development build from the `lane/fp-ios` branch, not a build
+  from the App Store.
+- 22:55 EST: Airplane Mode on and Wi-Fi off, set in Settings by automation over the cable. The
+  app was not running, so opening it was a cold launch.
+- The app opened to Reed v. Norman with "RELATE 1.5.0 / VERIFIED ON THIS PHONE": 8 owners,
+  smallest share 1/40, J. C. Reed 5/8.
+- Land in another state opened, and so did the Georgia and Florida worked example: the Georgia
+  land 1/2 to the child and 1/2 to the spouse, with the O.C.G.A. § 53-2-1(c)(3) and (c)(1)
+  lines, and the Florida land 1/1 to the spouse, with the Fla. Stat. § 732.102(2) line.
+- After the check, Airplane Mode went off, Wi-Fi joined again, and the phone went back to its
+  home screen.
