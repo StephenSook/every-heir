@@ -72,9 +72,9 @@ def test_the_ledger_counts_come_from_the_parsed_rows() -> None:
     )
     counts = {name: value for name, value, _ in sheet.code_counts(ROOT)}
     assert counts["Claims ledger rows"] == str(len(ledger))
-    assert counts[
-        "Of those, rows a named test checks (each other row says why it has none)"
-    ] == str(sum(1 for row in ledger if row.get("test")))
+    assert counts["Of those, rows that name a test (each other row says why it has none)"] == str(
+        sum(1 for row in ledger if row.get("test"))
+    )
 
 
 def test_the_labels_say_only_what_the_proofs_show() -> None:

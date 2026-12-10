@@ -10,7 +10,7 @@ import XCTest
 final class ThreeScreensUITests: XCTestCase {
     private var app: XCUIApplication!
     private let legalLine = "Georgia only. A worksheet to bring to a lawyer. Not legal advice."
-    private let landLine = "Georgia only. Not legal advice."
+    private let landLine = "This land follows Georgia law. Not legal advice."
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -200,7 +200,7 @@ final class ThreeScreensUITests: XCTestCase {
         app.buttons["open-about"].tap()
         let georgia = element("about-georgia")
         XCTAssertTrue(georgia.waitForExistence(timeout: 10))
-        XCTAssertTrue(georgia.label.contains("Georgia law only"), georgia.label)
+        XCTAssertTrue(georgia.label.contains("Only Georgia is checked against court cases."), georgia.label)
         XCTAssertEqual(element("about-cleared").label,
             "What you add stays only on this phone. It's cleared the next time the app starts after being closed.")
         XCTAssertTrue(element("about-legal").label.contains("Not legal advice"))

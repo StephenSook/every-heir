@@ -202,7 +202,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Row("Child link $n") {
                         Choice(
                             "Child", "link-$n-child", link.child,
-                            listOf("" to "Choose a person") + people(entry, includeHolder = false), linked,
+                            listOf("" to "Choose a person") + people(entry, includeHolder = true), linked,
                         ) { v -> edit { it.relink(link.id, child = v) } }
                         Choice(
                             "Parent", "link-$n-parent", link.parent,
@@ -347,7 +347,7 @@ private fun Row(title: String, content: @Composable ColumnScope.() -> Unit) {
  * pick one even when the button already shows the same words.
  */
 @Composable
-private fun Choice(
+internal fun Choice(
     label: String, tag: String, value: String, options: List<Pair<String, String>>, enabled: Boolean,
     plainLabel: Boolean = false, modifier: Modifier = Modifier, change: (String) -> Unit,
 ) {

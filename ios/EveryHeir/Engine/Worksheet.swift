@@ -137,8 +137,10 @@ struct Worksheet: Equatable, Sendable {
 
     static let disclaimer = "A worksheet to bring to a lawyer. Not legal advice."
     static let legal = "Georgia only. \(disclaimer)"
-    /// The land screen's short line beside the shares.
-    static let landLegal = "Georgia only. Not legal advice."
+    /// The land screen's short line beside the shares: the family shown there is a Georgia one.
+    static let landLegal = "This land follows Georgia law. Not legal advice."
+    /// The law search's line: it searches the Georgia rules only.
+    static let searchLegal = "Georgia only. Not legal advice."
     /// The notice over a family a person enters, the web's and Android's word for word
     /// (tests/test_web_copy.py): the shares follow the rules for a death without a will.
     static let willNotice =

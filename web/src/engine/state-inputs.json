@@ -16,7 +16,7 @@
     "docs/states/sources/fl/732.104.txt": "486960bb64aae5e66727a63e204fd21bdf2fe69f740668aef4d33b4e33acf41b",
     "docs/states/sources/fl/732.401.txt": "175be78dcbc7c25bbbd5c42a608d8e3987c8513628ea1dedaeb6d8292507cb1f",
     "docs/states/sources/fl/ch-2012-109-s2.txt": "ebeeafc2fb20a0d7f81537b473d0c6e941213bdda7f2990ee00fdfbc539412a3",
-    "docs/states/sources/manifest.json": "bdfb71fd4a8efe3834c607c3def1f78237410cf6668ce77bc44c0271706b2bc6",
+    "docs/states/sources/manifest.json": "35663b73b7fda591404ae3f357b26e620d1c887f518cb8b9d212d25b7c67b41d",
     "docs/states/sources/nc/28a-24-2.txt": "1a7dc06b8cf0645703f44c594d4f185aa88bd4c9f178f64429d08ddf7a308904",
     "docs/states/sources/nc/29-14.txt": "20520cb6475ea0c799a8a6de5f232e550aa38c060d75c64695d7c0093369dcd2",
     "docs/states/sources/nc/29-15.txt": "345b7c0aa6e6fa58074cd79fcff19bceef9c52a866cc247c8de20ca693c5bbe8",
@@ -25,6 +25,7 @@
     "docs/states/sources/nc/sl2025-54.txt": "9f440e8f2d54e762c2aee6f7b8ff4f2b451cb98ef0e7c3c44e9795385a2b8010",
     "docs/states/sources/ny/ept-1-2.16.txt": "cbcb35a45d24854ea9c68e62c3864f627f252b7fce9efcaecec9aeaaaf1184b7",
     "docs/states/sources/ny/ept-4-1.1.txt": "d0cd2ef49cf50e069568107a8c461c0d53a372ec07aa6f5fb7468f4ab0b9457d",
+    "docs/states/sources/ny/ept-5-1.2.txt": "1979b9bace6edb8fd222530b6f6a0586f1dbba0eb629c9177a6c77f66d8c5ee7",
     "docs/states/sources/ny/surrogate-date.txt": "0899acd2fac4e9aaa52e8f8d9a6f6a392eb1fa44423bf723e6db349d5179adfb",
     "docs/states/sources/sc/62-2-102.txt": "255d3b5a1c2039b1a4ebc37d6fd43ec43352a865c0dbd836e22963238648b41f",
     "docs/states/sources/sc/62-2-103.txt": "4a951ca8b66832383f95800c8158e90e75875a3cdc1b9c651b58a93985e4ee49",
@@ -75,6 +76,6 @@
     "src/everyheir/quotes.py": "ed786e7c4bf9eae592676c0eb30ea310c1d2874d62999eb0bffbc6f2f94518f2",
     "src/everyheir/rules.py": "ab6c369d9abba0bea81b859aa6c1d993b0ddcebe29c895d49f906e256fbc6cbe",
     "src/everyheir/states/rules.py": "61addf5a63312182e1c5bca8943d55d40812724fbcccce38bc81bebe604fdb94",
-    "vectors/states.json": "5ff5a3f481bd914114a2d39aaaec8b3d8b349c21cdfeeff589bac240f6774765"
+    "vectors/states.json": "7c42481c1b1245608f841a241ecdcf873956cf31fd4170964f2840bd3ae1bc48"
   }
 }

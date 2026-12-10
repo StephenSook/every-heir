@@ -886,6 +886,19 @@ COMMANDS = (
         example="--check",
     ),
     python_script(
+        "web/scripts/generate-us-map.py",
+        "[--check] [--input FILE]",
+        "Build the worked example's state map from the Census state boundaries.",
+        "Downloads us-atlas 3.0.1, or reads it from `FILE`, and checks its SHA-256. Writes "
+        "`web/public/us-states.json`. With `--check`, it compares the file.",
+        (
+            (0, "The file was written or matched."),
+            (1, "The file is stale, or the package couldn't be read or failed its SHA-256 check."),
+            BAD_ARGS,
+        ),
+        skip="it downloads the us-atlas package from the npm registry.",
+    ),
+    python_script(
         "web/scripts/left-out-lines.py",
         "[--check]",
         "Print the CLI's took-nothing lines for each settled court death, for the web's test.",
@@ -903,6 +916,15 @@ COMMANDS = (
         "Redirect it to `web/src/evidence/model-test.json` to update the web app.",
         ((0, "The evidence was printed."), (1, "A required fact was missing."), BAD_ARGS),
         example="",
+    ),
+    python_script(
+        "web/scripts/reed-gedcom.py",
+        "[--check]",
+        "Write the web page's sample GEDCOM file from the Reed v. Norman export.",
+        "Writes `web/src/gedcom/sample/reed-v-norman.ged`. With `--check`, it compares the file.",
+        ((0, "The file was written or matched."), (1, "The file is stale."), BAD_ARGS),
+        example="--check",
+        has_help=True,
     ),
     Command(
         "web/scripts/size-check.mjs",
