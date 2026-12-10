@@ -97,6 +97,15 @@ internal object StateLand {
         val survival: Map<String, Boolean> = emptyMap(),
         val homestead: Map<String, Boolean> = emptyMap(),
     ) {
+        /**
+         * The land moved to [next]: the estate answers were given for the old state's rules, so they
+         * go, as the web's form clears them (state-family-fields.tsx). Births and complete-family
+         * answers stay. The same state keeps everything.
+         */
+        fun withState(next: String): Facts = if (next == state) this else copy(
+            state = next, rights = emptyMap(), parents = emptyMap(), survival = emptyMap(), homestead = emptyMap(),
+        )
+
         /** A birth as typed: a year, a year and month, or a day. Anything else is not a birth date. */
         fun bornRange(id: String): Pair<String, String>? {
             val text = born[id]?.trim().orEmpty()

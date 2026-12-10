@@ -293,7 +293,7 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         Text(stateLegal, fontWeight = FontWeight.Bold)
         Choice(
             "State the land is in", "state-pick", facts.state, states.map { it to States.names.getValue(it) }, enabled = true,
-        ) { facts = facts.copy(state = it, homestead = emptyMap(), parents = emptyMap(), survival = emptyMap()) }
+        ) { facts = facts.withState(it) }
         for (person in people) {
             key(person.id) {
                 Column(Modifier.fillMaxWidth().border(1.dp, Palette.rule).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
