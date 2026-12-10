@@ -1,17 +1,17 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { holdingsCommand } from 'virtual:readme-facts';
 import holdingsCypher from '../../../cypher/holdings.cypher?raw';
 import { childLineAssumptions } from '../engine/child-eligibility';
 import type { FamilyExport, Person } from '../engine/export-types';
 import { holdingsParameters } from '../engine/holdings-parameters';
 import { liveRelateVersion } from '../engine/live-version';
-import type { Snapshot } from '../engine/protocol';
+import type { HoodRead, Snapshot } from '../engine/protocol';
 import { reedFamilyId } from '../engine/verify';
 import { ActionBlock } from './ActionBlock';
 import { shareLimit } from './limits';
 import { createHoldingsCommandFormatter } from './holdings-command';
 import { PathPlayback } from './PathPlayback';
-import { playbackFrames } from './path-playback';
+import { playbackFrames, playbackPlan } from './path-playback';
 import { formatPathLine, fraction, opinionSentences, pathDeathText, readReceipt } from './path-text';
 import { holdingsMatchExcerpt } from './query-excerpt';
 import { RuleBesideShare } from './RuleBesideShare';
@@ -36,7 +36,7 @@ function HoldingsCommand({ command }: { command: string }) {
   </>;
 }
 
-export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId, askHref }: {
+export function PathView({ owner, snapshot, tracts, names, person, close, childLinks, courtFamilyId, askHref, readPlan }: {
   owner: string;
   snapshot: Snapshot;
   tracts: FamilyExport['facts']['tracts'];
@@ -48,6 +48,8 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   // Ask the graph on the judge page, where the same query runs for the same date. None for a family
   // typed in, which Ask doesn't read.
   askHref?: string;
+  // The worker's PROFILE plans of the holdings query on a date, which the playback lights row by row.
+  readPlan?: (asof: string) => Promise<HoodRead | undefined>;
 }) {
   const { asof, rows, paths, queryMs } = snapshot;
   const version = liveRelateVersion.value;
@@ -57,12 +59,29 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   const title = useRef<HTMLHeadingElement>(null);
   const [openDate, setOpenDate] = useState<string>();
   const showPlayback = openDate === asof;
+  // Read each time the playback opens, and kept only for that opening and the snapshot it was read
+  // for, so a plan never lights rows of an older graph, date or opening while a new read is pending.
+  // The reader is a ref, so a new callback doesn't read again.
+  const reader = useRef(readPlan);
+  reader.current = readPlan;
+  const [opening, setOpening] = useState(0);
+  const [planRead, setPlanRead] = useState<{ opening: number; snapshot: Snapshot; read?: HoodRead }>();
+  useEffect(() => {
+    if (!showPlayback || !reader.current) return;
+    let live = true;
+    const done = (read?: HoodRead) => { if (live) setPlanRead({ opening, snapshot, read }); };
+    void reader.current(snapshot.asof).then(done, () => done());
+    return () => { live = false; };
+  }, [showPlayback, snapshot, opening]);
+  const plans = planRead?.opening === opening && planRead.snapshot === snapshot ? planRead.read?.plans : undefined;
   const holdings = useMemo(() => rows.filter((row) => row.owner === owner).map((holding) => {
     const lines = paths.find(({ owner, tract }) => owner === holding.owner && tract === holding.tract)?.lines ?? [];
     const tract = tracts.find(({ id }) => id === holding.tract)?.name ?? holding.tract;
     const frames = showPlayback ? playbackFrames(holding, lines, names) : [];
-    return { holding, tract, lines, frames };
-  }), [rows, owner, paths, tracts, showPlayback, names]);
+    const found = plans?.find((entry) => entry.tract === holding.tract);
+    const plan = found?.plan.root ? playbackPlan(found.plan.root, found.elapsedMs) : undefined;
+    return { holding, tract, lines, frames, plan };
+  }), [rows, owner, paths, tracts, showPlayback, names, plans]);
   // One path in the graph's own notation: the tract, its first holder, and each PASSED_TO share.
   const chain = (tract: string, { start, initial, steps }: Snapshot['paths'][number]['lines'][number]) => {
     const tractName = tracts.find(({ id }) => id === tract)?.name ?? tract;
@@ -95,10 +114,15 @@ export function PathView({ owner, snapshot, tracts, names, person, close, childL
   // The query, its parameters and every path in the graph's notation. It sits right under the
   // first share's sum, the line it explains; keyed by date, so a new date opens it closed.
   const howItWorked = <details class="record-disclosure path-query" key={asof}
-    onToggle={(event) => setOpenDate(event.currentTarget.open ? asof : undefined)}>
+    onToggle={(event) => {
+      const { open } = event.currentTarget;
+      if (open) setOpening((count) => count + 1);
+      setOpenDate(open ? asof : undefined);
+    }}>
     <summary>How the graph worked this out</summary>
-    {showPlayback && holdings.map(({ holding, tract, lines, frames }) => frames.length > 0
-      && <PathPlayback key={holding.tract} holding={holding} tract={tract} lines={lines} names={names} frames={frames} />)}
+    {showPlayback && holdings.map(({ holding, tract, lines, frames, plan }) => frames.length > 0
+      && <PathPlayback key={holding.tract} holding={holding} tract={tract} lines={lines} names={names} frames={frames}
+        plan={plan} />)}
     <pre class="exact-output"><code data-holdings-match="">{holdingsMatch}</code></pre>
     {askHref && <p><a class="text-target" href={askHref}>Run it in Ask the graph</a></p>}
     {chains.length > 0 && <pre class="exact-output"><code data-holdings-chains="">{chains.join('\n')}</code></pre>}
