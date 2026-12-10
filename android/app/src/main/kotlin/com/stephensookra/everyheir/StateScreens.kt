@@ -17,7 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,7 +48,6 @@ import com.stephensookra.everyheir.engine.RefusalCopy
 import com.stephensookra.everyheir.engine.StateLand
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val stateLegal = "Land follows the law of the state it is in. Not legal advice."
@@ -61,25 +61,36 @@ private val usualShareStates = setOf("NC", "SC", "TX", "VA", "AL")
  * engine works the shares out on the phone, from the bundled rule files.
  */
 @Composable
-internal fun StateLandScreen(model: FamilyViewModel, back: () -> Unit, startOwn: () -> Unit) {
+internal fun StateLandScreen(model: FamilyViewModel, back: () -> Unit, editFamily: () -> Unit) {
     var view by rememberSaveable { mutableStateOf("menu") }
     BackHandler(view != "menu") { view = "menu" }
     val assets = LocalContext.current.assets
     val catalog = remember { runCatching { RefusalCopy.load(assets) }.getOrDefault(emptyMap()) }
     when (view) {
-        "worked" -> {
-            val worked = remember { StateLand.worked(assets) }
-            Column {
-                DocumentHeader(workedTitle, { view = "menu" })
-                StateWorksheetView(
-                    workedTitle, worked.family, worked.asOf, catalog,
-                    intro = listOf("This worked example uses a family made for the calculation. It has no court case.", worked.basis),
-                )
+        "worked" -> Column {
+            DocumentHeader(workedTitle, { view = "menu" })
+            // Read off the main thread; a missing or broken file shows as an error, not a crash.
+            val worked by produceState<Result<StateLand.Worked>?>(null) {
+                value = withContext(Dispatchers.IO) { runCatching { StateLand.worked(assets) } }
+            }
+            val read = worked
+            if (read == null) {
+                Text("Reading the worked example", Modifier.padding(16.dp), color = Palette.quiet)
+            } else {
+                val example = read.getOrNull()
+                if (example == null) {
+                    Text("The worked example could not be read.", Modifier.padding(16.dp).testTag("state-error"), color = Palette.stop)
+                } else {
+                    StateWorksheetView(
+                        workedTitle, example.family, example.asOf, catalog,
+                        intro = listOf("This worked example uses a family made for the calculation. It has no court case.", example.basis),
+                    )
+                }
             }
         }
         "own" -> Column {
             DocumentHeader(ownTitle, { view = "menu" })
-            OwnStateLand(model, catalog, startOwn)
+            OwnStateLand(model, catalog, editFamily)
         }
         else -> Column {
             DocumentHeader("Land in other states", back)
@@ -91,7 +102,11 @@ internal fun StateLandScreen(model: FamilyViewModel, back: () -> Unit, startOwn:
 @Composable
 private fun StateMenu(open: (String) -> Unit) {
     val assets = LocalContext.current.assets
-    val states = remember { runCatching { StateLand.book(assets).worksheetStates }.getOrNull() }
+    // The rule files are read and checked once, off the main thread.
+    val loaded by produceState<Result<List<String>>?>(null) {
+        value = withContext(Dispatchers.Default) { runCatching { StateLand.book(assets).worksheetStates } }
+    }
+    val states = loaded?.getOrNull()
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -99,8 +114,10 @@ private fun StateMenu(open: (String) -> Unit) {
         Title("Land in eight states", 32, Modifier.testTag("state-menu-title"))
         Text(stateLegal)
         Text("Each state has its own rules for who inherits land when there is no will.")
-        if (states == null) {
-            Text("The state rules could not be read.", color = Palette.stop)
+        if (loaded == null) {
+            Text("Reading the state rules", color = Palette.quiet)
+        } else if (states == null) {
+            Text("The state rules could not be read.", Modifier.testTag("state-error"), color = Palette.stop)
         } else {
             Column(Modifier.testTag("state-list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (state in states) {
@@ -125,26 +142,31 @@ private fun StateWorksheetView(
 ) {
     val assets = LocalContext.current.assets
     val focus = LocalFocusManager.current
-    val scope = rememberCoroutineScope()
+    // The typed date and the date last checked are both kept across a rotation, so the shares shown
+    // are always the ones for the date they name.
     var date by rememberSaveable(family) { mutableStateOf(initialDate) }
+    var checked by rememberSaveable(family) { mutableStateOf(initialDate) }
     var sheet by remember(family) { mutableStateOf<StateWorksheet?>(null) }
     var error by remember(family) { mutableStateOf<String?>(null) }
     var busy by remember(family) { mutableStateOf(false) }
-    fun check(asOf: String) {
+    LaunchedEffect(family, checked) {
         busy = true
         error = null
-        scope.launch {
-            val result = withContext(Dispatchers.Default) { runCatching { StateLand.read(assets, family, asOf) } }
-            busy = false
-            when (val read = result.getOrNull()) {
-                is StateLand.Read.Shares -> sheet = read.worksheet
-                is StateLand.Read.Refused -> error = read.messages.firstOrNull()
-                    ?: read.codes.firstOrNull()?.let { "The shares could not be read for that date ($it)." }
-                null -> error = "The shares could not be read for that date."
+        val result = withContext(Dispatchers.Default) { runCatching { StateLand.read(assets, family, checked) } }
+        busy = false
+        when (val read = result.getOrNull()) {
+            is StateLand.Read.Shares -> sheet = read.worksheet
+            is StateLand.Read.Refused -> {
+                // A refused date shows no shares: the last date's shares would read as this date's.
+                sheet = null
+                error = read.messages.firstOrNull() ?: read.codes.firstOrNull()?.let { "The shares could not be read for that date ($it)." }
+            }
+            null -> {
+                sheet = null
+                error = "The shares could not be read for that date."
             }
         }
     }
-    LaunchedEffect(family) { check(initialDate) }
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -159,7 +181,7 @@ private fun StateWorksheetView(
             )
             Action("Check date", {
                 focus.clearFocus()
-                check(date.trim())
+                checked = date.trim()
             }, Modifier.testTag("state-check-date"), Palette.green, enabled = !busy && date.isNotBlank())
         }
         error?.let { Text(it, Modifier.testTag("state-error"), color = Palette.stop) }
@@ -259,30 +281,43 @@ private fun StopReasons(codes: List<String>, state: String, catalog: Map<String,
  * family list is complete and what the estate record shows.
  */
 @Composable
-private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCopy>, startOwn: () -> Unit) {
+private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCopy>, editFamily: () -> Unit) {
     val assets = LocalContext.current.assets
-    val states = remember { StateLand.book(assets).worksheetStates }
+    val loaded by produceState<Result<List<String>>?>(null) {
+        value = withContext(Dispatchers.Default) { runCatching { StateLand.book(assets).worksheetStates } }
+    }
     val checked = remember(model.ownDraft, model.electionEras) { model.ownDraft.check(model.electionEras.orEmpty()) }
-    var facts by remember { mutableStateOf(StateLand.Facts()) }
+    // The answers, the date and whether the shares are showing are kept across a rotation.
+    var facts by rememberSaveable(stateSaver = factsSaver) { mutableStateOf(StateLand.Facts()) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var asked by remember { mutableStateOf<Pair<StateFamily, String>?>(null) }
+    var askedDate by rememberSaveable { mutableStateOf<String?>(null) }
     val calls = (checked as? OwnFamilyEntry.Checked.Ready)?.calls
     if (calls == null || calls.stop != null) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Enter the family on \"Start your own family\" first. Then come back here and pick the state the land is in.")
-            Action("Start your own family", startOwn, Modifier.fillMaxWidth().testTag("state-start-own"), arrow = true)
+            // The form opens on what was already typed, as the family is not finished yet.
+            Action("Enter your family", editFamily, Modifier.fillMaxWidth().testTag("state-start-own"), arrow = true)
         }
         return
     }
+    val states = loaded?.getOrNull()
+    if (states == null) {
+        Text(
+            if (loaded == null) "Reading the state rules" else "The state rules could not be read.",
+            Modifier.padding(16.dp), color = if (loaded == null) Palette.quiet else Palette.stop,
+        )
+        return
+    }
     val people = calls.entries.filterIsInstance<com.stephensookra.everyheir.engine.StoreRunner.Entry.Person>().map { it.person }
-    val shown = asked
-    if (shown != null) {
+    val shownDate = askedDate
+    if (shownDate != null) {
+        val family = remember(facts, calls) { facts.family(calls) }
         Column {
             Action(
-                "Change the answers", { asked = null },
+                "Change the answers", { askedDate = null },
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().testTag("state-change"),
             )
-            StateWorksheetView(ownTitle, shown.first, shown.second, catalog)
+            StateWorksheetView(ownTitle, family, shownDate, catalog)
         }
         return
     }
@@ -291,6 +326,8 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stateLegal, fontWeight = FontWeight.Bold)
+        // Opens "Start your own family" on this family, with nothing cleared.
+        Action("Edit the family", editFamily, Modifier.fillMaxWidth().testTag("state-edit-family"), arrow = true)
         Choice(
             "State the land is in", "state-pick", facts.state, states.map { it to States.names.getValue(it) }, enabled = true,
         ) { facts = facts.withState(it) }
@@ -336,12 +373,31 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth().testTag("state-own-date"), singleLine = true,
             label = { Text("Date to check") })
         if (facts.bornProblem) Text("Enter each birth as a year, such as 1950, or as YYYY-MM-DD.", color = Palette.stop)
-        Action("Work out shares", { asked = facts.family(calls) to date.trim() },
+        Action("Work out shares", { askedDate = date.trim() },
             Modifier.fillMaxWidth().testTag("state-work-out"), Palette.green, enabled = !facts.bornProblem && date.isNotBlank())
     }
 }
 
 private fun Map<String, Boolean>.with(id: String, value: Boolean?) = if (value == null) this - id else this + (id to value)
+
+/** Each answer map as a flat list of strings, which a saved state can hold. */
+private val factsSaver = listSaver<StateLand.Facts, Any>(
+    save = { f ->
+        fun flags(map: Map<String, Boolean>) = ArrayList(map.flatMap { (id, value) -> listOf(id, if (value) "yes" else "no") })
+        listOf(
+            f.state, ArrayList(f.born.flatMap { (id, text) -> listOf(id, text) }),
+            flags(f.complete), flags(f.rights), flags(f.parents), flags(f.survival), flags(f.homestead),
+        )
+    },
+    restore = { saved ->
+        fun pairs(item: Any) = (item as List<*>).map { it as String }.chunked(2)
+        fun flags(item: Any) = pairs(item).associate { (id, value) -> id to (value == "yes") }
+        StateLand.Facts(
+            saved[0] as String, pairs(saved[1]).associate { (id, text) -> id to text },
+            flags(saved[2]), flags(saved[3]), flags(saved[4]), flags(saved[5]), flags(saved[6]),
+        )
+    },
+)
 
 @Composable
 private fun YesNo(question: String, tag: String, value: Boolean?, change: (Boolean?) -> Unit) {

@@ -113,9 +113,9 @@ internal fun EveryHeir(model: FamilyViewModel) {
         } else if (lawSearch) {
             LawSearchScreen(model, lawWords, { lawWords = it }) { lawSearch = false }
         } else if (stateLand) {
-            StateLandScreen(model, back = { stateLand = false }, startOwn = {
+            // From here the form opens on the family already typed: nothing is cleared.
+            StateLandScreen(model, back = { stateLand = false }, editFamily = {
                 stateLand = false
-                model.ownDraft = OwnFamilyEntry()
                 owning = true
             })
         } else if (worksheet != null) {

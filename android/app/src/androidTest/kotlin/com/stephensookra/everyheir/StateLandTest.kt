@@ -1,6 +1,8 @@
 package com.stephensookra.everyheir
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -113,11 +115,48 @@ class StateLandTest {
         assertEquals(2, ui.onAllNodesWithText("Original holding.").fetchSemanticsNodes().size)
     }
 
+    // A refused date shows no shares, and a rotation keeps the checked date and its shares together.
+    @Test
+    fun aRefusedDateShowsNoSharesAndARotationKeepsTheDateWithItsShares() {
+        open("land-in-states")
+        open("state-worked")
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isNotEmpty() }
+        reveal(tag("state-date")).performTextReplacement("1900-01-01")
+        open("state-check-date")
+        waitForTag("state-error")
+        assertTrue(ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isEmpty())
+        assertTrue(ui.onAllNodesWithTag("state-share-fl-tract-spouse").fetchSemanticsNodes().isEmpty())
+
+        reveal(tag("state-date")).performTextReplacement("2024-01-01")
+        open("state-check-date")
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText("Shares on 2024-01-01").fetchSemanticsNodes().isNotEmpty() }
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isNotEmpty() }
+        tag("state-as-of").assertTextEquals("Shares on 2024-01-01")
+        reveal(tag("state-share-fl-tract-owner")).assertTextEquals("1/1")
+    }
+
     @Test
     fun yourFamilysLandAsksForTheFamilyFirst() {
         open("land-in-states")
         open("state-own")
         waitForTag("state-start-own")
+    }
+
+    // From the state screen the family form opens on what was already typed, never a blank form.
+    @Test
+    fun enteringYourFamilyFromTheStateScreenKeepsWhatWasTyped() {
+        open("start-own-family")
+        waitForTag("own-form")
+        reveal(tag("own-holder")).performTextReplacement("a first holder")
+        Espresso.closeSoftKeyboard()
+        Espresso.pressBack()
+        ui.waitUntil(timeoutMillis = 10_000) { ui.onAllNodesWithTag("own-form").fetchSemanticsNodes().isEmpty() }
+        open("land-in-states")
+        open("state-own")
+        open("state-start-own")
+        waitForTag("own-form")
+        assertTrue(ui.onAllNodesWithText("a first holder").fetchSemanticsNodes().isNotEmpty())
     }
 
     // As the web's form offers it (OwnFamilyForm.tsx options(true)): the first holder can be linked as
@@ -138,8 +177,11 @@ class StateLandTest {
 
     private fun tag(tag: String) = ui.onNodeWithTag(tag)
     private fun reveal(node: SemanticsNodeInteraction) = if (node.isDisplayed()) node else node.performScrollTo()
+    // The menu's buttons turn on once the rule files are read off the main thread, so wait for that.
     private fun open(tag: String) {
-        waitForTag(tag)
+        ui.waitUntil(timeoutMillis = 30_000) {
+            ui.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
         reveal(this.tag(tag)).performClick()
     }
 
