@@ -1785,6 +1785,57 @@ options:
   --check     compare the result with results/split-check.json
 ```
 
+## `scripts/state_courts.py`
+
+Compare the figures that appellate opinions about land outside Georgia state with predictions sealed before those figures were added to the repo.
+
+```bash
+uv run --frozen python -I -B scripts/state_courts.py seal --answers-sha256 HEX | compare [--write] | replay
+```
+
+Reads `state-courts/` and the opinions its families quote. `seal` writes `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once `state-courts/answers.json` exists. `compare --write` writes `state-courts/comparison.json`. `replay` settles the families again on today's engine and writes nothing.
+
+- Exit `0` means the step finished, and `replay` found that today's engine gives the sealed predictions.
+- Exit `1` means a family, the seal or the answers can't be used, or `replay` found a different prediction.
+- Exit `2` means the arguments are invalid.
+
+Help from `uv run --frozen python -I -B scripts/state_courts.py --help`.
+
+```text
+usage: state_courts.py [-h] {seal,compare,replay} ...
+
+positional arguments:
+  {seal,compare,replay}
+    seal                record the predictions before the answers
+    compare             answer the revealed figures from the seal
+    replay              check today's engine against the seal
+
+options:
+  -h, --help            show this help message and exit
+```
+
+Observed exit `0`.
+
+```bash
+uv run --frozen python -I -B scripts/state_courts.py compare
+```
+
+Stdout
+
+```text
+Every Heir court check outside Georgia, from the sealed predictions. Not legal advice.
+  39e67th-v-bivins NY bivins-lexington-interest 2012-10-01 bivins-son: court 1/1, engine 1/1, matched [decided]
+  hogan-v-kelly NY hogan-brooklyn-premises 1996-03-06 hogan-daughter: court 1/1, engine 1/1, matched [narrative]
+  lcd-holding-v-powell-allen NY lcd-sterling-place 2017-03-16 lcd-child-deed+lcd-grandson-2007+lcd-grandson: court 1/2, engine 1/2, matched [claim]
+  lcd-holding-v-powell-allen NY lcd-sterling-place 2017-04-01 lcd-defendant-1+lcd-defendant-2+lcd-defendant-3: court 1/2, engine 1/2, matched [claim]
+  matter-of-woodson NY woodson-strauss-street 2005-08-17 woodson-child-1: court 1/5, engine 1/5, matched [narrative]
+  matter-of-woodson NY woodson-strauss-street 2005-08-17 woodson-child-2: court 1/5, engine 1/5, matched [narrative]
+  matter-of-woodson NY woodson-strauss-street 2005-08-17 woodson-child-3: court 1/5, engine 1/5, matched [narrative]
+  matter-of-woodson NY woodson-strauss-street 2005-08-17 woodson-child-4: court 1/5, engine 1/5, matched [narrative]
+  matter-of-woodson NY woodson-strauss-street 2005-08-17 woodson-child-5: court 1/5, engine 1/5, matched [narrative]
+1 figure a court decided in 4 families: 1 matched, 0 mismatched, 0 refused; 8 other figures
+```
+
 ## `scripts/time_first_answer.py`
 
 Time how long a fresh clone takes to print its first answer with the quick start.
