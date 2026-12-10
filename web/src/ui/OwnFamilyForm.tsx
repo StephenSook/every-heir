@@ -5,6 +5,7 @@ import { childEligibility, eligibilityRefusal } from '../engine/child-eligibilit
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { State } from '../engine/state-names';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
@@ -73,9 +74,11 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, show, showStates, cancel, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, initialValues, initialState, restoreAsOf, send, show, showStates, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   initialValues?: FamilyFileValues;
+  // The first tract's state, from a state on the worked example's map. Georgia when not given.
+  initialState?: State;
   restoreAsOf?: string;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
@@ -95,7 +98,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [children, setChildren] = useState<ChildLink[]>([]);
-  const [stateLand, setStateLand] = useState<StateFields<string>>({ primary: firstLand, extra: [], people: [] });
+  const [stateLand, setStateLand] = useState<StateFields<string>>(() => ({
+    primary: initialState ? { state: initialState, homestead: [] } : firstLand, extra: [], people: [],
+  }));
   const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
