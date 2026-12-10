@@ -1,13 +1,15 @@
 import { createPortal } from 'preact/compat';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { stateNames, type State } from '../engine/state-names';
 import type { StateFamily, StateTract, StateWorksheet } from '../engine/state-worksheet';
 import type { WorkerRequest, WorkerResponse } from '../engine/protocol';
 import { dateText } from './answer';
 import { CommandMenu } from './CommandMenu';
 import { courtFamilies, verdictWord } from './court-families';
+import { coveredStateGroups, startStateHref } from './covered-states';
 import { refusalCopy } from './refusal-text';
 import { goTo, pageTitle } from './router';
+import type { StateMap as StateMapView } from './StateMap';
 import './state-land.css';
 
 const usualSharesQuestion = 'Check the estate record for rights that could change the shares. Answer the question about the usual land shares on the family form.';
@@ -110,6 +112,17 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
   const heading = useRef<HTMLHeadingElement>(null);
   const title = worked ? 'Georgia and Florida worked example' : 'Your land shares';
   const names = new Map(worksheet.people.map(({ id, name }) => [id, name]));
+  // The worked example's map, with its styles and shapes, loads on demand, outside the offline
+  // precache. A typed family's land never loads it, so it makes no requests.
+  const [StateMap, setStateMap] = useState<typeof StateMapView>();
+  useEffect(() => {
+    if (!worked) return;
+    let active = true;
+    import('./StateMap').then(({ StateMap: map }) => { if (active) setStateMap(() => map); }, () => {
+      // Offline or blocked: the land shows without a map.
+    });
+    return () => { active = false; };
+  }, [worked]);
 
   useLayoutEffect(() => {
     if (hidden) return;
@@ -163,6 +176,21 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
     <div class="state-tracts">
       {worksheet.tracts.map((tract) => <TractShares tract={tract} names={names} key={tract.id} />)}
     </div>
+    {/* The covered states, each a link to the family form with its land chosen. The list is here,
+        so it shows offline; only the map drawn above it loads on demand. */}
+    {worked && <section class="state-map" data-state-map>
+      <h2>States covered</h2>
+      <p>Choose a state to start a family there.</p>
+      {StateMap && <StateMap />}
+      <div class="state-map-key">
+        {coveredStateGroups().map(({ label, court, states }) => <div key={label}>
+          <h3><span class={`state-map-swatch${court ? ' court' : ''}`} aria-hidden="true" />{label}</h3>
+          <ul>{states.map((state) => <li key={state}>
+            <a class="text-target" href={startStateHref(state)} aria-label={`Start a family in ${stateNames[state]}`}>{stateNames[state]}</a>
+          </li>)}</ul>
+        </div>)}
+      </div>
+    </section>}
     <div class="own-actions record-action state-back">
       {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
       <button type="button" onClick={openCourt}>Back to court family</button>

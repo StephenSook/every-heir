@@ -1,0 +1,182 @@
+{
+  "note": "Each figure is answered from state-courts/sealed.json alone, sealed before state-courts/answers.json was added. Not legal advice.",
+  "engine_sha256": "a9f890462b8c75926bdc8da38c9300f63c9dd8fa93c846eb9b53db488313597d",
+  "rules_sha256": {
+    "NY": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc"
+  },
+  "answers_sha256": "8d1468356d877738f057120ec1d7cadd8975e3f868c387195a6ce9c59b3016a7",
+  "summary": {
+    "families": 4,
+    "decided": 1,
+    "decided_matched": 1,
+    "decided_mismatched": 0,
+    "decided_refused": 0,
+    "other_figures": 8,
+    "decided_by_state": {
+      "NY": {
+        "matched": 1,
+        "mismatched": 0,
+        "refused": 0
+      }
+    }
+  },
+  "figures": [
+    {
+      "family": "39e67th-v-bivins",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "court",
+      "decided": true,
+      "tract": "bivins-lexington-interest",
+      "as_of": "2012-10-01",
+      "owners": [
+        "bivins-son"
+      ],
+      "court": "1/1",
+      "engine": "1/1",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "When she died intestate in February 2011, title to that property vested in"
+    },
+    {
+      "family": "hogan-v-kelly",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "hogan-brooklyn-premises",
+      "as_of": "1996-03-06",
+      "owners": [
+        "hogan-daughter"
+      ],
+      "court": "1/1",
+      "engine": "1/1",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "was the decedent’s sole heir at law"
+    },
+    {
+      "family": "lcd-holding-v-powell-allen",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "claim",
+      "decided": false,
+      "tract": "lcd-sterling-place",
+      "as_of": "2017-03-16",
+      "owners": [
+        "lcd-child-deed",
+        "lcd-grandson-2007",
+        "lcd-grandson"
+      ],
+      "court": "1/2",
+      "engine": "1/2",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "as the alleged holder of a 50% interest in the subject property"
+    },
+    {
+      "family": "lcd-holding-v-powell-allen",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "claim",
+      "decided": false,
+      "tract": "lcd-sterling-place",
+      "as_of": "2017-04-01",
+      "owners": [
+        "lcd-defendant-1",
+        "lcd-defendant-2",
+        "lcd-defendant-3"
+      ],
+      "court": "1/2",
+      "engine": "1/2",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "(hereinafter collectively the defendants) as the alleged holders of the other 50% interest of the subject property"
+    },
+    {
+      "family": "matter-of-woodson",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "woodson-strauss-street",
+      "as_of": "2005-08-17",
+      "owners": [
+        "woodson-child-1"
+      ],
+      "court": "1/5",
+      "engine": "1/5",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+    },
+    {
+      "family": "matter-of-woodson",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "woodson-strauss-street",
+      "as_of": "2005-08-17",
+      "owners": [
+        "woodson-child-2"
+      ],
+      "court": "1/5",
+      "engine": "1/5",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+    },
+    {
+      "family": "matter-of-woodson",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "woodson-strauss-street",
+      "as_of": "2005-08-17",
+      "owners": [
+        "woodson-child-3"
+      ],
+      "court": "1/5",
+      "engine": "1/5",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+    },
+    {
+      "family": "matter-of-woodson",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "woodson-strauss-street",
+      "as_of": "2005-08-17",
+      "owners": [
+        "woodson-child-4"
+      ],
+      "court": "1/5",
+      "engine": "1/5",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+    },
+    {
+      "family": "matter-of-woodson",
+      "state": "NY",
+      "jurisdiction": "New York",
+      "figure_kind": "narrative",
+      "decided": false,
+      "tract": "woodson-strauss-street",
+      "as_of": "2005-08-17",
+      "owners": [
+        "woodson-child-5"
+      ],
+      "court": "1/5",
+      "engine": "1/5",
+      "verdict": "matched",
+      "codes": [],
+      "quote": "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+    }
+  ]
+}

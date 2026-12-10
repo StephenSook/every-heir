@@ -1,0 +1,195 @@
+{
+  "id": "matter-of-woodson",
+  "title": "Matter of Woodson (N.Y. App. Div. 2016)",
+  "set": "held-out",
+  "seen_before_freeze": false,
+  "rules_sha256_at_encoding": "04f4004685586c8afdb7ca094a291eec0fe72b64ba2e87b1c33a595a7e6be9fc",
+  "encoded_by": "court lane session, which read each whole opinion, the court's figures included",
+  "opinion": {
+    "source": "cap-ad3d-136-691",
+    "cite": "Matter of Woodson, 136 A.D.3d 691 (2d Dep't 2016)"
+  },
+  "people": [
+    {
+      "id": "woodson-decedent",
+      "name": "the decedent",
+      "named": false,
+      "sex": null,
+      "born": null,
+      "born_by": null,
+      "died": "1996-08-03",
+      "alive_on": null,
+      "spouse_election": null,
+      "evidence": {
+        "died": [
+          "died intestate on August 3, 1996, and allegedly was survived by five children"
+        ],
+        "descendants_complete": [
+          "each of those five children would be entitled to 20% of the net value of the decedent’s estate"
+        ]
+      },
+      "descendants_complete": true,
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. The opinion's survivors are alleged, and its five-way split under the laws of intestacy is what places all five as her only distributees."
+    },
+    {
+      "id": "woodson-child-1",
+      "name": "a child of the decedent (the administrator)",
+      "named": false,
+      "sex": "F",
+      "born": {
+        "before": "1996-08-03"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "1998-12-11",
+      "spouse_election": null,
+      "evidence": {
+        "sex": [
+          "either in her individual capacity or in her capacity as administrator"
+        ],
+        "born": [
+          "allegedly was survived by five children"
+        ],
+        "alive_on": [
+          "(hereinafter the administrator) on December 11, 1998"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: the opinion says she was survived by five children, though it says allegedly. One of the five; letters of administration were issued to her on December 11, 1998."
+    },
+    {
+      "id": "woodson-child-2",
+      "name": "a child of the decedent (deed of August 18, 2005, 1 of 2)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "1996-08-03"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2005-08-18",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "allegedly was survived by five children"
+        ],
+        "alive_on": [
+          "On August 18, 2005,",
+          "as “heirs at law” of"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: the opinion says she was survived by five children, though it says allegedly. One of the two children who signed the August 18, 2005 deed."
+    },
+    {
+      "id": "woodson-child-3",
+      "name": "a child of the decedent (deed of August 18, 2005, 2 of 2)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "1996-08-03"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2005-08-18",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "allegedly was survived by five children"
+        ],
+        "alive_on": [
+          "On August 18, 2005,",
+          "as “heirs at law” of"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: the opinion says she was survived by five children, though it says allegedly. One of the two children who signed the August 18, 2005 deed."
+    },
+    {
+      "id": "woodson-child-4",
+      "name": "a child of the decedent (quitclaim of December 14, 2005, 1 of 2)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "1996-08-03"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2005-12-14",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "allegedly was survived by five children"
+        ],
+        "alive_on": [
+          "separately executed quitclaim deeds, both dated December 14, 2005"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: the opinion says she was survived by five children, though it says allegedly. One of the two children whose quitclaim deeds are dated December 14, 2005."
+    },
+    {
+      "id": "woodson-child-5",
+      "name": "a child of the decedent (quitclaim of December 14, 2005, 2 of 2)",
+      "named": false,
+      "sex": null,
+      "born": {
+        "before": "1996-08-03"
+      },
+      "born_by": null,
+      "died": null,
+      "alive_on": "2005-12-14",
+      "spouse_election": null,
+      "evidence": {
+        "born": [
+          "allegedly was survived by five children"
+        ],
+        "alive_on": [
+          "separately executed quitclaim deeds, both dated December 14, 2005"
+        ]
+      },
+      "note": "Entered by role: the record does not place this person's birth by 1905 or death by 1945. Quotes chosen to leave out the name; the full sentence is in the opinion. Born before the decedent's death: the opinion says she was survived by five children, though it says allegedly. One of the two children whose quitclaim deeds are dated December 14, 2005."
+    }
+  ],
+  "children": [
+    {
+      "child": "woodson-child-1",
+      "parent": "woodson-decedent",
+      "quote": "allegedly was survived by five children"
+    },
+    {
+      "child": "woodson-child-2",
+      "parent": "woodson-decedent",
+      "quote": "allegedly was survived by five children"
+    },
+    {
+      "child": "woodson-child-3",
+      "parent": "woodson-decedent",
+      "quote": "allegedly was survived by five children"
+    },
+    {
+      "child": "woodson-child-4",
+      "parent": "woodson-decedent",
+      "quote": "allegedly was survived by five children"
+    },
+    {
+      "child": "woodson-child-5",
+      "parent": "woodson-decedent",
+      "quote": "allegedly was survived by five children"
+    }
+  ],
+  "marriages": [],
+  "holdings": [
+    {
+      "person": "woodson-decedent",
+      "tract": "woodson-strauss-street",
+      "tract_name": "real property at 2007 Strauss Street, Brooklyn",
+      "state": "NY",
+      "share": [
+        1,
+        1
+      ],
+      "quote": "The primary asset of the estate was real property located at 2007 Strauss Street, Brooklyn."
+    }
+  ],
+  "deaths": [
+    "woodson-decedent"
+  ],
+  "note": "The opinion names no spouse, and its five-way split under the laws of intestacy leaves none, so none is entered. The deeds of 2005 and 2006 and a quitclaim by a person the opinion says was not disclosed as a relative are not inheritance and are not entered."
+}

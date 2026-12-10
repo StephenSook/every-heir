@@ -5,6 +5,7 @@ import { childEligibility, eligibilityRefusal } from '../engine/child-eligibilit
 import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
+import type { State } from '../engine/state-names';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
 import { ActionBlock } from './ActionBlock';
 import { CommandMenu } from './CommandMenu';
@@ -28,8 +29,8 @@ import { RefusalToast } from './RefusalToast';
 import { goTo, pageTitle, useRoute } from './router';
 import { WillNotice } from './WillNotice';
 import {
-  birthSpan, CompleteChildren, EstateQuestions, estateStatesByPerson, firstLand, stateLandAfterDeathEdit, StateLandFields,
-  stateLandAfterEstateStateEdit, stateLandAfterMarriageEdit, withoutAnswers,
+  birthSpan, CompleteChildren, EstateQuestions, estateFacts, estateStatesByPerson, firstLand, stateLandAfterDeathEdit,
+  StateLandFields, stateLandAfterEstateFactsEdit, stateLandAfterEstateStateEdit, stateLandAfterMarriageEdit, withoutAnswers,
   type ExtraLand, type StateEvidence, type StateFields,
 } from './state-family-fields';
 import './own-family.css';
@@ -73,9 +74,11 @@ function readFamilyText(file: File) {
   }).catch(() => null);
 }
 
-export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, show, showStates, cancel, onDraftInput }: {
+export function OwnFamilyForm({ courtFacts, initialValues, initialState, restoreAsOf, send, show, showStates, cancel, onDraftInput }: {
   courtFacts?: FamilyExport['facts'];
   initialValues?: FamilyFileValues;
+  // The first tract's state, from a state on the worked example's map. Georgia when not given.
+  initialState?: State;
   restoreAsOf?: string;
   send: (request: WorkerRequest) => Promise<WorkerResponse>;
   show: (reply: Extract<WorkerResponse, { kind: 'own_view' }>, values: FamilyFileValues) => void;
@@ -95,7 +98,9 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const [heirs, setHeirs] = useState<Heir[]>([]);
   const [marriages, setMarriages] = useState<Marriage[]>([]);
   const [children, setChildren] = useState<ChildLink[]>([]);
-  const [stateLand, setStateLand] = useState<StateFields<string>>({ primary: firstLand, extra: [], people: [] });
+  const [stateLand, setStateLand] = useState<StateFields<string>>(() => ({
+    primary: initialState ? { state: initialState, homestead: [] } : firstLand, extra: [], people: [],
+  }));
   const [refusal, setRefusal] = useState<FormRefusal>();
   const [error, setError] = useState<string | typeof duplicateMarriage>('');
   const [fileError, setFileError] = useState('');
@@ -125,6 +130,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
   const election = useRef<HTMLSelectElement>(null);
   const focusedExample = useRef(0);
   const previousEstateStates = useRef<ReturnType<typeof estateStatesByPerson> | undefined>(undefined);
+  const previousEstateFacts = useRef<string | undefined>(undefined);
   // Set when a file opens: its answer is checked against the opened family's widows the first time
   // the first holder's status can be read, and dropped unless they are the widows it names.
   const checkOpenedAnswer = useRef(false);
@@ -157,6 +163,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     previousEstateStates.current = estateStates;
     if (before) setStateLand((land) => stateLandAfterEstateStateEdit(land, before, estateStates));
   }, [estateStates]);
+  const familyFacts = estateFacts([{ id: holderId, evidence: 'died', day: death }, ...heirs], marriages, children);
+  useLayoutEffect(() => {
+    const before = previousEstateFacts.current;
+    previousEstateFacts.current = familyFacts;
+    if (before !== undefined) setStateLand((land) => stateLandAfterEstateFactsEdit(land, before, familyFacts));
+  }, [familyFacts]);
   const familyLinks = { heirs, children, marriages };
   const evidenceFor = (id: string) => stateLand.people.find(({ person }) => person === id);
   const changeEvidence = (person: string, change: Omit<StateEvidence<string>, 'person'>) =>
@@ -320,6 +332,12 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     if (change.child !== undefined || change.parent !== undefined) clearCompleteLists();
   }
 
+  // The people in each marriage row that names both of them. A row whose spouse isn't chosen yet
+  // records no marriage, so adding or removing it changes no estate answer.
+  function inMarriages(rows: readonly Pick<Marriage, 'partner' | 'spouse'>[]) {
+    return rows.flatMap(({ partner, spouse }) => partner && spouse ? [partner, spouse] : []);
+  }
+
   function clearCompleteLists() {
     setStateLand((land) => ({ ...land, people: land.people.map((row) => withoutAnswers(row, ['complete'])) }));
   }
@@ -391,6 +409,10 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     const { answer, widows } = opened.election;
     // The opened answers belong to the opened tracts and links.
     previousEstateStates.current = undefined;
+    // The opened family's own facts, so reopening the same file, which changes no fact, still has a
+    // key the next edit is compared against.
+    previousEstateFacts.current = estateFacts([{ id: holderId, evidence: 'died', day: opened.death }, ...opened.heirs],
+      opened.marriages, opened.children);
     setHolder(opened.holder);
     setTract(opened.tract);
     setShare(opened.share);
@@ -783,10 +805,8 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
               setHeirs(heirs.filter(({ id }) => id !== heir.id));
               setRefusal(undefined);
               setMarriages(marriages.filter(({ partner, spouse }) => spouse !== heir.id && partner !== heir.id));
-              const married = marriages.filter(({ partner, spouse }) => partner === heir.id || spouse === heir.id);
-              if (married.length) {
-                setStateLand((land) => stateLandAfterMarriageEdit(land, married.flatMap(({ partner, spouse }) => [partner, spouse])));
-              }
+              const married = inMarriages(marriages.filter(({ partner, spouse }) => partner === heir.id || spouse === heir.id));
+              if (married.length) setStateLand((land) => stateLandAfterMarriageEdit(land, married));
               setChildren(children.filter(({ child, parent }) => child !== heir.id && parent !== heir.id));
               if (children.some(({ child, parent }) => child === heir.id || parent === heir.id)) clearCompleteLists();
               setStateLand((land) => ({ ...land, people: land.people.filter(({ person }) => person !== heir.id),
@@ -813,7 +833,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             setMarriages(marriages.map((row) => row.id === entry.id ? { ...row, ...change } : row));
             if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) {
               const after = { ...entry, ...change };
-              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse, after.partner, after.spouse]));
+              setStateLand((land) => stateLandAfterMarriageEdit(land, inMarriages([entry, after])));
             }
             // A card naming a spouse or a field from the old marriage would now be wrong.
             if (change.partner !== undefined || change.spouse !== undefined || change.sex !== undefined) setRefusal(undefined);
@@ -838,7 +858,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
             </div>
             <button type="button" onClick={() => {
               setMarriages(marriages.filter(({ id }) => id !== entry.id));
-              setStateLand((land) => stateLandAfterMarriageEdit(land, [entry.partner, entry.spouse]));
+              setStateLand((land) => stateLandAfterMarriageEdit(land, inMarriages([entry])));
               setRefusal(undefined);
             }}>Remove marriage</button>
           </fieldset>;
