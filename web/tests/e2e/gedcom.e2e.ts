@@ -47,6 +47,13 @@ test('reviews the Reed GEDCOM and fills the form only when added', async ({ page
   const font = (element: Element) => getComputedStyle(element).fontFamily;
   expect(await review.getByRole('heading', { name: reviewTitle }).evaluate(font))
     .toBe(await page.getByRole('heading', { level: 1 }).first().evaluate(font));
+  await expect(review.getByText('This file has 11 people, 1 marriage, 10 child links and 3 deaths.', { exact: true })).toBeVisible();
+  await expect(review.getByRole('heading', { name: 'What the file did not say' })).toBeVisible();
+  await expect(review.locator('.gedcom-missing li')).toHaveText([
+    'Who first held the land, its name and their share. Answer below.',
+    'Whether each child can inherit from each parent. The form asks.',
+    "Any choice a widow made about her share. The form asks when the law needs it.",
+  ]);
   await expect(review.getByText(holder.name, { exact: true })).toBeVisible();
   await expect(review.getByText('J. J. Reed and Rachel Norman Reed', { exact: true })).toBeVisible();
   await expect(review.getByText('J. C. Reed is a child of J. J. Reed', { exact: true })).toBeVisible();
@@ -197,7 +204,30 @@ test('an imported child born after the holder died stops the import and names bo
   await review.getByLabel('When did you last know Test Child was alive?', { exact: false }).fill('2010-01-01');
   await review.getByRole('button', { name: 'Add to form' }).click();
   await expect(review.getByRole('alert')).toHaveText(
-    'Test Child may have been born after Test Holder died. The family form cannot keep birth dates, so it cannot work out that share.');
+    'Line 8: Test Child may have been born after Test Holder died. The family form cannot keep birth dates, so it cannot work out that share.');
   await expect(form.getByLabel('First holder', { exact: true })).toHaveValue('');
   await expect(form.getByLabel('Name or role')).toHaveCount(0);
+});
+
+// A death the file gives only approximately comes through with no date, and the form names it.
+test('an imported death with no exact date or range is listed, then marked in the form', async ({ page }) => {
+  const form = await startFamily(page);
+  const text = smallGedcom('1 JAN 1960').toString().replace('0 @F@ FAM', '1 DEAT\n2 DATE ABT 2005\n0 @F@ FAM');
+  await page.getByLabel(importLabel, { exact: true })
+    .setInputFiles({ name: 'small.ged', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  const review = page.getByRole('dialog', { name: reviewTitle });
+  await expect(review.locator('.gedcom-missing li')).toContainText(['When Test Child died. The file says ABT 2005. Enter it in the form.']);
+  // A death with no date is not asked for a day known alive.
+  await expect(review.getByLabel('When did you last know Test Child was alive?', { exact: false })).toHaveCount(0);
+  await review.getByLabel('Who first held the land?').selectOption('@A@');
+  await review.getByLabel('What is the name of the land?').fill('Test land');
+  await review.getByLabel('What share did the first holder own?', { exact: false }).fill('1/1');
+  await review.getByRole('button', { name: 'Add to form' }).click();
+  await expect(review).toHaveCount(0);
+  const date = form.getByLabel('Evidence date');
+  await expect(date).toHaveValue('');
+  await form.locator('select[name^="eligibility-"]').selectOption('yes');
+  await page.getByRole('button', { name: 'Work out shares', exact: true }).click();
+  await expect(date).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByRole('alert').filter({ hasText: 'Choose the survival evidence and its date for each heir.' })).toBeVisible();
 });

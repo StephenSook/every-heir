@@ -6,7 +6,7 @@ import type { FamilyExport } from '../engine/export-types';
 import type { ElectionEra, OwnStep } from '../engine/own-family';
 import type { Refusal, WorkerRequest, WorkerResponse } from '../engine/protocol';
 import type { StateFamily, StateWorksheet } from '../engine/state-worksheet';
-import { parseGedcom } from '../gedcom/parse';
+import { parseGedcom, refusalText } from '../gedcom/parse';
 // The Reed v. Norman court family as a family tree program saves it (web/scripts/reed-gedcom.py).
 // It is part of the page, so trying it fetches nothing.
 import sampleGedcom from '../gedcom/sample/reed-v-norman.ged?raw';
@@ -426,7 +426,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
       }
       const result = parseGedcom(await file.text());
       if (!input.isConnected) return;
-      if ('refused' in result) setGedcomFileError(result.refused[0].reason);
+      if ('refused' in result) setGedcomFileError(refusalText(result.refused[0]));
       else setGedcom(result);
     } catch {
       if (input.isConnected) setGedcomFileError('This GEDCOM file could not be read.');
@@ -441,7 +441,7 @@ export function OwnFamilyForm({ courtFacts, initialValues, restoreAsOf, send, sh
     gedcomOpener.current = opener;
     setGedcomFileError('');
     const result = parseGedcom(sampleGedcom);
-    if ('refused' in result) setGedcomFileError(result.refused[0].reason);
+    if ('refused' in result) setGedcomFileError(refusalText(result.refused[0]));
     else setGedcom(result);
   }
 
