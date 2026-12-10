@@ -1,8 +1,9 @@
 """The README's eight-state section, its eight-state line, the judges' guide's steps four and five,
-and the privacy sentences about a typed family each have claims ledger rows (claims/claims.yml). These tests check what
-claims_grep.py can't: that the section has no sentence without a row, that the states the pages name
-are the states the code takes, and that the numbers and output the section states come from the
-code and the rule files."""
+and the privacy sentences about a typed family each have claims ledger rows (claims/claims.yml).
+These tests check what claims_grep.py can't: that the section has no sentence without a row, that
+the states the pages name are the states the code takes, and that the numbers, output and source
+links the section states come from the code and the rule files. Each link check is also run on a
+planted wrong link, and has to catch it."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import pytest
 from everyheir import cli
 from everyheir.families import FamilyError
 from everyheir.states.families import check_state_facts
-from everyheir.states.rules import STATE_CODES
+from everyheir.states.rules import STATE_CODES, RuleBook, load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 NEW_STATES = (
@@ -33,7 +34,8 @@ NEW_STATES = (
     "alabama",
 )
 SECTION = "\n### Land in more than one state\n"
-# The ledger rows written for the three features, so none can go without this test failing.
+LIVE_PAGE = "Each quote matched word for word against the live official page"
+# The ledger rows written for these claims, so none can go without this test failing.
 ROWS = {
     "states-eight-cli",
     "states-eight-web",
@@ -48,7 +50,10 @@ ROWS = {
     "states-worked-example-statute-lines",
     "states-verbatim",
     "states-line-count",
-    "states-release-needs-the-check",
+    "states-saved-extract",
+    "states-live-page-record",
+    "states-release-needs-the-record-cli",
+    "states-release-needs-the-record-web",
     "states-only-georgia-court-checked",
     "states-statutes-page",
     "judges-eight-states",
@@ -59,13 +64,10 @@ ROWS = {
     "privacy-family-stays-in-tab",
     "privacy-copy-link",
 }
-# Words in the section that no ledger row claims, each with its reason. A link to another page
-# claims nothing about the code. The person check is a record in rules/*.json (person_checks),
-# and no code can show who matched each line against the live page.
-UNCLAIMED = (
-    "How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and",
-    "I checked each line against the state's live official page, and",
-)
+# Words in the section that no ledger row claims: a link to another page claims nothing about
+# the code.
+UNCLAIMED = ("How it works is in [docs/states/DESIGN.md](docs/states/DESIGN.md), and",)
+STATUTE_LINE = re.compile(r'^  (\S+) \((\S+)\): "(.+)"\n    (https://\S+)$', re.M)
 
 
 def flat(text: str) -> str:
@@ -96,7 +98,73 @@ def prose() -> str:
     return flat(re.sub(r"```.*?```", "", section(), flags=re.S))
 
 
-def test_the_three_features_rows_are_in_the_ledger_and_wired(rows: list[dict[str, Any]]) -> None:
+def eras() -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for name in NEW_STATES:
+        found += json.loads((ROOT / "rules" / f"{name}.json").read_text(encoding="utf-8"))["eras"]
+    return found
+
+
+def quotes() -> list[dict[str, Any]]:
+    return [quote for era in eras() for quote in era["quotes"]]
+
+
+def statute_line_problems(out: str, book: RuleBook) -> list[str]:
+    """Each statute line `holdings` prints, with its era, against that era's own quote: the same
+    text and exactly the same source link."""
+    problems = []
+    for quote_id, era_id, text, url in STATUTE_LINE.findall(out):
+        quote = next((q for q in book.era(era_id).quotes if q.id == quote_id), None)
+        if quote is None:
+            problems.append(f"{era_id} has no line {quote_id}")
+        elif (text, url) != (quote.text, quote.url):
+            problems.append(f"{era_id} {quote_id}: printed {url}, the rule says {quote.url}")
+    return problems
+
+
+def extract_problems(lines: list[dict[str, Any]], manifest: dict[str, Any]) -> list[str]:
+    """Each quote names its saved extract and its source. The extract is one of that source's
+    files, and the quote's link is exactly that source's link."""
+    sources = {source["id"]: source for source in manifest["sources"]}
+    problems = []
+    for quote in lines:
+        source = sources.get(quote["source"])
+        if source is None:
+            problems.append(f"{quote['id']}: no source {quote['source']}")
+            continue
+        if quote["file"] not in {extract["path"] for extract in source["extracts"]}:
+            problems.append(f"{quote['id']}: {quote['file']} is not an extract of {source['id']}")
+        if quote["url"] != source["url"]:
+            problems.append(f"{quote['id']}: links {quote['url']}, its source is {source['url']}")
+    return problems
+
+
+def statutes_page_problems(page: str, lines: list[dict[str, Any]]) -> list[str]:
+    """docs/states/STATUTES.md: each quoted extract is followed by its Official source link. Each
+    rule line is on the page once, and its own link is exactly the quote's link."""
+    extracts: list[tuple[str, str]] = []
+    pending = None
+    for line in page.splitlines():
+        if line.startswith("> "):
+            pending = flat(line[2:])
+        elif pending is not None and line.strip():
+            link = re.match(r"\[Official source\]\((\S+)\)", line)
+            extracts.append((pending, link[1] if link else ""))
+            pending = None
+    links: dict[str, list[str]] = {}
+    for text, url in extracts:
+        links.setdefault(text, []).append(url)
+    problems = [
+        f"{quote['id']}: {links.get(flat(quote['text']))}"
+        for quote in lines
+        if links.get(flat(quote["text"])) != [quote["url"]]
+    ]
+    if len(extracts) != len(lines):
+        problems.append(f"{len(extracts)} extracts on the page for {len(lines)} rule lines")
+    return problems
+
+
+def test_the_rows_for_these_claims_are_in_the_ledger_and_wired(rows: list[dict[str, Any]]) -> None:
     wired = {str(row["id"]) for row in rows if row["status"] == "WIRED"}
     assert not ROWS - wired, sorted(ROWS - wired)
     # Each names a test, so none of them joins the short list of rows no test can check.
@@ -147,7 +215,7 @@ def test_the_readme_worked_example_prints_the_split_it_describes(
 ) -> None:
     """Run the section's command as printed. The Georgia tract goes 1/2 to the spouse and 1/2 to the
     child under O.C.G.A. § 53-2-1, the Florida tract all to the spouse under Fla. Stat. §
-    732.102(2), and each share names the statute line it rests on, printed with its source."""
+    732.102(2), and each share names the statute line it rests on, printed with its own source."""
     command = re.search(r"```bash\n(.+?)\n```", section(), flags=re.S)
     assert command
     words = shlex.split(command[1])
@@ -161,56 +229,75 @@ def test_the_readme_worked_example_prints_the_split_it_describes(
     for block in states[1:]:
         state = block[block.index("(") + 1 : block.index(")")]
         shares = re.findall(r"^    (\S+)\s+(\d+/\d+)\s+.*\[([^\]]+)\]$", block, flags=re.M)
-        lines: dict[str, tuple[str, str]] = {}
-        for quote, text, url in re.findall(
-            r'^  (\S+) \(\S+\): "(.+)"\n    (https://\S+)$', block, flags=re.M
-        ):
-            lines[quote] = (text, url)
-        assert shares and {quote for _, _, quote in shares} == set(lines), block
+        printed = {quote for quote, _, _, _ in STATUTE_LINE.findall(block)}
+        assert shares and {quote for _, _, quote in shares} == printed, block
         held = block.split("owners on 2026-12-01:\n", 1)[1].split("  total ", 1)[0]
         owners[state] = {
             heir: Fraction(share) for heir, share in re.findall(r"^  (\S+)\s+(\d+/\d+)", held, re.M)
         }
-        if state == "GA":
-            assert "O.C.G.A. § 53-2-1" in block
-            assert all(url.startswith("https://") for _, url in lines.values())
-        else:
-            text, url = lines["spouse-and-descendants"]
-            assert text.startswith("(2) If the decedent is survived by one or more descendants")
-            assert "0732.102.html" in url
+    assert "O.C.G.A. § 53-2-1" in states[2]
+    assert '  spouse-and-descendants (fl-2011): "(2) If the decedent is survived' in states[1]
     assert owners == {
         "FL": {"spouse": Fraction(1)},
         "GA": {"spouse": Fraction(1, 2), "child": Fraction(1, 2)},
     }
+    book = load_rules()
+    assert statute_line_problems(out, book) == []
+    # A planted wrong link on a Georgia line is caught.
+    (georgia_url,) = {url for _, era, _, url in STATUTE_LINE.findall(out) if era.startswith("ga-")}
+    planted = out.replace(georgia_url, "https://example.org/wrong-statute", 1)
+    assert statute_line_problems(planted, book)
 
 
 def test_the_seven_new_states_quote_the_lines_the_readme_counts() -> None:
-    quotes = [
-        quote
-        for name in NEW_STATES
-        for era in json.loads((ROOT / "rules" / f"{name}.json").read_text(encoding="utf-8"))["eras"]
-        for quote in era["quotes"]
-    ]
     count = re.search(r"quote their official codes word for word, (\d+) lines in all\.", prose())
-    assert count and int(count[1]) == len(quotes)
-    # Each era's recorded check names every one of its lines.
-    for name in NEW_STATES:
-        (era,) = json.loads((ROOT / "rules" / f"{name}.json").read_text(encoding="utf-8"))["eras"]
-        checked = {quote for check in era["person_checks"] for quote in check["quotes"]}
-        assert checked == {quote["id"] for quote in era["quotes"]}, name
+    assert count and int(count[1]) == len(quotes())
+
+
+def test_each_quote_is_checked_against_its_own_saved_extract() -> None:
+    """The engine checks each quote word for word against its saved extract (quotes.py), so every
+    era is verified. Each quote's extract belongs to its own source, and its link is that source's
+    link exactly."""
+    book = load_rules()
+    for code in STATE_CODES.values():
+        if code != "GA":
+            (era,) = book.eras_for(code)
+            assert era.verified, (code, era.problems)
+    manifest = json.loads(
+        (ROOT / "docs" / "states" / "sources" / "manifest.json").read_text(encoding="utf-8")
+    )
+    lines = quotes()
+    assert extract_problems(lines, manifest) == []
+    # A planted link to another section of the code is caught.
+    wrong = next(q["url"] for q in lines if q["url"] != lines[0]["url"])
+    assert extract_problems([{**lines[0], "url": wrong}, *lines[1:]], manifest)
+
+
+def test_each_state_rule_records_every_line_matched_against_the_live_page() -> None:
+    """Each era's record of the live-page match names every one of its lines, and the rule book
+    counts the record as there."""
+    for raw in eras():
+        live = [check for check in raw["person_checks"] if check["method"].startswith(LIVE_PAGE)]
+        named = {quote for check in live for quote in check["quotes"]}
+        assert named == {quote["id"] for quote in raw["quotes"]}, raw["id"]
+    book = load_rules()
+    for code in STATE_CODES.values():
+        if code != "GA":
+            (era,) = book.eras_for(code)
+            assert era.person_checked, (code, era.person_problems)
 
 
 def test_statutes_md_holds_every_state_line_with_its_source() -> None:
     page = (ROOT / "docs" / "states" / "STATUTES.md").read_text(encoding="utf-8")
-    text = flat(page)
-    quotes = [
-        quote
-        for name in NEW_STATES
-        for era in json.loads((ROOT / "rules" / f"{name}.json").read_text(encoding="utf-8"))["eras"]
-        for quote in era["quotes"]
-    ]
-    for quote in quotes:
-        assert flat(quote["text"]) in text, quote["id"]
-        assert quote["url"] in page, quote["id"]
-    # One quoted extract per line, and no extract the rules don't quote.
-    assert sum(1 for line in page.splitlines() if line.startswith("> ")) == len(quotes)
+    lines = quotes()
+    assert statutes_page_problems(page, lines) == []
+    # A planted link to another section after one extract is caught, though that section's link
+    # is still on the page beside its own extract.
+    first = lines[0]
+    wrong = next(q["url"] for q in lines if q["url"] != first["url"])
+    at = page.index("> " + first["text"])
+    link = page.index("[Official source](", at)
+    end = page.index(")", link)
+    planted = page[:link] + f"[Official source]({wrong}" + page[end:]
+    assert wrong in page
+    assert statutes_page_problems(planted, lines)

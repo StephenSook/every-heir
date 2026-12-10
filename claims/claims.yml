@@ -1362,13 +1362,37 @@
   in: ["tests/test_state_claims.py"]
   test: "tests/test_state_claims.py::test_the_seven_new_states_quote_the_lines_the_readme_counts"
   status: WIRED
-- id: states-release-needs-the-check
+- id: states-saved-extract
   surface: "README.md"
-  says: "a state's rule settles a death only after that check is recorded beside it."
-  technology: "Release gate on a recorded check"
-  proof: "if not rule.person_checked and not self.development:"
+  says: "Each quote is checked against a saved extract of the state's official page"
+  technology: "Verbatim quote check against each quote's own saved extract and source link"
+  proof: "quote not found verbatim in"
+  in: ["src/everyheir/quotes.py"]
+  test: "tests/test_state_claims.py::test_each_quote_is_checked_against_its_own_saved_extract"
+  status: WIRED
+- id: states-live-page-record
+  surface: "README.md"
+  says: "and a record that each line matched the live page sits beside its rule."
+  technology: "person_checks record in each state's rule file"
+  proof: "Each quote matched word for word against the live official page"
+  in: ["rules/florida.json", "rules/new-york.json", "rules/north-carolina.json", "rules/south-carolina.json", "rules/texas.json", "rules/virginia.json", "rules/alabama.json"]
+  test: "tests/test_state_claims.py::test_each_state_rule_records_every_line_matched_against_the_live_page"
+  status: WIRED
+- id: states-release-needs-the-record-cli
+  surface: "README.md"
+  says: "The page, and the command line without `--development`, settle a death under a state's rule only when that record is there."
+  technology: "Release gate on the recorded check, Python engine and CLI"
+  proof: "if not (era.person_checked and found[\"person_checked\"]) and not self.development:"
   in: ["src/everyheir/engine.py"]
   test: "tests/test_situs.py::test_machine_check_alone_keeps_release_closed"
+  status: WIRED
+- id: states-release-needs-the-record-web
+  surface: "README.md"
+  says: "The page, and the command line without `--development`, settle a death under a state's rule only when that record is there."
+  technology: "Release gate on the recorded check, web worker"
+  proof: "return era.verified && era.person_checked && era.gap_code === null;"
+  in: ["web/src/engine/state-rules.ts"]
+  test: "web/src/engine/state-parity.test.ts::the state rule receipt matches Python and both release checks are required"
   status: WIRED
 - id: states-only-georgia-court-checked
   surface: "README.md"
