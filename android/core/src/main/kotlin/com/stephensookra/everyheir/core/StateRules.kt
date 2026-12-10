@@ -40,7 +40,7 @@ data class StateEra(
     val descendants: String,
     val quotes: List<Statute>,
 ) {
-    /** The release gate: verified, person-checked and not a gap (state-rules.ts releasedEra). */
+    /** The release gate: verified, with a recorded check, and not a gap (state-rules.ts releasedEra). */
     val released: Boolean get() = verified && personChecked && gapCode == null
 }
 
