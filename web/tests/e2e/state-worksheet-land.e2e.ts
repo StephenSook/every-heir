@@ -125,7 +125,9 @@ test('New York shows its law and stops when the child list is unconfirmed', asyn
   await expect(ny.getByRole('heading', { name: 'Spouse 1/1' })).toBeVisible();
   await expect(ny.getByRole('link', { name: 'N.Y. EPTL § 4-1.1(a)(2)' }))
     .toHaveAttribute('href', 'https://www.nysenate.gov/legislation/laws/EPT/4-1.1');
-  await expect(ny.getByText('Statute-checked. No court cases yet.')).toBeVisible();
+  await expect(ny.getByText('Statute-checked. A smaller court check of four New York opinions is in the repo.'))
+    .toBeVisible();
+  await expect(ny.getByText('Statute-checked. No court cases yet.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Change this family' }).click();
   await first.getByLabel(/later generations listed/).selectOption('no');
   await form.getByRole('button', { name: 'Work out shares' }).click();
