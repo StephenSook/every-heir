@@ -185,8 +185,12 @@ def test_each_client_runs_the_shared_cypher_and_draws_its_lines_as_the_readme_sa
     assert "StoreHoldings.owners(of: id, asOf: asOf, in: tx)" in read(
         "ios/EveryHeir/Engine/StateWorksheet.swift"
     )
-    assert 'BundledCypher.statement(named: "holdings"' in read("ios/EveryHeir/Engine/StoreSettle.swift")
-    android_states = read("android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateWorksheet.kt")
+    assert 'BundledCypher.statement(named: "holdings"' in read(
+        "ios/EveryHeir/Engine/StoreSettle.swift"
+    )
+    android_states = read(
+        "android/core/src/main/kotlin/com/stephensookra/everyheir/core/StateWorksheet.kt"
+    )
     assert "db: FamilyGraph" in android_states and "db.holdings(id, date)" in android_states
     assert "fun holdings(tract: String, asOf: CivilDate)" in read(
         "android/core/src/main/kotlin/com/stephensookra/everyheir/core/FamilyGraph.kt"
