@@ -1426,9 +1426,17 @@
   in: ["web/src/ui/BothWays.tsx"]
   test: "web/tests/e2e/both-ways.e2e.ts::brittain-bros-v-davis's stop card shows both answers side by side, each with its owners and statute lines"
   status: WIRED
+- id: privacy-family-stays-in-tab
+  surface: "README.md"
+  says: "A family you type into the page stays in the browser tab until you save a family file, print the worksheet or press Copy link."
+  technology: "Web privacy notice: the three ways a typed family leaves the tab"
+  proof: "unless you save a family file or print"
+  in: ["web/src/ui/PrivacyNotice.tsx"]
+  test: "web/tests/e2e/network.e2e.ts::private entry and worksheet make no requests or storage changes"
+  status: WIRED
 - id: privacy-copy-link
   surface: "README.md"
-  says: "A family you type into the page stays in the browser tab until you press Copy link, which puts it after the `#` of a link that the browser doesn't send to the server."
+  says: "Copy link puts it after the `#` of a link that the browser doesn't send to the server."
   technology: "Family link after the #"
   proof: "url.hash = familyLinkHash({ token: await encodeFamilyLink(data), asof }, familyId);"
   in: ["web/src/ui/CopyFamilyLink.tsx"]

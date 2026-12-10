@@ -85,8 +85,8 @@ A separate Claude Code agent encoded the held-out court cases from their opinion
 | Made-up test families every client replays the same way | 500 | `python3 -c 'import json; print(json.load(open("vectors/random.json"))["count"])'` |
 | Own-family test cases the page and both phones replay | 15 | `python3 -c 'import json; print(len(json.load(open("web/tests/fixtures/own-family-vectors.json"))["cases"]))'` |
 | Nodes and relationships the page's Under the hood panel counts for Reed in the tab (the family and the one rule era its deaths used), pinned by web/src/engine/hood.test.ts | 21 and 32 | `sed -n "s/.*kind: 'hood', asof, nodes: \([0-9]*\), relationships: \([0-9]*\),.*/\1 and \2/p" web/src/engine/hood.test.ts` |
-| Claims ledger rows | 179 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows))'` |
-| Of those, rows that name a test (each other row says why it has none) | 168 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows if r.get("test")))'` |
+| Claims ledger rows | 180 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows))'` |
+| Of those, rows that name a test (each other row says why it has none) | 169 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows if r.get("test")))'` |
 
 ## Relate primitives the code uses
 

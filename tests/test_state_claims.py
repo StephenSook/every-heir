@@ -1,5 +1,5 @@
 """The README's eight-state section, its eight-state line, the judges' guide's steps four and five,
-and the Copy link sentence each have claims ledger rows (claims/claims.yml). These tests check what
+and the privacy sentences about a typed family each have claims ledger rows (claims/claims.yml). These tests check what
 claims_grep.py can't: that the section has no sentence without a row, that the states the pages name
 are the states the code takes, and that the numbers and output the section states come from the
 code and the rule files."""
@@ -56,6 +56,7 @@ ROWS = {
     "judges-ga-fl-shares",
     "judges-both-answers-route",
     "judges-both-answers",
+    "privacy-family-stays-in-tab",
     "privacy-copy-link",
 }
 # Words in the section that no ledger row claims, each with its reason. A link to another page
