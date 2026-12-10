@@ -76,6 +76,6 @@
     "src/everyheir/quotes.py": "ed786e7c4bf9eae592676c0eb30ea310c1d2874d62999eb0bffbc6f2f94518f2",
     "src/everyheir/rules.py": "ab6c369d9abba0bea81b859aa6c1d993b0ddcebe29c895d49f906e256fbc6cbe",
     "src/everyheir/states/rules.py": "61addf5a63312182e1c5bca8943d55d40812724fbcccce38bc81bebe604fdb94",
-    "vectors/states.json": "0317a781782df4a5d81e8c77cc12396110bd42205feb5c5eb4858bde8ee9aa9e"
+    "vectors/states.json": "7c42481c1b1245608f841a241ecdcf873956cf31fd4170964f2840bd3ae1bc48"
   }
 }
