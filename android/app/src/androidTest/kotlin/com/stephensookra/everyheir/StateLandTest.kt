@@ -1,5 +1,9 @@
 package com.stephensookra.everyheir
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
@@ -19,6 +23,7 @@ import com.stephensookra.everyheir.core.StateFamily
 import com.stephensookra.everyheir.core.StateTract
 import com.stephensookra.everyheir.core.States
 import com.stephensookra.everyheir.engine.StateLand
+import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -134,6 +139,50 @@ class StateLandTest {
         ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isNotEmpty() }
         tag("state-as-of").assertTextEquals("Shares on 2024-01-01")
         reveal(tag("state-share-fl-tract-owner")).assertTextEquals("1/1")
+    }
+
+    // After the process is killed, the saved date of one family must never be used for another.
+    @Test
+    fun aSavedDateForOneFamilyIsNotUsedForAnother() {
+        val worked = StateLand.worked(target.assets)
+        val first = worked.family
+        val second = first.copy(holdings = first.holdings.map { it.copy(tractName = it.tractName + " (second family)") })
+        val saved = SaveableStateRegistry(null) { true }
+        show(saved, first, worked.asOf)
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText("Shares on ${worked.asOf}").fetchSemanticsNodes().isNotEmpty() }
+        reveal(tag("state-date")).performTextReplacement("2024-01-01")
+        open("state-check-date")
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText("Shares on 2024-01-01").fetchSemanticsNodes().isNotEmpty() }
+        val state = AtomicReference<Map<String, List<Any?>>>()
+        ui.runOnUiThread { state.set(saved.performSave()) }
+
+        // The same family restores its checked date.
+        show(SaveableStateRegistry(state.get()) { true }, first, worked.asOf)
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText("Shares on 2024-01-01").fetchSemanticsNodes().isNotEmpty() }
+
+        // Another family opens on its own date.
+        show(SaveableStateRegistry(state.get()) { true }, second, worked.asOf)
+        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("state-as-of").fetchSemanticsNodes().isNotEmpty() }
+        tag("state-as-of").assertTextEquals("Shares on ${worked.asOf}")
+    }
+
+    /**
+     * One worksheet view on its own, reading saved state from [registry]. The screen is emptied first,
+     * so each call is a new composition, as after the process was killed, in the same place.
+     */
+    private fun show(registry: SaveableStateRegistry, family: StateFamily, date: String) {
+        ui.runOnUiThread { ui.activity.setContent {} }
+        ui.waitForIdle()
+        ui.runOnUiThread {
+            ui.activity.setContent {
+                EveryHeirTheme {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                        StateWorksheetView("Restored", family, date, emptyMap())
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
     }
 
     @Test

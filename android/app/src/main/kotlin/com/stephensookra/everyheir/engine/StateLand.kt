@@ -48,6 +48,10 @@ internal object StateLand {
         return Worked(root["as_of"] as String, root["basis"] as String, StateFamily.fromVector(root["family"]))
     }
 
+    /** A stable name for a family's facts across process restarts: the SHA-256 of their text. */
+    fun identity(facts: String): String =
+        MessageDigest.getInstance("SHA-256").digest(facts.toByteArray()).joinToString("") { "%02x".format(it) }
+
     fun read(assets: AssetManager, family: StateFamily, asOf: String): Read = try {
         Read.Shares(StateWorksheets(book(assets)).read(family, asOf))
     } catch (stop: StateStop) {

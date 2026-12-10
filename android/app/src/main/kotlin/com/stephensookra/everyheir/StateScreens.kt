@@ -136,7 +136,7 @@ private fun StateMenu(open: (String) -> Unit) {
 
 /** The worksheet for one family: a date to check, then each tract's owners or the reason it shows none. */
 @Composable
-private fun StateWorksheetView(
+internal fun StateWorksheetView(
     title: String, family: StateFamily, initialDate: String, catalog: Map<String, RefusalCopy>,
     intro: List<String> = emptyList(), modifier: Modifier = Modifier,
 ) {
@@ -144,8 +144,11 @@ private fun StateWorksheetView(
     val focus = LocalFocusManager.current
     // The typed date and the date last checked are both kept across a rotation, so the shares shown
     // are always the ones for the date they name.
-    var date by rememberSaveable(family) { mutableStateOf(initialDate) }
-    var checked by rememberSaveable(family) { mutableStateOf(initialDate) }
+    // Saved under the family's identity: a date saved for one family is never restored for another,
+    // even when the process was killed and the screen comes back with a different family.
+    val identity = remember(family) { StateLand.identity(family.toString()) }
+    var date by rememberSaveable(family, key = "state-date-$identity") { mutableStateOf(initialDate) }
+    var checked by rememberSaveable(family, key = "state-checked-$identity") { mutableStateOf(initialDate) }
     var sheet by remember(family) { mutableStateOf<StateWorksheet?>(null) }
     var error by remember(family) { mutableStateOf<String?>(null) }
     var busy by remember(family) { mutableStateOf(false) }
@@ -287,10 +290,6 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         value = withContext(Dispatchers.Default) { runCatching { StateLand.book(assets).worksheetStates } }
     }
     val checked = remember(model.ownDraft, model.electionEras) { model.ownDraft.check(model.electionEras.orEmpty()) }
-    // The answers, the date and whether the shares are showing are kept across a rotation.
-    var facts by rememberSaveable(stateSaver = factsSaver) { mutableStateOf(StateLand.Facts()) }
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var askedDate by rememberSaveable { mutableStateOf<String?>(null) }
     val calls = (checked as? OwnFamilyEntry.Checked.Ready)?.calls
     if (calls == null || calls.stop != null) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -308,6 +307,12 @@ private fun OwnStateLand(model: FamilyViewModel, catalog: Map<String, RefusalCop
         )
         return
     }
+    // The answers, the date and whether the shares are showing are kept across a rotation, saved under
+    // this family's identity, so a different family never opens on them.
+    val identity = remember(calls) { StateLand.identity(calls.entries.toString()) }
+    var facts by rememberSaveable(calls, stateSaver = factsSaver, key = "state-facts-$identity") { mutableStateOf(StateLand.Facts()) }
+    var date by rememberSaveable(calls, key = "state-own-date-$identity") { mutableStateOf(LocalDate.now().toString()) }
+    var askedDate by rememberSaveable(calls, key = "state-asked-$identity") { mutableStateOf<String?>(null) }
     val people = calls.entries.filterIsInstance<com.stephensookra.everyheir.engine.StoreRunner.Entry.Person>().map { it.person }
     val shownDate = askedDate
     if (shownDate != null) {
