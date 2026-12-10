@@ -1422,9 +1422,9 @@
   surface: "docs/JUDGES.md"
   says: "It stops at J. W. Davis's death, names the fact the record is missing, his widow's choice, and shows the shares under each answer."
   technology: "Both answers at a stop"
-  proof: "<h2>Both answers</h2>"
+  proof: "? 'Both orders of death' : 'Both answers';"
   in: ["web/src/ui/BothWays.tsx"]
-  test: "web/src/engine/both-ways.test.ts::both ways on every court family: the same deaths get two answers, each worked out as the engine does"
+  test: "web/tests/e2e/both-ways.e2e.ts::brittain-bros-v-davis's stop card shows both answers side by side, each with its owners and statute lines"
   status: WIRED
 - id: privacy-copy-link
   surface: "README.md"
