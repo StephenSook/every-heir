@@ -165,9 +165,9 @@ test("Payton's death-order stop shows both orders of death and leaves the record
 
     const text = shownText(BothWays({ ways, person: vector.death, names }));
     expect(text).toContain('Both orders of death');
-    expect(text).toContain('No date in the record shows who died first, so the record decides neither order. '
-      + 'A court could decide it, or the missing paper: the date the other adult child of James Payton, Sr., by a previous '
-      + "marriage died, or a day they were alive after James Payton, Sr.'s death.");
+    expect(text).toContain('No date in the record shows whether the other adult child of James Payton, Sr., by a previous '
+      + 'marriage outlived James Payton, Sr., so the record decides neither order. A court could decide it, or a paper that '
+      + "shows who outlived whom, such as the date one of them died or a day one was alive after the other's death.");
     expect(text).toContain('If James Payton, Sr. died first');
     expect(text).toContain('If the other adult child of James Payton, Sr., by a previous marriage died first');
   });

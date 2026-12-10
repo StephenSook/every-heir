@@ -21,14 +21,14 @@ function shares(id: string, death: string) {
 const cases = [
   { id: 'brittain-bros-v-davis', death: 'jw-davis', title: 'Both answers', headings: ["If the widow of J. W. Davis took a child's part",
     'If the widow of J. W. Davis took dower'],
-  undecided: 'The record does not say which the widow of J. W. Davis chose, so it decides neither answer. '
-    + 'A court could decide it, or the missing paper that records the choice.' },
+  undecided: "The record does not show whether the widow of J. W. Davis took a child's part or dower, so it decides "
+    + 'neither answer. A record of that election, if there is one, would settle it.' },
   // Who died first: the record gives the other adult child no date, so the card shows each order of death.
   { id: 'payton-v-johnson', death: 'james-payton-sr', title: 'Both orders of death', headings: ['If James Payton, Sr. died first',
     'If the other adult child of James Payton, Sr., by a previous marriage died first'],
-  undecided: 'No date in the record shows who died first, so the record decides neither order. A court could decide it, '
-    + 'or the missing paper: the date the other adult child of James Payton, Sr., by a previous marriage died, '
-    + "or a day they were alive after James Payton, Sr.'s death." },
+  undecided: 'No date in the record shows whether the other adult child of James Payton, Sr., by a previous marriage '
+    + 'outlived James Payton, Sr., so the record decides neither order. A court could decide it, or a paper that shows '
+    + "who outlived whom, such as the date one of them died or a day one was alive after the other's death." },
 ] as const;
 
 for (const { id, death, title, headings, undecided } of cases) {
@@ -40,7 +40,9 @@ for (const { id, death, title, headings, undecided } of cases) {
     const card = page.locator(`[data-stopped-death="${death}"]`);
     const both = card.locator(`[data-both-ways="${death}"]`);
     await expect(both.getByRole('heading', { level: 2 })).toHaveText(title);
-    await expect(both.locator('[data-both-ways-undecided]')).toHaveText(undecided);
+    const said = both.locator('[data-both-ways-undecided]');
+    await expect(said).toBeVisible();
+    await expect(said).toHaveText(undecided);
     await expect(both).toContainText('These are what-ifs, not the record.');
     const branches = both.locator('.both-ways-branch');
     await expect(branches).toHaveCount(2);

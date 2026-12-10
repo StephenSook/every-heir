@@ -91,15 +91,17 @@ export function bothWaysTitle(ways: Pick<Ways, 'question'>) {
   return ways.question === 'survivorship' ? 'Both orders of death' : 'Both answers';
 }
 
-/** Says plainly that the record decides neither answer, and what would: a court, or the paper the
- * record is missing. A survival answer's paper is the one the stop card's fix asks for. */
+/** Says plainly that the record decides neither answer, and what would. Survival: a court, or a paper
+ * that shows who outlived whom (a date alone may not, if the days overlap). An election: a record of
+ * it, without claiming one exists. */
 export function undecidedText(ways: Pick<Ways, 'question' | 'about'>, person: string, name: (id: string) => string) {
   if (ways.question === 'survivorship') {
-    return 'No date in the record shows who died first, so the record decides neither order. A court could decide it, '
-      + `or the missing paper: the date ${name(ways.about)} died, or a day they were alive after ${deathOf(name(person))}.`;
+    return `No date in the record shows whether ${name(ways.about)} outlived ${name(person)}, so the record decides `
+      + 'neither order. A court could decide it, or a paper that shows who outlived whom, such as the date one of them '
+      + "died or a day one was alive after the other's death.";
   }
-  return `The record does not say which ${name(ways.about)} chose, so it decides neither answer. `
-    + 'A court could decide it, or the missing paper that records the choice.';
+  return `The record does not show whether ${name(ways.about)} took a child's part or dower, so it decides neither `
+    + 'answer. A record of that election, if there is one, would settle it.';
 }
 
 // Under a stop card whose death stops on one question with two answers: each answer, side by side,
