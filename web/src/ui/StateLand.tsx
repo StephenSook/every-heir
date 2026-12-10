@@ -8,6 +8,7 @@ import { CommandMenu } from './CommandMenu';
 import { courtFamilies, verdictWord } from './court-families';
 import { refusalCopy } from './refusal-text';
 import { goTo, pageTitle } from './router';
+import { StateMap } from './StateMap';
 import './state-land.css';
 
 const usualSharesQuestion = 'Check the estate record for rights that could change the shares. Answer the question about the usual land shares on the family form.';
@@ -163,6 +164,9 @@ export function StateLand({ initial, family, send, openCourt, changeFamily, hidd
     <div class="state-tracts">
       {worksheet.tracts.map((tract) => <TractShares tract={tract} names={names} key={tract.id} />)}
     </div>
+    {/* Only on the worked example: a typed family's land makes no requests, and the map's shapes
+        load on demand. */}
+    {worked && <StateMap />}
     <div class="own-actions record-action state-back">
       {changeFamily && <button type="button" onClick={changeFamily}>Change this family</button>}
       <button type="button" onClick={openCourt}>Back to court family</button>
