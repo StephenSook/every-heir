@@ -682,6 +682,37 @@ COMMANDS = (
         has_help=True,
     ),
     python_script(
+        "scripts/state_courts.py",
+        "seal --answers-sha256 HEX | compare [--write] | replay",
+        "Compare the figures that appellate opinions about land outside Georgia state with"
+        " predictions sealed before those figures were added to the repo.",
+        "Reads `state-courts/` and the opinions its families quote. `seal` writes"
+        " `state-courts/sealed.json` and `state-courts/answers.sha256`, and refuses once a seal"
+        " or `state-courts/answers.json` exists. `compare` and `replay` refuse a family file"
+        " that differs from the one the seal names, or that the seal doesn't list."
+        " `compare --write` writes `state-courts/comparison.json`. `replay` settles the families"
+        " again on today's engine and writes nothing.",
+        (
+            (
+                0,
+                "The step finished, and `replay` found nothing that differs from the seal.",
+            ),
+            (
+                1,
+                "A family, the seal or the answers can't be used, or `replay` found a family"
+                " file or a prediction that differs from the seal.",
+            ),
+            BAD_ARGS,
+            (
+                3,
+                "`replay` found every sealed prediction again, but the engine or rules digest"
+                " differs from the seal, so it's a rerun, not the sealed run.",
+            ),
+        ),
+        example="compare",
+        has_help=True,
+    ),
+    python_script(
         "scripts/time_first_answer.py",
         "--cache warm|cold [--runs N] [--repo PATH] [--machine NAME] [--out FILE]",
         "Time how long a fresh clone takes to print its first answer with the quick start.",
