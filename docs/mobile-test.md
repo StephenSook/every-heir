@@ -9,7 +9,7 @@ app to 1.5.0 (4). The run records below apply to the builds and commits named in
 |---|---:|
 | `ios/EveryHeirTests` | 152 |
 | `ios/EveryHeirUITests` | 19 |
-| `android/app/src/androidTest` | 156 |
+| `android/app/src/androidTest` | 157 |
 | `android/core/src/test` | 46 |
 
 From the repo root, count Swift `func test...` declarations and Kotlin functions marked `@Test`.

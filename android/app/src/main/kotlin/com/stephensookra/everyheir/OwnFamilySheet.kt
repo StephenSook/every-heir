@@ -202,7 +202,7 @@ internal fun OwnFamilySheet(model: FamilyViewModel, close: () -> Unit) {
                     Row("Child link $n") {
                         Choice(
                             "Child", "link-$n-child", link.child,
-                            listOf("" to "Choose a person") + people(entry, includeHolder = false), linked,
+                            listOf("" to "Choose a person") + people(entry, includeHolder = true), linked,
                         ) { v -> edit { it.relink(link.id, child = v) } }
                         Choice(
                             "Parent", "link-$n-parent", link.parent,

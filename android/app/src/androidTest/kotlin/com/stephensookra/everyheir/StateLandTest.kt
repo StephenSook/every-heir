@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stephensookra.everyheir.core.StateFamily
@@ -117,6 +118,22 @@ class StateLandTest {
         open("land-in-states")
         open("state-own")
         waitForTag("state-start-own")
+    }
+
+    // As the web's form offers it (OwnFamilyForm.tsx options(true)): the first holder can be linked as
+    // a child, so an Alabama or North Carolina family can enter the holder's parents.
+    @Test
+    fun theChildMenuOffersTheFirstHolder() {
+        open("start-own-family")
+        waitForTag("own-form")
+        reveal(tag("own-holder")).performTextReplacement("a first holder")
+        Espresso.closeSoftKeyboard()
+        open("add-heir")
+        reveal(tag("heir-1-name")).performTextReplacement("a parent")
+        Espresso.closeSoftKeyboard()
+        open("add-link")
+        open("link-1-child")
+        waitForTag("link-1-child=first-holder")
     }
 
     private fun tag(tag: String) = ui.onNodeWithTag(tag)
