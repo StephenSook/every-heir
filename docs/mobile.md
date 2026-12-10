@@ -655,7 +655,7 @@ Version 1.5 (build 14) was released on December 9, 2026 at about 9:58 AM ET, on 
 On 2026-12-10, [Apple's public lookup](https://itunes.apple.com/lookup?bundleId=com.stephensookra.everyheir&country=us) showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`, or December 9, 2026 at 9:57 AM ET. The same lookup by app id still answered 1.4 from a cache that hour.
 
 Build 15, version 1.6 with the eight states, was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c), set for manual release.
-App Store Connect read back on December 10, 2026 at 01:16 EST: App Store version 1.6, with build 15 attached,
+App Store Connect read back on December 10, 2026 at 01:14 EST: App Store version 1.6, with build 15 attached,
 waiting for review (`WAITING_FOR_REVIEW`), release type `MANUAL`.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
