@@ -5,7 +5,7 @@ with the shared statements in `cypher/` and a port of the settle logic in `src/e
 
 ## Phone apps
 
-| Feature | Web page | iPhone (App Store 1.4) | Android ([APK 1.5.0](https://github.com/StephenSook/every-heir/releases/tag/android-1.5.0)) |
+| Feature | Web page | iPhone (App Store 1.5) | Android ([APK 1.6.0](https://github.com/StephenSook/every-heir/releases/tag/android-1.6.0)) |
 | --- | --- | --- | --- |
 | Reed v. Norman, the court family | Yes | Yes | Yes |
 | A family you enter yourself | Yes | Yes | Yes |
@@ -647,7 +647,12 @@ The build 12 attachment was read from App Store Connect at 13:30 EST, and review
 Build 13 was submitted to App Review on December 5, 2026 at 1:20 PM ET (review submission 0204ff28), set for manual release.
 `asc_version.py prepare 13 --path A --replace-screenshots --submit` created version 1.4 from `528ac7cc`. App Store Connect
 read the submission back as `WAITING_FOR_REVIEW`, submitted at 18:20:04 UTC.
-On 2026-12-06, [Apple's public lookup](https://itunes.apple.com/lookup?id=6841860270&country=us) showed version 1.4 with `currentVersionReleaseDate` `2026-12-06T02:00:09Z`, or December 5, 2026 at 9:00 PM ET.
+Apple's public lookup on 2026-12-06 showed version 1.4 released December 5, 2026 at 9:00 PM ET.
+
+Version 1.5 (build 14) was released on December 9, 2026 at about 9:58 AM ET, on Stephen's go, with manual release.
+On 2026-12-10, [Apple's public lookup](https://itunes.apple.com/lookup?bundleId=com.stephensookra.everyheir&country=us) showed version 1.5 with `currentVersionReleaseDate` `2026-12-09T14:57:52Z`, or December 9, 2026 at 9:57 AM ET. The same lookup by app id still answered 1.4 from a cache that hour.
+
+Build 15, version 1.6 with the eight states, was submitted to App Review on December 10, 2026 at 1:14 AM ET (review submission 3917488c), set for manual release. App Store Connect read it back as `WAITING_FOR_REVIEW`.
 
 App Store Connect app id 6841860270, bundle id `com.stephensookra.everyheir`, team Y8XVCMLQCZ.
 Uploading delivers a build for processing. Review submission is a separate App Store Connect

@@ -359,6 +359,7 @@ def test_only_claims_no_test_can_check_go_untested() -> None:
         "ai-use-held-out-model",
         "phone-android-published",
         "phone-ios-on-store",
+        "phone-ios-eight-states-in-review",
         "phone-worksheet-questions-predate",
         "phone-court-families-search-will-predate",
         "aura-same-cypher-file",

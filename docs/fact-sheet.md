@@ -74,7 +74,7 @@ A separate Claude Code agent encoded the held-out court cases from their opinion
 | --- | --- | --- |
 | Relate version pinned for the Python engine (relate-db) | 1.5.0 | `sed -n 's/.*"relate-db==\([0-9.]*\)".*/\1/p' pyproject.toml` |
 | @relate/relate-wasm version the web page loads (web/package-lock.json) | 1.5.0 | `python3 -c 'import json; print(json.load(open("web/package-lock.json"))["packages"]["node_modules/@relate/relate-wasm"]["version"])'` |
-| iPhone app version on the App Store, with its build (docs/mobile.md) | 1.4, build 13 | `uv run python -c 'from scripts.write_fact_sheet import public_app_store_release; print("{}, build {}".format(*public_app_store_release()[:2]))'` |
+| iPhone app version on the App Store, with its build (docs/mobile.md) | 1.5, build 14 | `uv run python -c 'from scripts.write_fact_sheet import public_app_store_release; print("{}, build {}".format(*public_app_store_release()[:2]))'` |
 | Approval date for the last recorded App Store Connect read-back (docs/mobile.md) | December 5, 2026 | `b=$(sed -n 's/^App Store Connect read back on \(December [0-9]*, 2026\) at [0-9:]* [A-Z]*: \(one \)\{0,1\}App Store version,\{0,1\} \([0-9.]*\), with build \([0-9]*\) attached.*/\4/p' docs/mobile.md \| sort -n \| tail -n 1); sed -n "s/^Apple approved build $b on \(December [0-9]*, 2026\).*/\1/p" docs/mobile.md` |
 | Date of the last recorded App Store Connect read-back (docs/mobile.md) | December 5, 2026 | `sed -n 's/^App Store Connect read back on \(December [0-9]*, 2026\) at [0-9:]* [A-Z]*: \(one \)\{0,1\}App Store version,\{0,1\} \([0-9.]*\), with build \([0-9]*\) attached.*/\3 \1/p' docs/mobile.md \| sort -V \| tail -n 1 \| cut -d' ' -f2-` |
 | Engine digest (engine code, ontology and each .cypher file directly in cypher/, not its subfolders) | abcba4e7d00032fd38f6156b60fd507c853100efbfc2827f93da2d6748fc6599 | `uv run python -c 'from everyheir import court_check; print(court_check.engine_sha256())'` |
@@ -85,8 +85,8 @@ A separate Claude Code agent encoded the held-out court cases from their opinion
 | Made-up test families every client replays the same way | 500 | `python3 -c 'import json; print(json.load(open("vectors/random.json"))["count"])'` |
 | Own-family test cases the page and both phones replay | 15 | `python3 -c 'import json; print(len(json.load(open("web/tests/fixtures/own-family-vectors.json"))["cases"]))'` |
 | Nodes and relationships the page's Under the hood panel counts for Reed in the tab (the family and the one rule era its deaths used), pinned by web/src/engine/hood.test.ts | 21 and 32 | `sed -n "s/.*kind: 'hood', asof, nodes: \([0-9]*\), relationships: \([0-9]*\),.*/\1 and \2/p" web/src/engine/hood.test.ts` |
-| Claims ledger rows | 186 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows))'` |
-| Of those, rows that name a test (each other row says why it has none) | 175 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows if r.get("test")))'` |
+| Claims ledger rows | 188 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows))'` |
+| Of those, rows that name a test (each other row says why it has none) | 176 | `uv run python -I -c 'import sys; sys.path[:0] = ["scripts"]; import claims_grep; rows = claims_grep.parse_ledger(open("claims/claims.yml").read()); print(sum(1 for r in rows if r.get("test")))'` |
 
 ## Relate primitives the code uses
 

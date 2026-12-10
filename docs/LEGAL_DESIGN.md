@@ -1,6 +1,6 @@
 # Legal design principles
 
-Draft for review, 2026-12-04. Not legal advice. The page and the command line cover land in the eight states in the README. The phones, the MCP server and the court check cover Georgia.
+Draft for review, 2026-12-04. Not legal advice. The page, the command line and the Android app 1.6.0 cover land in the eight states in the README. The iPhone app on the App Store (version 1.5), the MCP server and the court check cover Georgia, and the iPhone's eight-state version 1.6 is in App Store review.
 
 Every Heir shows how Georgia law splits family land at each recorded death. These are the rules it follows so that it informs and never advises. Each rule names the code that does it and the test that fails if it stops. Paths are in this repo. The reasoning against Georgia's practice-of-law statute is in [UPL-NOTE.md](UPL-NOTE.md).
 

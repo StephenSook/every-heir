@@ -142,7 +142,7 @@ def test_the_sheet_holds_the_iphone_release_from_the_mobile_record() -> None:
     sheet = load()
     counts = {name: value for name, value, _ in sheet.code_counts(ROOT)}
     assert counts["iPhone app version on the App Store, with its build (docs/mobile.md)"] == (
-        "1.4, build 13"
+        "1.5, build 14"
     )
     approval = "Approval date for the last recorded App Store Connect read-back (docs/mobile.md)"
     assert counts[approval] == "December 5, 2026"
